@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rarity Roller</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #111418; color: #e8eaed;
+           display: grid; place-items: center; min-height: 100vh; margin: 0; }
+    main { text-align: center; }
+    #number { font-size: clamp(2.5rem, 9vw, 5rem); font-variant-numeric: tabular-nums;
+              margin: 1rem 0 2rem; min-height: 1.2em; }
+    button { font-size: 1.25rem; padding: .75rem 2.5rem; border: 0; border-radius: 999px;
+             background: #7c5cff; color: white; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    p.range { color: #9aa0a6; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Rarity Roller</h1>
+  <p class="range">Range: -1,000,000.00 to 1,000,000.00</p>
+  <div id="number">?</div>
+  <button id="roll">Roll</button>
+</main>
+<script>
+  const button = document.getElementById('roll');
+  const number = document.getElementById('number');
+
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    try {
+      const response = await fetch('/api/roll');
+      const roll = await response.json();
+      number.textContent = roll.display;
+    } catch (e) {
+      number.textContent = 'Error';
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
