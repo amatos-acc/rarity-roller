@@ -6,14 +6,21 @@
   <title>Rarity Roller</title>
   <style>
     body { font-family: system-ui, sans-serif; background: #111418; color: #e8eaed;
-           display: grid; place-items: center; min-height: 100vh; margin: 0; }
-    main { text-align: center; }
+           margin: 0; padding: 32px 16px; }
+    main { max-width: 640px; margin: 0 auto; text-align: center; }
     #number { font-size: clamp(2.5rem, 9vw, 5rem); font-variant-numeric: tabular-nums;
-              margin: 1rem 0 2rem; min-height: 1.2em; }
+              margin: 1rem 0 .25rem; min-height: 1.2em; }
+    #tier { font-size: 1.4rem; font-weight: 700; min-height: 1.5em; }
+    #odds { color: #9aa0a6; min-height: 1.5em; margin-bottom: 1.5rem; }
     button { font-size: 1.25rem; padding: .75rem 2.5rem; border: 0; border-radius: 999px;
              background: #7c5cff; color: white; cursor: pointer; }
     button:disabled { opacity: .6; cursor: wait; }
     p.range { color: #9aa0a6; }
+    ul { list-style: none; padding: 0; margin: 2rem 0 0; text-align: left; }
+    li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0;
+         border-top: 1px solid #2c313a; }
+    li small { display: block; color: #9aa0a6; }
+    li span:last-child { white-space: nowrap; text-align: right; }
   </style>
 </head>
 <body>
@@ -21,11 +28,42 @@
   <h1>Rarity Roller</h1>
   <p class="range">Range: -1,000,000.00 to 1,000,000.00</p>
   <div id="number">?</div>
+  <div id="tier"></div>
+  <div id="odds"></div>
   <button id="roll">Roll</button>
+  <ul id="matches"></ul>
 </main>
 <script>
   const button = document.getElementById('roll');
   const number = document.getElementById('number');
+  const tier = document.getElementById('tier');
+  const odds = document.getElementById('odds');
+  const list = document.getElementById('matches');
+
+  // Placeholder colours until Stage 3's redesign.
+  const colors = {
+    Common: '#9aa0a6', Uncommon: '#7fd17f', Unusual: '#4fc3a1', Scarce: '#4fb3e8', Rare: '#5c8dff',
+    Exceptional: '#8f7bff', Epic: '#b45cff', Fabled: '#e05cd0', Relic: '#ff6b8a', Legendary: '#ff9f43',
+    Primordial: '#ffd23f', Mythic: '#ffffff'
+  };
+  const oneIn = x => '1 in ' + Math.round(x).toLocaleString('en-US');
+
+  function item(c) {
+    const li = document.createElement('li');
+    const left = document.createElement('span');
+    left.textContent = c.name;
+    const desc = document.createElement('small');
+    desc.textContent = c.description;
+    left.appendChild(desc);
+    const right = document.createElement('span');
+    right.textContent = c.tier;
+    right.style.color = colors[c.tier];
+    const o = document.createElement('small');
+    o.textContent = oneIn(c.oneIn);
+    right.appendChild(o);
+    li.append(left, right);
+    return li;
+  }
 
   button.addEventListener('click', async () => {
     button.disabled = true;
@@ -33,6 +71,10 @@
       const response = await fetch('/api/roll');
       const roll = await response.json();
       number.textContent = roll.display;
+      tier.textContent = roll.tier;
+      tier.style.color = colors[roll.tier];
+      odds.textContent = oneIn(roll.oneIn) + ' · ' + roll.matches.length + ' categories';
+      list.replaceChildren(...roll.matches.map(item));
     } catch (e) {
       number.textContent = 'Error';
     } finally {
