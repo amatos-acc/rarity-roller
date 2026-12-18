@@ -51,9 +51,98 @@ final class FamousNumberCategories {
         list.famous("marathon", "Marathon", "42.20, a marathon in km", "42.20");
         list.famous("gross", "A gross", "144.00, a dozen dozen", "144.00");
         list.famous("deck-of-cards", "Deck of cards", "52.00", "52.00");
+        list.famous("tree-fiddy", "Tree fiddy", "3.50, the Loch Ness monster's favorite amount", "3.50");
+        list.famous("gigawatts", "1.21 gigawatts", "1.21, the power a time machine needs", "1.21");
+        list.famous("make-a-wish", "Make a wish", "11.11, as in 11:11", "11.11");
+
+        addHiddenFamous(list);
+        addFamousGroups(list);
+        addFamousWholeNumbers(list);
+        addRangesAndMasses(list);
 
         Set<Long> mirror = Set.copyOf(list.famousValues());
         list.addSigned(FAMOUS, "mirror-world", "Mirror world", "Any famous number, but negative", "-3.14",
                 f -> f.negative() && mirror.contains(f.abs()));
+    }
+
+    // ---------------------------------------------------------------- batch 4 (added 2026-12-18)
+    // None of these numbers appears anywhere else in the game (checked roll by roll).
+
+    /** A famous number hidden somewhere in the digits. */
+    private static void addHiddenFamous(CategoryList list) {
+        list.add(FAMOUS, "moon-landing", "Moon landing", "Has 1969 in it, the year of the Moon landing", "719,690.44",
+                f -> f.contains("1969"));
+        list.add(FAMOUS, "magic-trick", "Magic trick", "Has 1089 in it, the answer to the reverse-and-subtract trick",
+                "210,893.17", f -> f.contains("1089"));
+        list.add(FAMOUS, "arabian-nights", "Arabian Nights", "Has 1001 in it, as in A Thousand and One Nights",
+                "410,013.25", f -> f.contains("1001"));
+        list.add(FAMOUS, "munchhausen", "Münchhausen", "Has 3435 in it: 3³ + 4⁴ + 3³ + 5⁵ = 3,435", "534,350.82",
+                f -> f.contains("3435"));
+        list.add(FAMOUS, "all-in-one", "All in one", "Has 2520 in it, the smallest number divisible by 1 to 10",
+                "725,201.66", f -> f.contains("2520"));
+        list.add(FAMOUS, "planck-slice", "Planck slice", "Has 662607 in it, from Planck's constant (6.62607 × 10⁻³⁴)",
+                "966,260.73", f -> f.contains("662607"));
+        list.add(FAMOUS, "jennys-number", "Jenny's number", "Has 867530 in it, from the song 867-5309/Jenny",
+                "867,530.95", f -> f.contains("867530"));
+        list.add(FAMOUS, "gamma-slice", "Gamma slice", "Has 577215 in it, from the Euler-Mascheroni constant (0.577215...)",
+                "577,215.66", f -> f.contains("577215"));
+        list.add(FAMOUS, "ln-two-slice", "ln 2 slice", "Has 693147 in it, from the natural log of 2 (0.693147...)",
+                "693,147.18", f -> f.contains("693147"));
+        list.add(FAMOUS, "feigenbaum-slice", "Feigenbaum slice", "Has 466920 in it, from the chaos constant (4.66920...)",
+                "466,920.16", f -> f.contains("466920"));
+        list.add(FAMOUS, "root-five-slice", "Root five slice", "Has 223606 in it, from the square root of 5 (2.23606...)",
+                "223,606.79", f -> f.contains("223606"));
+    }
+
+    /** The whole part is in a set; any decimals. */
+    private static void addWholeIn(CategoryList list, String id, String name, String description, String example,
+                                   long... wholes) {
+        Set<Long> set = new java.util.HashSet<>();
+        for (long w : wholes) set.add(w);
+        list.add(FAMOUS, id, name, description, example, f -> set.contains(f.whole()));
+    }
+
+    private static void addFamousGroups(CategoryList list) {
+        addWholeIn(list, "status-code", "Status code",
+                "A web status code: 100, 200, 201, 301, 302, 400, 401, 403, 418 (I'm a teapot), 500 or 503",
+                "418.62", 100, 200, 201, 301, 302, 400, 401, 403, 418, 500, 503);
+        addWholeIn(list, "history-book", "History book",
+                "A famous year: 1066, 1215, 1492, 1776, 1789, 1865, 1903, 1914, 1945 or 1989",
+                "1,492.10", 1_066, 1_215, 1_492, 1_776, 1_789, 1_865, 1_903, 1_914, 1_945, 1_989);
+        addWholeIn(list, "open-port", "Open port", "A network port: 23, 25, 53, 80, 443, 3000, 3306, 5432 or 8080",
+                "443.21", 23, 25, 53, 80, 443, 3_000, 3_306, 5_432, 8_080);
+        addWholeIn(list, "calculator-word", "Calculator word",
+                "Spells a word on an upside-down calculator: 710 OIL, 7108 BOIL, 5537 LESS, 3704 HOLE, 57738 BELLS, 77345 SHELL",
+                "7,108.50", 710, 7_108, 5_537, 3_704, 57_738, 77_345);
+        addWholeIn(list, "meme-numbers", "Meme numbers",
+                "An internet meme: 21 (9 + 10), 69, 360 (no-scope), 420, 789 (7 ate 9), 993 (1000 - 7), 1738, 2012, 9,001 (it's over 9,000!) or 69,420",
+                "9,001.00", 21, 69, 360, 420, 789, 993, 1_738, 2_012, 9_001, 69_420);
+        addWholeIn(list, "emergency-call", "Emergency call", "An emergency number: 911, 999 or 112", "911.04",
+                911, 999, 112);
+        addWholeIn(list, "bad-omen", "Bad omen", "An unlucky number: 4, 13 or 666", "666.66", 4, 13, 666);
+    }
+
+    private static void addFamousWholeNumbers(CategoryList list) {
+        addWholeIn(list, "six-seven", "Six seven", "The whole part is 67 (six seven!)", "67.67", 67);
+        addWholeIn(list, "catch-22", "Catch-22", "The whole part is 22, as in the novel", "22.84", 22);
+        addWholeIn(list, "area-51", "Area 51", "The whole part is 51", "51.51", 51);
+        addWholeIn(list, "route-66", "Route 66", "The whole part is 66", "66.60", 66);
+        addWholeIn(list, "jumbo-jet", "Jumbo jet", "The whole part is 747", "747.40", 747);
+        addWholeIn(list, "fahrenheit-451", "Fahrenheit 451", "The whole part is 451, as in the novel", "451.00", 451);
+        addWholeIn(list, "nineteen-eighty-four", "Nineteen Eighty-Four", "The whole part is 1,984, as in the novel",
+                "1,984.12", 1_984);
+        addWholeIn(list, "zip-code-90210", "Zip code 90210", "The whole part is 90,210", "90,210.37", 90_210);
+    }
+
+    private static void addRangesAndMasses(CategoryList list) {
+        list.addSigned(FAMOUS, "room-temperature", "Room temperature", "From 20.00 to 25.00 (°C), positive only", "21.50",
+                f -> !f.negative() && f.hundredths() >= 2_000 && f.hundredths() <= 2_500);
+        list.addSigned(FAMOUS, "fever", "Fever", "From 100.40 to 104.00 (°F), positive only", "101.30",
+                f -> !f.negative() && f.hundredths() >= 10_040 && f.hundredths() <= 10_400);
+        // Standard atomic masses of hydrogen (1.01) through calcium (40.08).
+        Set<Long> masses = Set.of(101L, 400L, 694L, 901L, 1_081L, 1_201L, 1_401L, 1_600L, 1_900L, 2_018L,
+                2_299L, 2_431L, 2_698L, 2_809L, 3_097L, 3_206L, 3_545L, 3_995L, 3_910L, 4_008L);
+        list.add(FAMOUS, "atomic-mass", "Atomic mass", "The atomic mass of one of the first 20 elements: 1.01 (H), 12.01 (C), 40.08 (Ca) ...",
+                "12.01", f -> masses.contains(f.abs()));
     }
 }

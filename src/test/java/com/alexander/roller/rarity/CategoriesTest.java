@@ -202,4 +202,29 @@ class CategoriesTest {
         assertTrue(is("change-due", "4,563.37"));
         assertTrue(is("price-tag", "-19.99"));
     }
+
+    @Test
+    void famousBatchFour() {
+        assertTrue(is("moon-landing", "719,690.44"));
+        assertTrue(is("moonshot", "234,567.89"));          // the older Moonshot is a different category
+        assertTrue(is("munchhausen", "-534,350.82"));
+        assertTrue(is("status-code", "418.62"));
+        assertFalse(is("status-code", "404.00"));          // 404 already has its own category
+        assertFalse(is("open-port", "22.00"));             // 22 belongs to Catch-22
+        assertTrue(is("catch-22", "22.84"));
+        assertTrue(is("meme-numbers", "69,420.99"));
+        assertTrue(is("meme-numbers", "9,001.00"));
+        assertTrue(is("meme-numbers", "21.00"));           // 9 + 10
+        assertFalse(is("open-port", "21.00"));             // 21 moved to the memes; Telnet's 23 replaced it
+        assertTrue(is("open-port", "23.00"));
+        assertTrue(is("six-seven", "-67.67"));
+        assertFalse(is("meme-numbers", "67.00"));          // 67 has its own category
+        assertTrue(is("tree-fiddy", "-3.50"));
+        assertFalse(is("meme-numbers", "9,000.00"));
+        assertTrue(is("room-temperature", "25.00"));
+        assertFalse(is("room-temperature", "-21.50"));     // positive only
+        assertFalse(is("fever", "104.01"));
+        assertTrue(is("atomic-mass", "-40.08"));
+        assertFalse(is("atomic-mass", "40.09"));
+    }
 }

@@ -161,7 +161,7 @@ public final class OddsCalculator {
     }
 
     /**
-     * Reports categories that match exactly the same rolls (same fingerprint), and
+     * Reports ids or names used twice, categories that match exactly the same rolls (same fingerprint), and
      * pairs of rarer categories that share at least 90% of their rolls. Returns false
      * if any were found.
      */
@@ -170,6 +170,23 @@ public final class OddsCalculator {
         long[] prints = result.fingerprints();
         boolean ok = true;
         System.out.println("\nDuplicate check");
+
+        // 0. The same id or the same name used twice.
+        Map<String, Integer> ids = new java.util.HashMap<>();
+        Map<String, Integer> names = new java.util.HashMap<>();
+        for (int i = 0; i < cats.size(); i++) {
+            Integer before = ids.put(cats.get(i).id(), i);
+            if (before != null) {
+                ok = false;
+                System.out.println("  Same id twice: " + cats.get(i).id());
+            }
+            before = names.put(cats.get(i).name().toLowerCase(Locale.ROOT), i);
+            if (before != null) {
+                ok = false;
+                System.out.println("  Same name twice: " + cats.get(i).name() + " (" + cats.get(before).id()
+                        + " and " + cats.get(i).id() + ")");
+            }
+        }
 
         // 1. Exact duplicates: same count and same fingerprint.
         Map<String, List<Integer>> byPrint = new java.util.HashMap<>();
