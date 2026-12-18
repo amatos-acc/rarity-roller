@@ -209,13 +209,13 @@ class CategoriesTest {
         assertTrue(is("moonshot", "234,567.89"));          // the older Moonshot is a different category
         assertTrue(is("munchhausen", "-534,350.82"));
         assertTrue(is("status-code", "418.62"));
-        assertFalse(is("status-code", "404.00"));          // 404 already has its own category
-        assertFalse(is("open-port", "22.00"));             // 22 belongs to Catch-22
+        assertTrue(is("status-code", "404.00"));           // also Error 404: a number may fit several categories
+        assertTrue(is("open-port", "22.00"));              // also Catch-22
         assertTrue(is("catch-22", "22.84"));
         assertTrue(is("meme-numbers", "69,420.99"));
         assertTrue(is("meme-numbers", "9,001.00"));
         assertTrue(is("meme-numbers", "21.00"));           // 9 + 10
-        assertFalse(is("open-port", "21.00"));             // 21 moved to the memes; Telnet's 23 replaced it
+        assertTrue(is("open-port", "21.00"));              // also a Meme number
         assertTrue(is("open-port", "23.00"));
         assertTrue(is("six-seven", "-67.67"));
         assertFalse(is("meme-numbers", "67.00"));          // 67 has its own category
@@ -229,6 +229,11 @@ class CategoriesTest {
         assertTrue(is("meme-numbers", "9,001.00"));
         assertTrue(is("pop-culture", "66.66"));            // also Route 66
         assertTrue(is("route-66", "66.66"));
+        assertTrue(is("golden-slice", "51,618.23"));
+        assertTrue(is("jenny", "-86,753.09"));
+        assertTrue(is("jennys-number", "86,753.09"));      // the exact number is also a slice
+        assertTrue(is("meme-numbers", "1,337.00"));        // also Leet
+        assertTrue(is("history-book", "1,969.20"));        // also Moon landing
         assertTrue(is("pop-culture", "2,187.50"));
         assertTrue(is("platform-nine-three-quarters", "9.75"));
         assertFalse(is("platform-nine-three-quarters", "9.74"));

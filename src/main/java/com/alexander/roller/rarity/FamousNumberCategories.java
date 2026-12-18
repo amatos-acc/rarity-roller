@@ -54,6 +54,7 @@ final class FamousNumberCategories {
         list.famous("tree-fiddy", "Tree fiddy", "3.50, the Loch Ness monster's favorite amount", "3.50");
         list.famous("gigawatts", "1.21 gigawatts", "1.21, the power a time machine needs", "1.21");
         list.famous("make-a-wish", "Make a wish", "11.11, as in 11:11", "11.11");
+        list.famous("jenny", "867-5309", "Exactly 86,753.09, Jenny's phone number from the song", "86,753.09");
         list.famous("platform-nine-three-quarters", "Platform 9¾", "9.75, where the train to Hogwarts leaves", "9.75");
 
         addHiddenFamous(list);
@@ -81,6 +82,22 @@ final class FamousNumberCategories {
                 f -> f.contains("3435"));
         list.add(FAMOUS, "all-in-one", "All in one", "Has 2520 in it, the smallest number divisible by 1 to 10",
                 "725,201.66", f -> f.contains("2520"));
+        list.add(FAMOUS, "golden-slice", "Golden slice", "Has 1618 in it, from the golden ratio (1.618...)", "51,618.23",
+                f -> f.contains("1618"));
+        list.add(FAMOUS, "root-two-slice", "Root two slice", "Has 1414 in it, from the square root of 2 (1.414...)",
+                "214,142.57", f -> f.contains("1414"));
+        list.add(FAMOUS, "kaprekar-inside", "Kaprekar inside", "Has 6174 in it, Kaprekar's constant", "361,740.12",
+                f -> f.contains("6174"));
+        list.add(FAMOUS, "taxicab-inside", "Taxicab inside", "Has 1729 in it, Ramanujan's taxicab number", "817,290.55",
+                f -> f.contains("1729"));
+        list.add(FAMOUS, "root-three-slice", "Root three slice", "Has 173205 in it, from the square root of 3 (1.73205...)",
+                "173,205.08", f -> f.contains("173205"));
+        list.add(FAMOUS, "light-slice", "Light slice", "Has 299792 in it, from the speed of light (299,792 km/s)",
+                "299,792.11", f -> f.contains("299792"));
+        list.add(FAMOUS, "avogadro-slice", "Avogadro slice", "Has 602214 in it, from Avogadro's number (6.02214 × 10²³)",
+                "602,214.08", f -> f.contains("602214"));
+        list.add(FAMOUS, "gravity-slice", "Gravity slice", "Has 980665 in it, from standard gravity (9.80665 m/s²)",
+                "980,665.00", f -> f.contains("980665"));
         list.add(FAMOUS, "planck-slice", "Planck slice", "Has 662607 in it, from Planck's constant (6.62607 × 10⁻³⁴)",
                 "966,260.73", f -> f.contains("662607"));
         list.add(FAMOUS, "jennys-number", "Jenny's number", "Has 867530 in it, from the song 867-5309/Jenny",
@@ -105,19 +122,19 @@ final class FamousNumberCategories {
 
     private static void addFamousGroups(CategoryList list) {
         addWholeIn(list, "status-code", "Status code",
-                "A web status code: 100, 200, 201, 301, 302, 400, 401, 403, 418 (I'm a teapot), 500 or 503",
-                "418.62", 100, 200, 201, 301, 302, 400, 401, 403, 418, 500, 503);
+                "A web status code: 100, 200, 201, 301, 302, 400, 401, 403, 404, 418 (I'm a teapot), 500 or 503",
+                "418.62", 100, 200, 201, 301, 302, 400, 401, 403, 404, 418, 500, 503);
         addWholeIn(list, "history-book", "History book",
-                "A famous year: 1066, 1215, 1492, 1776, 1789, 1865, 1903, 1914, 1945 or 1989",
-                "1,492.10", 1_066, 1_215, 1_492, 1_776, 1_789, 1_865, 1_903, 1_914, 1_945, 1_989);
-        addWholeIn(list, "open-port", "Open port", "A network port: 23, 25, 53, 80, 443, 3000, 3306, 5432 or 8080",
-                "443.21", 23, 25, 53, 80, 443, 3_000, 3_306, 5_432, 8_080);
+                "A famous year: 1066, 1215, 1492, 1776, 1789, 1865, 1903, 1914, 1945, 1969, 1989 or 2000",
+                "1,492.10", 1_066, 1_215, 1_492, 1_776, 1_789, 1_865, 1_903, 1_914, 1_945, 1_969, 1_989, 2_000);
+        addWholeIn(list, "open-port", "Open port", "A network port: 21, 22, 23, 25, 53, 80, 443, 3000, 3306, 5432 or 8080",
+                "443.21", 21, 22, 23, 25, 53, 80, 443, 3_000, 3_306, 5_432, 8_080);
         addWholeIn(list, "calculator-word", "Calculator word",
                 "Spells a word on an upside-down calculator: 710 OIL, 7108 BOIL, 5537 LESS, 3704 HOLE, 57738 BELLS, 77345 SHELL",
                 "7,108.50", 710, 7_108, 5_537, 3_704, 57_738, 77_345);
         addWholeIn(list, "meme-numbers", "Meme numbers",
-                "An internet meme: 21 (9 + 10), 69, 360 (no-scope), 420, 789 (7 ate 9), 993 (1000 - 7), 1738, 2012, 9,001 (it's over 9,000!) or 69,420",
-                "9,001.00", 21, 69, 360, 420, 789, 993, 1_738, 2_012, 9_001, 69_420);
+                "An internet meme: 21 (9 + 10), 42, 69, 100, 300 (this is Sparta!), 360 (no-scope), 404, 420, 789 (7 ate 9), 993 (1000 - 7), 1337, 1738, 2012, 9,001 (it's over 9,000!) or 69,420",
+                "9,001.00", 21, 42, 69, 100, 300, 360, 404, 420, 789, 993, 1_337, 1_738, 2_012, 9_001, 69_420);
         addWholeIn(list, "anime-numbers", "Anime numbers",
                 "An anime number: 7 (Team 7, the Dragon Balls), 12 (Twelve Kizuki), 25 (Pikachu), 28 (Akira), 79 (Gundam UC 0079), 151 (the original Pokédex), 287 (Hunter × Hunter exam), 845 (Attack on Titan), 993 (Tokyo Ghoul's 1000 - 7), 2112 (Doraemon's birth year), 4000 (Yu-Gi-Oh! life points) or 9001 (Dragon Ball Z: it's over 9,000!)",
                 "845.12", 7, 12, 25, 28, 79, 151, 287, 845, 993, 2_112, 4_000, 9_001);
