@@ -16,19 +16,40 @@
     nav button[aria-selected="true"] { background: #2c313a; color: #e8eaed; }
     [hidden] { display: none !important; }
 
-    /* Roll view */
-    #number { font-size: clamp(2.5rem, 9vw, 5rem); font-variant-numeric: tabular-nums;
-              margin: 1rem 0 .25rem; min-height: 1.2em; }
-    #tier { font-size: 1.4rem; font-weight: 700; min-height: 1.5em; }
-    #odds { color: #9aa0a6; min-height: 1.5em; }
-    #points { font-size: 1.2rem; font-weight: 600; color: #ffd23f; min-height: 1.5em; }
-    #found-new { color: #7fd17f; font-weight: 600; min-height: 1.5em; margin-bottom: 1rem; }
+    /* Roll view: the result card. --tier is the tier colour and --glow how far it shines;
+       both are set from JavaScript for each roll. */
+    #result { --tier: #2c313a; --glow: 0px; max-width: 520px; margin: 1rem auto 1.5rem; text-align: left;
+              border: 2px solid var(--tier); border-radius: 18px; padding: 16px 20px 12px;
+              background: linear-gradient(160deg, color-mix(in srgb, var(--tier) 16%, #171b21), #171b21 65%);
+              box-shadow: 0 0 var(--glow) color-mix(in srgb, var(--tier) 60%, transparent);
+              transition: box-shadow .3s, border-color .3s; }
+    #result .top { display: flex; justify-content: space-between; align-items: center; min-height: 1.8rem; }
+    #card-tier { font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+                 color: #111418; background: var(--tier); border-radius: 999px; padding: 3px 10px; }
+    #card-points { color: #ffd23f; font-weight: 700; font-size: 1.1rem; }
+    #number { font-size: clamp(2.2rem, 8vw, 4rem); font-variant-numeric: tabular-nums; font-weight: 600;
+              text-align: center; margin: .5rem 0 0; }
+    #card-odds { text-align: center; color: #9aa0a6; min-height: 1.4em; }
+    .featured { border-top: 1px solid #2c313a; margin-top: 14px; padding-top: 12px; }
+    .featured .label { font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: #9aa0a6; }
+    #best-name { font-size: 1.25rem; font-weight: 700; margin: 2px 0; }
+    #best-name .star { color: var(--tier); margin-right: 6px; }
+    #best-desc { color: #c4c7cc; }
+    #best-meta { color: #9aa0a6; font-size: .9rem; margin-top: 2px; }
+    #best-meta .pts { color: #ffd23f; font-weight: 600; }
+    #more { display: block; width: 100%; margin-top: 10px; padding: 8px 0; font-size: .95rem;
+            background: none; color: #9aa0a6; border-top: 1px solid #2c313a; border-radius: 0; }
+    #more:hover { color: #e8eaed; }
+    #found-new { color: #7fd17f; font-weight: 600; text-align: center; padding-top: 6px; }
+    #found-new:empty { display: none; }
+    #result.empty .top, #result.empty .featured, #result.empty #more { display: none; }
+    #result.empty #number { color: #5f6670; margin: 1.5rem 0 .25rem; }
     #total { color: #9aa0a6; margin-top: 1rem; }
     #total b { color: #e8eaed; font-variant-numeric: tabular-nums; }
     button { font-size: 1.25rem; padding: .75rem 2.5rem; border: 0; border-radius: 999px;
              background: #7c5cff; color: white; cursor: pointer; }
     button:disabled { opacity: .6; cursor: wait; }
-    ul { list-style: none; padding: 0; margin: 2rem 0 0; text-align: left; }
+    ul { list-style: none; padding: 0; margin: 0; text-align: left; }
     li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0;
          border-top: 1px solid #2c313a; }
     li small { display: block; color: #9aa0a6; }
@@ -70,14 +91,25 @@
 
   <div id="view-roll">
     <p class="muted">Range: -1,000,000.00 to 1,000,000.00</p>
-    <div id="number">?</div>
-    <div id="tier"></div>
-    <div id="odds"></div>
-    <div id="points"></div>
-    <div id="found-new"></div>
+    <article id="result" class="empty">
+      <div class="top">
+        <span id="card-tier"></span>
+        <span id="card-points"></span>
+      </div>
+      <div id="number">?</div>
+      <div id="card-odds">Press Roll to start</div>
+      <div class="featured">
+        <div class="label">Rarest match</div>
+        <div id="best-name"></div>
+        <div id="best-desc"></div>
+        <div id="best-meta"></div>
+      </div>
+      <button id="more"></button>
+      <ul id="matches" hidden></ul>
+      <div id="found-new"></div>
+    </article>
     <button id="roll">Roll</button>
     <div id="total">Total: <b id="total-points">0</b> points from <b id="roll-count">0</b> rolls</div>
-    <ul id="matches"></ul>
   </div>
 
   <div id="view-collection" hidden>
@@ -167,6 +199,64 @@
     return li;
   }
 
+  // ---------- Result card ----------
+  let showAll = false;  // whether the other categories are expanded; kept between rolls
+  let otherCount = 0;
+
+  /** Fills the card with one roll. Matches arrive rarest first, so matches[0] is the featured one. */
+  function showCard(roll, newIds) {
+    const card = $('result');
+    const tierIndex = TIERS.indexOf(roll.tier);
+    card.classList.remove('empty');
+    card.style.setProperty('--tier', colors[roll.tier]);
+    // Common has no glow; each rarer tier shines 4px further (Mythic: 50px).
+    card.style.setProperty('--glow', tierIndex === 0 ? '0px' : (6 + tierIndex * 4) + 'px');
+
+    $('card-tier').textContent = roll.tier;
+    $('card-points').textContent = '+' + fmt(roll.points);
+    $('number').textContent = roll.display;
+    $('card-odds').textContent = oneIn(roll.oneIn);
+
+    const best = roll.matches[0];
+    const star = document.createElement('span');
+    star.className = 'star';
+    star.textContent = '★';
+    $('best-name').replaceChildren(star, best.name);
+    if (newIds.includes(best.id)) {
+      const badge = document.createElement('span');
+      badge.className = 'new';
+      badge.textContent = 'NEW';
+      $('best-name').appendChild(badge);
+    }
+    $('best-desc').textContent = best.description;
+    const pts = document.createElement('span');
+    pts.className = 'pts';
+    pts.textContent = pointsText(best.points);
+    $('best-meta').replaceChildren(best.tier + ' · ' + oneIn(best.oneIn) + ' · ', pts);
+
+    const others = roll.matches.slice(1);
+    otherCount = others.length;
+    $('matches').replaceChildren(...others.map(c => item(c, newIds.includes(c.id))));
+    updateMore();
+
+    $('found-new').textContent = newIds.length === 0 ? ''
+        : newIds.length === 1 ? '1 new category for your collection!'
+        : newIds.length + ' new categories for your collection!';
+  }
+
+  function updateMore() {
+    $('more').hidden = otherCount === 0;
+    $('matches').hidden = !showAll;
+    const word = otherCount === 1 ? 'category' : 'categories';
+    $('more').textContent = showAll ? 'Hide ' + otherCount + ' more ' + word + ' ▴'
+                                    : '+ ' + otherCount + ' more ' + word + ' ▾';
+  }
+
+  $('more').addEventListener('click', () => {
+    showAll = !showAll;
+    updateMore();
+  });
+
   $('roll').addEventListener('click', async () => {
     const button = $('roll');
     button.disabled = true;
@@ -175,19 +265,11 @@
       const roll = await response.json();
       const newIds = record(roll);
 
-      $('number').textContent = roll.display;
-      $('tier').textContent = roll.tier;
-      $('tier').style.color = colors[roll.tier];
-      $('odds').textContent = oneIn(roll.oneIn) + ' · ' + roll.matches.length + ' categories';
-      $('points').textContent = '+' + fmt(roll.points) + ' points';
-      $('found-new').textContent = newIds.length === 0 ? ''
-          : newIds.length === 1 ? '1 new category for your collection!'
-          : newIds.length + ' new categories for your collection!';
+      showCard(roll, newIds);
       total += roll.points;
       rolls += 1;
       $('total-points').textContent = fmt(total);
       $('roll-count').textContent = fmt(rolls);
-      $('matches').replaceChildren(...roll.matches.map(c => item(c, newIds.includes(c.id))));
       renderCollection();
     } catch (e) {
       $('number').textContent = 'Error';
