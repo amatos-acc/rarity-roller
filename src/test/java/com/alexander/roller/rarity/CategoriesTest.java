@@ -244,4 +244,21 @@ class CategoriesTest {
         assertTrue(is("atomic-mass", "-40.08"));
         assertFalse(is("atomic-mass", "40.09"));
     }
+
+    @Test
+    void divisibilityBatchFive() {
+        assertTrue(is("tenfold", "876,304.80"));            // 87,630,480 = 2,520 × 34,774
+        assertFalse(is("tenfold", "876,304.81"));
+        assertTrue(is("one-left-over", "650,160.01"));
+        assertFalse(is("one-left-over", "650,160.00"));
+        assertTrue(is("sunzis-puzzle", "0.23"));            // 23: the answer to Sunzi's original puzzle
+        assertFalse(is("sunzis-puzzle", "0.24"));
+        assertTrue(is("reverse-multiple", "98.01"));        // 9,801 = 9 × 1,089
+        assertFalse(is("reverse-multiple", "1.21"));        // a palindrome is only 1 × itself
+        assertTrue(is("zuckerman", "1,111.95"));
+        assertFalse(is("zuckerman", "1,101.95"));           // a 0 makes the product 0
+        assertTrue(is("digit-divisor", "1.28"));            // 128 divides by 1, 2 and 8
+        assertFalse(is("digit-divisor", "1.29"));
+        assertTrue(is("cyclic", "-1,428.57"));
+    }
 }
