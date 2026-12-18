@@ -7,65 +7,150 @@
   <style>
     body { font-family: system-ui, sans-serif; background: #111418; color: #e8eaed;
            margin: 0; padding: 32px 16px; }
-    main { max-width: 640px; margin: 0 auto; text-align: center; }
+    main { max-width: 720px; margin: 0 auto; text-align: center; }
+    .muted { color: #9aa0a6; }
+
+    /* Tabs */
+    nav { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: #1c2027; margin-bottom: 1rem; }
+    nav button { font-size: 1rem; padding: .45rem 1.2rem; background: none; color: #9aa0a6; }
+    nav button[aria-selected="true"] { background: #2c313a; color: #e8eaed; }
+    [hidden] { display: none !important; }
+
+    /* Roll view */
     #number { font-size: clamp(2.5rem, 9vw, 5rem); font-variant-numeric: tabular-nums;
               margin: 1rem 0 .25rem; min-height: 1.2em; }
     #tier { font-size: 1.4rem; font-weight: 700; min-height: 1.5em; }
     #odds { color: #9aa0a6; min-height: 1.5em; }
-    #points { font-size: 1.2rem; font-weight: 600; color: #ffd23f; min-height: 1.5em; margin-bottom: 1.5rem; }
+    #points { font-size: 1.2rem; font-weight: 600; color: #ffd23f; min-height: 1.5em; }
+    #found-new { color: #7fd17f; font-weight: 600; min-height: 1.5em; margin-bottom: 1rem; }
     #total { color: #9aa0a6; margin-top: 1rem; }
     #total b { color: #e8eaed; font-variant-numeric: tabular-nums; }
-    li .pts { color: #ffd23f; font-weight: 600; }
     button { font-size: 1.25rem; padding: .75rem 2.5rem; border: 0; border-radius: 999px;
              background: #7c5cff; color: white; cursor: pointer; }
     button:disabled { opacity: .6; cursor: wait; }
-    p.range { color: #9aa0a6; }
     ul { list-style: none; padding: 0; margin: 2rem 0 0; text-align: left; }
     li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0;
          border-top: 1px solid #2c313a; }
     li small { display: block; color: #9aa0a6; }
     li span:last-child { white-space: nowrap; text-align: right; }
+    li .pts { color: #ffd23f; font-weight: 600; }
+    .new { font-size: .7rem; font-weight: 700; color: #111418; background: #7fd17f;
+           border-radius: 4px; padding: 1px 5px; margin-left: 6px; vertical-align: 2px; }
+
+    /* Collection view */
+    .bar { height: 8px; border-radius: 4px; background: #2c313a; overflow: hidden; }
+    .bar > div { height: 100%; border-radius: 4px; }
+    #overall { margin: .5rem auto 1.25rem; max-width: 420px; }
+    #overall p { margin: 0 0 .5rem; font-size: 1.1rem; }
+    #filters { display: inline-flex; gap: 6px; margin-bottom: 1.5rem; }
+    #filters button { font-size: .9rem; padding: .35rem 1rem; background: #1c2027; color: #9aa0a6; }
+    #filters button[aria-pressed="true"] { background: #2c313a; color: #e8eaed; }
+    section.tier { text-align: left; margin-bottom: 1.75rem; }
+    section.tier header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+    section.tier h2 { font-size: 1.1rem; margin: 0; }
+    section.tier .bar { margin-bottom: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+    .card { border: 1px solid #2c313a; border-radius: 10px; padding: 10px; background: #171b21;
+            font-size: .85rem; line-height: 1.35; }
+    .card b { display: block; font-size: .95rem; }
+    .card small { display: block; color: #9aa0a6; }
+    .card.locked { border-style: dashed; background: none; color: #5f6670; }
+    .card.locked b { color: #5f6670; letter-spacing: .1em; }
+    .card .pts { color: #ffd23f; }
+    .card.locked .pts { color: #7d6a2a; }
   </style>
 </head>
 <body>
 <main>
   <h1>Rarity Roller</h1>
-  <p class="range">Range: -1,000,000.00 to 1,000,000.00</p>
-  <div id="number">?</div>
-  <div id="tier"></div>
-  <div id="odds"></div>
-  <div id="points"></div>
-  <button id="roll">Roll</button>
-  <div id="total">Total: <b id="total-points">0</b> points from <b id="roll-count">0</b> rolls</div>
-  <ul id="matches"></ul>
+  <nav>
+    <button id="tab-roll" aria-selected="true">Roll</button>
+    <button id="tab-collection" aria-selected="false">Collection <span id="tab-count"></span></button>
+  </nav>
+
+  <div id="view-roll">
+    <p class="muted">Range: -1,000,000.00 to 1,000,000.00</p>
+    <div id="number">?</div>
+    <div id="tier"></div>
+    <div id="odds"></div>
+    <div id="points"></div>
+    <div id="found-new"></div>
+    <button id="roll">Roll</button>
+    <div id="total">Total: <b id="total-points">0</b> points from <b id="roll-count">0</b> rolls</div>
+    <ul id="matches"></ul>
+  </div>
+
+  <div id="view-collection" hidden>
+    <div id="overall">
+      <p><b id="found-count">0</b> of <b id="all-count">0</b> categories found</p>
+      <div class="bar"><div id="overall-bar" style="background:#7c5cff"></div></div>
+    </div>
+    <div id="filters">
+      <button data-filter="all" aria-pressed="true">All</button>
+      <button data-filter="found" aria-pressed="false">Found</button>
+      <button data-filter="missing" aria-pressed="false">Missing</button>
+    </div>
+    <div id="tiers"></div>
+  </div>
 </main>
 <script>
-  const button = document.getElementById('roll');
-  const number = document.getElementById('number');
-  const tier = document.getElementById('tier');
-  const odds = document.getElementById('odds');
-  const list = document.getElementById('matches');
-  const points = document.getElementById('points');
-  const totalPoints = document.getElementById('total-points');
-  const rollCount = document.getElementById('roll-count');
-
-  // Running total for this visit (it resets when the page reloads).
-  let total = 0;
-  let rolls = 0;
+  const $ = id => document.getElementById(id);
   const fmt = n => n.toLocaleString('en-US');
+  // Odds below 10 keep one decimal, so 1 in 1.11 shows as "1 in 1.1", not "1 in 1".
+  const oneIn = x => '1 in ' + (x < 10 ? String(Math.round(x * 10) / 10) : Math.round(x).toLocaleString('en-US'));
+  const pointsText = n => '+' + fmt(n) + (n === 1 ? ' point' : ' points');
 
-  // Placeholder colours until Stage 3's redesign.
+  // Tier order and placeholder colours (the order is used to list the Collection).
   const colors = {
     Common: '#9aa0a6', Uncommon: '#7fd17f', Unusual: '#4fc3a1', Scarce: '#4fb3e8', Rare: '#5c8dff',
     Exceptional: '#8f7bff', Epic: '#b45cff', Fabled: '#e05cd0', Relic: '#ff6b8a', Legendary: '#ff9f43',
     Primordial: '#ffd23f', Mythic: '#ffffff'
   };
-  const oneIn = x => '1 in ' + Math.round(x).toLocaleString('en-US');
+  const TIERS = Object.keys(colors);
 
-  function item(c) {
+  // ---------- Collection storage ----------
+  // Saved in this browser as { categoryId: { first: "-1,234.56", count: 3, date: "2026-12-18" } }.
+  const STORAGE_KEY = 'rarityRoller.collection.v1';
+
+  function loadCollection() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    } catch (e) {
+      return {}; // unreadable data: start a fresh collection
+    }
+  }
+  const collection = loadCollection();
+
+  /** Records a roll's categories and returns the ids that were found for the first time. */
+  function record(roll) {
+    const newIds = [];
+    for (const c of roll.matches) {
+      const entry = collection[c.id];
+      if (entry) {
+        entry.count += 1;
+      } else {
+        collection[c.id] = { first: roll.display, count: 1, date: new Date().toISOString().slice(0, 10) };
+        newIds.push(c.id);
+      }
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(collection));
+    return newIds;
+  }
+
+  // ---------- Roll view ----------
+  let total = 0;  // running total for this visit (resets when the page reloads)
+  let rolls = 0;
+
+  function item(c, isNew) {
     const li = document.createElement('li');
     const left = document.createElement('span');
     left.textContent = c.name;
+    if (isNew) {
+      const badge = document.createElement('span');
+      badge.className = 'new';
+      badge.textContent = 'NEW';
+      left.appendChild(badge);
+    }
     const desc = document.createElement('small');
     desc.textContent = c.description;
     left.appendChild(desc);
@@ -76,33 +161,139 @@
     o.textContent = oneIn(c.oneIn);
     const p = document.createElement('small');
     p.className = 'pts';
-    p.textContent = '+' + fmt(c.points) + (c.points === 1 ? ' point' : ' points');
+    p.textContent = pointsText(c.points);
     right.append(o, p);
     li.append(left, right);
     return li;
   }
 
-  button.addEventListener('click', async () => {
+  $('roll').addEventListener('click', async () => {
+    const button = $('roll');
     button.disabled = true;
     try {
       const response = await fetch('/api/roll');
       const roll = await response.json();
-      number.textContent = roll.display;
-      tier.textContent = roll.tier;
-      tier.style.color = colors[roll.tier];
-      odds.textContent = oneIn(roll.oneIn) + ' · ' + roll.matches.length + ' categories';
-      points.textContent = '+' + fmt(roll.points) + ' points';
+      const newIds = record(roll);
+
+      $('number').textContent = roll.display;
+      $('tier').textContent = roll.tier;
+      $('tier').style.color = colors[roll.tier];
+      $('odds').textContent = oneIn(roll.oneIn) + ' · ' + roll.matches.length + ' categories';
+      $('points').textContent = '+' + fmt(roll.points) + ' points';
+      $('found-new').textContent = newIds.length === 0 ? ''
+          : newIds.length === 1 ? '1 new category for your collection!'
+          : newIds.length + ' new categories for your collection!';
       total += roll.points;
       rolls += 1;
-      totalPoints.textContent = fmt(total);
-      rollCount.textContent = fmt(rolls);
-      list.replaceChildren(...roll.matches.map(item));
+      $('total-points').textContent = fmt(total);
+      $('roll-count').textContent = fmt(rolls);
+      $('matches').replaceChildren(...roll.matches.map(c => item(c, newIds.includes(c.id))));
+      renderCollection();
     } catch (e) {
-      number.textContent = 'Error';
+      $('number').textContent = 'Error';
     } finally {
       button.disabled = false;
     }
   });
+
+  // ---------- Collection view ----------
+  let allCategories = [];  // from /api/categories, most common first
+  let filter = 'all';
+
+  function card(c) {
+    const entry = collection[c.id];
+    const div = document.createElement('div');
+    div.className = entry ? 'card' : 'card locked';
+    const name = document.createElement('b');
+    const lines = [];
+    if (entry) {
+      name.textContent = c.name;
+      div.style.borderColor = colors[c.tier];
+      lines.push(c.description);
+      lines.push('First: ' + entry.first + (entry.count > 1 ? ' · found ' + fmt(entry.count) + '×' : ''));
+    } else {
+      name.textContent = '???';
+      lines.push(c.theme); // a hint about where to look
+    }
+    lines.push(oneIn(c.oneIn));
+    div.appendChild(name);
+    for (const text of lines) {
+      const s = document.createElement('small');
+      s.textContent = text;
+      div.appendChild(s);
+    }
+    const p = document.createElement('small');
+    p.className = 'pts';
+    p.textContent = pointsText(c.points);
+    div.appendChild(p);
+    return div;
+  }
+
+  function renderCollection() {
+    if (allCategories.length === 0) return;
+    const foundCount = allCategories.filter(c => collection[c.id]).length;
+    $('found-count').textContent = foundCount;
+    $('all-count').textContent = allCategories.length;
+    $('overall-bar').style.width = (100 * foundCount / allCategories.length) + '%';
+    $('tab-count').textContent = '(' + foundCount + '/' + allCategories.length + ')';
+
+    const sections = TIERS.map(tierName => {
+      const inTier = allCategories.filter(c => c.tier === tierName);
+      const found = inTier.filter(c => collection[c.id]).length;
+      const shown = inTier.filter(c => filter === 'all' || (filter === 'found') === Boolean(collection[c.id]));
+      if (shown.length === 0) return null;
+
+      const section = document.createElement('section');
+      section.className = 'tier';
+      const header = document.createElement('header');
+      const h2 = document.createElement('h2');
+      h2.textContent = tierName;
+      h2.style.color = colors[tierName];
+      const progress = document.createElement('span');
+      progress.className = 'muted';
+      progress.textContent = found + ' / ' + inTier.length;
+      header.append(h2, progress);
+
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      const fill = document.createElement('div');
+      fill.style.width = (100 * found / inTier.length) + '%';
+      fill.style.background = colors[tierName];
+      bar.appendChild(fill);
+
+      const grid = document.createElement('div');
+      grid.className = 'grid';
+      grid.append(...shown.map(card));
+      section.append(header, bar, grid);
+      return section;
+    }).filter(Boolean);
+    $('tiers').replaceChildren(...sections);
+  }
+
+  for (const b of document.querySelectorAll('#filters button')) {
+    b.addEventListener('click', () => {
+      filter = b.dataset.filter;
+      for (const other of document.querySelectorAll('#filters button')) {
+        other.setAttribute('aria-pressed', String(other === b));
+      }
+      renderCollection();
+    });
+  }
+
+  // ---------- Tabs ----------
+  function show(view) {
+    $('view-roll').hidden = view !== 'roll';
+    $('view-collection').hidden = view !== 'collection';
+    $('tab-roll').setAttribute('aria-selected', String(view === 'roll'));
+    $('tab-collection').setAttribute('aria-selected', String(view === 'collection'));
+  }
+  $('tab-roll').addEventListener('click', () => show('roll'));
+  $('tab-collection').addEventListener('click', () => show('collection'));
+
+  // Load every category once, for the Collection.
+  fetch('/api/categories')
+      .then(r => r.json())
+      .then(list => { allCategories = list; renderCollection(); });
 </script>
 </body>
 </html>
