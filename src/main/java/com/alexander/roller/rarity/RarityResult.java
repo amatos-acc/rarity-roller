@@ -7,24 +7,24 @@ import java.util.List;
  * How rare one roll is.
  *
  * @param matches    every category the roll belongs to, rarest first
- * @param best       the rarest of them; it decides the roll's tier
- * @param score      log10 of the best category's "1 in X" (1 in 1,000 → 3.0); higher is rarer
- * @param totalScore the scores of all matched categories added together; breaks ties in PvP
+ * @param best       the rarest of them
  * @param points     the points of all matched categories added together
+ * @param tier       the roll's tier, from its points (the "Ramp" split in {@link Tier})
+ * @param oneIn      how rare a roll this good is: 1 in this many rolls score at least
+ *                   as many points
+ * @param score      log10 of the best category's "1 in X" (1 in 1,000 → 3.0); higher is rarer
+ * @param totalScore the scores of all matched categories added together; breaks ties
  */
-public record RarityResult(List<Match> matches, Match best, double score, double totalScore, long points) {
+public record RarityResult(List<Match> matches, Match best, long points, Tier tier, double oneIn,
+                           double score, double totalScore) {
 
-    /** One category a roll belongs to, with its odds and the points it is worth. */
+    /** One category a roll belongs to, with its odds, its own tier and the points it is worth. */
     public record Match(Category category, double oneIn, Tier tier, long points) {}
 
-    public Tier tier() {
-        return best.tier();
-    }
-
     /**
-     * Orders rolls from least to most rare: first by the best category, then by the
-     * combined score. Two rolls compare as equal only on a true tie (then PvP replays
-     * the round).
+     * Orders rolls from least to most rare by their best category, then by the combined
+     * score. Two rolls compare as equal only on a true tie. (PvP's win rule is decided
+     * in Stage 4.)
      */
     public static final Comparator<RarityResult> BY_RARITY =
             Comparator.comparingDouble(RarityResult::score).thenComparingDouble(RarityResult::totalScore);

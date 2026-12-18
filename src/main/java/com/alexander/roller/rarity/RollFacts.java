@@ -1,7 +1,5 @@
 package com.alexander.roller.rarity;
 
-import java.time.LocalDateTime;
-
 import com.alexander.roller.roll.Roll;
 
 /**
@@ -13,7 +11,7 @@ import com.alexander.roller.roll.Roll;
  *
  * <p>This class is mutable on purpose: the odds calculator reuses one object per
  * thread for all 200 million rolls instead of creating 200 million objects.
- * Everywhere else, use {@link #of(Roll, LocalDateTime)}, which creates a fresh one.
+ * Everywhere else, use {@link #of(Roll)}, which creates a fresh one.
  */
 public final class RollFacts {
 
@@ -30,19 +28,17 @@ public final class RollFacts {
     private int longestRun;
     private int longestUp;
     private int longestDown;
-    private LocalDateTime time;
 
-    public static RollFacts of(Roll roll, LocalDateTime time) {
+    public static RollFacts of(Roll roll) {
         RollFacts f = new RollFacts();
-        f.set(Math.abs(roll.hundredths()), roll.isNegative(), time);
+        f.set(Math.abs(roll.hundredths()), roll.isNegative());
         return f;
     }
 
     /** Recomputes every fact for a new value (abs = size in hundredths). */
-    void set(long abs, boolean negative, LocalDateTime time) {
+    void set(long abs, boolean negative) {
         this.abs = abs;
         this.negative = negative && abs != 0;
-        this.time = time;
         this.whole = abs / 100;
         this.dec = (int) (abs % 100);
 
@@ -159,7 +155,4 @@ public final class RollFacts {
     void setNegative(boolean negative) {
         this.negative = negative && abs != 0;
     }
-
-    // ---- Time (for live categories) ----
-    public LocalDateTime time() { return time; }
 }

@@ -25,9 +25,12 @@ public class RollController {
     public record CategoryView(String id, String name, String description, String theme, String example,
                                String tier, double oneIn, long count, long points) {}
 
-    /** What the browser receives for one roll. */
-    public record RollResponse(long hundredths, String display, String tier, double oneIn, double score,
-                               double totalScore, long points, List<CategoryView> matches) {}
+    /**
+     * What the browser receives for one roll. {@code oneIn} is how rare a roll this good
+     * is (1 in this many rolls score at least as many points).
+     */
+    public record RollResponse(long hundredths, String display, String tier, double oneIn, long points,
+                               double score, double totalScore, List<CategoryView> matches) {}
 
     private final RollService rollService;
     private final RarityEngine rarity;
@@ -44,8 +47,8 @@ public class RollController {
         Roll roll = rollService.roll();
         RarityResult result = rarity.evaluate(roll);
         List<CategoryView> matches = result.matches().stream().map(m -> view(m.category())).toList();
-        return new RollResponse(roll.hundredths(), roll.display(), result.tier().label(),
-                result.best().oneIn(), result.score(), result.totalScore(), result.points(), matches);
+        return new RollResponse(roll.hundredths(), roll.display(), result.tier().label(), result.oneIn(),
+                result.points(), result.score(), result.totalScore(), matches);
     }
 
     /** GET /api/categories → every category with its exact odds, most common first. */

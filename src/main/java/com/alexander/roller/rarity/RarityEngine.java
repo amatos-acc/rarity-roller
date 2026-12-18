@@ -1,7 +1,5 @@
 package com.alexander.roller.rarity;
 
-import java.time.Clock;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -11,33 +9,31 @@ import org.springframework.stereotype.Service;
 
 import com.alexander.roller.roll.Roll;
 
-/** Checks a roll against every category and works out how rare it is. */
+/**
+ * Checks a roll against every category and works out how rare it is: its matches,
+ * its points, and its tier from where those points rank among all possible rolls.
+ */
 @Service
 public class RarityEngine {
 
     private final List<Category> categories;
     private final Odds odds;
-    private final Clock clock;
+    private final Leaderboard leaderboard;
 
     @Autowired
-    public RarityEngine(Odds odds, Clock clock) {
-        this(Categories.ALL, odds, clock);
+    public RarityEngine(Odds odds, Leaderboard leaderboard) {
+        this(Categories.ALL, odds, leaderboard);
     }
 
-    RarityEngine(List<Category> categories, Odds odds, Clock clock) {
+    RarityEngine(List<Category> categories, Odds odds, Leaderboard leaderboard) {
         this.categories = categories;
         this.odds = odds;
-        this.clock = clock;
+        this.leaderboard = leaderboard;
         NumberSets.warmUp(); // build the big prime table now, not on the first roll
     }
 
     public RarityResult evaluate(Roll roll) {
-        return evaluate(roll, LocalDateTime.now(clock));
-    }
-
-    /** Live categories (date, clock) are checked against the given moment. */
-    public RarityResult evaluate(Roll roll, LocalDateTime time) {
-        RollFacts facts = RollFacts.of(roll, time);
+        RollFacts facts = RollFacts.of(roll);
         List<RarityResult.Match> matches = new ArrayList<>();
         for (Category c : categories) {
             if (c.matches(facts)) {
@@ -55,7 +51,8 @@ public class RarityEngine {
             total += Math.log10(m.oneIn());
             points += m.points();
         }
-        return new RarityResult(List.copyOf(matches), best, Math.log10(best.oneIn()), total, points);
+        return new RarityResult(List.copyOf(matches), best, points, leaderboard.tier(points),
+                leaderboard.oneIn(points), Math.log10(best.oneIn()), total);
     }
 
     public List<Category> categories() {

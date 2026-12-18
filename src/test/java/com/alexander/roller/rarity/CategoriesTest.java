@@ -16,7 +16,7 @@ class CategoriesTest {
     private static final List<Category> ALL = Categories.ALL;
 
     private static RollFacts facts(String value) {
-        return RollFacts.of(new Roll(Category.parse(value)), OddsCalculator.REFERENCE_TIME);
+        return RollFacts.of(new Roll(Category.parse(value)));
     }
 
     private static Category byId(String id) {
@@ -46,8 +46,8 @@ class CategoriesTest {
         Random random = new Random(7);
         for (int i = 0; i < 20_000; i++) {
             long v = random.nextLong(1, Roll.MAX + 1);
-            RollFacts pos = RollFacts.of(new Roll(v), OddsCalculator.REFERENCE_TIME);
-            RollFacts neg = RollFacts.of(new Roll(-v), OddsCalculator.REFERENCE_TIME);
+            RollFacts pos = RollFacts.of(new Roll(v));
+            RollFacts neg = RollFacts.of(new Roll(-v));
             for (Category c : ALL) {
                 if (!c.signAware()) assertEquals(c.matches(pos), c.matches(neg), c.id() + " at " + v);
             }
@@ -108,12 +108,20 @@ class CategoriesTest {
     }
 
     @Test
-    void liveCategoriesUseTheRollTime() {
-        // REFERENCE_TIME is 2026-12-17 15:56
-        assertTrue(is("clock-match", "15.56"));
-        assertTrue(is("todays-date", "-12.17"));
-        assertTrue(is("date-stamp", "1,217.99"));
-        assertTrue(is("this-year", "2,026.00"));
-        assertFalse(is("clock-match", "15.57"));
+    void newRelicAndFabledCategories() {
+        assertTrue(is("split-square", "297.00"));     // 297² = 88,209 → 88 + 209
+        assertTrue(is("split-square", "-45.00"));
+        assertFalse(is("split-square", "100.00"));    // 100² = 10|000: right part is 0
+        assertFalse(is("split-square", "45.01"));
+        assertTrue(is("cube-root", "-27.03"));
+        assertFalse(is("cube-root", "27.30"));
+        assertTrue(is("times-table", "-12.34"));      // 3 × 4
+        assertFalse(is("times-table", "0.05"));       // 0 × 5 doesn't count
+        assertTrue(is("power-play", "512.29"));       // 2⁹
+        assertFalse(is("power-play", "0.03"));
+        assertTrue(is("sum-squared", "81.00"));       // (8 + 1)² = 81
+        assertFalse(is("sum-squared", "0.00"));
+        assertTrue(is("sum-equals-product", "-11.24"));  // 1+1+2+4 = 8 = 1×1×2×4
+        assertFalse(is("sum-equals-product", "0.22"));   // digits 0, 2, 2: the leading 0 makes the product 0
     }
 }

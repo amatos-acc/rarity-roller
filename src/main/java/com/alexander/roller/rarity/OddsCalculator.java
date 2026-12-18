@@ -3,7 +3,6 @@ package com.alexander.roller.rarity;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -27,9 +26,6 @@ import com.alexander.roller.roll.Roll;
  * For those, each size is checked once and counted twice.
  */
 public final class OddsCalculator {
-
-    /** Live categories are counted at this moment; their counts are the same at any moment. */
-    public static final LocalDateTime REFERENCE_TIME = LocalDateTime.of(2026, 12, 17, 15, 56);
 
     private static final Path OUTPUT = Path.of("src/main/resources/odds.csv");
 
@@ -71,7 +67,7 @@ public final class OddsCalculator {
     static boolean checkExamples(List<Category> cats) {
         boolean ok = true;
         for (Category c : cats) {
-            RollFacts f = RollFacts.of(new Roll(c.exampleHundredths()), REFERENCE_TIME);
+            RollFacts f = RollFacts.of(new Roll(c.exampleHundredths()));
             if (!c.matches(f)) {
                 System.out.printf("Example does not match: %s (%s) example %s%n", c.id(), c.name(), c.example());
                 ok = false;
@@ -95,7 +91,7 @@ public final class OddsCalculator {
             long from = chunk * per;
             long to = Math.min(size, from + per);
             for (long abs = from; abs < to; abs++) {
-                f.set(abs, false, REFERENCE_TIME);
+                f.set(abs, false);
                 long weight = abs == 0 ? 1 : 2;
                 for (int i : plain) {
                     if (cats.get(i).matches(f)) local[i] += weight;

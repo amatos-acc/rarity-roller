@@ -5,8 +5,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.time.Clock;
-import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -18,11 +16,11 @@ import com.alexander.roller.roll.Roll;
 class RarityEngineTest {
 
     private final Odds odds = new Odds();
-    private final RarityEngine engine = new RarityEngine(odds,
-            Clock.fixed(OddsCalculator.REFERENCE_TIME.atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault()));
+    private final Leaderboard leaderboard = new Leaderboard(odds);
+    private final RarityEngine engine = new RarityEngine(odds, leaderboard);
 
     private RarityResult roll(String value) {
-        return engine.evaluate(new Roll(Category.parse(value)), OddsCalculator.REFERENCE_TIME);
+        return engine.evaluate(new Roll(Category.parse(value)));
     }
 
     private static Category byId(String id) {
@@ -70,7 +68,7 @@ class RarityEngineTest {
     void bestCategoryIsTheRarestMatch() {
         RarityResult pi = roll("3.14");
         assertEquals("pi", pi.best().category().id());
-        assertEquals(Tier.MYTHIC, pi.tier());
+        assertEquals(Tier.MYTHIC, pi.best().tier()); // the category is Mythic...
 
         RarityResult zero = roll("0.00");
         assertEquals("absolute-zero", zero.best().category().id());
@@ -108,6 +106,25 @@ class RarityEngineTest {
     }
 
     @Test
+    void rollTierComesFromPoints() {
+        // ...but the roll 3.14 is Relic: 10,584 points, and over 66 rolls score more.
+        RarityResult pi = roll("3.14");
+        assertEquals(10_584, pi.points());
+        assertEquals(Tier.RELIC, pi.tier());
+
+        assertEquals(Tier.MYTHIC, roll("0.00").tier());     // #1 of all 200,000,001 rolls
+        assertEquals(Tier.MYTHIC, roll("1.00").tier());
+        assertEquals(Tier.PRIMORDIAL, roll("1,000,000.00").tier());
+
+        // A roll's tier and odds always agree with the leaderboard.
+        for (String v : new String[] {"482,019.55", "-995,377.77", "12,321.00", "777,777.77"}) {
+            RarityResult r = roll(v);
+            assertEquals(leaderboard.tier(r.points()), r.tier(), v);
+            assertEquals(leaderboard.oneIn(r.points()), r.oneIn(), v);
+        }
+    }
+
+    @Test
     void everyRollMatchesSomething() {
         for (String v : new String[] {"0.00", "0.01", "-0.01", "1,000,000.00", "-1,000,000.00", "482,019.55"}) {
             assertFalse(roll(v).matches().isEmpty(), v);
@@ -119,7 +136,7 @@ class RarityEngineTest {
         RarityResult pi = roll("3.14");
         RarityResult plain = roll("482,019.55");
         assertTrue(RarityResult.BY_RARITY.compare(pi, plain) > 0);
-        // Same value, same time → a true tie.
+        // Same value → a true tie.
         assertEquals(0, RarityResult.BY_RARITY.compare(roll("482,019.55"), roll("-482,019.55")));
     }
 }

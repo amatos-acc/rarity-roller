@@ -131,6 +131,13 @@
   // Odds below 10 keep one decimal, so 1 in 1.11 shows as "1 in 1.1", not "1 in 1".
   const oneIn = x => '1 in ' + (x < 10 ? String(Math.round(x * 10) / 10) : Math.round(x).toLocaleString('en-US'));
   const pointsText = n => '+' + fmt(n) + (n === 1 ? ' point' : ' points');
+  // How rare a roll is overall: the share of all possible rolls that score at least as
+  // many points. Common rolls read as a percentage, rarer ones as "1 in X".
+  const rollOdds = x => {
+    if (x >= 100) return 'Top 1 in ' + fmt(Math.round(x)) + ' rolls';
+    const percent = 100 / x;
+    return 'Top ' + (percent >= 10 ? Math.round(percent) : percent.toFixed(1)) + '% of rolls';
+  };
 
   // Tier order and placeholder colours (the order is used to list the Collection).
   const colors = {
@@ -215,12 +222,13 @@
     $('card-tier').textContent = roll.tier;
     $('card-points').textContent = '+' + fmt(roll.points);
     $('number').textContent = roll.display;
-    $('card-odds').textContent = oneIn(roll.oneIn);
+    $('card-odds').textContent = rollOdds(roll.oneIn);
 
     const best = roll.matches[0];
     const star = document.createElement('span');
     star.className = 'star';
     star.textContent = '★';
+    star.style.color = colors[best.tier]; // the category's own tier, which can differ from the roll's
     $('best-name').replaceChildren(star, best.name);
     if (newIds.includes(best.id)) {
       const badge = document.createElement('span');

@@ -182,6 +182,21 @@ public final class NumberSets {
     }
 
     /** Armstrong numbers: equal to the sum of their digits each raised to the digit count. */
+    /**
+     * A Kaprekar number: square n, split the square so the right part has as many
+     * digits as n, and the two parts add up to n (45² = 2025 → 20 + 25 = 45).
+     * The right part must not be 0, otherwise 10, 100, 1000 ... would all count.
+     */
+    public static boolean isSplitSquare(long n) {
+        if (n == 1) return true; // 1² = 1 → 0 + 1
+        if (n < 1) return false;
+        long square = n * n;
+        long cut = 1;
+        while (cut <= n) cut *= 10;
+        long right = square % cut;
+        return right > 0 && square / cut + right == n;
+    }
+
     public static boolean isArmstrong(long n) {
         String s = Long.toString(n);
         int k = s.length();

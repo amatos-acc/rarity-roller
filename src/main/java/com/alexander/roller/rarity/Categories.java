@@ -59,6 +59,20 @@ public final class Categories {
         addSigned(FAMOUS, id, name, description, value, f -> f.hundredths() == v);
     }
 
+    /** base to the power exp, for small whole numbers (9⁹ still fits easily in a long). */
+    private static long power(int base, int exp) {
+        long result = 1;
+        for (int i = 0; i < exp; i++) result *= base;
+        return result;
+    }
+
+    /** All the digits multiplied together (any 0 makes it 0). */
+    private static long digitProduct(RollFacts f) {
+        long product = 1;
+        for (int i = 0; i < f.len(); i++) product *= f.digit(i);
+        return product;
+    }
+
     private static int reverse2(long twoDigits) {
         return (int) ((twoDigits % 10) * 10 + twoDigits / 10);
     }
@@ -73,7 +87,6 @@ public final class Categories {
         divisibility();
         roundNumbers();
         math();
-        live();
         famousNumbers();
         return list;
     }
@@ -164,6 +177,16 @@ public final class Categories {
         BitSet pow2 = NumberSets.powersOf(2);
         add(DECIMALS, "power-couple", "Power couple", "Both the whole part and the decimals are powers of 2",
                 "65,536.16", f -> pow2.get((int) f.whole()) && pow2.get(f.dec()));
+        add(DECIMALS, "cube-root", "Cube root", "The whole part is the decimals cubed, like 1,728.12 (12³)", "1,728.12",
+                f -> f.whole() == (long) f.dec() * f.dec() * f.dec());
+        add(DECIMALS, "times-table", "Times table", "The whole part is the two decimal digits multiplied, like 56.78 (7 × 8)",
+                "56.78", f -> f.hundredthsDigit() > 0 && f.tenths() > 0
+                        && f.whole() == (long) f.tenths() * f.hundredthsDigit());
+        add(DECIMALS, "power-play", "Power play",
+                "The whole part is the first decimal digit to the power of the second, like 81.34 (3⁴)", "81.34",
+                f -> f.hundredthsDigit() > 0 && f.tenths() > 0 && f.whole() == power(f.tenths(), f.hundredthsDigit()));
+        add(DECIMALS, "sum-squared", "Sum squared", "The whole part is the sum of all the digits, squared, like 324.18",
+                "324.18", f -> f.whole() > 0 && f.whole() == (long) f.sum() * f.sum());
     }
 
     private void digitPatterns() {
@@ -378,6 +401,10 @@ public final class Categories {
         add(DIGIT_MIX, "bigger-slice", "Bigger slice of pi", "Has 31415 in it", "131,415.09", f -> f.contains("31415"));
         add(DIGIT_MIX, "slice-of-e", "Slice of e", "Has 2718 in it", "-27,183.65", f -> f.contains("2718"));
         add(DIGIT_MIX, "leet-inside", "Leet inside", "Has 1337 in it", "41,337.92", f -> f.contains("1337"));
+
+        add(DIGIT_MIX, "sum-equals-product", "Sum equals product",
+                "The digits add up to the same as they multiply to, like 1.23 (1 + 2 + 3 = 1 × 2 × 3)", "1.23",
+                f -> f.sum() > 0 && f.sum() == digitProduct(f));
     }
 
     private void divisibility() {
@@ -491,6 +518,9 @@ public final class Categories {
                 NumberSets.of(2, 3, 5, 13, 89, 233, 1_597, 28_657, 514_229));
         whole(MATH, "armstrong", "Armstrong number", "Equals its digits raised to the digit count: 153 = 1³ + 5³ + 3³",
                 "153.00", NumberSets.where(NumberSets::isArmstrong));
+        whole(MATH, "split-square", "Split square",
+                "Square it, cut the result in two, and the parts add back up: 45² = 20|25, and 20 + 25 = 45",
+                "45.00", NumberSets.where(NumberSets::isSplitSquare));
         whole(MATH, "taxicab", "Taxicab", "A sum of two cubes in two different ways, like 1,729", "4,104.00",
                 NumberSets.taxicab());
         whole(MATH, "amicable", "Amicable", "Part of a pair whose divisors add up to each other, like 220 and 284",
@@ -515,21 +545,6 @@ public final class Categories {
             b = next;
         }
         return s;
-    }
-
-    private void live() {
-        add(LIVE, "clock-match", "Clock match", "Matches the time you rolled, like 15.56 at 3:56 PM", "15.56",
-                f -> f.whole() == f.time().getHour() && f.dec() == f.time().getMinute());
-        add(LIVE, "todays-date", "Today's date", "Matches today's month and day, like 12.17 on December 17", "12.17",
-                f -> f.whole() == f.time().getMonthValue() && f.dec() == f.time().getDayOfMonth());
-        add(LIVE, "month-stamp", "Month stamp", "Matches this year and month, like 2,026.12 in December 2026", "2,026.12",
-                f -> f.whole() == f.time().getYear() && f.dec() == f.time().getMonthValue());
-        add(LIVE, "date-stamp", "Date stamp", "Whole part matches today's month and day, like 1,217 on December 17",
-                "1,217.40", f -> f.whole() == f.time().getMonthValue() * 100L + f.time().getDayOfMonth());
-        add(LIVE, "clock-stamp", "Clock stamp", "Whole part matches the time, like 1,556 at 3:56 PM", "1,556.08",
-                f -> f.whole() == f.time().getHour() * 100L + f.time().getMinute());
-        add(LIVE, "this-year", "This year", "Whole part is the current year, like 2,026", "2,026.51",
-                f -> f.whole() == f.time().getYear());
     }
 
     private void famousNumbers() {
