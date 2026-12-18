@@ -220,6 +220,18 @@ class CategoriesTest {
         assertTrue(is("six-seven", "-67.67"));
         assertFalse(is("meme-numbers", "67.00"));          // 67 has its own category
         assertTrue(is("tree-fiddy", "-3.50"));
+        assertTrue(is("anime-numbers", "845.12"));         // Attack on Titan
+        assertTrue(is("anime-numbers", "-151.00"));        // the original Pokédex
+        assertFalse(is("anime-numbers", "2,001.00"));      // that's Pop culture
+        assertTrue(is("anime-numbers", "28.00"));          // also a Month length and a Perfect number: that's fine
+        assertTrue(is("anime-numbers", "7.77"));
+        assertTrue(is("anime-numbers", "9,001.00"));       // also a Meme number
+        assertTrue(is("meme-numbers", "9,001.00"));
+        assertTrue(is("pop-culture", "66.66"));            // also Route 66
+        assertTrue(is("route-66", "66.66"));
+        assertTrue(is("pop-culture", "2,187.50"));
+        assertTrue(is("platform-nine-three-quarters", "9.75"));
+        assertFalse(is("platform-nine-three-quarters", "9.74"));
         assertFalse(is("meme-numbers", "9,000.00"));
         assertTrue(is("room-temperature", "25.00"));
         assertFalse(is("room-temperature", "-21.50"));     // positive only

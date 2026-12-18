@@ -54,6 +54,7 @@ final class FamousNumberCategories {
         list.famous("tree-fiddy", "Tree fiddy", "3.50, the Loch Ness monster's favorite amount", "3.50");
         list.famous("gigawatts", "1.21 gigawatts", "1.21, the power a time machine needs", "1.21");
         list.famous("make-a-wish", "Make a wish", "11.11, as in 11:11", "11.11");
+        list.famous("platform-nine-three-quarters", "Platform 9¾", "9.75, where the train to Hogwarts leaves", "9.75");
 
         addHiddenFamous(list);
         addFamousGroups(list);
@@ -117,6 +118,12 @@ final class FamousNumberCategories {
         addWholeIn(list, "meme-numbers", "Meme numbers",
                 "An internet meme: 21 (9 + 10), 69, 360 (no-scope), 420, 789 (7 ate 9), 993 (1000 - 7), 1738, 2012, 9,001 (it's over 9,000!) or 69,420",
                 "9,001.00", 21, 69, 360, 420, 789, 993, 1_738, 2_012, 9_001, 69_420);
+        addWholeIn(list, "anime-numbers", "Anime numbers",
+                "An anime number: 7 (Team 7, the Dragon Balls), 12 (Twelve Kizuki), 25 (Pikachu), 28 (Akira), 79 (Gundam UC 0079), 151 (the original Pokédex), 287 (Hunter × Hunter exam), 845 (Attack on Titan), 993 (Tokyo Ghoul's 1000 - 7), 2112 (Doraemon's birth year), 4000 (Yu-Gi-Oh! life points) or 9001 (Dragon Ball Z: it's over 9,000!)",
+                "845.12", 7, 12, 25, 28, 79, 151, 287, 845, 993, 2_112, 4_000, 9_001);
+        addWholeIn(list, "pop-culture", "Pop culture",
+                "42 (Hitchhiker's Guide), 66 (Order 66), 2001 (A Space Odyssey) or 2187 (Leia's cell in Star Wars)",
+                "2,187.00", 42, 66, 2_001, 2_187);
         addWholeIn(list, "emergency-call", "Emergency call", "An emergency number: 911, 999 or 112", "911.04",
                 911, 999, 112);
         addWholeIn(list, "bad-omen", "Bad omen", "An unlucky number: 4, 13 or 666", "666.66", 4, 13, 666);
