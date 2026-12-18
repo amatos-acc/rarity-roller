@@ -48,12 +48,20 @@ public class Odds {
     }
 
     /**
-     * Points for matching this category: the square root of its "1 in X", rounded.
-     * Every 100 times rarer is worth 10 times more points, so 1 in 2 gives 1 point,
-     * 1 in 10,000 gives 100 and 1 in 100,000,000 gives 10,000.
+     * Points for matching this category: the square root of its "1 in X", kept to 2
+     * decimal places. Every 100 times rarer is worth 10 times more points, so 1 in 2
+     * gives 1.41 points, 1 in 10,000 gives 100.00 and 1 in 100,000,000 gives 10,000.00.
+     *
+     * <p>Like rolls, points are stored as a whole number of hundredths (1.41 → 141), so
+     * adding them up is always exact.
      */
-    public long points(Category c) {
-        return Math.round(Math.sqrt(oneIn(c)));
+    public long pointsHundredths(Category c) {
+        return Math.round(Math.sqrt(oneIn(c)) * 100);
+    }
+
+    /** The same points as a decimal number, for showing: 1.41. */
+    public double points(Category c) {
+        return pointsHundredths(c) / 100.0;
     }
 
     public Tier tier(Category c) {

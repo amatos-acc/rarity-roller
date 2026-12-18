@@ -8,18 +8,28 @@ import java.util.List;
  *
  * @param matches    every category the roll belongs to, rarest first
  * @param best       the rarest of them
- * @param points     the points of all matched categories added together
+ * @param pointsHundredths the points of all matched categories added together, in
+ *                   hundredths of a point (36.41 points → 3641)
  * @param tier       the roll's tier, from its points (the "Ramp" split in {@link Tier})
  * @param oneIn      how rare a roll this good is: 1 in this many rolls score at least
  *                   as many points
  * @param score      log10 of the best category's "1 in X" (1 in 1,000 → 3.0); higher is rarer
  * @param totalScore the scores of all matched categories added together; breaks ties
  */
-public record RarityResult(List<Match> matches, Match best, long points, Tier tier, double oneIn,
+public record RarityResult(List<Match> matches, Match best, long pointsHundredths, Tier tier, double oneIn,
                            double score, double totalScore) {
 
-    /** One category a roll belongs to, with its odds, its own tier and the points it is worth. */
-    public record Match(Category category, double oneIn, Tier tier, long points) {}
+    /** One category a roll belongs to, with its odds, its own tier and its points (in hundredths). */
+    public record Match(Category category, double oneIn, Tier tier, long pointsHundredths) {
+        public double points() {
+            return pointsHundredths / 100.0;
+        }
+    }
+
+    /** The roll's points as a decimal number, for showing: 36.41. */
+    public double points() {
+        return pointsHundredths / 100.0;
+    }
 
     /**
      * Orders rolls from least to most rare by their best category, then by the combined

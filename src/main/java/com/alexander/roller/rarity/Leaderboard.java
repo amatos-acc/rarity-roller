@@ -6,10 +6,11 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NavigableMap;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +25,9 @@ import com.alexander.roller.roll.Roll;
  * <p>It answers "how many of the 200,000,001 rolls score at least this many points?".
  * That gives a roll's honest "1 in X", and with each tier's roll target (the "Ramp"
  * split in {@link Tier}) the fewest points needed for each tier.
+ *
+ * <p>All points here are in hundredths of a point (36.41 points → 3641), like
+ * {@link RarityResult#pointsHundredths()}.
  */
 @Component
 public class Leaderboard {
@@ -46,18 +50,16 @@ public class Leaderboard {
         this(load(fingerprint(Categories.ALL, odds)));
     }
 
-    /** @param rollsWithPoints rollsWithPoints[p] = how many rolls score exactly p points */
-    Leaderboard(long[] rollsWithPoints) {
-        int distinct = 0;
-        for (long r : rollsWithPoints) if (r > 0) distinct++;
+    /** @param rollsWithPoints for each points total, how many rolls score exactly that */
+    Leaderboard(NavigableMap<Long, Long> rollsWithPoints) {
+        int distinct = rollsWithPoints.size();
         points = new long[distinct];
         atLeast = new long[distinct];
         long running = 0;
         int i = 0;
-        for (int p = rollsWithPoints.length - 1; p >= 0; p--) {
-            if (rollsWithPoints[p] == 0) continue;
-            running += rollsWithPoints[p];
-            points[i] = p;
+        for (Map.Entry<Long, Long> e : rollsWithPoints.descendingMap().entrySet()) {
+            running += e.getValue();
+            points[i] = e.getKey();
             atLeast[i] = running;
             i++;
         }
@@ -126,14 +128,14 @@ public class Leaderboard {
      */
     static String fingerprint(List<Category> categories, Odds odds) {
         String all = categories.stream()
-                .map(c -> c.id() + ":" + odds.points(c))
+                .map(c -> c.id() + ":" + odds.pointsHundredths(c))
                 .sorted()
                 .collect(Collectors.joining(","));
         return Integer.toHexString(all.hashCode());
     }
 
-    private static long[] load(String expectedFingerprint) {
-        List<long[]> rows = new ArrayList<>();
+    private static NavigableMap<Long, Long> load(String expectedFingerprint) {
+        NavigableMap<Long, Long> rows = new TreeMap<>();
         String fingerprint = null;
         try (InputStream in = Leaderboard.class.getResourceAsStream("/leaderboard.csv")) {
             if (in == null) throw new IllegalStateException("leaderboard.csv is missing. Run LeaderboardCalculator.");
@@ -141,9 +143,9 @@ public class Leaderboard {
             String line;
             while ((line = reader.readLine()) != null) {
                 if (line.startsWith(FINGERPRINT_PREFIX)) fingerprint = line.substring(FINGERPRINT_PREFIX.length()).trim();
-                if (line.isBlank() || line.startsWith("#") || line.startsWith("points,")) continue;
+                if (line.isBlank() || line.startsWith("#") || line.startsWith("points")) continue;
                 String[] parts = line.split(",");
-                rows.add(new long[] {Long.parseLong(parts[0]), Long.parseLong(parts[1])});
+                rows.put(Long.parseLong(parts[0]), Long.parseLong(parts[1]));
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -152,10 +154,7 @@ public class Leaderboard {
             throw new IllegalStateException("leaderboard.csv is out of date (categories or points changed)."
                     + " Run LeaderboardCalculator.");
         }
-        long max = rows.stream().mapToLong(r -> r[0]).max().orElse(0);
-        long[] rollsWithPoints = new long[(int) max + 1];
-        for (long[] r : rows) rollsWithPoints[(int) r[0]] = r[1];
-        return rollsWithPoints;
+        return rows;
     }
 
     static String fingerprintLine(String fingerprint) {

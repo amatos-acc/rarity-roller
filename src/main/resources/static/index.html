@@ -109,7 +109,7 @@
       <div id="found-new"></div>
     </article>
     <button id="roll">Roll</button>
-    <div id="total">Total: <b id="total-points">0</b> points from <b id="roll-count">0</b> rolls</div>
+    <div id="total">Total: <b id="total-points">0.00</b> points from <b id="roll-count">0</b> rolls</div>
   </div>
 
   <div id="view-collection" hidden>
@@ -130,7 +130,9 @@
   const fmt = n => n.toLocaleString('en-US');
   // Odds below 10 keep one decimal, so 1 in 1.11 shows as "1 in 1.1", not "1 in 1".
   const oneIn = x => '1 in ' + (x < 10 ? String(Math.round(x * 10) / 10) : Math.round(x).toLocaleString('en-US'));
-  const pointsText = n => '+' + fmt(n) + (n === 1 ? ' point' : ' points');
+  // Points always show 2 decimals: 1.41, 10,586.62.
+  const fmtPoints = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const pointsText = n => '+' + fmtPoints(n) + ' points';
   // How rare a roll is overall: the share of all possible rolls that score at least as
   // many points. Common rolls read as a percentage, rarer ones as "1 in X".
   const rollOdds = x => {
@@ -177,7 +179,9 @@
   }
 
   // ---------- Roll view ----------
-  let total = 0;  // running total for this visit (resets when the page reloads)
+  // Running total for this visit (resets when the page reloads). Kept in hundredths
+  // of a point, like the server does, so adding many decimals never drifts.
+  let totalHundredths = 0;
   let rolls = 0;
 
   function item(c, isNew) {
@@ -220,7 +224,7 @@
     card.style.setProperty('--glow', tierIndex === 0 ? '0px' : (6 + tierIndex * 4) + 'px');
 
     $('card-tier').textContent = roll.tier;
-    $('card-points').textContent = '+' + fmt(roll.points);
+    $('card-points').textContent = '+' + fmtPoints(roll.points);
     $('number').textContent = roll.display;
     $('card-odds').textContent = rollOdds(roll.oneIn);
 
@@ -274,9 +278,9 @@
       const newIds = record(roll);
 
       showCard(roll, newIds);
-      total += roll.points;
+      totalHundredths += Math.round(roll.points * 100);
       rolls += 1;
-      $('total-points').textContent = fmt(total);
+      $('total-points').textContent = fmtPoints(totalHundredths / 100);
       $('roll-count').textContent = fmt(rolls);
       renderCollection();
     } catch (e) {

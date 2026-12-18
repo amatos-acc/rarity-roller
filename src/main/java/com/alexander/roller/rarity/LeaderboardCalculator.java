@@ -5,8 +5,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.NavigableMap;
+import java.util.TreeMap;
 import java.util.stream.IntStream;
 
 import com.alexander.roller.roll.Roll;
@@ -16,6 +20,9 @@ import com.alexander.roller.roll.Roll;
  * and records how many rolls get each points total: the "leaderboard" of every
  * possible roll. The website uses it to tell how rare a roll's points are.
  *
+ * <p>Points are counted in hundredths of a point (36.41 points → 3641), exactly as
+ * the website adds them up.
+ *
  * <p>Run it after changing any category or the points formula, and after OddsCalculator:
  * <pre>./mvnw -q compile && java -cp target/classes com.alexander.roller.rarity.LeaderboardCalculator</pre>
  */
@@ -23,20 +30,26 @@ public final class LeaderboardCalculator {
 
     private static final Path OUTPUT = Path.of("src/main/resources/leaderboard.csv");
 
-    /** Rolls scoring at least this many points are listed by name in the report. */
-    private static final long TOP_LIST_POINTS = 5_000;
+    /** Rolls scoring at least this many points (5,000.00) are listed by name in the report. */
+    private static final long TOP_LIST = 500_000;
+
+    /**
+     * Totals below this (10,000.00 points) are counted in an array, one slot per
+     * hundredth; that is where almost every roll lands. The few rolls above it are
+     * counted in a map, so no huge, nearly empty array is needed.
+     */
+    private static final int DENSE_LIMIT = 1_000_000;
 
     /** One roll on the top list. */
-    record Top(long hundredths, long points) {}
+    record Top(long hundredths, long pointsHundredths) {}
 
-    /** The counts per points total, plus the highest-scoring rolls. */
-    record Result(long[] rollsWithPoints, List<Top> top) {}
+    /** How many rolls get each points total, plus the highest-scoring rolls. */
+    record Result(NavigableMap<Long, Long> rollsWithPoints, List<Top> top) {}
 
     public static void main(String[] args) throws IOException {
         Odds odds = new Odds();
         List<Category> cats = Categories.ALL;
-        System.out.printf("Scoring %,d rolls with %d categories...%n",
-                Roll.OUTCOMES, cats.size());
+        System.out.printf("Scoring %,d rolls with %d categories...%n", Roll.OUTCOMES, cats.size());
 
         long start = System.nanoTime();
         NumberSets.warmUp();
@@ -44,31 +57,39 @@ public final class LeaderboardCalculator {
         System.out.printf("Done in %.1f s%n%n", (System.nanoTime() - start) / 1e9);
 
         Leaderboard board = new Leaderboard(result.rollsWithPoints());
-        report(board, result.top());
-        write(result.rollsWithPoints(), Leaderboard.fingerprint(Categories.ALL, odds));
+        report(board, result.rollsWithPoints(), result.top());
+        write(result.rollsWithPoints(), Leaderboard.fingerprint(cats, odds));
+    }
+
+    /** One chunk's counts: an array for the crowded low totals, a map for the rest. */
+    private static final class Counts {
+        final int[] low = new int[DENSE_LIMIT];
+        final Map<Long, Long> high = new HashMap<>();
+        final List<Top> top = new ArrayList<>();
+
+        void add(long rollHundredths, long points) {
+            if (points < DENSE_LIMIT) low[(int) points]++;
+            else high.merge(points, 1L, Long::sum);
+            if (points >= TOP_LIST) top.add(new Top(rollHundredths, points));
+        }
     }
 
     static Result score(List<Category> cats, Odds odds) {
         int n = cats.size();
         long[] points = new long[n];
-        long maxPoints = 0;
-        for (int i = 0; i < n; i++) {
-            points[i] = odds.points(cats.get(i));
-            maxPoints += points[i];
-        }
+        for (int i = 0; i < n; i++) points[i] = odds.pointsHundredths(cats.get(i));
         int[] plain = IntStream.range(0, n).filter(i -> !cats.get(i).signAware()).toArray();
         int[] signed = IntStream.range(0, n).filter(i -> cats.get(i).signAware()).toArray();
-        int size = (int) maxPoints + 1;
 
-        int chunks = 200;
+        // Two chunks per CPU core: enough to keep every core busy, while each chunk's
+        // 4 MB counting array is only held a few dozen times, not hundreds.
+        int chunks = Runtime.getRuntime().availableProcessors() * 2;
         long sizes = Roll.MAX + 1; // sizes 0 .. 100,000,000 in hundredths
         long per = (sizes + chunks - 1) / chunks;
 
-        record Part(long[] histogram, List<Top> top) {}
-
-        Part total = IntStream.range(0, chunks).parallel().mapToObj(chunk -> {
-            long[] histogram = new long[size];
-            List<Top> top = new ArrayList<>();
+        // Each chunk counts its own rolls; the results are then merged into one map.
+        List<Counts> parts = IntStream.range(0, chunks).parallel().mapToObj(chunk -> {
+            Counts counts = new Counts();
             RollFacts f = new RollFacts();
             long from = chunk * per;
             long to = Math.min(sizes, from + per);
@@ -83,8 +104,7 @@ public final class LeaderboardCalculator {
                 for (int i : signed) {
                     if (cats.get(i).matches(f)) positive += points[i];
                 }
-                histogram[(int) positive]++;
-                if (positive >= TOP_LIST_POINTS) top.add(new Top(abs, positive));
+                counts.add(abs, positive);
 
                 if (abs != 0) {
                     f.setNegative(true);
@@ -92,23 +112,30 @@ public final class LeaderboardCalculator {
                     for (int i : signed) {
                         if (cats.get(i).matches(f)) negative += points[i];
                     }
-                    histogram[(int) negative]++;
-                    if (negative >= TOP_LIST_POINTS) top.add(new Top(-abs, negative));
+                    counts.add(-abs, negative);
                 }
             }
-            return new Part(histogram, top);
-        }).reduce((a, b) -> {
-            for (int i = 0; i < size; i++) a.histogram()[i] += b.histogram()[i];
-            a.top().addAll(b.top());
-            return a;
-        }).orElseThrow();
+            return counts;
+        }).toList();
 
-        List<Top> top = new ArrayList<>(total.top());
-        top.sort(Comparator.comparingLong(Top::points).reversed());
-        return new Result(total.histogram(), top);
+        NavigableMap<Long, Long> all = new TreeMap<>();
+        List<Top> top = new ArrayList<>();
+        long[] low = new long[DENSE_LIMIT];
+        for (Counts c : parts) {
+            for (int p = 0; p < DENSE_LIMIT; p++) low[p] += c.low[p];
+            c.high.forEach((p, count) -> all.merge(p, count, Long::sum));
+            top.addAll(c.top);
+        }
+        for (int p = 0; p < DENSE_LIMIT; p++) if (low[p] > 0) all.put((long) p, low[p]);
+        top.sort(Comparator.comparingLong(Top::pointsHundredths).reversed());
+        return new Result(all, top);
     }
 
-    static void report(Leaderboard board, List<Top> top) {
+    private static String pts(long hundredths) {
+        return String.format(Locale.US, "%,.2f", hundredths / 100.0);
+    }
+
+    static void report(Leaderboard board, NavigableMap<Long, Long> rollsWithPoints, List<Top> top) {
         System.out.println("Roll tiers (Ramp split)");
         System.out.println("Tier          Target 1 in   Lowest points   Rolls in tier   Share of rolls   This tier or better");
         for (Tier t : Tier.values()) {
@@ -116,33 +143,41 @@ public final class LeaderboardCalculator {
             boolean reached = board.minPoints(t) != Long.MAX_VALUE;
             System.out.printf(Locale.US, "%-12s %12s %15s %15s %15s   %s%n", t.label(),
                     String.format(Locale.US, "%,.0f", t.rollOneIn()),
-                    reached ? String.format(Locale.US, "%,d", board.minPoints(t)) : "none",
+                    reached ? pts(board.minPoints(t)) : "none",
                     String.format(Locale.US, "%,d", rolls),
                     String.format(Locale.US, "%.4f%%", 100.0 * rolls / Roll.OUTCOMES),
                     reached ? String.format(Locale.US, "1 in %,.1f", board.oneIn(board.minPoints(t))) : "-");
         }
 
-        System.out.printf("%nRolls with %,d+ points (%d):%n", TOP_LIST_POINTS, top.size());
+        // How often two random rolls score exactly the same.
+        double tie = 0;
+        for (long count : rollsWithPoints.values()) {
+            double share = (double) count / Roll.OUTCOMES;
+            tie += share * share;
+        }
+        System.out.printf(Locale.US, "%nDifferent points totals: %,d. Two random rolls tie 1 time in %,.0f.%n",
+                rollsWithPoints.size(), 1 / tie);
+
+        System.out.printf("%nRolls with %s+ points (%d):%n", pts(TOP_LIST), top.size());
         int place = 0;
         for (Top t : top) {
             place++;
-            if (place > 80) {
+            if (place > 30) {
                 System.out.println("  ...");
                 break;
             }
-            System.out.printf(Locale.US, "  #%-3d %14s  %,7d points  %s%n", place, new Roll(t.hundredths()).display(),
-                    t.points(), board.tier(t.points()).label());
+            System.out.printf(Locale.US, "  #%-3d %14s  %10s points  %s%n", place, new Roll(t.hundredths()).display(),
+                    pts(t.pointsHundredths()), board.tier(t.pointsHundredths()).label());
         }
     }
 
-    static void write(long[] histogram, String fingerprint) throws IOException {
-        StringBuilder sb = new StringBuilder("# How many of the 200,000,001 rolls score exactly each points total\n");
+    static void write(NavigableMap<Long, Long> rollsWithPoints, String fingerprint) throws IOException {
+        StringBuilder sb = new StringBuilder("# How many of the 200,000,001 rolls score exactly each points total,\n");
+        sb.append("# in hundredths of a point (3641 = 36.41 points).\n");
         sb.append("# Generated by LeaderboardCalculator; do not edit by hand.\n");
         sb.append(Leaderboard.fingerprintLine(fingerprint));
-        sb.append("points,rolls\n");
-        for (int p = 0; p < histogram.length; p++) {
-            if (histogram[p] > 0) sb.append(p).append(',').append(histogram[p]).append('\n');
-        }
+        sb.append("points_hundredths,rolls\n");
+        rollsWithPoints.forEach((p, count) -> sb.append(p).append(',').append(count).append('\n'));
         Files.writeString(OUTPUT, sb.toString());
         System.out.println("\nWrote " + OUTPUT);
     }

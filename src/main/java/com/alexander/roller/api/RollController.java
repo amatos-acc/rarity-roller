@@ -23,13 +23,13 @@ public class RollController {
 
     /** One category as the browser sees it. */
     public record CategoryView(String id, String name, String description, String theme, String example,
-                               String tier, double oneIn, long count, long points) {}
+                               String tier, double oneIn, long count, double points) {}
 
     /**
      * What the browser receives for one roll. {@code oneIn} is how rare a roll this good
      * is (1 in this many rolls score at least as many points).
      */
-    public record RollResponse(long hundredths, String display, String tier, double oneIn, long points,
+    public record RollResponse(long hundredths, String display, String tier, double oneIn, double points,
                                double score, double totalScore, List<CategoryView> matches) {}
 
     private final RollService rollService;

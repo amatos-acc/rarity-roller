@@ -82,17 +82,20 @@ class RarityEngineTest {
 
     @Test
     void pointsAreTheSquareRootOfTheOdds() {
-        assertEquals(1, odds.points(byId("below-zero")));       // 1 in 2
-        assertEquals(36, odds.points(byId("prime-time")));      // 1 in 1,274
-        assertEquals(10_000, odds.points(byId("pi")));          // 1 in 100,000,000.5
-        assertEquals(14_142, odds.points(byId("absolute-zero"))); // 1 in 200,000,001
+        // Stored in hundredths of a point: 141 = 1.41 points.
+        assertEquals(141, odds.pointsHundredths(byId("below-zero")));          // √2 = 1.414...
+        assertEquals(3_569, odds.pointsHundredths(byId("prime-time")));        // √1,274 = 35.69...
+        assertEquals(1_000_000, odds.pointsHundredths(byId("pi")));            // √100,000,000.5
+        assertEquals(1_414_214, odds.pointsHundredths(byId("absolute-zero"))); // √200,000,001 = 14,142.136
+        assertEquals(1.41, odds.points(byId("below-zero")));
     }
 
     @Test
     void rarerCategoriesNeverGiveFewerPoints() {
         var sorted = Categories.ALL.stream().sorted(java.util.Comparator.comparingDouble(odds::oneIn)).toList();
         for (int i = 1; i < sorted.size(); i++) {
-            assertTrue(odds.points(sorted.get(i)) >= odds.points(sorted.get(i - 1)), sorted.get(i).id());
+            assertTrue(odds.pointsHundredths(sorted.get(i)) >= odds.pointsHundredths(sorted.get(i - 1)),
+                    sorted.get(i).id());
         }
     }
 
@@ -100,16 +103,18 @@ class RarityEngineTest {
     void rollPointsAreTheSumOfEveryMatch() {
         for (String v : new String[] {"3.14", "0.00", "-4,555.12", "482,019.55"}) {
             RarityResult r = roll(v);
-            assertEquals(r.matches().stream().mapToLong(RarityResult.Match::points).sum(), r.points(), v);
+            assertEquals(r.matches().stream().mapToLong(RarityResult.Match::pointsHundredths).sum(),
+                    r.pointsHundredths(), v);
         }
-        assertTrue(roll("3.14").points() > 10_000);
+        assertTrue(roll("3.14").points() > 10_000.0);
     }
 
     @Test
     void rollTierComesFromPoints() {
-        // ...but the roll 3.14 is Relic: 10,584 points, and over 66 rolls score more.
+        // ...but the roll 3.14 is Relic: 10,586.62 points, and over 66 rolls score more.
         RarityResult pi = roll("3.14");
-        assertEquals(10_584, pi.points());
+        assertEquals(1_058_662, pi.pointsHundredths());
+        assertEquals(10_586.62, pi.points());
         assertEquals(Tier.RELIC, pi.tier());
 
         assertEquals(Tier.MYTHIC, roll("0.00").tier());     // #1 of all 200,000,001 rolls
@@ -119,8 +124,8 @@ class RarityEngineTest {
         // A roll's tier and odds always agree with the leaderboard.
         for (String v : new String[] {"482,019.55", "-995,377.77", "12,321.00", "777,777.77"}) {
             RarityResult r = roll(v);
-            assertEquals(leaderboard.tier(r.points()), r.tier(), v);
-            assertEquals(leaderboard.oneIn(r.points()), r.oneIn(), v);
+            assertEquals(leaderboard.tier(r.pointsHundredths()), r.tier(), v);
+            assertEquals(leaderboard.oneIn(r.pointsHundredths()), r.oneIn(), v);
         }
     }
 
