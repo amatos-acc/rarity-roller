@@ -83,6 +83,31 @@ class RarityEngineTest {
     }
 
     @Test
+    void pointsAreTheSquareRootOfTheOdds() {
+        assertEquals(1, odds.points(byId("below-zero")));       // 1 in 2
+        assertEquals(36, odds.points(byId("prime-time")));      // 1 in 1,274
+        assertEquals(10_000, odds.points(byId("pi")));          // 1 in 100,000,000.5
+        assertEquals(14_142, odds.points(byId("absolute-zero"))); // 1 in 200,000,001
+    }
+
+    @Test
+    void rarerCategoriesNeverGiveFewerPoints() {
+        var sorted = Categories.ALL.stream().sorted(java.util.Comparator.comparingDouble(odds::oneIn)).toList();
+        for (int i = 1; i < sorted.size(); i++) {
+            assertTrue(odds.points(sorted.get(i)) >= odds.points(sorted.get(i - 1)), sorted.get(i).id());
+        }
+    }
+
+    @Test
+    void rollPointsAreTheSumOfEveryMatch() {
+        for (String v : new String[] {"3.14", "0.00", "-4,555.12", "482,019.55"}) {
+            RarityResult r = roll(v);
+            assertEquals(r.matches().stream().mapToLong(RarityResult.Match::points).sum(), r.points(), v);
+        }
+        assertTrue(roll("3.14").points() > 10_000);
+    }
+
+    @Test
     void everyRollMatchesSomething() {
         for (String v : new String[] {"0.00", "0.01", "-0.01", "1,000,000.00", "-1,000,000.00", "482,019.55"}) {
             assertFalse(roll(v).matches().isEmpty(), v);

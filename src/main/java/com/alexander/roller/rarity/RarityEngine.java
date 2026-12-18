@@ -41,7 +41,7 @@ public class RarityEngine {
         List<RarityResult.Match> matches = new ArrayList<>();
         for (Category c : categories) {
             if (c.matches(facts)) {
-                matches.add(new RarityResult.Match(c, odds.oneIn(c), odds.tier(c)));
+                matches.add(new RarityResult.Match(c, odds.oneIn(c), odds.tier(c), odds.points(c)));
             }
         }
         matches.sort(Comparator.comparingDouble(RarityResult.Match::oneIn).reversed());
@@ -50,8 +50,12 @@ public class RarityEngine {
         // categories, so the list is never empty.
         RarityResult.Match best = matches.get(0);
         double total = 0;
-        for (RarityResult.Match m : matches) total += Math.log10(m.oneIn());
-        return new RarityResult(List.copyOf(matches), best, Math.log10(best.oneIn()), total);
+        long points = 0;
+        for (RarityResult.Match m : matches) {
+            total += Math.log10(m.oneIn());
+            points += m.points();
+        }
+        return new RarityResult(List.copyOf(matches), best, Math.log10(best.oneIn()), total, points);
     }
 
     public List<Category> categories() {

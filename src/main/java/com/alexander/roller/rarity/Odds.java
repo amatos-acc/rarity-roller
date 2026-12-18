@@ -47,6 +47,15 @@ public class Odds {
         return (double) Roll.OUTCOMES / count(c);
     }
 
+    /**
+     * Points for matching this category: the square root of its "1 in X", rounded.
+     * Every 100 times rarer is worth 10 times more points, so 1 in 2 gives 1 point,
+     * 1 in 10,000 gives 100 and 1 in 100,000,000 gives 10,000.
+     */
+    public long points(Category c) {
+        return Math.round(Math.sqrt(oneIn(c)));
+    }
+
     public Tier tier(Category c) {
         return Tier.forOneIn(oneIn(c));
     }

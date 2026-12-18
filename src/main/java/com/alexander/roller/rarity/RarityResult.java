@@ -10,11 +10,12 @@ import java.util.List;
  * @param best       the rarest of them; it decides the roll's tier
  * @param score      log10 of the best category's "1 in X" (1 in 1,000 → 3.0); higher is rarer
  * @param totalScore the scores of all matched categories added together; breaks ties in PvP
+ * @param points     the points of all matched categories added together
  */
-public record RarityResult(List<Match> matches, Match best, double score, double totalScore) {
+public record RarityResult(List<Match> matches, Match best, double score, double totalScore, long points) {
 
-    /** One category a roll belongs to, with its odds. */
-    public record Match(Category category, double oneIn, Tier tier) {}
+    /** One category a roll belongs to, with its odds and the points it is worth. */
+    public record Match(Category category, double oneIn, Tier tier, long points) {}
 
     public Tier tier() {
         return best.tier();

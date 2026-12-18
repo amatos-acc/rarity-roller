@@ -11,7 +11,11 @@
     #number { font-size: clamp(2.5rem, 9vw, 5rem); font-variant-numeric: tabular-nums;
               margin: 1rem 0 .25rem; min-height: 1.2em; }
     #tier { font-size: 1.4rem; font-weight: 700; min-height: 1.5em; }
-    #odds { color: #9aa0a6; min-height: 1.5em; margin-bottom: 1.5rem; }
+    #odds { color: #9aa0a6; min-height: 1.5em; }
+    #points { font-size: 1.2rem; font-weight: 600; color: #ffd23f; min-height: 1.5em; margin-bottom: 1.5rem; }
+    #total { color: #9aa0a6; margin-top: 1rem; }
+    #total b { color: #e8eaed; font-variant-numeric: tabular-nums; }
+    li .pts { color: #ffd23f; font-weight: 600; }
     button { font-size: 1.25rem; padding: .75rem 2.5rem; border: 0; border-radius: 999px;
              background: #7c5cff; color: white; cursor: pointer; }
     button:disabled { opacity: .6; cursor: wait; }
@@ -30,7 +34,9 @@
   <div id="number">?</div>
   <div id="tier"></div>
   <div id="odds"></div>
+  <div id="points"></div>
   <button id="roll">Roll</button>
+  <div id="total">Total: <b id="total-points">0</b> points from <b id="roll-count">0</b> rolls</div>
   <ul id="matches"></ul>
 </main>
 <script>
@@ -39,6 +45,14 @@
   const tier = document.getElementById('tier');
   const odds = document.getElementById('odds');
   const list = document.getElementById('matches');
+  const points = document.getElementById('points');
+  const totalPoints = document.getElementById('total-points');
+  const rollCount = document.getElementById('roll-count');
+
+  // Running total for this visit (it resets when the page reloads).
+  let total = 0;
+  let rolls = 0;
+  const fmt = n => n.toLocaleString('en-US');
 
   // Placeholder colours until Stage 3's redesign.
   const colors = {
@@ -60,7 +74,10 @@
     right.style.color = colors[c.tier];
     const o = document.createElement('small');
     o.textContent = oneIn(c.oneIn);
-    right.appendChild(o);
+    const p = document.createElement('small');
+    p.className = 'pts';
+    p.textContent = '+' + fmt(c.points) + (c.points === 1 ? ' point' : ' points');
+    right.append(o, p);
     li.append(left, right);
     return li;
   }
@@ -74,6 +91,11 @@
       tier.textContent = roll.tier;
       tier.style.color = colors[roll.tier];
       odds.textContent = oneIn(roll.oneIn) + ' · ' + roll.matches.length + ' categories';
+      points.textContent = '+' + fmt(roll.points) + ' points';
+      total += roll.points;
+      rolls += 1;
+      totalPoints.textContent = fmt(total);
+      rollCount.textContent = fmt(rolls);
       list.replaceChildren(...roll.matches.map(item));
     } catch (e) {
       number.textContent = 'Error';
