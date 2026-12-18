@@ -150,4 +150,32 @@ class CategoriesTest {
         assertTrue(is("three-peat", "780,380.80"));       // 80 three times
         assertFalse(is("three-peat", "777,777.77"));      // a double doesn't count as a pair of different digits
     }
+
+    @Test
+    void mathBatchTwo() {
+        assertTrue(is("stacked-up", "4,851.98"));         // 1 + 2 + ... + 98
+        assertFalse(is("stacked-up", "4,851.97"));
+        assertTrue(is("prime-position", "29.10"));       // 29 is the 10th prime
+        assertFalse(is("prime-position", "29.09"));
+        assertTrue(is("emirp", "107.00"));               // 701 is prime too
+        assertFalse(is("emirp", "101.00"));              // a palindrome: backwards it's the same prime
+        assertTrue(is("smith-number", "666.00"));
+        assertFalse(is("smith-number", "7.00"));         // primes don't count
+        assertTrue(is("pythagorean", "12.05"));          // 144 + 25 = 169
+        assertFalse(is("pythagorean", "12.06"));
+        assertTrue(is("automorphic", "890,625.00"));
+        assertFalse(is("automorphic", "890,624.00"));
+        assertTrue(is("factorion", "145.00"));           // 1! + 4! + 5!
+        assertTrue(is("keith-number", "197.00"));
+        assertFalse(is("keith-number", "198.00"));
+        assertTrue(is("odyssey", "837,799.00"));         // 524 Collatz steps
+        assertTrue(is("sieve-survivor", "33.00"));
+        assertFalse(is("sieve-survivor", "5.00"));       // crossed out by the 3-sieve
+        assertTrue(is("hidden-fibonacci", "35,245.78")); // 3,524,578
+        assertTrue(is("strangers", "3.14"));
+        assertFalse(is("strangers", "6.14"));            // both even
+        assertFalse(is("prime-power", "6.00"));          // 2 × 3: two different primes
+        assertEquals(12, NumberSets.where(NumberSets::isAutomorphic).cardinality());
+        assertEquals(4, NumberSets.where(NumberSets::isFactorion).cardinality()); // 1, 2, 145, 40,585
+    }
 }

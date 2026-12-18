@@ -111,14 +111,14 @@ class RarityEngineTest {
 
     @Test
     void rollTierComesFromPoints() {
-        // ...but the roll 3.14 is Relic: 10,590.14 points (Best for last added 3.52), and over 66 rolls score more.
+        // ...but the roll 3.14 is Relic: 10,807.42 points (it matches 3 is Fibonacci, triangular, prime ...), and over 66 rolls score more.
         RarityResult pi = roll("3.14");
-        assertEquals(1_059_014, pi.pointsHundredths());
-        assertEquals(10_590.14, pi.points());
+        assertEquals(1_080_742, pi.pointsHundredths());
+        assertEquals(10_807.42, pi.points());
         assertEquals(Tier.RELIC, pi.tier());
 
-        assertEquals(Tier.MYTHIC, roll("0.00").tier());     // #1 of all 200,000,001 rolls
-        assertEquals(Tier.MYTHIC, roll("1.00").tier());
+        assertEquals(Tier.MYTHIC, roll("0.00").tier());     // #3 of all 200,000,001 rolls
+        assertEquals(Tier.MYTHIC, roll("1.00").tier());     // #1 (with -1.00)
         assertEquals(Tier.PRIMORDIAL, roll("1,000,000.00").tier());
 
         // A roll's tier and odds always agree with the leaderboard.

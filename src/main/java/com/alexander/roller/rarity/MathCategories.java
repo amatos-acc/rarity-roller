@@ -78,6 +78,195 @@ final class MathCategories {
                 NumberSets.of(28, 29, 30, 31));
         list.whole(MATH, "perfect-game", "Perfect game", "A perfect score: 147 (snooker), 180 (darts) or 300 (bowling)",
                 "300.00", NumberSets.of(147, 180, 300));
+
+        addPrimesAndFactors(list);
+        addShapes(list);
+        addSequences(list);
+        addWholePart(list);
+        addWholeAndDecimals(list);
+        addHiddenNumbers(list);
+    }
+
+    // ---------------------------------------------------------------- batch 2 (added 2026-12-18)
+
+    private static boolean prime(long n) {
+        return n >= 2 && n <= NumberSets.MAX_WHOLE && NumberSets.PRIMES.get((int) n);
+    }
+
+    private static void addPrimesAndFactors(CategoryList list) {
+        list.whole(MATH, "six-apart", "Six apart", "A prime with another prime 6 away", "37.00",
+                NumberSets.where(n -> prime(n) && (prime(n - 6) || prime(n + 6))));
+        list.whole(MATH, "prime-cousins", "Prime cousins", "A prime with another prime 4 away", "43.00",
+                NumberSets.where(n -> prime(n) && (prime(n - 4) || prime(n + 4))));
+        list.whole(MATH, "sophie-germain", "Sophie Germain", "A prime p where 2p + 1 is also prime, like 89 (179)",
+                "89.00", NumberSets.where(n -> prime(n) && prime(2 * n + 1)));
+        list.whole(MATH, "emirp", "Emirp", "A prime that is a different prime backwards, like 107 (701)", "107.00",
+                NumberSets.where(n -> prime(n) && NumberSets.reverse(n) != n && prime(NumberSets.reverse(n))));
+        list.whole(MATH, "lonely-prime", "Lonely prime", "A prime with no other prime within 25 either side",
+                "577,427.00", NumberSets.where(n -> {
+                    if (!prime(n)) return false;
+                    for (int d = 1; d <= 25; d++) if (prime(n - d) || prime(n + d)) return false;
+                    return true;
+                }));
+        list.whole(MATH, "semiprime", "Semiprime", "Two primes multiplied, like 221 = 13 × 17", "221.00",
+                NumberSets.where(n -> n >= 4 && NumberSets.primeFactorCount((int) n) == 2));
+        list.whole(MATH, "three-way-split", "Three-way split", "Three different primes multiplied, like 1,001 = 7 × 11 × 13",
+                "1,001.00", NumberSets.where(n -> n >= 30 && NumberSets.primeFactorCount((int) n) == 3
+                        && NumberSets.isSquareFree((int) n)));
+        list.whole(MATH, "square-free", "Square-free", "No square (4, 9, 25 ...) divides it", "1,002.00",
+                NumberSets.where(n -> NumberSets.isSquareFree((int) n)));
+        list.whole(MATH, "abundant", "Abundant", "Its smaller divisors add up to more than itself", "120.00",
+                NumberSets.where(n -> n >= 1 && NumberSets.properDivisorSum((int) n) > n));
+        list.whole(MATH, "odd-abundance", "Odd abundance", "An odd number whose smaller divisors add up to more than itself",
+                "945.00", NumberSets.where(n -> n % 2 == 1 && NumberSets.properDivisorSum((int) n) > n));
+        list.whole(MATH, "smith-number", "Smith number",
+                "Its digits add up to the same as its prime factors' digits: 666 = 2 × 3 × 3 × 37", "666.00",
+                NumberSets.where(n -> NumberSets.isSmith((int) n)));
+        list.whole(MATH, "humble", "Humble", "No prime factor bigger than 7", "1,575.00",
+                NumberSets.where(n -> NumberSets.isSmooth((int) n, 7)));
+        list.whole(MATH, "powerful", "Powerful", "Every prime factor appears at least squared (but not a perfect square), like 108 = 2² × 3³",
+                "108.00", NumberSets.where(n -> NumberSets.isPowerful((int) n) && !NumberSets.isSquare(n)));
+        list.whole(MATH, "prime-power", "Prime power", "A prime to the 2nd power or higher, like 13⁴", "28,561.00",
+                NumberSets.where(n -> n >= 4 && NumberSets.isPrimePower((int) n)));
+    }
+
+    private static void addShapes(CategoryList list) {
+        list.whole(MATH, "rectangle-number", "Rectangle number", "A number times the next one: 70 × 71", "4,970.00",
+                NumberSets.sequence(n -> n * (n + 1)));
+        list.whole(MATH, "heptagonal", "Heptagonal", "Dots that form a 7-sided shape", "1,288.00",
+                NumberSets.sequence(n -> n * (5 * n - 3) / 2));
+        list.whole(MATH, "octagonal", "Octagonal", "Dots that form an 8-sided shape", "341.00",
+                NumberSets.sequence(n -> n * (3 * n - 2)));
+        list.whole(MATH, "star-number", "Star number", "Dots that form a 6-pointed star", "937.00",
+                NumberSets.sequence(n -> 6 * n * (n + 1) + 1));
+        list.whole(MATH, "centered-square", "Centered square", "Two neighboring squares added: 24² + 25²", "1,201.00",
+                NumberSets.sequence(n -> n * n + (n + 1) * (n + 1)));
+        list.whole(MATH, "centered-hexagonal", "Centered hexagonal", "Dots in hexagon rings around a center", "397.00",
+                NumberSets.sequence(n -> 3 * n * (n + 1) + 1));
+        list.whole(MATH, "cannonball-stack", "Cannonball stack", "1² + 2² + 3² + ... (balls in a square pyramid)",
+                "4,900.00", NumberSets.sequence(n -> n * (n + 1) * (2 * n + 1) / 6));
+        list.whole(MATH, "octahedral", "Octahedral", "Balls stacked in a double pyramid", "146.00",
+                NumberSets.sequence(n -> n * (2 * n * n + 1) / 3));
+        list.whole(MATH, "magic-constant", "Magic constant", "The row sum of a magic square: 15, 34, 65 ...", "34.00",
+                NumberSets.sequence(n -> n * (n * n + 1) / 2));
+    }
+
+    private static void addSequences(CategoryList list) {
+        list.whole(MATH, "self-number", "Self number", "No number plus its own digit sum makes it", "20.00",
+                NumberSets.selfNumbers());
+        list.whole(MATH, "sieve-survivor", "Sieve survivor", "A lucky number: survives Ulam's lucky sieve", "33.00",
+                NumberSets.luckyNumbers());
+        list.whole(MATH, "polydivisible", "Polydivisible", "The first k digits divide evenly by k, for every k",
+                "381,654.00", NumberSets.where(NumberSets::isPolydivisible));
+        list.whole(MATH, "long-journey", "Long journey", "Collatz (halve if even, else × 3 + 1) takes 250+ steps to reach 1",
+                "227,749.00", NumberSets.where(n -> NumberSets.collatzSteps(n) >= 250));
+        list.whole(MATH, "epic-journey", "Epic journey", "Collatz takes 350+ steps to reach 1", "401,151.00",
+                NumberSets.where(n -> NumberSets.collatzSteps(n) >= 350));
+        list.whole(MATH, "odyssey", "Odyssey", "Collatz takes 440+ steps to reach 1", "837,799.00",
+                NumberSets.where(n -> NumberSets.collatzSteps(n) >= 440));
+        list.whole(MATH, "padovan", "Padovan", "In the sequence 1, 1, 1, 2, 2, 3, 4, 5, 7, 9, 12 ...", "2,513.00",
+                NumberSets.recurrence3(1, 1, 1, false));
+        list.whole(MATH, "tribonacci", "Tribonacci", "Each number is the three before it added: 0, 1, 1, 2, 4, 7, 13 ...",
+                "35,890.00", NumberSets.recurrence3(0, 1, 1, true));
+        list.whole(MATH, "keith-number", "Keith number", "Its own digits start a sequence that hits it: 1, 9, 7, 17, 33, 57, 107, 197",
+                "197.00", NumberSets.where(NumberSets::isKeith));
+        BitSet leyland = new BitSet();
+        for (long x = 2; x < 20; x++) {
+            for (long y = x; y < 20; y++) {
+                double v = Math.pow(x, y) + Math.pow(y, x);
+                if (v <= NumberSets.MAX_WHOLE) leyland.set((int) v);
+            }
+        }
+        list.whole(MATH, "leyland", "Leyland", "x to the y plus y to the x, like 2⁹ + 9² = 593", "593.00", leyland);
+        list.whole(MATH, "palindromic-square", "Palindromic square", "A perfect square that reads the same both ways: 836²",
+                "698,896.00", NumberSets.where(n -> n >= 1 && NumberSets.isSquare(n) && NumberSets.isPalindrome(n)));
+        list.whole(MATH, "double-factorial", "Double factorial", "Every other number multiplied: 11 × 9 × 7 × 5 × 3 × 1",
+                "10,395.00", NumberSets.of(1, 2, 3, 8, 15, 48, 105, 384, 945, 3_840, 10_395, 46_080, 135_135, 645_120));
+        list.whole(MATH, "automorphic", "Automorphic", "Its square ends in itself: 76² = 5,776", "890,625.00",
+                NumberSets.where(NumberSets::isAutomorphic));
+        list.whole(MATH, "bell-number", "Bell number", "The number of ways to split a group into teams", "4,140.00",
+                NumberSets.of(1, 2, 5, 15, 52, 203, 877, 4_140, 21_147, 115_975));
+        list.whole(MATH, "primorial", "Primorial", "The first primes multiplied: 2 × 3 × 5 × 7 × 11 × 13", "30,030.00",
+                NumberSets.of(1, 2, 6, 30, 210, 2_310, 30_030, 510_510));
+        list.whole(MATH, "factorion", "Factorion", "Equals the sum of its digits' factorials: 4! + 0! + 5! + 8! + 5!",
+                "40,585.00", NumberSets.where(NumberSets::isFactorion));
+    }
+
+    /** The whole part belongs to a set, with any decimals. */
+    private static void addWholePart(CategoryList list) {
+        BitSet cubes = NumberSets.kthPowers(3);
+        BitSet fibonacci = NumberSets.recurrence(0, 1);
+        list.add(MATH, "prime-real-estate", "Prime real estate", "The whole part is prime, any decimals", "7,919.42",
+                f -> prime(f.whole()));
+        list.add(MATH, "harshad", "Harshad", "The whole part divides evenly by its own digit sum, like 1,729 ÷ 19",
+                "1,729.14", f -> f.whole() >= 1 && f.whole() % NumberSets.digitSum(f.whole()) == 0);
+        list.add(MATH, "triangle-zone", "Triangle zone", "The whole part is triangular, any decimals", "5,050.31",
+                f -> NumberSets.isTriangular(f.whole()));
+        list.add(MATH, "square-footage", "Square footage", "The whole part is a perfect square, any decimals", "1,024.75",
+                f -> NumberSets.isSquare(f.whole()));
+        list.add(MATH, "cube-farm", "Cube farm", "The whole part is a perfect cube, any decimals", "4,913.65",
+                f -> cubes.get((int) f.whole()));
+        list.add(MATH, "fibonacci-floor", "Fibonacci floor", "The whole part is a Fibonacci number, any decimals",
+                "377.91", f -> fibonacci.get((int) f.whole()));
+    }
+
+    /** Rules that link the whole part and the decimals. */
+    private static void addWholeAndDecimals(CategoryList list) {
+        long[] firstPrimes = new long[100];
+        for (int n = 2, k = 1; k < 100; n++) if (NumberSets.PRIMES.get(n)) firstPrimes[k++] = n;
+
+        list.add(MATH, "strangers", "Strangers", "The whole part and the decimals share no factor except 1",
+                "884,539.57", f -> f.dec() >= 1 && NumberSets.gcd(f.whole(), f.dec()) == 1);
+        list.add(MATH, "clean-division", "Clean division", "The whole part divides evenly by the decimals (.02 or more)",
+                "96.12", f -> f.dec() >= 2 && f.whole() % f.dec() == 0);
+        list.add(MATH, "perfect-fit", "Perfect fit", "The whole part divides evenly by the decimals (.10 or more)",
+                "500.25", f -> f.dec() >= 10 && f.whole() % f.dec() == 0);
+        list.add(MATH, "prime-couple", "Prime couple", "The whole part and the decimals are both prime", "7,919.13",
+                f -> prime(f.whole()) && prime(f.dec()));
+        list.add(MATH, "square-ending", "Square ending",
+                "The decimals are the last two digits of the whole part squared, like 12.44 (12² = 144)", "12.44",
+                f -> f.whole() >= 10 && f.dec() == f.whole() * f.whole() % 100);
+        list.add(MATH, "square-couple", "Square couple", "The whole part and the decimals are both perfect squares",
+                "1,024.49", f -> f.dec() >= 1 && NumberSets.isSquare(f.dec()) && NumberSets.isSquare(f.whole()));
+        list.add(MATH, "pythagorean", "Pythagorean", "Whole² + decimals² is a perfect square: 12² + 5² = 13²", "12.05",
+                f -> f.whole() >= 1 && f.dec() >= 1
+                        && NumberSets.isSquare(f.whole() * f.whole() + (long) f.dec() * f.dec()));
+        list.add(MATH, "stacked-up", "Stacked up", "The whole part is 1 + 2 + ... + the decimals: 1 + ... + 98 = 4,851",
+                "4,851.98", f -> f.dec() >= 1 && f.whole() == (long) f.dec() * (f.dec() + 1) / 2);
+        list.add(MATH, "prime-position", "Prime position", "The whole part is the n-th prime, n = the decimals: 29 is the 10th",
+                "29.10", f -> f.dec() >= 1 && f.whole() == firstPrimes[f.dec()]);
+        list.add(MATH, "fibonacci-position", "Fibonacci position",
+                "The whole part is the n-th Fibonacci number, n = the decimals (3 or more): 6,765 is the 20th", "6,765.20",
+                f -> f.dec() >= 3 && f.whole() == fibonacciNumber(f.dec()));
+    }
+
+    /** The n-th Fibonacci number (F1 = F2 = 1), or -1 if it is past 1,000,000. */
+    private static long fibonacciNumber(int n) {
+        long a = 0, b = 1;
+        for (int i = 0; i < n; i++) {
+            long next = a + b;
+            a = b;
+            b = next;
+            if (a > NumberSets.MAX_WHOLE) return -1;
+        }
+        return a;
+    }
+
+    /** All the digits read as one number, like Prime suspect: 35,245.78 → 3,524,578. */
+    private static void addHiddenNumbers(CategoryList list) {
+        BitSet fibonacci = new BitSet();
+        for (long a = 0, b = 1; a <= 100_000_000; ) {
+            fibonacci.set((int) a);
+            long next = a + b;
+            a = b;
+            b = next;
+        }
+        list.add(MATH, "hidden-triangular", "Hidden triangular", "All the digits, read as one number, are triangular: 50.50 → 5,050",
+                "50.50", f -> NumberSets.isTriangular(f.abs()));
+        list.add(MATH, "hidden-rectangle", "Hidden rectangle", "All the digits, read as one number, are n × (n + 1): 1.10 → 110 = 10 × 11",
+                "1.10", f -> NumberSets.isPronic(f.abs()));
+        list.add(MATH, "hidden-fibonacci", "Hidden Fibonacci", "All the digits, read as one number, are a Fibonacci number",
+                "35,245.78", f -> fibonacci.get((int) f.abs()));
     }
 
     private static BitSet pell() {
