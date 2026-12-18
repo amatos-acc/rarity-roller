@@ -124,4 +124,30 @@ class CategoriesTest {
         assertTrue(is("sum-equals-product", "-11.24"));  // 1+1+2+4 = 8 = 1×1×2×4
         assertFalse(is("sum-equals-product", "0.22"));   // digits 0, 2, 2: the leading 0 makes the product 0
     }
+
+    @Test
+    void digitPatternBatchOne() {
+        assertTrue(is("full-house", "333,184.48"));
+        assertFalse(is("full-house", "333,184.12"));      // a triple but no separate double
+        assertTrue(is("two-pair", "811,911.97"));
+        assertFalse(is("two-pair", "811,912.97"));        // only one double
+        assertTrue(is("return-trip", "970,835.97"));
+        assertFalse(is("return-trip", "970,835.79"));     // ends reversed: that's not the same pair
+        assertTrue(is("best-for-last", "3.14"));          // 4 beats 3 and 1
+        assertFalse(is("best-for-last", "3.13"));         // a tie isn't bigger
+        assertTrue(is("neighbors", "32,123.45"));
+        assertFalse(is("neighbors", "32,123.44"));        // 4 to 4 is a gap of 0
+        assertTrue(is("picture-frame", "7,999.97"));
+        assertFalse(is("picture-frame", "7,777.77"));     // the frame must differ from the middle
+        assertTrue(is("half-and-half", "666,655.55"));
+        assertFalse(is("half-and-half", "666,555.55"));   // 3 + 5 digits isn't half and half
+        assertTrue(is("plateau", "23,799.10"));
+        assertFalse(is("plateau", "23,789.10"));          // a sharp peak, no flat top
+        assertTrue(is("bowl", "41,000.49"));
+        assertTrue(is("mirror-nines", "8,490.51"));       // 8+1, 4+5, 9+0
+        assertFalse(is("mirror-nines", "8,490.52"));
+        assertTrue(is("hidden-staircase", "415,569.71")); // 4 _ 5 _ 6 _ 7
+        assertTrue(is("three-peat", "780,380.80"));       // 80 three times
+        assertFalse(is("three-peat", "777,777.77"));      // a double doesn't count as a pair of different digits
+    }
 }

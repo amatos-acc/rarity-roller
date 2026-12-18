@@ -111,10 +111,10 @@ class RarityEngineTest {
 
     @Test
     void rollTierComesFromPoints() {
-        // ...but the roll 3.14 is Relic: 10,586.62 points, and over 66 rolls score more.
+        // ...but the roll 3.14 is Relic: 10,590.14 points (Best for last added 3.52), and over 66 rolls score more.
         RarityResult pi = roll("3.14");
-        assertEquals(1_058_662, pi.pointsHundredths());
-        assertEquals(10_586.62, pi.points());
+        assertEquals(1_059_014, pi.pointsHundredths());
+        assertEquals(10_590.14, pi.points());
         assertEquals(Tier.RELIC, pi.tier());
 
         assertEquals(Tier.MYTHIC, roll("0.00").tier());     // #1 of all 200,000,001 rolls
