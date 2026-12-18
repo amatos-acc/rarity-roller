@@ -33,5 +33,60 @@ final class RoundNumberCategories {
                         && Long.toString(f.whole()).chars().distinct().count() == 1);
         list.add(ROUND_NUMBERS, "whole-sevens", "Whole sevens", "7, 77, 777 ... up to 777,777, as a whole number", "77,777.00",
                 f -> f.isWhole() && f.whole() > 0 && Long.toString(f.whole()).chars().allMatch(c -> c == '7'));
+
+        addNearMisses(list);
+        addOtherCountingSystems(list);
+        addRoundWithATwist(list);
+    }
+
+    // ---------------------------------------------------------------- batch 6 (added 2026-12-18)
+
+    /** Within 1.00 of a positive multiple of {@code step}, but not exactly on it. */
+    private static boolean closeTo(RollFacts f, long step) {
+        long unit = step * 100; // in hundredths
+        long nearest = Math.round((double) f.abs() / unit) * unit;
+        return nearest > 0 && f.abs() != nearest && Math.abs(f.abs() - nearest) <= 100;
+    }
+
+    private static void addNearMisses(CategoryList list) {
+        list.add(ROUND_NUMBERS, "close-to-a-grand", "Close to a grand", "Within 1.00 of a round thousand, but not on it",
+                "493,999.28", f -> closeTo(f, 1_000));
+        list.add(ROUND_NUMBERS, "close-to-ten-grand", "Close to ten grand", "Within 1.00 of a round ten thousand, but not on it",
+                "80,000.94", f -> closeTo(f, 10_000));
+        list.add(ROUND_NUMBERS, "close-to-a-hundred-grand", "Close to a hundred grand",
+                "Within 1.00 of a round hundred thousand, but not on it", "499,999.60", f -> closeTo(f, 100_000));
+    }
+
+    /** A whole number that is a positive multiple of m. */
+    private static boolean wholeMultiple(RollFacts f, long m) {
+        return f.isWhole() && f.whole() > 0 && f.whole() % m == 0;
+    }
+
+    private static void addOtherCountingSystems(CategoryList list) {
+        list.add(ROUND_NUMBERS, "round-gross", "Round gross", "A whole multiple of 144, a dozen dozen", "37,872.00",
+                f -> wholeMultiple(f, 144));
+        list.add(ROUND_NUMBERS, "round-in-hex", "Round in hex", "A whole multiple of 256: it ends in 00 in hexadecimal",
+                "76,800.00", f -> wholeMultiple(f, 256));
+        list.add(ROUND_NUMBERS, "great-gross", "Great gross", "A whole multiple of 1,728 (12 × 12 × 12)", "145,152.00",
+                f -> wholeMultiple(f, 1_728));
+        list.add(ROUND_NUMBERS, "dozenal-dream", "Dozenal dream", "A whole multiple of 20,736: it ends in 0000 in base 12",
+                "352,512.00", f -> wholeMultiple(f, 20_736));
+        java.util.Set<Long> romanLetters = java.util.Set.of(1L, 5L, 10L, 50L, 100L, 500L, 1_000L);
+        list.add(ROUND_NUMBERS, "roman-letter", "Roman letter", "A single Roman numeral: I, V, X, L, C, D or M", "500.00",
+                f -> f.isWhole() && romanLetters.contains(f.whole()));
+    }
+
+    private static void addRoundWithATwist(CategoryList list) {
+        list.add(ROUND_NUMBERS, "round-with-change", "Round with change",
+                "The whole part is one digit then zeros, plus some change, like 6,000.38", "6,000.38", f -> {
+                    long w = f.whole();
+                    if (w < 10 || f.dec() == 0) return false;
+                    while (w % 10 == 0) w /= 10;
+                    return w < 10;
+                });
+        java.util.Set<Long> shares = new java.util.HashSet<>();
+        for (long people = 2; people <= 100; people++) shares.add(Math.round(100_000_000.0 / people)); // hundredths
+        list.add(ROUND_NUMBERS, "fair-share", "Fair share", "A million split evenly between 2 to 100 people, to the cent",
+                "142,857.14", f -> shares.contains(f.abs()));
     }
 }

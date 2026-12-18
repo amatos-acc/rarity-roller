@@ -279,6 +279,16 @@ quarter-million,9
 half-million-mark,5
 whole-repdigit,108
 whole-sevens,12
+close-to-a-grand,399800
+close-to-ten-grand,39800
+close-to-a-hundred-grand,3800
+round-gross,13888
+round-in-hex,7812
+great-gross,1156
+dozenal-dream,96
+roman-letter,14
+round-with-change,8910
+fair-share,198
 prime-time,156996
 twin-prime,32674
 palindromic-prime,226

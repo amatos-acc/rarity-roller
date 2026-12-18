@@ -261,4 +261,24 @@ class CategoriesTest {
         assertFalse(is("digit-divisor", "1.29"));
         assertTrue(is("cyclic", "-1,428.57"));
     }
+
+    @Test
+    void roundNumberBatchSix() {
+        assertTrue(is("close-to-a-grand", "999.00"));       // 1.00 below 1,000
+        assertTrue(is("close-to-a-grand", "-4,001.00"));
+        assertFalse(is("close-to-a-grand", "4,000.00"));    // exactly round doesn't count
+        assertFalse(is("close-to-a-grand", "4,001.01"));    // more than 1.00 away
+        assertFalse(is("close-to-a-grand", "0.50"));        // 0 isn't a round thousand
+        assertTrue(is("round-gross", "288.00"));
+        assertFalse(is("round-gross", "288.01"));
+        assertTrue(is("dozenal-dream", "20,736.00"));
+        assertTrue(is("roman-letter", "-50.00"));           // L
+        assertFalse(is("roman-letter", "2.00"));            // II takes two letters
+        assertTrue(is("round-with-change", "90.74"));
+        assertFalse(is("round-with-change", "6,000.00"));   // no change
+        assertFalse(is("round-with-change", "6,100.38"));   // two non-zero digits in the whole part
+        assertTrue(is("fair-share", "333,333.33"));         // a million split 3 ways
+        assertTrue(is("fair-share", "166,666.67"));         // 6 ways, rounded up
+        assertFalse(is("fair-share", "333,333.34"));
+    }
 }
