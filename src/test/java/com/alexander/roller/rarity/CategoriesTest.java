@@ -178,4 +178,28 @@ class CategoriesTest {
         assertEquals(12, NumberSets.where(NumberSets::isAutomorphic).cardinality());
         assertEquals(4, NumberSets.where(NumberSets::isFactorion).cardinality()); // 1, 2, 145, 40,585
     }
+
+    @Test
+    void decimalBatchThree() {
+        assertTrue(is("calendar-date", "229.00"));       // Feb 29 counts (leap years)
+        assertFalse(is("calendar-date", "230.00"));      // Feb 30 doesn't
+        assertFalse(is("calendar-date", "1,301.00"));    // no 13th month
+        assertTrue(is("timestamp", "2,359.59"));         // 23:59:59
+        assertFalse(is("timestamp", "2,400.00"));        // no hour 24
+        assertFalse(is("timestamp", "1,260.00"));        // no minute 60
+        assertTrue(is("clock-time", "3.14"));            // 3:14
+        assertFalse(is("clock-time", "13.14"));          // past 12 o'clock
+        assertTrue(is("holiday", "-1,031.13"));          // Halloween, either sign
+        assertFalse(is("holiday", "122,500.00"));        // the whole part must be exactly 1,225
+        assertTrue(is("make-a-hundred", "1.99"));
+        assertFalse(is("make-a-hundred", "100.00"));     // 100 + 0 needs decimals
+        assertTrue(is("tiny-cube", "4.64"));
+        assertFalse(is("tiny-cube", "5.25"));            // 5³ = 125 doesn't fit in two decimals
+        assertTrue(is("hidden-change", "4,712.47"));
+        assertFalse(is("hidden-change", "4,712.12"));    // 12 only appears in the last two digits
+        assertTrue(is("digit-product", "112,243.48"));
+        assertFalse(is("digit-product", "1,000.00"));    // a product of 0 doesn't count
+        assertTrue(is("change-due", "4,563.37"));
+        assertTrue(is("price-tag", "-19.99"));
+    }
 }

@@ -3,6 +3,7 @@ package com.alexander.roller.rarity;
 import static com.alexander.roller.rarity.Theme.*;
 
 import java.util.BitSet;
+import java.util.Set;
 
 /** Decimals: patterns in the two digits after the point, and how they relate to the whole part. */
 final class DecimalCategories {
@@ -62,6 +63,149 @@ final class DecimalCategories {
                 f -> f.hundredthsDigit() > 0 && f.tenths() > 0 && f.whole() == power(f.tenths(), f.hundredthsDigit()));
         list.add(DECIMALS, "sum-squared", "Sum squared", "The whole part is the sum of all the digits, squared, like 324.18",
                 "324.18", f -> f.whole() > 0 && f.whole() == (long) f.sum() * f.sum());
+
+        addCents(list);
+        addCentsAndWholePart(list);
+        addPrices(list);
+        addTimesAndDates(list);
+        addWholePartFromDecimals(list);
+    }
+
+    // ---------------------------------------------------------------- batch 3 (added 2026-12-18)
+
+    private static final Set<Integer> PRIME_CENTS = Set.of(2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47,
+            53, 59, 61, 67, 71, 73, 79, 83, 89, 97);
+    private static final Set<Integer> TRIANGULAR_CENTS = Set.of(1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78, 91);
+    private static final Set<Integer> FIBONACCI_CENTS = Set.of(1, 2, 3, 5, 8, 13, 21, 34, 55, 89);
+    private static final Set<Integer> SQUARE_CENTS = Set.of(1, 4, 9, 16, 25, 36, 49, 64, 81);
+
+    /** Rules about the two decimal digits alone. */
+    private static void addCents(CategoryList list) {
+        list.add(DECIMALS, "wide-gap", "Wide gap", "The two decimal digits differ by 5 or more, like .19", "4,213.19",
+                f -> Math.abs(f.tenths() - f.hundredthsDigit()) >= 5);
+        list.add(DECIMALS, "odd-cents", "Odd cents", "Both decimal digits are odd, like .79", "4,213.79",
+                f -> f.tenths() % 2 == 1 && f.hundredthsDigit() % 2 == 1);
+        list.add(DECIMALS, "even-cents", "Even cents", "Both decimal digits are even, like .48", "4,213.48",
+                f -> f.tenths() % 2 == 0 && f.hundredthsDigit() % 2 == 0);
+        list.add(DECIMALS, "prime-cents", "Prime cents", "The decimals are prime: .02, .03, .05 ... .97", "4,213.97",
+                f -> PRIME_CENTS.contains(f.dec()));
+        list.add(DECIMALS, "triangular-cents", "Triangular cents", "The decimals are triangular: .01, .03, .06, .10 ... .91",
+                "4,213.28", f -> TRIANGULAR_CENTS.contains(f.dec()));
+        list.add(DECIMALS, "fibonacci-cents", "Fibonacci cents", "The decimals are Fibonacci: .01, .02, .03, .05, .08 ... .89",
+                "4,213.89", f -> FIBONACCI_CENTS.contains(f.dec()));
+        list.add(DECIMALS, "square-cents", "Square cents", "The decimals are a perfect square: .01, .04, .09 ... .81",
+                "4,213.49", f -> SQUARE_CENTS.contains(f.dec()));
+        list.add(DECIMALS, "ten-cents", "Ten cents", "The decimal digits add up to 10, like .37", "4,213.37",
+                f -> f.tenths() + f.hundredthsDigit() == 10);
+        list.add(DECIMALS, "constant-cents", "Constant cents", ".14 (pi), .71 (e), .41 (root 2) or .61 (golden ratio)",
+                "4,213.14", f -> f.dec() == 14 || f.dec() == 71 || f.dec() == 41 || f.dec() == 61);
+        list.add(DECIMALS, "squared-digit", "Squared digit", "The second decimal is the first one squared: .11, .24 or .39",
+                "4,213.39", f -> f.tenths() > 0 && f.tenths() * f.tenths() == f.hundredthsDigit());
+        list.add(DECIMALS, "thirds", "Thirds", "Ends in .33 or .67, like a third", "4,213.67",
+                f -> f.dec() == 33 || f.dec() == 67);
+        list.add(DECIMALS, "lucky-cents", "Lucky cents", "Ends in .77", "4,213.77", f -> f.dec() == 77);
+        list.add(DECIMALS, "a-penny", "A penny", "Ends in .01", "4,213.01", f -> f.dec() == 1);
+    }
+
+    /** The decimals compared with the whole part. */
+    private static void addCentsAndWholePart(CategoryList list) {
+        list.add(DECIMALS, "fresh-cents", "Fresh cents", "Neither decimal digit appears in the whole part", "8,402.17",
+                f -> !hasDigit(f.whole(), f.tenths()) && !hasDigit(f.whole(), f.hundredthsDigit()));
+        list.add(DECIMALS, "hidden-change", "Hidden change", "The decimals also appear earlier in the whole part, like 4,712.47",
+                "4,712.47", f -> {
+                    String whole = Long.toString(f.whole());
+                    return whole.length() >= 3
+                            && whole.substring(0, whole.length() - 2).contains(String.format("%02d", f.dec()));
+                });
+        list.add(DECIMALS, "checksum", "Checksum", "The decimals equal the whole part's digit sum: 4+1+9+0+1+4 = 19",
+                "419,014.19", f -> f.whole() > 0 && f.dec() == NumberSets.digitSum(f.whole()));
+        list.add(DECIMALS, "echo-start", "Echo start", "The decimals are the first digit twice, like 3,215.33", "3,215.33",
+                f -> f.whole() >= 10 && f.tenths() == f.first() && f.hundredthsDigit() == f.first());
+        list.add(DECIMALS, "one-cent-more", "One cent more", "The decimals are the whole part's last two digits plus 1",
+                "4,537.38", f -> f.whole() >= 10 && f.dec() == f.whole() % 100 + 1);
+        list.add(DECIMALS, "one-cent-less", "One cent less", "The decimals are the whole part's last two digits minus 1",
+                "4,537.36", f -> f.whole() >= 10 && f.dec() == f.whole() % 100 - 1);
+        list.add(DECIMALS, "change-due", "Change due", "The whole part's last two digits plus the decimals make 100",
+                "4,563.37", f -> f.whole() >= 100 && f.dec() > 0 && f.whole() % 100 + f.dec() == 100);
+        list.add(DECIMALS, "double-up", "Double up", "The decimals are double the whole part's last two digits",
+                "1,234.68", f -> f.whole() >= 10 && f.dec() > 0 && f.dec() == 2 * (f.whole() % 100));
+        list.add(DECIMALS, "half-off", "Half off", "The decimals are half the whole part's last two digits", "1,286.43",
+                f -> f.whole() >= 10 && f.whole() % 100 > 0 && f.whole() % 2 == 0 && f.dec() == f.whole() % 100 / 2);
+        list.add(DECIMALS, "matching-sums", "Matching sums", "The decimal digits add up to the same as the whole part's",
+                "9,011.29", f -> f.whole() > 0 && f.tenths() + f.hundredthsDigit() == NumberSets.digitSum(f.whole()));
+        list.add(DECIMALS, "digit-product", "Digit product", "The decimals are the whole part's digits multiplied: 1·1·2·2·4·3 = 48",
+                "112,243.48", f -> f.dec() > 0 && f.dec() == digitProduct(f.whole()));
+    }
+
+    private static void addPrices(CategoryList list) {
+        list.add(DECIMALS, "price-tag", "Price tag", "Ends in 9.99, like 19.99", "19.99",
+                f -> f.whole() % 10 == 9 && f.dec() == 99);
+        list.add(DECIMALS, "premium-price", "Premium price", "Ends in 99.99, like 1,299.99", "1,299.99",
+                f -> f.whole() % 100 == 99 && f.dec() == 99);
+        list.add(DECIMALS, "penny-over", "Penny over", "A round hundred plus one cent, like 4,500.01", "4,500.01",
+                f -> f.whole() >= 100 && f.whole() % 100 == 0 && f.dec() == 1);
+    }
+
+    private static final int[] DAYS_IN_MONTH = {0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+
+    /** The whole part read as month then day: 815 → Aug 15, 1,225 → Dec 25. */
+    private static boolean isDate(long whole) {
+        long month = whole / 100;
+        long day = whole % 100;
+        return month >= 1 && month <= 12 && day >= 1 && day <= DAYS_IN_MONTH[(int) month];
+    }
+
+    /** Fixed patterns: 13:45:27 always counts, whatever time it is when you roll. */
+    private static void addTimesAndDates(CategoryList list) {
+        Set<Long> holidays = Set.of(101L, 214L, 314L, 317L, 704L, 1_031L, 1_225L, 1_231L);
+        list.add(DECIMALS, "timestamp", "Timestamp", "Reads as a time hh:mm:ss, like 1,345.27 = 13:45:27", "1,345.27",
+                f -> f.whole() / 100 < 24 && f.whole() % 100 < 60 && f.dec() < 60);
+        list.add(DECIMALS, "calendar-date", "Calendar date", "The whole part is a real date, month then day: 815 = Aug 15",
+                "815.22", f -> isDate(f.whole()));
+        list.add(DECIMALS, "time-machine", "Time machine", "The whole part is a year from 1900 to 2099", "2,026.18",
+                f -> f.whole() >= 1_900 && f.whole() <= 2_099);
+        list.add(DECIMALS, "stopwatch", "Stopwatch", "Minutes and seconds, both under 60, like 42.17", "42.17",
+                f -> f.whole() < 60 && f.dec() < 60);
+        list.add(DECIMALS, "year-and-month", "Year and month", "A year from 1900 to 2099, then a month .01 to .12",
+                "1,969.07", f -> f.whole() >= 1_900 && f.whole() <= 2_099 && f.dec() >= 1 && f.dec() <= 12);
+        list.add(DECIMALS, "holiday", "Holiday",
+                "New Year's, Valentine's, Pi Day, St. Patrick's, July 4th, Halloween, Christmas or New Year's Eve, like 314 = Mar 14",
+                "314.15", f -> holidays.contains(f.whole()));
+        list.add(DECIMALS, "clock-time", "Clock time", "1 to 12 o'clock with valid minutes, like 12.45 = 12:45", "12.45",
+                f -> f.whole() >= 1 && f.whole() <= 12 && f.dec() < 60);
+        list.add(DECIMALS, "leap-day", "Leap day", "229 = Feb 29, any decimals", "229.24", f -> f.whole() == 229);
+    }
+
+    /** The whole part is worked out from the decimals: about 99 possible numbers each. */
+    private static void addWholePartFromDecimals(CategoryList list) {
+        list.add(DECIMALS, "make-a-hundred", "Make a hundred", "The whole part plus the decimals make 100: 63 + 37",
+                "63.37", f -> f.dec() > 0 && f.whole() + f.dec() == 100);
+        list.add(DECIMALS, "double-trouble", "Double trouble", "The whole part is twice the decimals: 84 = 2 × 42",
+                "84.42", f -> f.dec() > 0 && f.whole() == 2L * f.dec());
+        list.add(DECIMALS, "next-door", "Next door", "The whole part is one more than the decimals: 43.42", "43.42",
+                f -> f.dec() > 0 && f.whole() == f.dec() + 1);
+        list.add(DECIMALS, "times-ten", "Times ten", "The whole part is ten times the decimals: 370 = 10 × 37",
+                "370.37", f -> f.dec() > 0 && f.whole() == 10L * f.dec());
+        list.add(DECIMALS, "tiny-square", "Tiny square", "The decimals are the whole part squared: 7.49", "7.49",
+                f -> f.whole() >= 1 && f.dec() == f.whole() * f.whole());
+        list.add(DECIMALS, "tiny-cube", "Tiny cube", "The decimals are the whole part cubed: 4.64", "4.64",
+                f -> f.whole() >= 1 && f.dec() == f.whole() * f.whole() * f.whole());
+    }
+
+    private static boolean hasDigit(long n, int digit) {
+        do {
+            if (n % 10 == digit) return true;
+            n /= 10;
+        } while (n > 0);
+        return false;
+    }
+
+    /** The digits multiplied together: 112,243 → 48 (0 for 0). */
+    private static long digitProduct(long n) {
+        if (n == 0) return 0;
+        long product = 1;
+        for (; n > 0; n /= 10) product *= n % 10;
+        return product;
     }
 
     /** base to the power exp, for small whole numbers (9⁹ still fits easily in a long). */
