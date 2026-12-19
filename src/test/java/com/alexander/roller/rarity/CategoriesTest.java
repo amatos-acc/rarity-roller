@@ -586,4 +586,74 @@ class CategoriesTest {
         assertTrue(is("power-of-ten-floor", "1,000.37"));
         assertTrue(is("power-of-ten-floor", "1.99"));
     }
+
+    @Test
+    void evenStepFillersThree() {
+        assertTrue(is("even-sum", "1,234.00"));
+        assertFalse(is("even-sum", "1,234.01"));
+        assertTrue(is("top-heavy", "8,401.25"));
+        assertTrue(is("leap-year", "2,000.50"));
+        assertFalse(is("leap-year", "1,900.50"));          // a century not divisible by 400
+        assertTrue(is("three-pairs", "112,233.45"));
+        assertTrue(is("dozen-mark", "1,440.75"));
+        assertTrue(is("four-flavors", "1,212.34"));
+        assertTrue(is("round-sum", "4,321.73"));
+        assertTrue(is("sudoku-row", "918,273.64"));
+        assertFalse(is("sudoku-row", "918,273.60"));        // has a 0
+        assertTrue(is("two-cubes", "1,729.00"));
+        assertTrue(is("four-nines", "9,199.95"));
+        assertTrue(is("turns-mark", "720.15"));
+        assertTrue(is("years-mark", "730.50"));
+        assertTrue(is("four-zeros", "100,200.31"));
+        assertFalse(is("four-zeros", "100,200.03"));        // five 0s
+        assertTrue(is("fifty-five", "99,997.93"));
+        assertTrue(is("whole-weeks", "4,914.00"));
+        assertFalse(is("whole-weeks", "4,914.01"));
+        assertTrue(is("whole-nines", "8,118.00"));
+        assertTrue(is("starts-with-123", "123,908.41"));
+        assertTrue(is("daily-steps", "7,500.00"));
+        assertTrue(is("whole-hours", "1,440.00"));
+        assertTrue(is("fourteener", "14,505.00"));
+        assertTrue(is("golf-hole", "425.30"));
+        assertTrue(is("near-cube", "28.40"));
+        assertTrue(is("near-cube", "999,999.99"));        // 100³ - 1
+        assertTrue(is("digit-sum-ten", "2,035.00"));
+        assertTrue(is("only-one-two-three", "3,212.13"));
+        assertTrue(is("mains-voltage", "230.00"));
+        assertTrue(is("piano-keys", "88.00"));
+        assertTrue(is("two-quads", "111,133.33"));
+        assertTrue(is("whole-years", "1,095.00"));
+        assertTrue(is("full-turns", "1,080.00"));
+        assertTrue(is("count-to-five", "512,345.08"));
+        assertTrue(is("pool-ball", "8.25"));
+        assertTrue(is("dartboard", "50.99"));
+        assertTrue(is("mirror-time", "7.07"));
+        assertTrue(is("mirror-time", "23.23"));
+        assertTrue(is("small-prime", "97.00"));
+        assertTrue(is("square-root-cents", "2.24"));
+        assertTrue(is("hidden-fifth-power", "2.43"));
+        assertTrue(is("hidden-lucas", "1.23"));
+        assertTrue(is("physics-constants", "6.63"));
+        assertTrue(is("deep-constants", "1.30"));
+        assertTrue(is("track-race", "10,000.00"));
+        assertTrue(is("imperial-units", "63,360.00"));
+        assertTrue(is("modem-speed", "56,000.00"));
+        assertTrue(is("holiday-date", "10.31"));
+        assertTrue(is("hidden-power-of-three", "7.29"));
+        assertTrue(is("hidden-factorial", "50.40"));
+        assertTrue(is("mersenne-number", "524,287.00"));
+        assertTrue(is("frame-rate", "59.94"));
+        assertTrue(is("us-money", "0.50"));
+        assertTrue(is("powers-of-e", "54.60"));
+        assertTrue(is("powers-of-pi", "31.01"));
+        assertTrue(is("hidden-perfect", "335,503.36"));
+        assertTrue(is("seconds-counts", "604,800.00"));
+        assertTrue(is("sound-speeds", "1,234.80"));
+        assertTrue(is("body-heat", "310.15"));
+        assertTrue(is("moon-facts", "1.62"));
+        assertTrue(is("sun-facts", "696,340.00"));
+        assertTrue(is("floppy-disk", "5.25"));
+        assertTrue(is("integer-limits", "65,535.00"));
+        assertTrue(is("roman-pair", "900.00"));
+    }
 }

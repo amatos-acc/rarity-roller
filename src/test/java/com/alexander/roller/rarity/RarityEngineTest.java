@@ -111,11 +111,11 @@ class RarityEngineTest {
 
     @Test
     void rollTierComesFromPoints() {
-        // ...but the roll 3.14 is Relic: 16,500.08 points (3 is Fibonacci and prime, 3:14 is a clock time, 3.14 is a circle's area ...), and 67 other rolls score at least as much.
+        // ...but the roll 3.14 is Legendary, just: 23,172.68 points (3 is Fibonacci and prime, 3:14 is a clock time, 3.14 is Pi Day ...), and 44 other rolls score at least as much.
         RarityResult pi = roll("3.14");
-        assertEquals(1_650_008, pi.pointsHundredths());
-        assertEquals(16_500.08, pi.points());
-        assertEquals(Tier.RELIC, pi.tier());
+        assertEquals(2_317_268, pi.pointsHundredths());
+        assertEquals(23_172.68, pi.points());
+        assertEquals(Tier.LEGENDARY, pi.tier());
 
         assertEquals(Tier.MYTHIC, roll("0.00").tier());     // #3 of all 200,000,001 rolls
         assertEquals(Tier.MYTHIC, roll("1.00").tier());     // #2; -1.00 (also Under par) is #1

@@ -43,6 +43,7 @@ final class RoundNumberCategories {
         addSimilarIdeas(list);
         addEvenStepFillers(list);
         addEvenStepFillersTwo(list);
+        addEvenStepFillersThree(list);
     }
 
     // ---------------------------------------------------------------- batch 6 (added 2026-12-18)
@@ -135,6 +136,31 @@ final class RoundNumberCategories {
         for (Object[] row : marks) {
             int n = (int) row[0];
             list.add(ROUND_NUMBERS, (String) row[1], (String) row[2], (String) row[3], (String) row[4], f -> f.whole() % n == 0);
+        }
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 3 (added 2026-12-19)
+
+    private static void addEvenStepFillersThree(CategoryList list) {
+        Object[][] marks = {
+                {12, "dozen-mark", "Dozen mark", "The whole part is a multiple of 12, any decimals", "1,440.75"},
+                {360, "turns-mark", "Turns mark", "The whole part is a multiple of 360 (full turns), any decimals", "720.15"},
+                {365, "years-mark", "Years mark", "The whole part is a multiple of 365 (whole years in days), any decimals", "730.50"},
+        };
+        for (Object[] row : marks) {
+            int n = (int) row[0];
+            list.add(ROUND_NUMBERS, (String) row[1], (String) row[2], (String) row[3], (String) row[4], f -> f.whole() % n == 0);
+        }
+        Object[][] wholes = {
+                {7, "whole-weeks", "Whole weeks", "A whole number that is a multiple of 7", "4,914.00"},
+                {9, "whole-nines", "Whole nines", "A whole number that is a multiple of 9", "8,118.00"},
+                {60, "whole-hours", "Whole hours", "A whole number that is a multiple of 60", "1,440.00"},
+                {360, "full-turns", "Full turns", "A whole number that is a multiple of 360", "1,080.00"},
+                {365, "whole-years", "Whole years", "A whole number that is a multiple of 365", "1,095.00"},
+        };
+        for (Object[] row : wholes) {
+            int n = (int) row[0];
+            list.add(ROUND_NUMBERS, (String) row[1], (String) row[2], (String) row[3], (String) row[4], f -> f.isWhole() && f.whole() % n == 0);
         }
     }
 }

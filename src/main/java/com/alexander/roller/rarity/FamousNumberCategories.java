@@ -71,6 +71,7 @@ final class FamousNumberCategories {
         addObviousIdeas(list);
         addSimilarIdeas(list);
         addEvenStepFillersTwo(list);
+        addEvenStepFillersThree(list);
     }
 
     // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
@@ -223,5 +224,25 @@ final class FamousNumberCategories {
                 f -> f.whole() <= 1_439);
         list.add(FAMOUS, "day-of-the-year", "Day of the year", "The whole part is 1 to 366, a day of the year", "256.08",
                 f -> f.whole() >= 1 && f.whole() <= 366);
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 3 (added 2026-12-19)
+
+    private static void addEvenStepFillersThree(CategoryList list) {
+        list.add(FAMOUS, "leap-year", "Leap year",
+                "The whole part is a leap year: divisible by 4, but centuries only if divisible by 400, any decimals", "2,024.50",
+                f -> f.whole() % 4 == 0 && (f.whole() % 100 != 0 || f.whole() % 400 == 0));
+        String[] mirrorTimes = new String[23];
+        for (int h = 1; h <= 23; h++) mirrorTimes[h - 1] = h + "." + (h < 10 ? "0" + h : "" + h);
+        list.famousAny("mirror-time", "Mirror time", "Hour and minutes match on a 24-hour clock: 1.01, 12.12 ... 23.23", "12.12", mirrorTimes);
+        list.famousAny("holiday-date", "Holiday date",
+                "A holiday as month.day: 1.01, 2.14, 3.14, 3.17, 4.01, 7.04, 10.31, 11.11, 12.25 or 12.31", "12.25",
+                "1.01", "2.14", "3.14", "3.17", "4.01", "7.04", "10.31", "11.11", "12.25", "12.31");
+        list.famousAny("us-money", "US money", "A US coin or bill: 0.01, 0.05, 0.10, 0.25, 0.50, 1, 2, 5, 10, 20, 50 or 100", "0.25",
+                "0.01", "0.05", "0.10", "0.25", "0.50", "1.00", "2.00", "5.00", "10.00", "20.00", "50.00", "100.00");
+        list.famousAny("seconds-counts", "Seconds counts", "Seconds in a minute (60), hour (3,600), day (86,400) or week (604,800)", "3,600.00",
+                "60.00", "3,600.00", "86,400.00", "604,800.00");
+        list.famousAny("roman-pair", "Roman pair", "Written with a subtracting pair in Roman numerals: 4 (IV), 9 (IX), 40 (XL), 90 (XC), 400 (CD) or 900 (CM)",
+                "40.00", "4.00", "9.00", "40.00", "90.00", "400.00", "900.00");
     }
 }

@@ -34,6 +34,13 @@ final class CategoryList {
         add(theme, id, name, description, example, f -> f.isWhole() && set.get((int) f.whole()));
     }
 
+    /** Any one of several exact values, positive or negative, in any theme (not counted as famous). */
+    void exactly(Theme theme, String id, String name, String description, String example, String... values) {
+        java.util.Set<Long> set = new java.util.HashSet<>();
+        for (String value : values) set.add(Math.abs(Category.parse(value)));
+        add(theme, id, name, description, example, f -> set.contains(f.abs()));
+    }
+
     /** Exactly one value, positive or negative: e.g. 3.14 or -3.14. */
     void famous(String id, String name, String description, String value) {
         long v = Math.abs(Category.parse(value));

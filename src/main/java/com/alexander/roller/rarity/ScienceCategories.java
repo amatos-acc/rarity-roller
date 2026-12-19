@@ -20,6 +20,7 @@ final class ScienceCategories {
         addSimilarIdeas(list);
         addEvenStepFillers(list);
         addEvenStepFillersTwo(list);
+        addEvenStepFillersThree(list);
     }
 
     private static Set<Long> setOf(long... values) {
@@ -188,5 +189,29 @@ final class ScienceCategories {
                 "-8,370.00", f -> f.negative() && f.abs() >= 600_000 && f.abs() <= 1_093_500);
         list.addSigned(SCIENCE, "liquid-water", "Liquid water", "32 to 212 (°F), where water is liquid (positive only)",
                 "98.60", f -> !f.negative() && f.abs() >= 3_200 && f.abs() <= 21_200);
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 3 (added 2026-12-19)
+
+    private static void addEvenStepFillersThree(CategoryList list) {
+        list.addSigned(SCIENCE, "daily-steps", "Daily steps", "5,000 to 10,000: a day's steps (positive only)", "7,500.00",
+                f -> !f.negative() && f.abs() >= 500_000 && f.abs() <= 1_000_000);
+        list.addSigned(SCIENCE, "fourteener", "Fourteener", "14,000 to 14,505: a mountain over 14,000 ft, up to Mount Whitney (positive only)",
+                "14,179.00", f -> !f.negative() && f.abs() >= 1_400_000 && f.abs() <= 1_450_500);
+        list.addSigned(SCIENCE, "mains-voltage", "Mains voltage", "100 to 240: the voltage at a wall socket somewhere in the world (positive only)",
+                "230.00", f -> !f.negative() && f.abs() >= 10_000 && f.abs() <= 24_000);
+        addExactly(list, "physics-constants", "Physics constants",
+                "9.81 (g), 6.67 (G), 6.63 (Planck), 1.60 (electron charge), 8.31 (gas constant), 6.02 (Avogadro), 1.38 (Boltzmann) or 8.99 (Coulomb)",
+                "6.63", 981, 667, 663, 160, 831, 602, 138, 899);
+        addExactly(list, "imperial-units", "Imperial units",
+                "12 (inches in a foot), 36 (in a yard), 16 (ounces in a pound), 14 (pounds in a stone), 1,760 (yards in a mile), 2,000 (pounds in a ton), 5,280 (feet in a mile) or 63,360 (inches in a mile)",
+                "1,760.00", 1_200, 3_600, 1_600, 1_400, 176_000, 200_000, 528_000, 6_336_000);
+        addExactly(list, "sound-speeds", "Sound speeds", "The speed of sound: 343.00 m/s, 1,234.80 km/h, 767.27 mph or 1,125.33 ft/s",
+                "767.27", 34_300, 123_480, 76_727, 112_533);
+        addExactly(list, "body-heat", "Body heat", "Body temperature: 37.00 °C, 98.60 °F or 310.15 K", "37.00", 3_700, 9_860, 31_015);
+        addExactly(list, "moon-facts", "Moon facts", "1,737.40 (radius, km), 3,474.80 (width, km) or 1.62 (gravity, m/s²)", "1,737.40",
+                173_740, 347_480, 162);
+        addExactly(list, "sun-facts", "Sun facts", "696,340.00 (radius, km), 5,772.00 (surface, K), 8.32 (minutes for its light to reach us) or 4.60 (age, billion years)",
+                "5,772.00", 69_634_000, 577_200, 832, 460);
     }
 }

@@ -56,6 +56,7 @@ final class DigitMixCategories {
                 f -> f.sum() > 0 && f.sum() == digitProduct(f));
         addEvenStepFillers(list);
         addEvenStepFillersTwo(list);
+        addEvenStepFillersThree(list);
     }
 
     /** All the digits multiplied together (any 0 makes it 0). */
@@ -104,5 +105,39 @@ final class DigitMixCategories {
         int most = 0;
         for (int k = 0; k < 10; k++) most = Math.max(most, f.count(k));
         return most;
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 3 (added 2026-12-19)
+
+    private static void addEvenStepFillersThree(CategoryList list) {
+        list.add(DIGIT_MIX, "even-sum", "Even sum", "The digits add up to an even number", "1,234.00", f -> f.sum() % 2 == 0);
+        list.add(DIGIT_MIX, "round-sum", "Round sum", "The digits add up to a multiple of 10", "4,321.73", f -> f.sum() % 10 == 0);
+        list.add(DIGIT_MIX, "three-pairs", "Three pairs", "Three different digits each appear exactly twice (or more pairs)", "112,233.45",
+                f -> {
+                    int pairs = 0;
+                    for (int k = 0; k < 10; k++) if (f.count(k) == 2) pairs++;
+                    return pairs >= 3;
+                });
+        list.add(DIGIT_MIX, "four-flavors", "Four flavors", "Exactly four different digits", "1,212.34", f -> differentDigits(f) == 4);
+        list.add(DIGIT_MIX, "sudoku-row", "Sudoku row", "Eight digits, all different, and no 0s", "918,273.64",
+                f -> f.len() == 8 && f.count(0) == 0 && differentDigits(f) == 8);
+        list.add(DIGIT_MIX, "four-nines", "Four nines", "At least four 9s", "9,199.95", f -> f.count(9) >= 4);
+        list.add(DIGIT_MIX, "four-zeros", "Four zeros", "Exactly four 0s", "100,200.31", f -> f.count(0) == 4);
+        list.add(DIGIT_MIX, "fifty-five", "Fifty-five", "Digits add up to exactly 55", "99,997.93", f -> f.sum() == 55);
+        list.add(DIGIT_MIX, "digit-sum-ten", "Perfect ten", "Digits add up to exactly 10", "2,035.00", f -> f.sum() == 10);
+        list.add(DIGIT_MIX, "only-one-two-three", "Only 1, 2, 3", "Three digits or more, using only 1s, 2s and 3s", "3,212.13",
+                f -> f.len() >= 3 && f.count(1) + f.count(2) + f.count(3) == f.len());
+        list.add(DIGIT_MIX, "two-quads", "Two quads", "Two different digits each appear at least four times", "111,133.33",
+                f -> {
+                    int quads = 0;
+                    for (int k = 0; k < 10; k++) if (f.count(k) >= 4) quads++;
+                    return quads >= 2;
+                });
+    }
+
+    private static int differentDigits(RollFacts f) {
+        int different = 0;
+        for (int k = 0; k < 10; k++) if (f.count(k) > 0) different++;
+        return different;
     }
 }

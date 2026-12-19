@@ -20,6 +20,7 @@ final class GameCategories {
         addSimilarIdeas(list);
         addEvenStepFillers(list);
         addEvenStepFillersTwo(list);
+        addEvenStepFillersThree(list);
     }
 
     /** The whole part is in a set; any decimals. */
@@ -170,5 +171,19 @@ final class GameCategories {
                 "187.25", f -> !f.negative() && f.whole() <= 300);
         list.addSigned(GAMES, "darts-visit", "Darts visit", "The whole part is 0 to 180, what three darts can score (positive only)",
                 "140.60", f -> !f.negative() && f.whole() <= 180);
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 3 (added 2026-12-19)
+
+    private static void addEvenStepFillersThree(CategoryList list) {
+        list.addSigned(GAMES, "golf-hole", "Golf hole", "The whole part is 100 to 600, a golf hole's length in yards (positive only)", "425.30",
+                f -> !f.negative() && f.whole() >= 100 && f.whole() <= 600);
+        list.addSigned(GAMES, "piano-keys", "Piano keys", "The whole part is 1 to 88, a key on a piano (positive only)", "88.00",
+                f -> !f.negative() && f.whole() >= 1 && f.whole() <= 88);
+        list.add(GAMES, "pool-ball", "Pool ball", "The whole part is 1 to 15, a numbered pool ball", "8.25", f -> f.whole() >= 1 && f.whole() <= 15);
+        list.add(GAMES, "dartboard", "Dartboard", "The whole part is on a dartboard: 1 to 20, 25 (outer bull) or 50 (bullseye)", "25.10",
+                f -> (f.whole() >= 1 && f.whole() <= 20) || f.whole() == 25 || f.whole() == 50);
+        list.exactly(GAMES, "track-race", "Track race", "A running race in metres: 100, 200, 400, 800, 1,500, 5,000 or 10,000", "1,500.00",
+                "100.00", "200.00", "400.00", "800.00", "1,500.00", "5,000.00", "10,000.00");
     }
 }

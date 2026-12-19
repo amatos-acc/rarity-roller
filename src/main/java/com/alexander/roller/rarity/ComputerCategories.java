@@ -29,6 +29,7 @@ final class ComputerCategories {
                 "443.21", 21, 22, 23, 25, 53, 80, 443, 3_000, 3_306, 5_432, 8_080);
         addEvenStepFillers(list);
         addEvenStepFillersTwo(list);
+        addEvenStepFillersThree(list);
     }
 
     /** The whole part is in a set; any decimals. */
@@ -51,5 +52,18 @@ final class ComputerCategories {
     private static void addEvenStepFillersTwo(CategoryList list) {
         list.add(COMPUTERS, "not-found", "Not found", "Has 404 in it, the web's page-not-found code", "1,404.50", f -> f.contains("404"));
         list.add(COMPUTERS, "byte-sized", "Byte sized", "The whole part is 0 to 255, what one byte can hold", "255.40", f -> f.whole() <= 255);
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 3 (added 2026-12-19)
+
+    private static void addEvenStepFillersThree(CategoryList list) {
+        list.exactly(COMPUTERS, "modem-speed", "Modem speed", "A dial-up modem speed in bits per second: 300, 1,200, 2,400, 9,600, 14,400, 28,800, 33,600, 56,000 or 115,200",
+                "56,000.00", "300.00", "1,200.00", "2,400.00", "9,600.00", "14,400.00", "28,800.00", "33,600.00", "56,000.00", "115,200.00");
+        list.exactly(COMPUTERS, "frame-rate", "Frame rate", "A video frame rate: 23.98, 24, 25, 29.97, 30, 50, 59.94 or 60", "29.97",
+                "23.98", "24.00", "25.00", "29.97", "30.00", "50.00", "59.94", "60.00");
+        list.exactly(COMPUTERS, "integer-limits", "Integer limits", "The biggest number a computer type can hold: 127, 255, 32,767 or 65,535",
+                "32,767.00", "127.00", "255.00", "32,767.00", "65,535.00");
+        list.exactly(COMPUTERS, "floppy-disk", "Floppy disk", "8.00, 5.25 or 3.50 (disk sizes in inches) or 1.44 (MB on a 3.5-inch disk)", "1.44",
+                "8.00", "5.25", "3.50", "1.44");
     }
 }

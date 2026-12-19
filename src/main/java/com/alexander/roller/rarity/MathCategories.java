@@ -92,6 +92,7 @@ final class MathCategories {
         addSimilarIdeas(list);
         addEvenStepFillers(list);
         addEvenStepFillersTwo(list);
+        addEvenStepFillersThree(list);
     }
 
     // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
@@ -455,5 +456,69 @@ final class MathCategories {
         java.util.BitSet set = new java.util.BitSet();
         for (long n = 1; term.applyAsLong(n) <= NumberSets.MAX_WHOLE; n++) set.set((int) term.applyAsLong(n));
         return set;
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 3 (added 2026-12-19)
+
+    private static void addEvenStepFillersThree(CategoryList list) {
+        java.util.BitSet twoCubes = new java.util.BitSet();
+        for (long a = 1; 2 * a * a * a <= NumberSets.MAX_WHOLE; a++)
+            for (long b = a; a * a * a + b * b * b <= NumberSets.MAX_WHOLE; b++) twoCubes.set((int) (a * a * a + b * b * b));
+        wholeIn(list, "two-cubes", "Two cubes", "The whole part is two cubes added, like 1,000 + 729 = 1,729, any decimals", "1,729.00", twoCubes);
+        java.util.BitSet nearCube = new java.util.BitSet();
+        for (long n = 1; n * n * n - 1 <= NumberSets.MAX_WHOLE; n++) {
+            nearCube.set((int) (n * n * n - 1));
+            if (n * n * n + 1 <= NumberSets.MAX_WHOLE) nearCube.set((int) (n * n * n + 1));
+        }
+        wholeIn(list, "near-cube", "Near cube", "The whole part is one away from a perfect cube, like 7 or 28, any decimals", "28.40", nearCube);
+
+        java.util.List<String> primes = new java.util.ArrayList<>();
+        for (int p = 2; p < 100; p++) if (NumberSets.isPrime(p)) primes.add(p + ".00");
+        list.exactly(MATH, "small-prime", "Small prime", "A prime under 100, exactly: 2.00, 3.00, 5.00 ... 97.00", "97.00", primes.toArray(String[]::new));
+        list.exactly(MATH, "square-root-cents", "Root to the cent",
+                "The square root of 2 to 50 (not a perfect square), to the cent: 1.41, 1.73, 2.24, 2.45 ...", "2.24",
+                roundedToCents(java.util.stream.IntStream.rangeClosed(2, 50).filter(n -> Math.sqrt(n) % 1 != 0).mapToDouble(Math::sqrt)));
+        list.exactly(MATH, "powers-of-e", "Powers of e", "e to a whole power, to the cent: 2.72, 7.39, 20.09, 54.60 ...", "7.39",
+                roundedToCents(java.util.stream.IntStream.rangeClosed(1, 13).mapToDouble(Math::exp)));
+        list.exactly(MATH, "powers-of-pi", "Powers of pi", "π to a whole power, to the cent: 3.14, 9.87, 31.01, 97.41 ...", "9.87",
+                roundedToCents(java.util.stream.IntStream.rangeClosed(1, 12).mapToDouble(n -> Math.pow(Math.PI, n))));
+        java.util.List<String> mersenne = new java.util.ArrayList<>();
+        for (int n = 1; n <= 19; n++) mersenne.add(((1L << n) - 1) + ".00");
+        list.exactly(MATH, "mersenne-number", "Mersenne number", "One less than a power of 2, exactly: 1, 3, 7, 15, 31 ... 524,287", "127.00",
+                mersenne.toArray(String[]::new));
+        list.exactly(MATH, "deep-constants", "Deep constants",
+                "0.58 (Euler-Mascheroni), 1.20 (Apéry), 0.92 (Catalan), 4.67 and 2.50 (Feigenbaum), 2.69 (Khinchin), 1.30 (Conway) or 1.32 (plastic ratio)",
+                "0.58", "0.58", "1.20", "0.92", "4.67", "2.50", "2.69", "1.30", "1.32");
+
+        hidden(list, "hidden-fifth-power", "Hidden fifth power", "a whole number to the 5th power", "2.43", n -> {
+            long r = Math.round(Math.pow(n, 0.2));
+            return r * r * r * r * r == n;
+        });
+        java.util.Set<Long> lucas = new java.util.HashSet<>();
+        for (long a = 2, b = 1; a <= 100_000_000; ) {
+            lucas.add(a);
+            long next = a + b;
+            a = b;
+            b = next;
+        }
+        hidden(list, "hidden-lucas", "Hidden Lucas", "in the sequence 2, 1, 3, 4, 7, 11, 18 ...", "1.23", lucas::contains);
+        hidden(list, "hidden-power-of-three", "Hidden power of three", "a power of 3", "7.29", n -> {
+            while (n % 3 == 0) n /= 3;
+            return n == 1;
+        });
+        java.util.Set<Long> factorials = java.util.Set.of(1L, 2L, 6L, 24L, 120L, 720L, 5_040L, 40_320L, 362_880L, 3_628_800L, 39_916_800L);
+        hidden(list, "hidden-factorial", "Hidden factorial", "a factorial (1, 2, 6, 24, 120 ...)", "50.40", factorials::contains);
+        java.util.Set<Long> perfect = java.util.Set.of(6L, 28L, 496L, 8_128L, 33_550_336L);
+        hidden(list, "hidden-perfect", "Hidden perfect", "a perfect number: 6, 28, 496, 8,128 or 33,550,336", "335,503.36", perfect::contains);
+    }
+
+    /** Ignore the decimal point: the digits, read as one number, pass the test. */
+    private static void hidden(CategoryList list, String id, String name, String what, String example, java.util.function.LongPredicate test) {
+        list.add(MATH, id, name, "The digits, read as one number, make " + what, example, f -> f.abs() > 0 && test.test(f.abs()));
+    }
+
+    /** Each value rounded to the cent, written like 2.24 (only values up to the biggest roll). */
+    private static String[] roundedToCents(java.util.stream.DoubleStream values) {
+        return values.filter(v -> v <= NumberSets.MAX_WHOLE).mapToObj(v -> String.format("%.2f", v)).toArray(String[]::new);
     }
 }

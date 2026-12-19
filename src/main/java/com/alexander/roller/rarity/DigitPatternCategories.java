@@ -172,6 +172,7 @@ final class DigitPatternCategories {
         addSimilarIdeas(list);
         addEvenStepFillers(list);
         addEvenStepFillersTwo(list);
+        addEvenStepFillersThree(list);
     }
 
     // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
@@ -531,5 +532,15 @@ final class DigitPatternCategories {
                 });
         list.add(DIGIT_PATTERNS, "double-start", "Double start", "Starts with a double, like 44", "44,190.27",
                 f -> f.len() >= 2 && f.digit(0) == f.digit(1));
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 3 (added 2026-12-19)
+
+    private static void addEvenStepFillersThree(CategoryList list) {
+        list.add(DIGIT_PATTERNS, "top-heavy", "Top heavy", "The first digit is bigger than the last", "8,401.25",
+                f -> f.len() >= 2 && f.digit(0) > f.last());
+        list.add(DIGIT_PATTERNS, "starts-with-123", "Starts with 123", "Four digits or more, starting 1, 2, 3", "123,908.41",
+                f -> f.len() >= 4 && f.digits().startsWith("123"));
+        list.add(DIGIT_PATTERNS, "count-to-five", "Count to five", "Has 12345 in it", "512,345.08", f -> f.contains("12345"));
     }
 }
