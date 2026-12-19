@@ -171,6 +171,7 @@ final class DigitPatternCategories {
         addTierFillers(list);
         addSimilarIdeas(list);
         addEvenStepFillers(list);
+        addEvenStepFillersTwo(list);
     }
 
     // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
@@ -518,5 +519,17 @@ final class DigitPatternCategories {
             if (Integer.signum(digits.charAt(i) - digits.charAt(i - 1)) != direction) return false;
         }
         return true;
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 2 (added 2026-12-19)
+
+    private static void addEvenStepFillersTwo(CategoryList list) {
+        list.add(DIGIT_PATTERNS, "lucky-ticket", "Lucky ticket", "Eight digits, and the first four add up to the same as the last four",
+                "123,443.21", f -> {
+                    if (f.len() != 8) return false;
+                    return f.digit(0) + f.digit(1) + f.digit(2) + f.digit(3) == f.digit(4) + f.digit(5) + f.digit(6) + f.digit(7);
+                });
+        list.add(DIGIT_PATTERNS, "double-start", "Double start", "Starts with a double, like 44", "44,190.27",
+                f -> f.len() >= 2 && f.digit(0) == f.digit(1));
     }
 }

@@ -55,6 +55,7 @@ final class DigitMixCategories {
                 "The digits add up to the same as they multiply to, like 1.23 (1 + 2 + 3 = 1 × 2 × 3)", "1.23",
                 f -> f.sum() > 0 && f.sum() == digitProduct(f));
         addEvenStepFillers(list);
+        addEvenStepFillersTwo(list);
     }
 
     /** All the digits multiplied together (any 0 makes it 0). */
@@ -71,5 +72,37 @@ final class DigitMixCategories {
         list.add(DIGIT_MIX, "three-sevens", "Three sevens", "Exactly three 7s", "70,717.25", f -> f.count(7) == 3);
         list.add(DIGIT_MIX, "barely-there", "Barely there", "Digits add up to exactly 2, like 10,000.10", "10,000.10", f -> f.sum() == 2);
         list.add(DIGIT_MIX, "almost-maxed", "Almost maxed", "Digits add up to 70 or more", "989,999.98", f -> f.sum() >= 70);
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 2 (added 2026-12-19)
+
+    private static void addEvenStepFillersTwo(CategoryList list) {
+        list.add(DIGIT_MIX, "one-two-three", "One, two, three", "Has a 1, a 2 and a 3 somewhere", "3,217.45",
+                f -> f.count(1) > 0 && f.count(2) > 0 && f.count(3) > 0);
+        list.add(DIGIT_MIX, "thirty", "Thirty", "Digits add up to exactly 30", "9,966.00", f -> f.sum() == 30);
+        list.add(DIGIT_MIX, "odd-but-one", "Odd but one", "Six digits or more, all odd except one", "7,953.18",
+                f -> f.len() >= 6 && f.len() - oddDigits(f) == 1);
+        list.add(DIGIT_MIX, "four-alike", "Four alike", "At least four of the same digit anywhere", "5,152.55", f -> mostOfOneDigit(f) >= 4);
+        list.add(DIGIT_MIX, "five-alike", "Five alike", "At least five of the same digit anywhere", "22,322.12", f -> mostOfOneDigit(f) >= 5);
+        list.add(DIGIT_MIX, "three-zeros", "Three zeros", "Exactly three 0s", "40,201.07", f -> f.count(0) == 3);
+        list.add(DIGIT_MIX, "scattered-triples", "Scattered triples", "Two different digits each appear at least three times, anywhere", "313,737.17",
+                f -> {
+                    int triples = 0;
+                    for (int k = 0; k < 10; k++) if (f.count(k) >= 3) triples++;
+                    return triples >= 2;
+                });
+    }
+
+    private static int oddDigits(RollFacts f) {
+        int odd = 0;
+        for (int i = 0; i < f.len(); i++) if (f.digit(i) % 2 == 1) odd++;
+        return odd;
+    }
+
+    /** How many times the most common digit appears. */
+    private static int mostOfOneDigit(RollFacts f) {
+        int most = 0;
+        for (int k = 0; k < 10; k++) most = Math.max(most, f.count(k));
+        return most;
     }
 }

@@ -70,6 +70,7 @@ final class DecimalCategories {
         addTimesAndDates(list);
         addWholePartFromDecimals(list);
         addEvenStepFillers(list);
+        addEvenStepFillersTwo(list);
     }
 
     // ---------------------------------------------------------------- batch 3 (added 2026-12-18)
@@ -235,5 +236,14 @@ final class DecimalCategories {
         list.add(DECIMALS, "nickel-or-dime", "Nickel or dime", "Ends in .05 or .10", "3,400.05", f -> f.dec() == 5 || f.dec() == 10);
         list.add(DECIMALS, "golden-cents", "Golden cents", "Ends in .38 or .62, where the golden ratio splits a dollar", "6,180.38",
                 f -> f.dec() == 38 || f.dec() == 62);
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 2 (added 2026-12-19)
+
+    private static void addEvenStepFillersTwo(CategoryList list) {
+        list.add(DECIMALS, "high-cents", "High cents", "Both decimals are 8 or 9: .88, .89, .98 or .99", "312.89",
+                f -> f.tenths() >= 8 && f.hundredthsDigit() >= 8);
+        list.add(DECIMALS, "answer-cents", "Answer cents", "Ends in .42", "1,970.42", f -> f.dec() == 42);
+        list.add(DECIMALS, "unlucky-cents", "Unlucky cents", "Ends in .13", "613.13", f -> f.dec() == 13);
     }
 }

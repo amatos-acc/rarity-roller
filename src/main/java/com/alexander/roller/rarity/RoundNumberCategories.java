@@ -42,6 +42,7 @@ final class RoundNumberCategories {
         addTierFillers(list);
         addSimilarIdeas(list);
         addEvenStepFillers(list);
+        addEvenStepFillersTwo(list);
     }
 
     // ---------------------------------------------------------------- batch 6 (added 2026-12-18)
@@ -119,5 +120,21 @@ final class RoundNumberCategories {
     private static void addEvenStepFillers(CategoryList list) {
         list.add(ROUND_NUMBERS, "fifty-mark", "Fifty mark", "The whole part is a multiple of 50, any decimals", "12,350.71",
                 f -> f.whole() % 50 == 0);
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 2 (added 2026-12-19)
+
+    private static void addEvenStepFillersTwo(CategoryList list) {
+        Object[][] marks = {
+                {20, "score-mark", "Score mark", "The whole part is a multiple of 20 (a score), any decimals", "1,940.33"},
+                {25, "quarter-mark", "Quarter mark", "The whole part is a multiple of 25, any decimals", "4,175.62"},
+                {100, "hundred-mark", "Hundred mark", "The whole part is a multiple of 100, any decimals", "8,300.41"},
+                {500, "five-hundred-mark", "Five hundred mark", "The whole part is a multiple of 500, any decimals", "3,500.19"},
+                {1000, "thousand-mark", "Thousand mark", "The whole part is a multiple of 1,000, any decimals", "27,000.64"},
+        };
+        for (Object[] row : marks) {
+            int n = (int) row[0];
+            list.add(ROUND_NUMBERS, (String) row[1], (String) row[2], (String) row[3], (String) row[4], f -> f.whole() % n == 0);
+        }
     }
 }

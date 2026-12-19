@@ -28,6 +28,7 @@ final class ComputerCategories {
         addWholeIn(list, "open-port", "Open port", "A network port: 21, 22, 23, 25, 53, 80, 443, 3000, 3306, 5432 or 8080",
                 "443.21", 21, 22, 23, 25, 53, 80, 443, 3_000, 3_306, 5_432, 8_080);
         addEvenStepFillers(list);
+        addEvenStepFillersTwo(list);
     }
 
     /** The whole part is in a set; any decimals. */
@@ -43,5 +44,12 @@ final class ComputerCategories {
     private static void addEvenStepFillers(CategoryList list) {
         list.addSigned(COMPUTERS, "sixteen-bit", "Sixteen-bit", "Fits a signed 16-bit number: -32,768.00 to 32,767.99", "-32,768.00",
                 f -> f.negative() ? f.whole() < 32_768 || (f.whole() == 32_768 && f.dec() == 0) : f.whole() <= 32_767);
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 2 (added 2026-12-19)
+
+    private static void addEvenStepFillersTwo(CategoryList list) {
+        list.add(COMPUTERS, "not-found", "Not found", "Has 404 in it, the web's page-not-found code", "1,404.50", f -> f.contains("404"));
+        list.add(COMPUTERS, "byte-sized", "Byte sized", "The whole part is 0 to 255, what one byte can hold", "255.40", f -> f.whole() <= 255);
     }
 }

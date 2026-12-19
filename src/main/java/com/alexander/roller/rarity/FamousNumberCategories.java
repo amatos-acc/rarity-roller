@@ -70,6 +70,7 @@ final class FamousNumberCategories {
         addTierFillers(list);
         addObviousIdeas(list);
         addSimilarIdeas(list);
+        addEvenStepFillersTwo(list);
     }
 
     // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
@@ -210,5 +211,17 @@ final class FamousNumberCategories {
                 "1,908.26", f -> olympics.contains(f.whole()));
         addWholeIn(list, "month-days", "Month days", "The whole part is 28, 29, 30 or 31, any decimals: the days in a month",
                 "31.07", 28, 29, 30, 31);
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 2 (added 2026-12-19)
+
+    private static void addEvenStepFillersTwo(CategoryList list) {
+        list.add(FAMOUS, "nine-one-one", "Nine one one", "Has 911 in it", "4,911.20", f -> f.contains("911"));
+        list.add(FAMOUS, "every-day", "Every day", "Has 365 in it", "13,650.42", f -> f.contains("365"));
+        list.add(FAMOUS, "twenty-four-seven", "Twenty-four seven", "Has 247 in it, like 24/7", "2,470.15", f -> f.contains("247"));
+        list.add(FAMOUS, "minute-of-the-day", "Minute of the day", "The whole part is 0 to 1,439, a minute of the day", "720.15",
+                f -> f.whole() <= 1_439);
+        list.add(FAMOUS, "day-of-the-year", "Day of the year", "The whole part is 1 to 366, a day of the year", "256.08",
+                f -> f.whole() >= 1 && f.whole() <= 366);
     }
 }

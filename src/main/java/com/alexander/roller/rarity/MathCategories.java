@@ -91,6 +91,7 @@ final class MathCategories {
         addObviousIdeas(list);
         addSimilarIdeas(list);
         addEvenStepFillers(list);
+        addEvenStepFillersTwo(list);
     }
 
     // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
@@ -405,5 +406,54 @@ final class MathCategories {
                     long r = Math.round(Math.cbrt(f.whole()));
                     return r * r * r == f.whole() && NumberSets.isPrime(r);
                 });
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 2 (added 2026-12-19)
+
+    private static void addEvenStepFillersTwo(CategoryList list) {
+        list.add(MATH, "full-circle", "Full circle", "Has 360 in it, the degrees in a circle", "1,360.25", f -> f.contains("360"));
+        wholeIn(list, "three-divisors", "Three divisors",
+                "The whole part is a prime squared (4, 9, 25, 49 ...), so it has exactly three divisors, any decimals", "49.30",
+                NumberSets.where(n -> {
+                    long r = Math.round(Math.sqrt(n));
+                    return r * r == n && NumberSets.isPrime(r);
+                }));
+        wholeIn(list, "tetrahedral-floor", "Tetrahedral floor",
+                "The whole part is a tetrahedral number (1, 4, 10, 20, 35 ...), balls in a triangle pyramid, any decimals", "35.80",
+                sequence(n -> n * (n + 1) * (n + 2) / 6));
+        wholeIn(list, "palindromic-prime-floor", "Palindromic prime floor",
+                "The whole part is a prime that reads the same both ways, like 131, any decimals", "131.77",
+                NumberSets.where(n -> NumberSets.isPrime(n)
+                        && new StringBuilder(Long.toString(n)).reverse().toString().equals(Long.toString(n))));
+        java.util.BitSet lucas = new java.util.BitSet();
+        for (long a = 2, b = 1; a <= NumberSets.MAX_WHOLE; ) {
+            lucas.set((int) a);
+            long next = a + b;
+            a = b;
+            b = next;
+        }
+        wholeIn(list, "lucas-floor", "Lucas floor", "The whole part is in the sequence 2, 1, 3, 4, 7, 11, 18 ..., any decimals", "47.19", lucas);
+        wholeIn(list, "mersenne-floor", "Mersenne floor", "The whole part is one less than a power of 2 (1, 3, 7, 15, 31 ...), any decimals",
+                "127.50", sequence(n -> (1L << n) - 1));
+        java.util.BitSet catalan = new java.util.BitSet();
+        for (long x : new long[] {1, 2, 5, 14, 42, 132, 429, 1_430, 4_862, 16_796, 58_786, 208_012, 742_900}) catalan.set((int) x);
+        wholeIn(list, "catalan-floor", "Catalan floor", "The whole part is a Catalan number (1, 2, 5, 14, 42, 132 ...), any decimals",
+                "132.42", catalan);
+        wholeIn(list, "power-of-three-floor", "Power of three floor", "The whole part is a power of 3 (1, 3, 9 ... 531,441), any decimals",
+                "729.05", sequence(n -> Math.round(Math.pow(3, n - 1))));
+        wholeIn(list, "power-of-ten-floor", "Power of ten floor", "The whole part is 1, 10, 100 ... 1,000,000, any decimals",
+                "1,000.37", sequence(n -> Math.round(Math.pow(10, n - 1))));
+    }
+
+    /** Matches when the whole part (any decimals) is in the set. */
+    private static void wholeIn(CategoryList list, String id, String name, String description, String example, java.util.BitSet set) {
+        list.add(MATH, id, name, description, example, f -> set.get((int) f.whole()));
+    }
+
+    /** term(1), term(2), ... up to MAX_WHOLE; the terms must grow. */
+    private static java.util.BitSet sequence(java.util.function.LongUnaryOperator term) {
+        java.util.BitSet set = new java.util.BitSet();
+        for (long n = 1; term.applyAsLong(n) <= NumberSets.MAX_WHOLE; n++) set.set((int) term.applyAsLong(n));
+        return set;
     }
 }

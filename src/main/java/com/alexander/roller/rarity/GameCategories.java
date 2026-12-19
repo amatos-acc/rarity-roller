@@ -19,6 +19,7 @@ final class GameCategories {
         addObviousIdeas(list);
         addSimilarIdeas(list);
         addEvenStepFillers(list);
+        addEvenStepFillersTwo(list);
     }
 
     /** The whole part is in a set; any decimals. */
@@ -159,5 +160,15 @@ final class GameCategories {
     private static void addEvenStepFillers(CategoryList list) {
         list.addSigned(GAMES, "marathon-run", "Marathon run", "0 to 42,195, the metres in a marathon (positive only)",
                 "42,195.00", f -> !f.negative() && f.abs() <= 4_219_500);
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 2 (added 2026-12-19)
+
+    private static void addEvenStepFillersTwo(CategoryList list) {
+        list.add(GAMES, "blackjack-digits", "Blackjack digits", "Digits add up to exactly 21", "9,840.00", f -> f.sum() == 21);
+        list.addSigned(GAMES, "bowling-score", "Bowling score", "The whole part is 0 to 300, a possible bowling score (positive only)",
+                "187.25", f -> !f.negative() && f.whole() <= 300);
+        list.addSigned(GAMES, "darts-visit", "Darts visit", "The whole part is 0 to 180, what three darts can score (positive only)",
+                "140.60", f -> !f.negative() && f.whole() <= 180);
     }
 }

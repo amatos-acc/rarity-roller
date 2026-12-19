@@ -532,4 +532,58 @@ class CategoriesTest {
         assertTrue(is("prime-cube", "1,331.00"));
         assertFalse(is("prime-cube", "1,000.00"));         // 10 is not prime
     }
+
+    @Test
+    void evenStepFillersTwo() {
+        assertTrue(is("one-two-three", "3,217.45"));
+        assertTrue(is("thirty", "9,966.00"));
+        assertTrue(is("lucky-ticket", "123,443.21"));
+        assertFalse(is("lucky-ticket", "12,344.32"));        // only seven digits
+        assertTrue(is("quarter-mark", "4,175.62"));
+        assertTrue(is("score-mark", "-1,940.33"));
+        assertTrue(is("high-cents", "312.98"));
+        assertFalse(is("high-cents", "312.97"));
+        assertTrue(is("double-start", "44,190.27"));
+        assertTrue(is("odd-but-one", "7,953.18"));
+        assertFalse(is("odd-but-one", "7,953.19"));          // no even digit at all
+        assertTrue(is("four-alike", "5,152.55"));
+        assertTrue(is("five-alike", "22,322.12"));
+        assertTrue(is("three-zeros", "40,201.07"));
+        assertFalse(is("three-zeros", "40,001.07"));         // four 0s
+        assertTrue(is("scattered-triples", "313,737.17"));
+        assertTrue(is("hundred-mark", "8,300.41"));
+        assertTrue(is("five-hundred-mark", "3,500.19"));
+        assertTrue(is("thousand-mark", "27,000.64"));
+        assertTrue(is("blackjack-digits", "9,840.00"));
+        assertTrue(is("nine-one-one", "4,911.20"));
+        assertTrue(is("every-day", "13,650.42"));
+        assertTrue(is("full-circle", "1,360.25"));
+        assertTrue(is("twenty-four-seven", "2,470.15"));
+        assertTrue(is("not-found", "1,404.50"));
+        assertTrue(is("answer-cents", "1,970.42"));
+        assertTrue(is("unlucky-cents", "613.13"));
+        assertTrue(is("piano-range", "27.50"));
+        assertFalse(is("piano-range", "27.49"));
+        assertTrue(is("hadal-zone", "-10,935.00"));
+        assertFalse(is("hadal-zone", "-5,999.99"));          // that's the abyss
+        assertTrue(is("minute-of-the-day", "1,439.99"));
+        assertTrue(is("three-divisors", "49.30"));
+        assertFalse(is("three-divisors", "36.30"));          // 6 is not prime
+        assertTrue(is("tetrahedral-floor", "35.80"));
+        assertTrue(is("byte-sized", "-255.40"));
+        assertTrue(is("bowling-score", "300.99"));
+        assertFalse(is("bowling-score", "-187.25"));         // positive only
+        assertTrue(is("day-of-the-year", "366.00"));
+        assertFalse(is("day-of-the-year", "0.50"));
+        assertTrue(is("darts-visit", "180.00"));
+        assertTrue(is("liquid-water", "212.00"));
+        assertTrue(is("palindromic-prime-floor", "131.77"));
+        assertFalse(is("palindromic-prime-floor", "121.77")); // 121 = 11 × 11
+        assertTrue(is("lucas-floor", "47.19"));
+        assertTrue(is("mersenne-floor", "127.50"));
+        assertTrue(is("catalan-floor", "132.42"));
+        assertTrue(is("power-of-three-floor", "729.05"));
+        assertTrue(is("power-of-ten-floor", "1,000.37"));
+        assertTrue(is("power-of-ten-floor", "1.99"));
+    }
 }

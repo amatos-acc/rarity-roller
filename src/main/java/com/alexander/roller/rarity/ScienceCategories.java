@@ -19,6 +19,7 @@ final class ScienceCategories {
         addObviousIdeas(list);
         addSimilarIdeas(list);
         addEvenStepFillers(list);
+        addEvenStepFillersTwo(list);
     }
 
     private static Set<Long> setOf(long... values) {
@@ -176,5 +177,16 @@ final class ScienceCategories {
                 "-35,876.00", f -> f.negative() && f.abs() <= 3_587_600);
         list.addSigned(SCIENCE, "moon-orbit", "Moon orbit", "363,300 to 405,500, the closest and farthest the Moon gets in km (positive only)",
                 "384,400.00", f -> !f.negative() && f.abs() >= 36_330_000 && f.abs() <= 40_550_000);
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 2 (added 2026-12-19)
+
+    private static void addEvenStepFillersTwo(CategoryList list) {
+        list.addSigned(SCIENCE, "piano-range", "Piano range", "27.50 to 4,186.01, the lowest to highest piano notes in Hz (positive only)",
+                "1,046.50", f -> !f.negative() && f.abs() >= 2_750 && f.abs() <= 418_601);
+        list.addSigned(SCIENCE, "hadal-zone", "Hadal zone", "-6,000.00 to -10,935.00: the deep ocean trenches, in metres",
+                "-8,370.00", f -> f.negative() && f.abs() >= 600_000 && f.abs() <= 1_093_500);
+        list.addSigned(SCIENCE, "liquid-water", "Liquid water", "32 to 212 (°F), where water is liquid (positive only)",
+                "98.60", f -> !f.negative() && f.abs() >= 3_200 && f.abs() <= 21_200);
     }
 }
