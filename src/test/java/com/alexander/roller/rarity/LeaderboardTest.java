@@ -33,9 +33,41 @@ class LeaderboardTest {
 
     @Test
     void noTierIsEasierThanItsTarget() {
-        for (Tier t : Tier.values()) {
-            assertTrue(board.oneIn(board.minPoints(t)) >= t.rollOneIn(), t.label());
+        Tier[] tiers = Tier.values();
+        for (int i = 0; i < tiers.length; i++) {
+            Tier t = tiers[i];
+            if (t == Tier.COMMON) continue;   // Common is whatever is left in the middle
+            if (t.isBad()) {
+                long highest = board.minPoints(tiers[i + 1]) - 1;   // a bad tier counts from the bottom
+                assertTrue(board.bottomOneIn(highest) >= t.rollOneIn(), t.label());
+            } else {
+                assertTrue(board.oneIn(board.minPoints(t)) >= t.rollOneIn(), t.label());
+            }
         }
+    }
+
+    @Test
+    void badTierCutoffsAreExact() {
+        assertEquals(816, board.minPoints(Tier.ABYSSAL));    // 8.16, the lowest score possible
+        assertEquals(822, board.minPoints(Tier.CURSED));
+        assertEquals(1_001, board.minPoints(Tier.DISMAL));
+        assertEquals(1_273, board.minPoints(Tier.DUD));
+        assertEquals(1_629, board.minPoints(Tier.DULL));
+        assertEquals(2_286, board.minPoints(Tier.COMMON));
+        assertEquals(2_246, board.rollsInTier(Tier.ABYSSAL));
+        assertEquals(17_964_361, board.rollsInTier(Tier.DULL));
+        assertEquals(Tier.ABYSSAL, board.tier(821));
+        assertEquals(Tier.CURSED, board.tier(822));
+        assertEquals(Tier.DULL, board.tier(2_285));
+        assertEquals(Tier.COMMON, board.tier(2_286));
+    }
+
+    @Test
+    void badTiersAreForRollsOnly() {
+        for (Tier t : Tier.values()) {
+            if (t.isBad()) assertFalse(Categories.ALL.stream().anyMatch(c -> new Odds().tier(c) == t), t.label());
+        }
+        assertEquals(Tier.COMMON, Tier.forOneIn(1));
     }
 
     @Test
@@ -46,7 +78,7 @@ class LeaderboardTest {
         assertEquals(Tier.RELIC, board.tier(1_027_713));
         assertEquals(Tier.MYTHIC, board.tier(11_906_345)); // -1.00, the top roll
         // More points never means a lower tier.
-        Tier previous = Tier.COMMON;
+        Tier previous = Tier.values()[0];
         for (long p = 0; p <= 12_000_000; p += 37) {
             Tier t = board.tier(p);
             assertTrue(t.compareTo(previous) >= 0, "points " + p);

@@ -13,11 +13,13 @@ import java.util.List;
  * @param tier       the roll's tier, from its points (the "Ramp" split in {@link Tier})
  * @param oneIn      how rare a roll this good is: 1 in this many rolls score at least
  *                   as many points
+ * @param bottomOneIn how rare a roll this bad is: 1 in this many rolls score as few
+ *                   points or fewer (used for the bad tiers)
  * @param score      log10 of the best category's "1 in X" (1 in 1,000 → 3.0); higher is rarer
  * @param totalScore the scores of all matched categories added together; breaks ties
  */
 public record RarityResult(List<Match> matches, Match best, long pointsHundredths, Tier tier, double oneIn,
-                           double score, double totalScore) {
+                           double bottomOneIn, double score, double totalScore) {
 
     /** One category a roll belongs to, with its odds, its own tier and its points (in hundredths). */
     public record Match(Category category, double oneIn, Tier tier, long pointsHundredths) {

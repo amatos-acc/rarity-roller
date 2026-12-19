@@ -138,15 +138,24 @@ public final class LeaderboardCalculator {
     static void report(Leaderboard board, NavigableMap<Long, Long> rollsWithPoints, List<Top> top) {
         System.out.println("Roll tiers (Ramp split)");
         System.out.println("Tier          Target 1 in   Lowest points   Rolls in tier   Share of rolls   This tier or better");
-        for (Tier t : Tier.values()) {
+        Tier[] tiers = Tier.values();
+        for (int i = 0; i < tiers.length; i++) {
+            Tier t = tiers[i];
             long rolls = board.rollsInTier(t);
             boolean reached = board.minPoints(t) != Long.MAX_VALUE;
+            String howRare;
+            if (t.isBad()) {   // bad tiers count from the bottom: this tier or worse
+                long highest = board.minPoints(tiers[i + 1]) - 1;
+                howRare = rolls == 0 ? "-" : String.format(Locale.US, "bottom 1 in %,.1f", board.bottomOneIn(highest));
+            } else {
+                howRare = reached ? String.format(Locale.US, "1 in %,.1f", board.oneIn(board.minPoints(t))) : "-";
+            }
             System.out.printf(Locale.US, "%-12s %12s %15s %15s %15s   %s%n", t.label(),
-                    String.format(Locale.US, "%,.0f", t.rollOneIn()),
+                    (t.isBad() ? "bottom " : "") + String.format(Locale.US, "%,.0f", t.rollOneIn()),
                     reached ? pts(board.minPoints(t)) : "none",
                     String.format(Locale.US, "%,d", rolls),
                     String.format(Locale.US, "%.4f%%", 100.0 * rolls / Roll.OUTCOMES),
-                    reached ? String.format(Locale.US, "1 in %,.1f", board.oneIn(board.minPoints(t))) : "-");
+                    howRare);
         }
 
         // How often two random rolls score exactly the same.

@@ -38,7 +38,7 @@ public class Leaderboard {
     private final long[] points;
     /** atLeast[i] = how many rolls score points[i] or more. */
     private final long[] atLeast;
-    /** The fewest points that reach each tier. */
+    /** The fewest points that reach each tier (bad tiers included). */
     private final Map<Tier, Long> minPoints = new EnumMap<>(Tier.class);
 
     /**
@@ -67,15 +67,40 @@ public class Leaderboard {
             throw new IllegalStateException("The leaderboard has " + running + " rolls, expected " + Roll.OUTCOMES);
         }
 
-        // Each tier starts at the fewest points that at most 1 roll in X reaches.
+        // Uncommon and up: each starts at the fewest points that at most 1 roll in X reaches.
         // Ties are never split: if too many rolls share a total, the cutoff moves up,
         // so a tier is never easier to reach than its target.
         for (Tier t : Tier.values()) {
+            if (t.isBad() || t == Tier.COMMON) continue;
             double allowed = Roll.OUTCOMES / t.rollOneIn();
             long cutoff = Long.MAX_VALUE;
             for (int k = 0; k < points.length && atLeast[k] <= allowed; k++) cutoff = points[k];
             minPoints.put(t, cutoff);
         }
+
+        // Bad tiers, worst first: each ends at the most points that at most 1 roll in X
+        // scores or fewer (again never splitting a tie, so the cutoff moves down), and
+        // starts just above the worse tier before it. Common takes everything left over.
+        long from = points[points.length - 1];   // the lowest total of all
+        for (Tier t : Tier.values()) {
+            minPoints.put(t, from);
+            if (!t.isBad()) break;                // that was Common
+            double allowed = Roll.OUTCOMES / t.rollOneIn();
+            for (int k = points.length - 1; k >= 0 && atMost(points[k]) <= allowed; k--) {
+                from = Math.max(from, points[k] + 1);
+            }
+        }
+    }
+
+    /** How many rolls score at most {@code p} points (points are whole hundredths). */
+    public long atMost(long p) {
+        return Roll.OUTCOMES - atLeast(p + 1);
+    }
+
+    /** The "X" in "1 in X rolls score this many points or fewer": how bad a roll this low is. */
+    public double bottomOneIn(long p) {
+        long n = atMost(p);
+        return n == 0 ? Double.POSITIVE_INFINITY : (double) Roll.OUTCOMES / n;
     }
 
     /** How many rolls score at least {@code p} points. */
@@ -102,14 +127,14 @@ public class Leaderboard {
 
     /** The tier of a roll with this many tier points. */
     public Tier tier(long p) {
-        Tier result = Tier.COMMON;
+        Tier result = Tier.values()[0];
         for (Tier t : Tier.values()) {
             if (p >= minPoints.get(t)) result = t;
         }
         return result;
     }
 
-    /** The fewest tier points that reach this tier. */
+    /** The fewest points that reach this tier. */
     public long minPoints(Tier t) {
         return minPoints.get(t);
     }

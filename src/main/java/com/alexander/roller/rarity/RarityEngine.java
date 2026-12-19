@@ -52,7 +52,7 @@ public class RarityEngine {
             points += m.pointsHundredths();
         }
         return new RarityResult(List.copyOf(matches), best, points, leaderboard.tier(points),
-                leaderboard.oneIn(points), Math.log10(best.oneIn()), total);
+                leaderboard.oneIn(points), leaderboard.bottomOneIn(points), Math.log10(best.oneIn()), total);
     }
 
     public List<Category> categories() {

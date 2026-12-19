@@ -135,6 +135,27 @@
       70%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
       100% { opacity: 0; transform: translate(70%, -50%) skewX(-20deg); }
     }
+    /* Bad rolls: the card fades towards grey (--gloom from 1 = Dull to 5 = Abyssal), the number
+       sinks and tilts from Dud down, and Abyssal drains the whole page with a falling banner. */
+    #result { transition: box-shadow .3s, border-color .3s, filter 1.2s; }
+    #result.gloomy { filter: saturate(calc(1 - .14 * var(--gloom))) brightness(calc(1 - .05 * var(--gloom))); }
+    #number.sink { animation: sink 1.4s cubic-bezier(.5, 0, .75, 0) forwards; }
+    @keyframes sink { to { transform: translateY(var(--sink)) rotate(var(--tilt)); opacity: .8; } }
+    #veil.drain { animation: drain 3.4s ease-in-out forwards; }
+    @keyframes drain {
+      0%   { opacity: 0; background: #0b0614; }
+      35%  { opacity: .75; background: #0b0614; }
+      55%  { opacity: .75; background: #0b0614; }
+      100% { opacity: 0; background: #0b0614; }
+    }
+    .banner.gloom { color: #b9a6dd; text-shadow: 0 0 6px #111418, 0 0 22px #2a1840; letter-spacing: .25em;
+                    animation: gloom-banner 3s ease-in forwards; }
+    @keyframes gloom-banner {
+      0%   { opacity: 0; transform: translate(-50%, -140%); }
+      25%  { opacity: 1; transform: translate(-50%, -50%); }
+      70%  { opacity: .9; transform: translate(-50%, -30%); }
+      100% { opacity: 0; transform: translate(-50%, 60%); }
+    }
     .spark { position: absolute; left: 50%; top: 45%; width: 8px; height: 8px; border-radius: 50%;
              pointer-events: none; animation: spark var(--life) ease-out forwards; }
     @keyframes spark {
@@ -219,6 +240,16 @@
     Primordial: '#ffd23f', Mythic: '#ffffff'
   };
   const TIERS = Object.keys(colors);
+  // Bad tiers, for rolls only (no category is ever one), from least bad to worst.
+  const badColors = { Dull: '#80868e', Dud: '#9c8b6e', Dismal: '#6c8094', Cursed: '#7f9a55', Abyssal: '#5b3f86' };
+  const BAD_TIERS = Object.keys(badColors);
+  const colorOf = tier => colors[tier] || badColors[tier];
+  // How bad a roll is, from the bottom: "Bottom 1 in 1,012 rolls" or "Bottom 10% of rolls".
+  const bottomOdds = x => {
+    if (x >= 100) return 'Bottom 1 in ' + fmt(Math.round(x)) + ' rolls';
+    const percent = 100 / x;
+    return 'Bottom ' + (percent >= 10 ? Math.round(percent) : percent.toFixed(1)) + '% of rolls';
+  };
 
   // ---------- Collection storage ----------
   // Saved in this browser as { categoryId: { first: "-1,234.56", count: 3, date: "2026-12-18" } }.
@@ -290,14 +321,15 @@
     const card = $('result');
     const tierIndex = TIERS.indexOf(roll.tier);
     card.classList.remove('empty');
-    card.style.setProperty('--tier', colors[roll.tier]);
-    // Common has no glow; each rarer tier shines 4px further (Mythic: 50px).
-    card.style.setProperty('--glow', tierIndex === 0 ? '0px' : (6 + tierIndex * 4) + 'px');
+    card.style.setProperty('--tier', colorOf(roll.tier));
+    // Common and the bad tiers have no glow; each rarer tier shines 4px further (Mythic: 50px).
+    card.style.setProperty('--glow', tierIndex <= 0 ? '0px' : (6 + tierIndex * 4) + 'px');
 
     $('card-tier').textContent = roll.tier;
+    $('card-tier').style.color = roll.tier === 'Abyssal' ? '#e8eaed' : ''; // light text on the darkest badge
     $('card-points').textContent = '+' + fmtPoints(roll.points);
     $('number').textContent = roll.display;
-    $('card-odds').textContent = rollOdds(roll.oneIn);
+    $('card-odds').textContent = roll.bad ? bottomOdds(roll.bottomOneIn) : rollOdds(roll.oneIn);
 
     const best = roll.matches[0];
     const star = document.createElement('span');
@@ -359,10 +391,13 @@
     const chars = [...roll.display];
     // Only digits spin; the minus sign, commas and decimal point stay put.
     const digitSpots = chars.map((ch, i) => /\d/.test(ch) ? i : -1).filter(i => i >= 0);
-    const perDigit = REVEAL_MS[tierIndex] * (reducedMotion ? 0.5 : 1);
+    // Bad rolls spin at Common speed, so the bad news comes as a surprise.
+    const perDigit = REVEAL_MS[Math.max(tierIndex, 0)] * (reducedMotion ? 0.5 : 1);
     const total = perDigit * digitSpots.length;  // digit k locks in at (k + 1) x perDigit
 
-    card.classList.remove('empty');
+    card.classList.remove('empty', 'gloomy');
+    $('number').classList.remove('sink');
+    $('veil').classList.remove('flash', 'drain');   // a finished effect would block the next dim
     card.classList.add('spinning');
     card.style.setProperty('--tier', '#2c313a');
     card.style.setProperty('--glow', '0px');
@@ -430,6 +465,7 @@
 
   /** The effects when the number lands. */
   function celebrate(roll, tierIndex) {
+    if (roll.bad) return mourn(roll);
     const number = $('number');
     number.classList.remove('pop');
     void number.offsetWidth; // restart the animation even if the last roll used it
@@ -446,6 +482,28 @@
       $('veil').classList.remove('flash');
       void $('veil').offsetWidth;
       $('veil').classList.add('flash');
+    }
+  }
+
+  /** The effects for a bad roll: the worse the tier, the gloomier. */
+  function mourn(roll) {
+    const level = BAD_TIERS.indexOf(roll.tier) + 1;   // Dull 1 ... Abyssal 5
+    const card = $('result');
+    card.style.setProperty('--gloom', level);
+    card.classList.add('gloomy');
+    if (reducedMotion) return;
+    if (level >= 2) {   // Dud and worse: the number sinks and tilts
+      const number = $('number');
+      number.style.setProperty('--sink', (1.5 * level) + 'px');   // at most 7.5px, so the odds line stays readable
+      number.style.setProperty('--tilt', (level - 1) + 'deg');
+      void number.offsetWidth;
+      number.classList.add('sink');
+    }
+    if (roll.tier === 'Abyssal') {
+      $('veil').classList.remove('drain');
+      void $('veil').offsetWidth;
+      $('veil').classList.add('drain');
+      banner('Abyssal', false, 'gloom', 'ABYSSAL...');
     }
   }
 
@@ -467,11 +525,11 @@
   }
 
   /** A big "LEGENDARY!" that sweeps across the card. */
-  function banner(tier, rainbow) {
+  function banner(tier, rainbow, style = rainbow ? 'rainbow' : '', text = tier.toUpperCase() + '!') {
     for (const old of document.querySelectorAll('.banner')) old.remove();
     const div = document.createElement('div');
-    div.className = rainbow ? 'banner rainbow' : 'banner';
-    div.textContent = tier.toUpperCase() + '!';
+    div.className = ('banner ' + style).trim();
+    div.textContent = text;
     div.addEventListener('animationend', () => div.remove());
     $('result').appendChild(div);
   }

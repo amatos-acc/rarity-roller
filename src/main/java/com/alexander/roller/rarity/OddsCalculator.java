@@ -289,6 +289,7 @@ public final class OddsCalculator {
         System.out.println("\nTier          Count  Target");
         int total = 0;
         for (Tier t : Tier.values()) {
+            if (t.isBad()) continue;   // bad tiers are for rolls only
             int c = perTier.getOrDefault(t, 0);
             int[] target = TARGETS.get(t);
             String flag = c < target[0] ? "  too few" : c > target[1] ? "  too many" : "";
