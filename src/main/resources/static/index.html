@@ -327,8 +327,10 @@
   });
 
   // ---------- Reveal ----------
-  // Every number spins before it lands. Rarer tiers spin longer (milliseconds, Common to Mythic)
-  // and add effects: particles from Epic, a banner from Fabled, a shake from Relic, and a dimmed
+  // Every number spins before it lands. Its digits lock in one after another, and each takes
+  // the tier's time below (milliseconds per digit, Common to Mythic), so a Mythic roll with
+  // 8 digits spins for 8 x 3.8 = 30.4 seconds. Rarer tiers also
+  // add effects: particles from Epic, a banner from Fabled, a shake from Relic, and a dimmed
   // page that flashes the tier colour from Legendary. Players who ask their system for reduced
   // motion get half-length spins and none of the moving effects.
   const REVEAL_MS = [500, 650, 800, 950, 1100, 1300, 1550, 1850, 2200, 2600, 3100, 3800];
@@ -340,12 +342,11 @@
   function startReveal(roll, newIds, done) {
     const card = $('result');
     const tierIndex = TIERS.indexOf(roll.tier);
-    const total = REVEAL_MS[tierIndex] * (reducedMotion ? 0.5 : 1);
     const chars = [...roll.display];
     // Only digits spin; the minus sign, commas and decimal point stay put.
     const digitSpots = chars.map((ch, i) => /\d/.test(ch) ? i : -1).filter(i => i >= 0);
-    const spinAll = total * 0.4;                              // everything spins at first...
-    const lockGap = (total - spinAll) / digitSpots.length;    // ...then one digit locks in at a time
+    const perDigit = REVEAL_MS[tierIndex] * (reducedMotion ? 0.5 : 1);
+    const total = perDigit * digitSpots.length;  // digit k locks in at (k + 1) x perDigit
 
     card.classList.remove('empty');
     card.classList.add('spinning');
@@ -368,7 +369,7 @@
         lastSwap = now;
         const shown = chars.slice();
         digitSpots.forEach((spot, k) => {
-          if (t < spinAll + (k + 1) * lockGap) shown[spot] = String(Math.floor(Math.random() * 10));
+          if (t < (k + 1) * perDigit) shown[spot] = String(Math.floor(Math.random() * 10));
         });
         $('number').textContent = shown.join('');
       }
