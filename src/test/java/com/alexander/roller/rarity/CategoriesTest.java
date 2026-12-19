@@ -310,4 +310,24 @@ class CategoriesTest {
         assertTrue(is("property-price", "350.00"));
         assertFalse(is("property-price", "340.00"));
     }
+
+    @Test
+    void scienceTheme() {
+        assertTrue(is("blood-pressure", "120.80"));         // 120/80
+        assertFalse(is("blood-pressure", "120.95"));        // 95 is past 90
+        assertTrue(is("mach-number", "-1,029.00"));         // Mach 3
+        assertFalse(is("mach-number", "1,029.01"));
+        assertTrue(is("death-zone", "8,848.99"));
+        assertFalse(is("death-zone", "8,849.00"));          // higher than Everest
+        assertFalse(is("death-zone", "-8,500.00"));         // positive only
+        assertTrue(is("twilight-zone", "-999.99"));
+        assertTrue(is("midnight-zone", "-1,000.00"));       // the zones don't overlap
+        assertFalse(is("twilight-zone", "-1,000.00"));
+        assertFalse(is("abyss", "4,500.00"));               // negative only
+        assertTrue(is("doubling-time", "98,421.00"));
+        assertTrue(is("molar-mass", "-180.16"));
+        assertFalse(is("molar-mass", "180.17"));
+        assertTrue(is("sky-clock", "365.26"));
+        assertFalse(is("element-number", "119.00"));        // no element 119 yet
+    }
 }

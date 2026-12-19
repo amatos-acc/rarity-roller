@@ -10,7 +10,8 @@ public enum Theme {
     ROUND_NUMBERS("Round numbers"),
     MATH("Math"),
     FAMOUS("Famous numbers"),
-    GAMES("Games");
+    GAMES("Games"),
+    SCIENCE("Science and nature");
 
     private final String label;
 

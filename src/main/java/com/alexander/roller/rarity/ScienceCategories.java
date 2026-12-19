@@ -1,0 +1,102 @@
+package com.alexander.roller.rarity;
+
+import static com.alexander.roller.rarity.Theme.*;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/** Science and nature: light, the body, chemistry, physics, the Earth and the sky. */
+final class ScienceCategories {
+
+    private ScienceCategories() {}
+
+    static void addTo(CategoryList list) {
+        addLightAndBody(list);
+        addChemistryAndPhysics(list);
+        addEarth(list);
+        addSky(list);
+    }
+
+    private static Set<Long> setOf(long... values) {
+        Set<Long> set = new HashSet<>();
+        for (long v : values) set.add(v);
+        return set;
+    }
+
+    /** The whole part is in a set; any decimals. */
+    private static void addWholeIn(CategoryList list, String id, String name, String description, String example,
+                                   long... wholes) {
+        Set<Long> set = setOf(wholes);
+        list.add(SCIENCE, id, name, description, example, f -> set.contains(f.whole()));
+    }
+
+    /** Exactly one of these values (given in hundredths), either sign. */
+    private static void addExactly(CategoryList list, String id, String name, String description, String example,
+                                   long... hundredths) {
+        Set<Long> set = setOf(hundredths);
+        list.add(SCIENCE, id, name, description, example, f -> set.contains(f.abs()));
+    }
+
+    private static void addLightAndBody(CategoryList list) {
+        list.add(SCIENCE, "visible-light", "Visible light", "The whole part is 380 to 750, a wavelength in nm you can see",
+                "540.10", f -> f.whole() >= 380 && f.whole() <= 750);
+        list.add(SCIENCE, "heart-rate", "Heart rate", "The whole part is 60 to 100, a normal resting heart rate", "72.32",
+                f -> f.whole() >= 60 && f.whole() <= 100);
+        list.add(SCIENCE, "blood-pressure", "Blood pressure",
+                "Reads like a healthy blood pressure: whole part 90 to 140, decimals 60 to 90, like 120.80 for 120/80",
+                "120.80", f -> f.whole() >= 90 && f.whole() <= 140 && f.dec() >= 60 && f.dec() <= 90);
+        addWholeIn(list, "human-body", "Human body",
+                "206 (bones), 46 (chromosomes), 23 (chromosome pairs), 32 (teeth) or 37 (°C body temperature)",
+                "206.11", 206, 46, 23, 32, 37);
+        addWholeIn(list, "temperature-flip", "Temperature flip",
+                "The whole part is 16, 61, 28 or 82: 16 °C is about 61 °F and 28 °C is about 82 °F", "61.50", 16, 61, 28, 82);
+    }
+
+    private static void addChemistryAndPhysics(CategoryList list) {
+        list.add(SCIENCE, "element-number", "Element number", "The whole part is 1 to 118, an element on the periodic table",
+                "85.56", f -> f.whole() >= 1 && f.whole() <= 118);
+        addWholeIn(list, "noble-gas", "Noble gas", "The whole part is a noble gas's atomic number: 2, 10, 18, 36, 54, 86 or 118",
+                "86.88", 2, 10, 18, 36, 54, 86, 118);
+        addWholeIn(list, "magic-number", "Magic number",
+                "The whole part is a nuclear magic number, an extra-stable atom core: 2, 8, 20, 28, 50, 82 or 126",
+                "126.89", 2, 8, 20, 28, 50, 82, 126);
+        list.add(SCIENCE, "mach-number", "Mach number", "A whole multiple of 343, the speed of sound in m/s", "1,029.00",
+                f -> f.isWhole() && f.whole() > 0 && f.whole() % 343 == 0);
+        addWholeIn(list, "fine-structure", "Fine structure",
+                "The whole part is 137: the fine-structure constant is about 1/137", "137.50", 137);
+        addWholeIn(list, "hydrogen-line", "Hydrogen line", "The whole part is 1,420, the radio frequency hydrogen gives off in MHz",
+                "1,420.40", 1_420);
+        addExactly(list, "molar-mass", "Molar mass",
+                "18.02 (water), 44.01 (CO₂), 32.00 (O₂), 28.01 (N₂), 58.44 (salt), 16.04 (methane), 46.07 (ethanol) or 180.16 (glucose)",
+                "18.02", 1_802, 4_401, 3_200, 2_801, 5_844, 1_604, 4_607, 18_016);
+        addExactly(list, "sea-level-pressure", "Sea-level pressure",
+                "Air pressure at sea level: 1,013.25 hPa, 101.33 kPa, 14.70 psi, 760.00 mmHg, 29.92 inHg, 1.01 bar or 1.00 atm",
+                "1,013.25", 101_325, 10_133, 1_470, 76_000, 2_992, 101, 100);
+        list.add(SCIENCE, "doubling-time", "Doubling time", "Has 1248 or 8421 in it, digits doubling or halving", "12,480.49",
+                f -> f.contains("1248") || f.contains("8421"));
+    }
+
+    private static void addEarth(CategoryList list) {
+        list.addSigned(SCIENCE, "death-zone", "Death zone", "8,000 to 8,848.99: above 8,000 m, up to Everest's summit (positive only)",
+                "8,638.22", f -> !f.negative() && f.whole() >= 8_000 && f.whole() <= 8_848);
+        list.addSigned(SCIENCE, "below-sea-level", "Below sea level", "-1.00 to -430.99: land below sea level, down to the Dead Sea",
+                "-86.40", f -> f.negative() && f.whole() >= 1 && f.whole() <= 430);
+        list.addSigned(SCIENCE, "twilight-zone", "Twilight zone", "-200.00 to -999.99: the dim ocean layer, in metres",
+                "-512.77", f -> f.negative() && f.whole() >= 200 && f.whole() < 1_000);
+        list.addSigned(SCIENCE, "midnight-zone", "Midnight zone", "-1,000.00 to -3,999.99: ocean depths no sunlight reaches",
+                "-2,417.30", f -> f.negative() && f.whole() >= 1_000 && f.whole() < 4_000);
+        list.addSigned(SCIENCE, "abyss", "Abyss", "-4,000.00 to -5,999.99: the abyssal ocean floor", "-4,820.15",
+                f -> f.negative() && f.whole() >= 4_000 && f.whole() < 6_000);
+    }
+
+    private static void addSky(CategoryList list) {
+        addWholeIn(list, "planet-year", "Planet year",
+                "A planet's year in Earth days: 88, 225, 365, 687, 4,333, 10,759, 30,687 or 60,190", "687.52",
+                88, 225, 365, 687, 4_333, 10_759, 30_687, 60_190);
+        addWholeIn(list, "constellations", "Constellations", "The whole part is 88, the number of official constellations",
+                "88.55", 88);
+        addExactly(list, "sky-clock", "Sky clock",
+                "29.53 (days new moon to new moon), 27.32 (the Moon's orbit in days), 23.93 (hours in a star day) or 365.26 (days in a star year)",
+                "29.53", 2_953, 2_732, 2_393, 36_526);
+    }
+}
