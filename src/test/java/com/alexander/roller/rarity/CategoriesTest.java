@@ -169,8 +169,6 @@ class CategoriesTest {
         assertTrue(is("keith-number", "197.00"));
         assertFalse(is("keith-number", "198.00"));
         assertTrue(is("odyssey", "837,799.00"));         // 524 Collatz steps
-        assertTrue(is("sieve-survivor", "33.00"));
-        assertFalse(is("sieve-survivor", "5.00"));       // crossed out by the 3-sieve
         assertTrue(is("hidden-fibonacci", "35,245.78")); // 3,524,578
         assertTrue(is("strangers", "3.14"));
         assertFalse(is("strangers", "6.14"));            // both even
@@ -427,5 +425,9 @@ class CategoriesTest {
         assertTrue(is("human-height", "175.26"));
         assertFalse(is("human-height", "-175.26"));
         assertTrue(is("gauss-sum", "505,065.03"));
+        assertTrue(is("daily-calories", "2,000.00"));
+        assertFalse(is("daily-calories", "3,000.01"));
+        assertTrue(is("spin-speed", "1,670.00"));             // at the equator
+        assertFalse(is("spin-speed", "-12.00"));              // positive only
     }
 }

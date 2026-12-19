@@ -398,39 +398,6 @@ public final class NumberSets {
         return next == n;
     }
 
-    /** Numbers no m + digitSum(m) can make (self numbers): 1, 3, 5, 7, 9, 20, 31 ... */
-    public static BitSet selfNumbers() {
-        BitSet made = new BitSet(MAX_WHOLE + 1);
-        for (int m = 0; m <= MAX_WHOLE; m++) {
-            long v = m + digitSum(m);
-            if (v <= MAX_WHOLE) made.set((int) v);
-        }
-        BitSet s = new BitSet(MAX_WHOLE + 1);
-        for (int n = 1; n <= MAX_WHOLE; n++) if (!made.get(n)) s.set(n);
-        return s;
-    }
-
-    /**
-     * Ulam's lucky numbers: start with the odd numbers 1, 3, 5, 7 ... The second number is 3,
-     * so cross out every 3rd number left; the next survivor is 7, so cross out every 7th; and so on.
-     */
-    public static BitSet luckyNumbers() {
-        int[] left = new int[MAX_WHOLE / 2 + 1];
-        int size = 0;
-        for (int v = 1; v <= MAX_WHOLE; v += 2) left[size++] = v;
-        for (int i = 1; i < size && left[i] <= size; i++) {
-            int step = left[i];
-            int kept = 0;
-            for (int j = 0; j < size; j++) {
-                if ((j + 1) % step != 0) left[kept++] = left[j];
-            }
-            size = kept;
-        }
-        BitSet s = new BitSet(MAX_WHOLE + 1);
-        for (int j = 0; j < size; j++) s.set(left[j]);
-        return s;
-    }
-
     /** A three-term recurrence a, b, c, then each term = (a + b) or (a + b + c). */
     public static BitSet recurrence3(long a, long b, long c, boolean addAllThree) {
         BitSet s = new BitSet(MAX_WHOLE + 1);

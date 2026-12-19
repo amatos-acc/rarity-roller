@@ -165,10 +165,6 @@ final class MathCategories {
     }
 
     private static void addSequences(CategoryList list) {
-        list.whole(MATH, "self-number", "Self number", "No number plus its own digit sum makes it", "20.00",
-                NumberSets.selfNumbers());
-        list.whole(MATH, "sieve-survivor", "Sieve survivor", "A lucky number: survives Ulam's lucky sieve", "33.00",
-                NumberSets.luckyNumbers());
         list.whole(MATH, "polydivisible", "Polydivisible", "The first k digits divide evenly by k, for every k",
                 "381,654.00", NumberSets.where(NumberSets::isPolydivisible));
         list.whole(MATH, "long-journey", "Long journey", "Collatz (halve if even, else × 3 + 1) takes 250+ steps to reach 1",

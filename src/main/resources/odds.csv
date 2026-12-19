@@ -362,8 +362,6 @@ centered-hexagonal,1154
 cannonball-stack,287
 octahedral,229
 magic-constant,251
-self-number,195572
-sieve-survivor,143836
 polydivisible,5058
 long-journey,57978
 epic-journey,1792
@@ -473,6 +471,8 @@ earth-temperature,14591
 guitar-range,123611
 supertall,52801
 human-height,7001
+daily-calories,140001
+spin-speed,167001
 absolute-zero,1
 the-edge,2
 one-short,2

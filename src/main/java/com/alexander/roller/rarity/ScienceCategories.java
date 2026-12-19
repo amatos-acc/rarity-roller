@@ -140,5 +140,10 @@ final class ScienceCategories {
                 "541.30", f -> !f.negative() && f.abs() >= 30_000 && f.abs() <= 82_800);
         list.addSigned(SCIENCE, "human-height", "Human height", "140 to 210 (cm), a person's height (positive only)",
                 "175.26", f -> !f.negative() && f.abs() >= 14_000 && f.abs() <= 21_000);
+        list.addSigned(SCIENCE, "daily-calories", "Daily calories", "1,600 to 3,000 (kcal), the food energy a person needs in a day (positive only)",
+                "2,000.00", f -> !f.negative() && f.abs() >= 160_000 && f.abs() <= 300_000);
+        list.addSigned(SCIENCE, "spin-speed", "Spin speed",
+                "0 to 1,670 (km/h), how fast the ground moves as Earth spins, from the poles to the equator (positive only)",
+                "1,037.50", f -> !f.negative() && f.abs() <= 167_000);
     }
 }
