@@ -173,6 +173,7 @@ final class DigitPatternCategories {
         addEvenStepFillers(list);
         addEvenStepFillersTwo(list);
         addEvenStepFillersThree(list);
+        addEvenStepFillersFour(list);
     }
 
     // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
@@ -542,5 +543,11 @@ final class DigitPatternCategories {
         list.add(DIGIT_PATTERNS, "starts-with-123", "Starts with 123", "Four digits or more, starting 1, 2, 3", "123,908.41",
                 f -> f.len() >= 4 && f.digits().startsWith("123"));
         list.add(DIGIT_PATTERNS, "count-to-five", "Count to five", "Has 12345 in it", "512,345.08", f -> f.contains("12345"));
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 4 (added 2026-12-19)
+
+    private static void addEvenStepFillersFour(CategoryList list) {
+        list.add(DIGIT_PATTERNS, "count-down-five", "Count down from five", "Has 54321 in it", "154,321.09", f -> f.contains("54321"));
     }
 }

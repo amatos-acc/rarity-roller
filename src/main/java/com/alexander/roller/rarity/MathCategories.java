@@ -93,6 +93,7 @@ final class MathCategories {
         addEvenStepFillers(list);
         addEvenStepFillersTwo(list);
         addEvenStepFillersThree(list);
+        addEvenStepFillersFour(list);
     }
 
     // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
@@ -520,5 +521,42 @@ final class MathCategories {
     /** Each value rounded to the cent, written like 2.24 (only values up to the biggest roll). */
     private static String[] roundedToCents(java.util.stream.DoubleStream values) {
         return values.filter(v -> v <= NumberSets.MAX_WHOLE).mapToObj(v -> String.format("%.2f", v)).toArray(String[]::new);
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 4 (added 2026-12-19)
+
+    private static void addEvenStepFillersFour(CategoryList list) {
+        hidden(list, "hidden-sixth-power", "Hidden sixth power", "a whole number to the 6th power", "40.96", n -> {
+            long r = Math.round(Math.pow(n, 1.0 / 6));
+            return r * r * r * r * r * r == n;
+        });
+        java.util.Set<Long> pell = new java.util.HashSet<>();
+        for (long a = 1, b = 2; a <= 100_000_000; ) {
+            pell.add(a);
+            long next = 2 * b + a;
+            a = b;
+            b = next;
+        }
+        hidden(list, "hidden-pell", "Hidden Pell", "in the sequence 1, 2, 5, 12, 29, 70, 169 ...", "1.69", pell::contains);
+        java.util.Set<Long> tribonacci = new java.util.HashSet<>();
+        for (long a = 1, b = 1, c = 2; a <= 100_000_000; ) {
+            tribonacci.add(a);
+            long next = a + b + c;
+            a = b;
+            b = c;
+            c = next;
+        }
+        hidden(list, "hidden-tribonacci", "Hidden tribonacci", "in the sequence 1, 1, 2, 4, 7, 13, 24, 44 ... (each is the three before added)", "2.74",
+                tribonacci::contains);
+        java.util.Set<String> fractions = new java.util.TreeSet<>();
+        for (int b = 2; b <= 10; b++) for (int a = 1; a < b; a++) fractions.add(String.format("0.%02d", Math.round(100.0 * a / b)));
+        list.exactly(MATH, "fraction-cents", "Simple fraction", "A fraction with a bottom number up to 10, to the cent: 0.50, 0.33, 0.67, 0.38 (3/8) ...",
+                "0.38", fractions.toArray(String[]::new));
+        java.util.Set<String> products = new java.util.TreeSet<>();
+        for (int a = 1; a <= 10; a++) for (int b = 1; b <= 10; b++) products.add(a * b + ".00");
+        list.exactly(MATH, "times-table-answer", "Times-table answer", "An answer in the 10 × 10 times table, exactly: 1, 2 ... 56 ... 100", "56.00",
+                products.toArray(String[]::new));
+        list.exactly(MATH, "quarter-turns", "Quarter turns", "90, 180, 270 or 360: right angles, in degrees", "270.00",
+                "90.00", "180.00", "270.00", "360.00");
     }
 }

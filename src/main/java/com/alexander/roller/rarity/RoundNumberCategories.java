@@ -44,6 +44,7 @@ final class RoundNumberCategories {
         addEvenStepFillers(list);
         addEvenStepFillersTwo(list);
         addEvenStepFillersThree(list);
+        addEvenStepFillersFour(list);
     }
 
     // ---------------------------------------------------------------- batch 6 (added 2026-12-18)
@@ -161,6 +162,20 @@ final class RoundNumberCategories {
         for (Object[] row : wholes) {
             int n = (int) row[0];
             list.add(ROUND_NUMBERS, (String) row[1], (String) row[2], (String) row[3], (String) row[4], f -> f.isWhole() && f.whole() % n == 0);
+        }
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 4 (added 2026-12-19)
+
+    private static void addEvenStepFillersFour(CategoryList list) {
+        Object[][] marks = {
+                {400, "four-hundred-mark", "Four hundred mark", "The whole part is a multiple of 400, any decimals", "1,200.30"},
+                {3600, "hour-mark", "Hour mark", "The whole part is a multiple of 3,600 (seconds in an hour), any decimals", "7,200.80"},
+                {5280, "mile-mark", "Mile mark", "The whole part is a multiple of 5,280 (feet in a mile), any decimals", "10,560.25"},
+        };
+        for (Object[] row : marks) {
+            int n = (int) row[0];
+            list.add(ROUND_NUMBERS, (String) row[1], (String) row[2], (String) row[3], (String) row[4], f -> f.whole() % n == 0);
         }
     }
 }

@@ -57,6 +57,7 @@ final class DigitMixCategories {
         addEvenStepFillers(list);
         addEvenStepFillersTwo(list);
         addEvenStepFillersThree(list);
+        addEvenStepFillersFour(list);
     }
 
     /** All the digits multiplied together (any 0 makes it 0). */
@@ -139,5 +140,13 @@ final class DigitMixCategories {
         int different = 0;
         for (int k = 0; k < 10; k++) if (f.count(k) > 0) different++;
         return different;
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 4 (added 2026-12-19)
+
+    private static void addEvenStepFillersFour(CategoryList list) {
+        list.add(DIGIT_MIX, "digit-sum-eleven", "Sum of eleven", "Digits add up to exactly 11", "2,018.00", f -> f.sum() == 11);
+        list.add(DIGIT_MIX, "digit-sum-fifteen", "Sum of fifteen", "Digits add up to exactly 15", "5,550.00", f -> f.sum() == 15);
+        list.add(DIGIT_MIX, "digit-sum-sixty-two", "Sum of sixty-two", "Digits add up to exactly 62", "789,995.96", f -> f.sum() == 62);
     }
 }

@@ -30,6 +30,7 @@ final class ComputerCategories {
         addEvenStepFillers(list);
         addEvenStepFillersTwo(list);
         addEvenStepFillersThree(list);
+        addEvenStepFillersFour(list);
     }
 
     /** The whole part is in a set; any decimals. */
@@ -65,5 +66,20 @@ final class ComputerCategories {
                 "32,767.00", "127.00", "255.00", "32,767.00", "65,535.00");
         list.exactly(COMPUTERS, "floppy-disk", "Floppy disk", "8.00, 5.25 or 3.50 (disk sizes in inches) or 1.44 (MB on a 3.5-inch disk)", "1.44",
                 "8.00", "5.25", "3.50", "1.44");
+    }
+
+    // ---------------------------------------------------------------- even-step fillers, batch 4 (added 2026-12-19)
+
+    private static void addEvenStepFillersFour(CategoryList list) {
+        String[] capitals = new String[26];
+        for (int k = 0; k < 26; k++) capitals[k] = (65 + k) + ".00";
+        list.exactly(COMPUTERS, "ascii-capital", "ASCII capital", "65 to 90, exactly: the computer codes for A to Z", "65.00", capitals);
+        list.exactly(COMPUTERS, "http-status", "HTTP status", "A web status code, exactly: 200 (OK), 301 (moved), 404 (not found), 418 (I'm a teapot), 500 (server error) and 23 more",
+                "418.00", "100.00", "101.00", "200.00", "201.00", "202.00", "204.00", "206.00", "301.00", "302.00", "303.00", "304.00", "307.00",
+                "308.00", "400.00", "401.00", "403.00", "404.00", "405.00", "408.00", "409.00", "410.00", "418.00", "429.00", "500.00",
+                "501.00", "502.00", "503.00", "504.00");
+        list.exactly(COMPUTERS, "famous-port", "Famous port", "A well-known network port, exactly: 22 (SSH), 80 (web), 443 (secure web), 3306 (MySQL), 8080 and 16 more",
+                "443.00", "21.00", "22.00", "23.00", "25.00", "53.00", "67.00", "80.00", "110.00", "123.00", "143.00", "443.00", "465.00",
+                "587.00", "993.00", "995.00", "3,306.00", "3,389.00", "5,432.00", "6,379.00", "8,080.00", "27,017.00");
     }
 }

@@ -656,4 +656,30 @@ class CategoriesTest {
         assertTrue(is("integer-limits", "65,535.00"));
         assertTrue(is("roman-pair", "900.00"));
     }
+
+    @Test
+    void evenStepFillersFour() {
+        assertTrue(is("digit-sum-eleven", "2,018.00"));
+        assertTrue(is("digit-sum-fifteen", "5,550.00"));
+        assertTrue(is("digit-sum-sixty-two", "789,995.96"));
+        assertTrue(is("four-hundred-mark", "1,200.30"));
+        assertTrue(is("hour-mark", "7,200.80"));
+        assertTrue(is("mile-mark", "10,560.25"));
+        assertFalse(is("mile-mark", "5,000.25"));
+        assertTrue(is("count-down-five", "154,321.09"));
+        assertTrue(is("hidden-sixth-power", "40.96"));
+        assertFalse(is("hidden-sixth-power", "2.43"));     // 243 is 3⁵, not a 6th power
+        assertTrue(is("hidden-pell", "1.69"));
+        assertTrue(is("hidden-tribonacci", "2.74"));
+        assertTrue(is("fraction-cents", "0.38"));          // 3/8 = 0.375
+        assertTrue(is("fraction-cents", "0.67"));
+        assertFalse(is("fraction-cents", "0.01"));
+        assertTrue(is("times-table-answer", "56.00"));
+        assertFalse(is("times-table-answer", "11.00"));    // 11 is not in the 10 × 10 table
+        assertTrue(is("quarter-turns", "270.00"));
+        assertTrue(is("ascii-capital", "90.00"));
+        assertFalse(is("ascii-capital", "91.00"));
+        assertTrue(is("http-status", "418.00"));
+        assertTrue(is("famous-port", "27,017.00"));
+    }
 }

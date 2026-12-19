@@ -223,6 +223,7 @@ double-start,19999999
 top-heavy,99999902
 starts-with-123,222220
 count-to-five,8000
+count-down-five,8000
 lucky-seven,113906558
 double-lucky,37379054
 triple-lucky,7618358
@@ -284,6 +285,9 @@ fifty-five,637296
 digit-sum-ten,38880
 only-one-two-three,19656
 two-quads,5670
+digit-sum-eleven,63520
+digit-sum-fifteen,328416
+digit-sum-sixty-two,38880
 even-steven,100000001
 odd-one,100000000
 prime-finish,80000000
@@ -368,6 +372,9 @@ whole-nines,222223
 whole-hours,33333
 full-turns,5555
 whole-years,5479
+four-hundred-mark,500001
+hour-mark,55599
+mile-mark,37999
 prime-time,156996
 twin-prime,32674
 palindromic-prime,226
@@ -507,6 +514,12 @@ hidden-lucas,78
 hidden-power-of-three,34
 hidden-factorial,22
 hidden-perfect,10
+hidden-sixth-power,42
+hidden-pell,44
+hidden-tribonacci,62
+fraction-cents,62
+times-table-answer,84
+quarter-turns,8
 seven-out,12000000
 dice-only,4030992
 snake-eyes-or-boxcars,4000000
@@ -620,6 +633,9 @@ modem-speed,18
 frame-rate,16
 integer-limits,8
 floppy-disk,8
+ascii-capital,52
+http-status,56
+famous-port,42
 absolute-zero,1
 the-edge,2
 one-short,2
