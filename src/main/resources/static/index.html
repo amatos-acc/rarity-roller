@@ -104,7 +104,21 @@
       50% { transform: translate(calc(var(--shake) * -1), var(--shake)); }
       75% { transform: translate(var(--shake), var(--shake)); }
     }
+    #number { line-height: 1.15; }   /* the reels below are exactly one line tall */
     #number.pop { animation: pop .35s ease-out; }
+    /* Slot-machine reels: each spinning digit is a window one digit tall over a strip of
+       0-9 then 0 again. Scrolling the strip from the last 0 to the first loops smoothly. */
+    .reel { display: inline-block; height: 1.15em; overflow: hidden; vertical-align: top; }
+    .strip { display: block; }
+    .strip > span { display: block; height: 1.15em; }
+    .strip.spin { animation: reel .32s linear infinite; filter: blur(1.2px); }
+    @keyframes reel { from { transform: translateY(-11.5em); } to { transform: translateY(0); } }
+    /* Locking in: slide to the digit with an overshoot curve, which gives the bounce. */
+    .strip.lock { transition: transform .45s cubic-bezier(.3, 1.8, .55, 1); }
+    @media (prefers-reduced-motion: reduce) {
+      .strip.spin { animation-duration: 1.2s; animation-timing-function: steps(10); filter: none; }
+      .strip.lock { transition: none; }
+    }
     @keyframes pop { from { transform: scale(1.25); } to { transform: scale(1); } }
     #veil { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: #000; opacity: 0;
             transition: opacity .6s; }
@@ -359,20 +373,44 @@
     }
     if (!reducedMotion && atLeast(tierIndex, 'Legendary')) $('veil').classList.add('dim');
 
+    // Build the number out of reels (digits) and plain text (minus sign, commas, decimal point).
+    const strips = [];
+    $('number').replaceChildren(...chars.map(ch => {
+      if (!/\d/.test(ch)) return document.createTextNode(ch);
+      const reel = document.createElement('span');
+      reel.className = 'reel';
+      const strip = document.createElement('span');
+      strip.className = 'strip spin';
+      for (const d of '01234567890') {
+        const cell = document.createElement('span');
+        cell.textContent = d;
+        strip.appendChild(cell);
+      }
+      // A random head start so the reels don't all scroll in step.
+      strip.style.animationDelay = (-Math.random() * 0.32) + 's';
+      strips.push({ strip, digit: Number(ch) });
+      reel.appendChild(strip);
+      return reel;
+    }));
+
+    /** Stops one reel where it is right now, then slides it to its digit with a bounce. */
+    function lock({ strip, digit }) {
+      const here = getComputedStyle(strip).transform;   // the reel's position mid-scroll
+      strip.classList.remove('spin');
+      strip.style.transform = here;
+      void strip.offsetWidth;                           // let the browser draw that position first
+      strip.classList.add('lock');
+      strip.style.transform = 'translateY(' + (-1.15 * digit) + 'em)';
+    }
+
+    const SETTLE_MS = 450;   // time for the last digit's bounce before the card fills in
     const start = performance.now();
-    let lastSwap = -Infinity;
+    let locked = 0;
     let frame;
     function tick(now) {
       const t = now - start;
-      if (t >= total) return finish();
-      if (now - lastSwap >= 60) {   // new random digits about 16 times a second
-        lastSwap = now;
-        const shown = chars.slice();
-        digitSpots.forEach((spot, k) => {
-          if (t < (k + 1) * perDigit) shown[spot] = String(Math.floor(Math.random() * 10));
-        });
-        $('number').textContent = shown.join('');
-      }
+      while (locked < strips.length && t >= (locked + 1) * perDigit) lock(strips[locked++]);
+      if (t >= total + SETTLE_MS) return finish();
       frame = requestAnimationFrame(tick);
     }
     function finish() {
