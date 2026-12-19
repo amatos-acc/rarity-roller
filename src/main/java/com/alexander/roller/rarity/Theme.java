@@ -9,7 +9,8 @@ public enum Theme {
     DIVISIBILITY("Divisibility"),
     ROUND_NUMBERS("Round numbers"),
     MATH("Math"),
-    FAMOUS("Famous numbers");
+    FAMOUS("Famous numbers"),
+    GAMES("Games");
 
     private final String label;
 

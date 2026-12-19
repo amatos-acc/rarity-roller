@@ -281,4 +281,24 @@ class CategoriesTest {
         assertTrue(is("fair-share", "166,666.67"));         // 6 ways, rounded up
         assertFalse(is("fair-share", "333,333.34"));
     }
+
+    @Test
+    void gamesTheme() {
+        assertTrue(is("seven-out", "1.34"));
+        assertFalse(is("seven-out", "1.70"));               // 0 isn't a die face
+        assertTrue(is("dice-only", "3.14"));
+        assertFalse(is("dice-only", "3.17"));
+        assertTrue(is("lottery-ticket", "341,310.30"));
+        assertFalse(is("lottery-ticket", "341,310.34"));    // 34 twice
+        assertFalse(is("lottery-ticket", "501,310.30"));    // 50 is past 49
+        assertTrue(is("domino", "-0.66"));
+        assertFalse(is("domino", "0.67"));
+        assertTrue(is("under-par", "-18.00"));
+        assertFalse(is("under-par", "18.00"));              // over par
+        assertFalse(is("under-par", "-19.00"));
+        assertTrue(is("2800-club", "2,899.99"));
+        assertTrue(is("grandmaster", "2,899.99"));          // also a grandmaster
+        assertFalse(is("2800-club", "2,900.00"));
+        assertTrue(is("world-record", "-9.58"));
+    }
 }

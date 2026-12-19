@@ -1,0 +1,89 @@
+package com.alexander.roller.rarity;
+
+import static com.alexander.roller.rarity.Theme.*;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/** Games: dice, cards, chess, board games, sports and video games. */
+final class GameCategories {
+
+    private GameCategories() {}
+
+    static void addTo(CategoryList list) {
+        addDice(list);
+        addCardsAndBoards(list);
+        addSports(list);
+        addVideoGames(list);
+    }
+
+    /** The whole part is in a set; any decimals. */
+    private static void addWholeIn(CategoryList list, String id, String name, String description, String example,
+                                   long... wholes) {
+        Set<Long> set = new HashSet<>();
+        for (long w : wholes) set.add(w);
+        list.add(GAMES, id, name, description, example, f -> set.contains(f.whole()));
+    }
+
+    private static boolean isDieFace(int digit) {
+        return digit >= 1 && digit <= 6;
+    }
+
+    private static void addDice(CategoryList list) {
+        list.add(GAMES, "seven-out", "Seven out", "The decimals are two dice that add up to 7: .16, .25, .34, .43, .52 or .61",
+                "743,143.43", f -> isDieFace(f.tenths()) && isDieFace(f.hundredthsDigit())
+                        && f.tenths() + f.hundredthsDigit() == 7);
+        list.add(GAMES, "dice-only", "Dice only", "Every digit could be a die face, 1 to 6", "366,425.14",
+                f -> f.allDigits(GameCategories::isDieFace));
+        list.add(GAMES, "snake-eyes-or-boxcars", "Snake eyes or boxcars", "Ends in .11 or .66, a double 1 or double 6 on two dice",
+                "31,615.11", f -> f.dec() == 11 || f.dec() == 66);
+        addWholeIn(list, "critical-roll", "Critical roll", "The whole part is 20 or 1: a natural 20 or a natural 1 on a d20",
+                "20.13", 20, 1);
+        list.add(GAMES, "domino", "Domino", "Looks like a domino tile: 0.ab with both digits 0 to 6", "0.25",
+                f -> f.whole() == 0 && f.tenths() <= 6 && f.hundredthsDigit() <= 6);
+    }
+
+    private static void addCardsAndBoards(CategoryList list) {
+        list.add(GAMES, "lottery-ticket", "Lottery ticket", "Read in pairs, four different lottery numbers from 01 to 49: 34|13|10|30",
+                "341,310.30", f -> {
+                    if (f.len() != 8) return false;
+                    Set<Integer> picked = new HashSet<>();
+                    for (int i = 0; i < 8; i += 2) {
+                        int ball = f.digit(i) * 10 + f.digit(i + 1);
+                        if (ball < 1 || ball > 49 || !picked.add(ball)) return false;
+                    }
+                    return true;
+                });
+        addWholeIn(list, "blackjack", "Blackjack", "The whole part is 21", "21.46", 21);
+        list.add(GAMES, "grandmaster", "Grandmaster", "The whole part is a grandmaster chess rating, 2,500 to 2,899", "2,534.03",
+                f -> f.whole() >= 2_500 && f.whole() <= 2_899);
+        list.add(GAMES, "2800-club", "2800 club", "The whole part is a world-champion chess rating, 2,800 to 2,899", "2,835.00",
+                f -> f.whole() >= 2_800 && f.whole() <= 2_899);
+        addWholeIn(list, "board-game-numbers", "Board game numbers",
+                "32 (chess pieces), 50 (Scrabble bingo), 64 (chessboard squares), 100 (Scrabble tiles), 200 (pass Go), 361 (Go board points) or 1500 (Monopoly starting cash)",
+                "361.08", 32, 50, 64, 100, 200, 361, 1_500);
+    }
+
+    private static void addSports(CategoryList list) {
+        addWholeIn(list, "team-size", "Team size",
+                "Players on a team: 5 (basketball), 6 (volleyball, hockey), 9 (baseball), 11 (soccer, cricket) or 15 (rugby)",
+                "11.42", 5, 6, 9, 11, 15);
+        addWholeIn(list, "tennis-score", "Tennis score", "The whole part is 15, 30 or 40", "40.80", 15, 30, 40);
+        addWholeIn(list, "full-time", "Full time", "The whole part is 90, the minutes in a soccer match", "90.59", 90);
+        addWholeIn(list, "par-for-the-course", "Par for the course", "The whole part is 72, par for most golf courses",
+                "72.13", 72);
+        list.addSigned(GAMES, "under-par", "Under par", "Exactly -1.00 to -18.00: a golf score under par", "-7.00",
+                f -> f.negative() && f.isWhole() && f.whole() >= 1 && f.whole() <= 18);
+        // Men's athletics world records, as of 2026.
+        Set<Long> records = Set.of(958L, 1_919L, 4_303L, 245L, 895L, 1_829L);
+        list.add(GAMES, "world-record", "World record",
+                "A men's athletics world record: 9.58 (100 m), 19.19 (200 m), 43.03 (400 m), 2.45 (high jump), 8.95 (long jump) or 18.29 (triple jump)",
+                "9.58", f -> records.contains(f.abs()));
+    }
+
+    private static void addVideoGames(CategoryList list) {
+        addWholeIn(list, "video-game-numbers", "Video game numbers",
+                "99 (max level), 255 (8-bit max), 256 (Pac-Man's glitched level), 999 or 9,999 (max HP and damage)",
+                "255.64", 99, 255, 256, 999, 9_999);
+    }
+}

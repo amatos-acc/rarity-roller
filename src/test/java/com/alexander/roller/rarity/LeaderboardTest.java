@@ -22,10 +22,10 @@ class LeaderboardTest {
     @Test
     void rampCutoffsAreExact() {
         // The agreed Ramp split, counted over all 200,000,001 rolls (points in hundredths).
-        assertEquals(3_303, board.minPoints(Tier.UNCOMMON));     // 33.03 points
-        assertEquals(11_912, board.minPoints(Tier.RARE));        // 119.12
-        assertEquals(175_704, board.minPoints(Tier.FABLED));     // 1,757.04
-        assertEquals(4_925_762, board.minPoints(Tier.MYTHIC));   // 49,257.62
+        assertEquals(3_379, board.minPoints(Tier.UNCOMMON));     // 33.79 points
+        assertEquals(12_069, board.minPoints(Tier.RARE));        // 120.69
+        assertEquals(185_718, board.minPoints(Tier.FABLED));     // 1,857.18
+        assertEquals(4_974_084, board.minPoints(Tier.MYTHIC));   // 49,740.84
         assertEquals(4, board.rollsInTier(Tier.MYTHIC));
         assertEquals(9, board.rollsInTier(Tier.PRIMORDIAL));
         assertEquals(53, board.rollsInTier(Tier.LEGENDARY));
@@ -40,14 +40,14 @@ class LeaderboardTest {
 
     @Test
     void tiersFollowTheCutoffs() {
-        assertEquals(Tier.COMMON, board.tier(3_302));
-        assertEquals(Tier.UNCOMMON, board.tier(3_303));
-        assertEquals(Tier.FABLED, board.tier(918_193));
-        assertEquals(Tier.RELIC, board.tier(918_194));
-        assertEquals(Tier.MYTHIC, board.tier(10_514_946)); // ±1.00, the top roll
+        assertEquals(Tier.COMMON, board.tier(3_378));
+        assertEquals(Tier.UNCOMMON, board.tier(3_379));
+        assertEquals(Tier.FABLED, board.tier(953_564));
+        assertEquals(Tier.RELIC, board.tier(953_565));
+        assertEquals(Tier.MYTHIC, board.tier(11_296_954)); // -1.00, the top roll
         // More points never means a lower tier.
         Tier previous = Tier.COMMON;
-        for (long p = 0; p <= 11_000_000; p += 37) {
+        for (long p = 0; p <= 12_000_000; p += 37) {
             Tier t = board.tier(p);
             assertTrue(t.compareTo(previous) >= 0, "points " + p);
             previous = t;
