@@ -300,5 +300,14 @@ class CategoriesTest {
         assertTrue(is("grandmaster", "2,899.99"));          // also a grandmaster
         assertFalse(is("2800-club", "2,900.00"));
         assertTrue(is("world-record", "-9.58"));
+        assertTrue(is("century-break", "147.99"));          // the maximum break
+        assertFalse(is("century-break", "148.00"));
+        assertTrue(is("chess-expert", "2,199.99"));
+        assertFalse(is("chess-expert", "2,200.00"));
+        assertTrue(is("ability-score", "-3.50"));
+        assertFalse(is("ability-score", "19.00"));
+        assertFalse(is("piece-values", "7.00"));
+        assertTrue(is("property-price", "350.00"));
+        assertFalse(is("property-price", "340.00"));
     }
 }

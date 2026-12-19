@@ -62,6 +62,20 @@ final class GameCategories {
         addWholeIn(list, "board-game-numbers", "Board game numbers",
                 "32 (chess pieces), 50 (Scrabble bingo), 64 (chessboard squares), 100 (Scrabble tiles), 200 (pass Go), 361 (Go board points) or 1500 (Monopoly starting cash)",
                 "361.08", 32, 50, 64, 100, 200, 361, 1_500);
+        list.add(GAMES, "chess-expert", "Chess expert", "The whole part is an expert chess rating, 2,000 to 2,199", "2,077.39",
+                f -> f.whole() >= 2_000 && f.whole() <= 2_199);
+        addWholeIn(list, "piece-values", "Piece values",
+                "The whole part is a chess piece's value: 1 (pawn), 3 (knight, bishop), 5 (rook) or 9 (queen)", "9.47", 1, 3, 5, 9);
+        addWholeIn(list, "eight-queens", "Eight queens",
+                "The whole part is 92, the ways to place 8 queens on a chessboard so none can attack another", "92.53", 92);
+        addWholeIn(list, "face-card", "Face card", "The whole part is 11, 12 or 13: jack, queen or king", "12.55", 11, 12, 13);
+        addWholeIn(list, "property-price", "Property price",
+                "The whole part is a Monopoly property price: 60, 100, 120, 140, 150, 160, 180, 200, 220, 240, 260, 280, 300, 320, 350 or 400",
+                "240.15", 60, 100, 120, 140, 150, 160, 180, 200, 220, 240, 260, 280, 300, 320, 350, 400);
+        list.add(GAMES, "ability-score", "Ability score", "The whole part is a D&D ability score, 3 to 18", "16.31",
+                f -> f.whole() >= 3 && f.whole() <= 18);
+        addWholeIn(list, "gods-number", "God's number", "The whole part is 20: any Rubik's cube can be solved in 20 moves",
+                "20.63", 20);
     }
 
     private static void addSports(CategoryList list) {
@@ -72,6 +86,10 @@ final class GameCategories {
         addWholeIn(list, "full-time", "Full time", "The whole part is 90, the minutes in a soccer match", "90.59", 90);
         addWholeIn(list, "par-for-the-course", "Par for the course", "The whole part is 72, par for most golf courses",
                 "72.13", 72);
+        list.add(GAMES, "century-break", "Century break", "The whole part is a snooker century break, 100 to 147", "128.13",
+                f -> f.whole() >= 100 && f.whole() <= 147);
+        list.add(GAMES, "two-hundred-game", "200 game", "The whole part is a 200-something bowling score, 200 to 299", "274.24",
+                f -> f.whole() >= 200 && f.whole() <= 299);
         list.addSigned(GAMES, "under-par", "Under par", "Exactly -1.00 to -18.00: a golf score under par", "-7.00",
                 f -> f.negative() && f.isWhole() && f.whole() >= 1 && f.whole() <= 18);
         // Men's athletics world records, as of 2026.
