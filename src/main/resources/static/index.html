@@ -90,9 +90,47 @@
     .card.locked b { color: #5f6670; letter-spacing: .1em; }
     .card .pts { color: #ffd23f; }
     .card.locked .pts { color: #7d6a2a; }
+
+    /* Reveal: the number spins before it lands; rarer tiers spin longer and add effects. */
+    #result { position: relative; z-index: 2; }
+    #roll { position: relative; z-index: 2; }  /* stays clickable (as Skip) above the dimmed page */
+    #result.spinning { cursor: pointer; }
+    #result.spinning .top, #result.spinning .featured, #result.spinning #more,
+    #result.spinning #matches, #result.spinning #found-new { visibility: hidden; }
+    #result.spinning #number { color: #c4c7cc; }
+    #result.shake { animation: shake .09s linear infinite; }
+    @keyframes shake {
+      25% { transform: translate(var(--shake), calc(var(--shake) * -1)); }
+      50% { transform: translate(calc(var(--shake) * -1), var(--shake)); }
+      75% { transform: translate(var(--shake), var(--shake)); }
+    }
+    #number.pop { animation: pop .35s ease-out; }
+    @keyframes pop { from { transform: scale(1.25); } to { transform: scale(1); } }
+    #veil { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: #000; opacity: 0;
+            transition: opacity .6s; }
+    #veil.dim { opacity: .6; }
+    #veil.flash { animation: flash 1s ease-out forwards; }
+    @keyframes flash { from { opacity: .8; background: var(--flash); } to { opacity: 0; background: var(--flash); } }
+    .banner { position: absolute; left: 50%; top: 45%; pointer-events: none; white-space: nowrap;
+              font-size: clamp(2rem, 9vw, 3.4rem); font-weight: 900; letter-spacing: .12em; color: var(--tier);
+              text-shadow: 0 0 6px #111418, 0 0 24px var(--tier); animation: banner 1.7s ease-out forwards; }
+    .banner.rainbow { color: #fff; text-shadow: 0 0 6px #111418, -6px 0 18px #ff5c5c, 6px 0 18px #5c8dff, 0 0 30px #ffd23f; }
+    @keyframes banner {
+      0%   { opacity: 0; transform: translate(-170%, -50%) skewX(-20deg); }
+      18%  { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
+      70%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(70%, -50%) skewX(-20deg); }
+    }
+    .spark { position: absolute; left: 50%; top: 45%; width: 8px; height: 8px; border-radius: 50%;
+             pointer-events: none; animation: spark var(--life) ease-out forwards; }
+    @keyframes spark {
+      from { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      to   { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.2); opacity: 0; }
+    }
   </style>
 </head>
 <body>
+<div id="veil"></div>
 <main>
   <h1>Rarity Roller</h1>
   <nav>
@@ -288,20 +326,138 @@
     updateMore();
   });
 
+  // ---------- Reveal ----------
+  // Every number spins before it lands. Rarer tiers spin longer (milliseconds, Common to Mythic)
+  // and add effects: particles from Epic, a banner from Fabled, a shake from Relic, and a dimmed
+  // page that flashes the tier colour from Legendary. Players who ask their system for reduced
+  // motion get half-length spins and none of the moving effects.
+  const REVEAL_MS = [500, 650, 800, 950, 1100, 1300, 1550, 1850, 2200, 2600, 3100, 3800];
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const atLeast = (tierIndex, name) => tierIndex >= TIERS.indexOf(name);
+  let reveal = null; // the reveal playing now, as { finish }, or null
+
+  /** Spins the roll's digits, locking them in from left to right, then shows the card. */
+  function startReveal(roll, newIds, done) {
+    const card = $('result');
+    const tierIndex = TIERS.indexOf(roll.tier);
+    const total = REVEAL_MS[tierIndex] * (reducedMotion ? 0.5 : 1);
+    const chars = [...roll.display];
+    // Only digits spin; the minus sign, commas and decimal point stay put.
+    const digitSpots = chars.map((ch, i) => /\d/.test(ch) ? i : -1).filter(i => i >= 0);
+    const spinAll = total * 0.4;                              // everything spins at first...
+    const lockGap = (total - spinAll) / digitSpots.length;    // ...then one digit locks in at a time
+
+    card.classList.remove('empty');
+    card.classList.add('spinning');
+    card.style.setProperty('--tier', '#2c313a');
+    card.style.setProperty('--glow', '0px');
+    $('card-odds').textContent = 'Rolling...';
+    if (!reducedMotion && atLeast(tierIndex, 'Relic')) {
+      card.style.setProperty('--shake', (1.5 * (tierIndex - TIERS.indexOf('Fabled'))) + 'px');
+      card.classList.add('shake');
+    }
+    if (!reducedMotion && atLeast(tierIndex, 'Legendary')) $('veil').classList.add('dim');
+
+    const start = performance.now();
+    let lastSwap = -Infinity;
+    let frame;
+    function tick(now) {
+      const t = now - start;
+      if (t >= total) return finish();
+      if (now - lastSwap >= 60) {   // new random digits about 16 times a second
+        lastSwap = now;
+        const shown = chars.slice();
+        digitSpots.forEach((spot, k) => {
+          if (t < spinAll + (k + 1) * lockGap) shown[spot] = String(Math.floor(Math.random() * 10));
+        });
+        $('number').textContent = shown.join('');
+      }
+      frame = requestAnimationFrame(tick);
+    }
+    function finish() {
+      cancelAnimationFrame(frame);
+      reveal = null;
+      card.classList.remove('spinning', 'shake');
+      $('veil').classList.remove('dim');
+      $('roll').textContent = 'Roll';
+      showCard(roll, newIds);
+      celebrate(roll, tierIndex);
+      done();
+    }
+    reveal = { finish };
+    $('roll').textContent = 'Skip';
+    frame = requestAnimationFrame(tick);
+  }
+
+  /** The effects when the number lands. */
+  function celebrate(roll, tierIndex) {
+    const number = $('number');
+    number.classList.remove('pop');
+    void number.offsetWidth; // restart the animation even if the last roll used it
+    number.classList.add('pop');
+    if (reducedMotion) return;
+    const mythic = roll.tier === 'Mythic';
+    if (atLeast(tierIndex, 'Epic')) {
+      const sparks = [24, 36, 50, 66, 86, 130][tierIndex - TIERS.indexOf('Epic')];
+      burst(colors[roll.tier], sparks, 1 + (tierIndex - TIERS.indexOf('Epic')) * 0.25, mythic);
+    }
+    if (atLeast(tierIndex, 'Fabled')) banner(roll.tier, mythic);
+    if (atLeast(tierIndex, 'Legendary')) {
+      $('veil').style.setProperty('--flash', mythic ? '#ffffff' : colors[roll.tier]);
+      $('veil').classList.remove('flash');
+      void $('veil').offsetWidth;
+      $('veil').classList.add('flash');
+    }
+  }
+
+  /** Sparks flying out from the middle of the card; Mythic sparks are every colour. */
+  function burst(color, count, reach, rainbow) {
+    const card = $('result');
+    for (let i = 0; i < count; i++) {
+      const spark = document.createElement('span');
+      spark.className = 'spark';
+      const angle = Math.random() * 2 * Math.PI;
+      const distance = (80 + Math.random() * 180) * reach;
+      spark.style.setProperty('--dx', Math.cos(angle) * distance + 'px');
+      spark.style.setProperty('--dy', Math.sin(angle) * distance + 'px');
+      spark.style.setProperty('--life', (700 + Math.random() * 700) + 'ms');
+      spark.style.background = rainbow ? 'hsl(' + Math.floor(Math.random() * 360) + ' 95% 65%)' : color;
+      spark.addEventListener('animationend', () => spark.remove());
+      card.appendChild(spark);
+    }
+  }
+
+  /** A big "LEGENDARY!" that sweeps across the card. */
+  function banner(tier, rainbow) {
+    for (const old of document.querySelectorAll('.banner')) old.remove();
+    const div = document.createElement('div');
+    div.className = rainbow ? 'banner rainbow' : 'banner';
+    div.textContent = tier.toUpperCase() + '!';
+    div.addEventListener('animationend', () => div.remove());
+    $('result').appendChild(div);
+  }
+
+  // Clicking the card during a reveal skips to the result.
+  $('result').addEventListener('click', () => { if (reveal) reveal.finish(); });
+
   $('roll').addEventListener('click', async () => {
+    if (reveal) {          // during a reveal the button says Skip
+      reveal.finish();
+      return;
+    }
     const button = $('roll');
     button.disabled = true;
     try {
       const response = await fetch('/api/roll');
       const roll = await response.json();
       const newIds = record(roll);
-
-      showCard(roll, newIds);
-      totalHundredths += Math.round(roll.points * 100);
-      rolls += 1;
-      $('total-points').textContent = fmtPoints(totalHundredths / 100);
-      $('roll-count').textContent = fmt(rolls);
-      renderCollection();
+      startReveal(roll, newIds, () => {
+        totalHundredths += Math.round(roll.points * 100);
+        rolls += 1;
+        $('total-points').textContent = fmtPoints(totalHundredths / 100);
+        $('roll-count').textContent = fmt(rolls);
+        renderCollection();
+      });
     } catch (e) {
       $('number').textContent = 'Error';
     } finally {
