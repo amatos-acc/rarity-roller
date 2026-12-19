@@ -181,6 +181,48 @@
       from { transform: translate(-50%, -50%) scale(1); opacity: 1; }
       to   { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.2); opacity: 0; }
     }
+    /* Records: new personal best / worst, and the line under the total */
+    #card-note { text-align: center; color: #9aa0a6; font-size: .85rem; font-style: italic; }
+    #card-note:empty, #record-badge:empty { display: none; }
+    #record-badge { text-align: center; font-weight: 700; padding-top: 6px; }
+    #record-badge.best { color: #ffd23f; animation: pop .35s ease-out; }
+    #record-badge.worst { color: #9a8fb5; }
+    #best-line { margin-top: .4rem; }
+    .link { font: inherit; font-size: .95rem; padding: 0; background: none; color: #9aa0a6; border-radius: 0; }
+    .link b { color: #e8eaed; font-variant-numeric: tabular-nums; }
+    .link:hover b { text-decoration: underline; }
+    .banner.record { color: #ffd23f; text-shadow: 0 0 6px #111418, 0 0 24px #ffd23f; }
+    /* History view */
+    #records { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: .5rem 0 1rem; }
+    .record { --tier: #2c313a; font-size: 1rem; padding: 12px 14px; border-radius: 14px; text-align: left;
+              color: #e8eaed; border: 2px solid var(--tier);
+              background: linear-gradient(160deg, color-mix(in srgb, var(--tier) 16%, #171b21), #171b21 65%); }
+    .record:disabled { cursor: default; opacity: 1; }
+    .record .label { font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: #9aa0a6; }
+    .record .num { display: block; font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; margin: 2px 0; }
+    .record small { display: block; color: #9aa0a6; font-size: .8rem; }
+    .record .pts, #history .pts { color: #ffd23f; font-weight: 600; }
+    #lifetime { display: flex; justify-content: center; gap: 28px; margin: 0 0 1rem; }
+    #lifetime b { display: block; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+    #lifetime small { color: #9aa0a6; }
+    #tier-counts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 1.5rem; }
+    .chip { font-size: .8rem; padding: 3px 9px; border-radius: 999px; background: #1c2027; color: #c4c7cc; }
+    .chip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+    .chip b { margin-left: 4px; color: #e8eaed; font-variant-numeric: tabular-nums; }
+    .chip.zero { opacity: .35; }
+    #view-history h2 { font-size: 1.1rem; text-align: left; margin: 0 0 4px; }
+    #history li { cursor: pointer; padding: 8px 6px; }
+    #history li:hover { background: #1c2027; }
+    #history .num { font-variant-numeric: tabular-nums; font-weight: 600; }
+    #history .tag { font-size: .65rem; font-weight: 800; letter-spacing: .06em; border-radius: 4px; padding: 1px 5px;
+                    margin-left: 6px; vertical-align: 2px; color: #111418; background: #ffd23f; }
+    #history .tag.worst { background: #9a8fb5; }
+    #history-empty { color: #9aa0a6; }
+    #clear-history { font-size: .9rem; padding: .35rem 1rem; margin-top: 1.25rem; background: none; color: #ff6b8a;
+                     border: 1px solid #5a2a35; }
+    #clear-history.armed { background: #ff6b8a; color: #111418; border-color: #ff6b8a; }
+    #clear-history:disabled { opacity: .35; cursor: default; }
+    @media (max-width: 480px) { #records { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -190,6 +232,7 @@
   <nav>
     <button id="tab-roll" aria-selected="true">Roll</button>
     <button id="tab-collection" aria-selected="false">Collection <span id="tab-count"></span></button>
+    <button id="tab-history" aria-selected="false">History</button>
   </nav>
 
   <div id="view-roll">
@@ -201,6 +244,7 @@
       </div>
       <div id="number">?</div>
       <div id="card-odds">Press Roll to start</div>
+      <div id="card-note"></div>
       <div class="featured">
         <div class="label">Rarest match</div>
         <div id="best-name"></div>
@@ -210,9 +254,11 @@
       <button id="more"></button>
       <ul id="matches" hidden></ul>
       <div id="found-new"></div>
+      <div id="record-badge"></div>
     </article>
     <button id="roll">Roll</button>
-    <div id="total">Total: <b id="total-points">0.00</b> points from <b id="roll-count">0</b> rolls</div>
+    <div id="total">Lifetime: <b id="total-points">0.00</b> points from <b id="roll-count">0</b> rolls</div>
+    <div id="best-line"></div>
   </div>
 
   <div id="view-collection" hidden>
@@ -234,6 +280,19 @@
     </div>
     <div id="tiers"></div>
     <p id="no-results" hidden>No categories match.</p>
+  </div>
+
+  <div id="view-history" hidden>
+    <div id="records">
+      <button class="record" id="record-best"></button>
+      <button class="record" id="record-worst"></button>
+    </div>
+    <div id="lifetime"></div>
+    <div id="tier-counts"></div>
+    <h2>Last <span id="history-size"></span> rolls</h2>
+    <ul id="history"></ul>
+    <p id="history-empty">No rolls yet. Your rolls will show up here.</p>
+    <button id="clear-history" title="Forget your history, records and lifetime totals in this browser">Reset history and records</button>
   </div>
 </main>
 <script>
@@ -301,11 +360,75 @@
     return newIds;
   }
 
+  // ---------- History and records storage ----------
+  // Saved in this browser as
+  //   { rolls: [newest first, at most HISTORY_SIZE], best, worst,
+  //     totals: { rolls, hundredths, tiers: { Rare: 12, ... } } }
+  // Each saved roll keeps only its category ids, not the full categories; they are looked
+  // up again from /api/categories when the roll is shown, which keeps the storage small.
+  // Points are added up in hundredths, like the server does, so many decimals never drift.
+  const HISTORY_KEY = 'rarityRoller.history.v1';
+  const HISTORY_SIZE = 100;
+  const emptyRecords = () => ({ rolls: [], best: null, worst: null, totals: { rolls: 0, hundredths: 0, tiers: {} } });
+
+  function loadRecords() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(HISTORY_KEY));
+      if (saved && Array.isArray(saved.rolls) && saved.totals) return saved;
+    } catch (e) { /* unreadable data: start fresh */ }
+    return emptyRecords();
+  }
+  let records = loadRecords();
+  const saveRecords = () => localStorage.setItem(HISTORY_KEY, JSON.stringify(records));
+
+  /**
+   * Adds a finished roll to the history, totals and records. Returns which records it broke
+   * and the roll it beat. The very first roll is both best and worst, so it breaks neither.
+   */
+  function remember(roll) {
+    const saved = {
+      at: Date.now(), display: roll.display, tier: roll.tier, bad: roll.bad, oneIn: roll.oneIn,
+      bottomOneIn: roll.bottomOneIn, points: roll.points, ids: roll.matches.map(c => c.id)
+    };
+    records.rolls.unshift(saved);
+    records.rolls.length = Math.min(records.rolls.length, HISTORY_SIZE);
+    const totals = records.totals;
+    totals.rolls += 1;
+    totals.hundredths += Math.round(roll.points * 100);
+    totals.tiers[roll.tier] = (totals.tiers[roll.tier] || 0) + 1;
+
+    const first = totals.rolls === 1;
+    const previousBest = records.best, previousWorst = records.worst;
+    const newBest = !previousBest || roll.points > previousBest.points;    // a tie keeps the older record
+    const newWorst = !previousWorst || roll.points < previousWorst.points;
+    if (newBest) records.best = saved;
+    if (newWorst) records.worst = saved;
+    saveRecords();
+    return { newBest: newBest && !first, newWorst: newWorst && !first, previousBest, previousWorst };
+  }
+
+  // Every category by id, for rebuilding saved rolls (filled once /api/categories arrives).
+  const categoryById = new Map();
+  /** A saved roll with its full categories again, rarest first, as the server sent them. */
+  const expand = saved => ({ ...saved, matches: saved.ids.map(id => categoryById.get(id)).filter(Boolean) });
+  const when = at => new Date(at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const oddsOf = r => r.bad ? bottomOdds(r.bottomOneIn) : rollOdds(r.oneIn);
+
   // ---------- Roll view ----------
-  // Running total for this visit (resets when the page reloads). Kept in hundredths
-  // of a point, like the server does, so adding many decimals never drifts.
-  let totalHundredths = 0;
-  let rolls = 0;
+  function updateTotals() {
+    $('total-points').textContent = fmtPoints(records.totals.hundredths / 100);
+    $('roll-count').textContent = fmt(records.totals.rolls);
+    const best = records.best;
+    if (!best) return $('best-line').replaceChildren();
+    const link = document.createElement('button');
+    link.className = 'link';
+    link.title = 'Show this roll';
+    const number = document.createElement('b');
+    number.textContent = best.display;
+    link.append('Personal best: ', number, ' · ' + best.tier + ' · ' + fmtPoints(best.points) + ' points');
+    link.addEventListener('click', () => showPast(best));
+    $('best-line').replaceChildren(link);
+  }
 
   function item(c, isNew) {
     const li = document.createElement('li');
@@ -351,7 +474,7 @@
     $('card-tier').style.color = roll.tier === 'Abyssal' || roll.tier === 'Oblivion' ? '#e8eaed' : '';
     $('card-points').textContent = '+' + fmtPoints(roll.points);
     $('number').textContent = roll.display;
-    $('card-odds').textContent = roll.bad ? bottomOdds(roll.bottomOneIn) : rollOdds(roll.oneIn);
+    $('card-odds').textContent = oddsOf(roll);
 
     const best = roll.matches[0];
     const star = document.createElement('span');
@@ -600,12 +723,16 @@
       const response = await fetch('/api/roll');
       const roll = await response.json();
       const newIds = record(roll);
+      clearTimeout(recordTimer);
+      $('card-note').textContent = '';
+      $('record-badge').textContent = '';
+      // The roll joins the history when its reveal ends, so the History tab never gives
+      // away a roll that is still spinning.
       startReveal(roll, newIds, () => {
-        totalHundredths += Math.round(roll.points * 100);
-        rolls += 1;
-        $('total-points').textContent = fmtPoints(totalHundredths / 100);
-        $('roll-count').textContent = fmt(rolls);
+        celebrateRecord(roll, remember(roll));
+        updateTotals();
         renderCollection();
+        if (!$('view-history').hidden) renderHistory();
       });
     } catch (e) {
       $('number').textContent = 'Error';
@@ -613,6 +740,169 @@
       button.disabled = false;
     }
   });
+
+  /** "New personal best!" on the card, plus a banner once any tier banner has finished. */
+  let recordTimer = null;
+  function celebrateRecord(roll, result) {
+    const badge = $('record-badge');
+    if (result.newBest) {
+      const old = result.previousBest;
+      badge.className = 'best';
+      badge.textContent = '★ New personal best! Beats ' + old.display + ' (' + fmtPoints(old.points) + ' points)';
+      if (reducedMotion) return;
+      // Wait for this roll's own banner: Fabled and up 1.7 s, Abyssal 3 s, Oblivion 4.2 s.
+      const wait = roll.tier === 'Oblivion' ? 4300 : roll.tier === 'Abyssal' ? 3100
+                 : atLeast(TIERS.indexOf(roll.tier), 'Fabled') ? 1800 : 0;
+      recordTimer = setTimeout(() => banner(roll.tier, false, 'record', 'NEW BEST!'), wait);
+    } else if (result.newWorst) {
+      badge.className = 'worst';
+      badge.textContent = 'New personal worst... below ' + result.previousWorst.display
+                        + ' (' + fmtPoints(result.previousWorst.points) + ' points)';
+    }
+  }
+
+  /** Shows a saved roll on the card again, without the spin or effects. */
+  function showPast(saved) {
+    if (reveal) return;               // never interrupt a roll that is spinning
+    const roll = expand(saved);
+    if (roll.matches.length === 0) return;   // categories not loaded yet
+    clearTimeout(recordTimer);
+    clearTimeout(crumbleTimer);
+    const card = $('result');
+    card.classList.remove('gloomy', 'void', 'shake');
+    $('number').classList.remove('sink', 'return', 'pop');
+    $('veil').classList.remove('flash', 'drain', 'blackout', 'dim');
+    for (const old of document.querySelectorAll('.banner, .spark')) old.remove();
+    show('roll');
+    showCard(roll, []);
+    $('card-note').textContent = 'From your history · ' + when(saved.at);
+    $('record-badge').textContent = '';
+    window.scrollTo({ top: 0 });
+  }
+
+  // ---------- History view ----------
+  function fillRecord(button, label, saved) {
+    button.disabled = !saved;
+    button.style.setProperty('--tier', saved ? colorOf(saved.tier) : '#2c313a');
+    const head = document.createElement('span');
+    head.className = 'label';
+    head.textContent = label;
+    if (!saved) {
+      const none = document.createElement('small');
+      none.textContent = 'No rolls yet';
+      return button.replaceChildren(head, none);
+    }
+    const num = document.createElement('span');
+    num.className = 'num';
+    num.textContent = saved.display;
+    const line = document.createElement('small');
+    const tier = document.createElement('b');
+    tier.textContent = saved.tier;
+    tier.style.color = colorOf(saved.tier);
+    const pts = document.createElement('span');
+    pts.className = 'pts';
+    pts.textContent = fmtPoints(saved.points) + ' points';
+    line.append(tier, ' · ', pts);
+    const odds = document.createElement('small');
+    odds.textContent = oddsOf(saved) + ' · ' + when(saved.at);
+    button.replaceChildren(head, num, line, odds);
+    button.title = 'Show this roll';
+  }
+
+  function stat(value, label) {
+    const div = document.createElement('div');
+    const b = document.createElement('b');
+    b.textContent = value;
+    const small = document.createElement('small');
+    small.textContent = label;
+    div.append(b, small);
+    return div;
+  }
+
+  const isSame = (a, b) => a && b && a.at === b.at && a.display === b.display;
+
+  function renderHistory() {
+    fillRecord($('record-best'), 'Best roll', records.best);
+    fillRecord($('record-worst'), 'Worst roll', records.worst);
+
+    const totals = records.totals;
+    $('lifetime').replaceChildren(
+        stat(fmt(totals.rolls), 'rolls'),
+        stat(fmtPoints(totals.hundredths / 100), 'points'),
+        stat(totals.rolls ? fmtPoints(totals.hundredths / 100 / totals.rolls) : '0.00', 'average'));
+
+    // How many rolls landed in each tier, best first, then the bad tiers down to Oblivion.
+    $('tier-counts').replaceChildren(...[...TIERS].reverse().concat(BAD_TIERS).map(tier => {
+      const n = totals.tiers[tier] || 0;
+      const chip = document.createElement('span');
+      chip.className = 'chip' + (n === 0 ? ' zero' : '');
+      const dot = document.createElement('i');
+      dot.style.background = colorOf(tier);
+      const count = document.createElement('b');
+      count.textContent = fmt(n);
+      chip.append(dot, tier, count);
+      return chip;
+    }));
+
+    $('history-size').textContent = HISTORY_SIZE;
+    $('history-empty').hidden = records.rolls.length > 0;
+    $('clear-history').disabled = totals.rolls === 0;
+    $('history').replaceChildren(...records.rolls.map(saved => {
+      const li = document.createElement('li');
+      li.title = 'Show this roll';
+      const left = document.createElement('span');
+      const num = document.createElement('span');
+      num.className = 'num';
+      num.textContent = saved.display;
+      left.appendChild(num);
+      for (const [record, word] of [[records.best, 'BEST'], [records.worst, 'WORST']]) {
+        if (!isSame(saved, record)) continue;
+        const tag = document.createElement('span');
+        tag.className = 'tag' + (word === 'WORST' ? ' worst' : '');
+        tag.textContent = word;
+        left.appendChild(tag);
+      }
+      const top = categoryById.get(saved.ids[0]);
+      const small = document.createElement('small');
+      small.textContent = (top ? '★ ' + top.name + ' · ' : '') + when(saved.at);
+      left.appendChild(small);
+      const right = document.createElement('span');
+      right.textContent = saved.tier;
+      right.style.color = colorOf(saved.tier);
+      const pts = document.createElement('small');
+      pts.className = 'pts';
+      pts.textContent = pointsText(saved.points);
+      right.appendChild(pts);
+      li.append(left, right);
+      li.addEventListener('click', () => showPast(saved));
+      return li;
+    }));
+  }
+
+  $('record-best').addEventListener('click', () => records.best && showPast(records.best));
+  $('record-worst').addEventListener('click', () => records.worst && showPast(records.worst));
+
+  // Two clicks to reset, like the collection.
+  let clearTimer = null;
+  $('clear-history').addEventListener('click', () => {
+    const button = $('clear-history');
+    if (!button.classList.contains('armed')) {
+      button.classList.add('armed');
+      button.textContent = 'Click again to forget ' + fmt(records.totals.rolls) + ' rolls and your records';
+      clearTimer = setTimeout(disarmClear, 4000);
+      return;
+    }
+    records = emptyRecords();
+    localStorage.removeItem(HISTORY_KEY);
+    disarmClear();
+    updateTotals();
+    renderHistory();
+  });
+  function disarmClear() {
+    clearTimeout(clearTimer);
+    $('clear-history').classList.remove('armed');
+    $('clear-history').textContent = 'Reset history and records';
+  }
 
   // ---------- Collection view ----------
   let allCategories = [];  // from /api/categories, most common first
@@ -781,18 +1071,24 @@
   function show(view) {
     $('view-roll').hidden = view !== 'roll';
     $('view-collection').hidden = view !== 'collection';
-    $('tab-roll').setAttribute('aria-selected', String(view === 'roll'));
-    $('tab-collection').setAttribute('aria-selected', String(view === 'collection'));
+    $('view-history').hidden = view !== 'history';
+    for (const name of ['roll', 'collection', 'history']) {
+      $('tab-' + name).setAttribute('aria-selected', String(view === name));
+    }
     if (view === 'collection') renderCollection();
+    if (view === 'history') { disarmClear(); renderHistory(); }
   }
   $('tab-roll').addEventListener('click', () => show('roll'));
   $('tab-collection').addEventListener('click', () => show('collection'));
+  $('tab-history').addEventListener('click', () => show('history'));
+  updateTotals();
 
   // Load every category once, for the Collection.
   fetch('/api/categories')
       .then(r => r.json())
       .then(list => {
         allCategories = list;
+        for (const c of list) categoryById.set(c.id, c);
         // Fill the theme menu from the themes that exist.
         for (const theme of [...new Set(list.map(c => c.theme))].sort()) {
           const option = document.createElement('option');
