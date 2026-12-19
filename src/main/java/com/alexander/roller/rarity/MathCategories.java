@@ -90,6 +90,7 @@ final class MathCategories {
         addTierFillers(list);
         addObviousIdeas(list);
         addSimilarIdeas(list);
+        addEvenStepFillers(list);
     }
 
     // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
@@ -369,5 +370,40 @@ final class MathCategories {
                 "5,040.17", f -> factorials.contains(f.whole()));
         list.add(MATH, "fibonacci-start", "Fibonacci start", "Has 11235 in it, the start of the Fibonacci sequence: 1, 1, 2, 3, 5",
                 "211,235.69", f -> f.contains("11235"));
+    }
+
+    // ---------------------------------------------------------------- even-step fillers (added 2026-12-19)
+
+    private static void addEvenStepFillers(CategoryList list) {
+        list.add(MATH, "twin-prime-floor", "Twin prime floor", "The whole part is a prime with another prime 2 away, like 41 (43), any decimals",
+                "41.08", f -> {
+                    long w = f.whole();
+                    return NumberSets.isPrime(w) && (NumberSets.isPrime(w + 2) || (w >= 2 && NumberSets.isPrime(w - 2)));
+                });
+        String[] constants = {"31415926", "27182818", "16180339", "14142135", "17320508"};   // π, e, φ, √2, √3
+        list.add(MATH, "constant-digits", "Constant digits", "The digits are the start of π, e, φ, √2 or √3 (three to eight digits): 314,159.26 or 1,414.21",
+                "314,159.26", f -> {
+                    if (f.len() < 3) return false;
+                    for (String k : constants) if (k.startsWith(f.digits())) return true;
+                    return false;
+                });
+        java.util.Set<Long> golden = new java.util.HashSet<>();
+        double phi = (1 + Math.sqrt(5)) / 2;
+        for (int n = 1; Math.pow(phi, n) <= NumberSets.MAX_WHOLE; n++) golden.add(Math.round(Math.pow(phi, n) * 100));
+        list.add(MATH, "golden-powers", "Golden powers", "The golden ratio to a whole power, to the cent: 1.62, 2.62, 4.24, 6.85, 11.09 ...",
+                "11.09", f -> golden.contains(f.abs()));
+        java.util.Set<Long> cubeSums = new java.util.HashSet<>();
+        for (long n = 1; (n * (n + 1) / 2) * (n * (n + 1) / 2) <= NumberSets.MAX_WHOLE; n++) {
+            long t = n * (n + 1) / 2;
+            cubeSums.add(t * t * 100);
+        }
+        list.add(MATH, "sum-of-cubes", "Sum of cubes", "1³ + 2³ + ... + n³, exactly: 1, 9, 36, 100, 225 ...", "3,025.00",
+                f -> cubeSums.contains(f.abs()));
+        list.add(MATH, "prime-cube", "Prime cube", "A prime cubed, exactly: 8, 27, 125 ... 970,299", "1,331.00",
+                f -> {
+                    if (!f.isWhole()) return false;
+                    long r = Math.round(Math.cbrt(f.whole()));
+                    return r * r * r == f.whole() && NumberSets.isPrime(r);
+                });
     }
 }

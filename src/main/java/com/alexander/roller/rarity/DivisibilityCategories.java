@@ -37,6 +37,7 @@ final class DivisibilityCategories {
 
         addDivisors(list);
         addPuzzles(list);
+        addEvenStepFillers(list);
     }
 
     // ---------------------------------------------------------------- batch 5 (added 2026-12-18)
@@ -104,5 +105,17 @@ final class DivisibilityCategories {
                     long reversed = NumberSets.reverse(n);
                     return n % 10 != 0 && reversed != n && n % reversed == 0;
                 });
+    }
+
+    // ---------------------------------------------------------------- even-step fillers (added 2026-12-19)
+
+    private static void addEvenStepFillers(CategoryList list) {
+        Object[][] more = {{37, "Thirty-seven", "1,110.00"}, {42, "Forty-two", "4,200.42"}, {64, "Sixty-four", "6,400.64"}};
+        for (Object[] row : more) {
+            int n = (int) row[0];
+            list.add(DIVISIBILITY, "divisible-by-" + n, (String) row[1],
+                    "The digits, read as one number, divide evenly by " + n, (String) row[2],
+                    f -> f.abs() % n == 0);
+        }
     }
 }

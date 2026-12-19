@@ -18,6 +18,7 @@ final class ScienceCategories {
         addTierFillers(list);
         addObviousIdeas(list);
         addSimilarIdeas(list);
+        addEvenStepFillers(list);
     }
 
     private static Set<Long> setOf(long... values) {
@@ -164,5 +165,16 @@ final class ScienceCategories {
                 "350.00", f -> !f.negative() && f.abs() >= 30_000 && f.abs() <= 50_000);
         addWholeIn(list, "water-marks", "Water marks", "The whole part is where water freezes or boils: 0 or 100 (°C), 32 or 212 (°F)",
                 "32.50", 0, 32, 100, 212);
+    }
+
+    // ---------------------------------------------------------------- even-step fillers (added 2026-12-19)
+
+    private static void addEvenStepFillers(CategoryList list) {
+        list.addSigned(SCIENCE, "everest-climb", "Everest climb", "0 to 29,032, the height of Everest in feet (positive only)",
+                "29,032.00", f -> !f.negative() && f.abs() <= 2_903_200);
+        list.addSigned(SCIENCE, "ocean-floor", "Ocean floor", "0 to -35,876, the deepest ocean in feet (negative only)",
+                "-35,876.00", f -> f.negative() && f.abs() <= 3_587_600);
+        list.addSigned(SCIENCE, "moon-orbit", "Moon orbit", "363,300 to 405,500, the closest and farthest the Moon gets in km (positive only)",
+                "384,400.00", f -> !f.negative() && f.abs() >= 36_330_000 && f.abs() <= 40_550_000);
     }
 }

@@ -41,6 +41,7 @@ final class RoundNumberCategories {
         addRoundWithATwist(list);
         addTierFillers(list);
         addSimilarIdeas(list);
+        addEvenStepFillers(list);
     }
 
     // ---------------------------------------------------------------- batch 6 (added 2026-12-18)
@@ -111,5 +112,12 @@ final class RoundNumberCategories {
                     String s = f.digits().replaceAll("0+$", "");
                     return s.length() == 2 || s.length() == 3;
                 });
+    }
+
+    // ---------------------------------------------------------------- even-step fillers (added 2026-12-19)
+
+    private static void addEvenStepFillers(CategoryList list) {
+        list.add(ROUND_NUMBERS, "fifty-mark", "Fifty mark", "The whole part is a multiple of 50, any decimals", "12,350.71",
+                f -> f.whole() % 50 == 0);
     }
 }

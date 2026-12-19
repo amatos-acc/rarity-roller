@@ -49,6 +49,7 @@ final class SignAndSizeCategories {
         list.add(SIGN_AND_SIZE, "final-step", "Final step", "At least 999,999 away from zero", "999,999.47",
                 f -> f.whole() >= 999_999);
         addSimilarIdeas(list);
+        addEvenStepFillers(list);
     }
 
     // ---------------------------------------------------------------- similar ideas (added 2026-12-19)
@@ -56,5 +57,12 @@ final class SignAndSizeCategories {
     private static void addSimilarIdeas(CategoryList list) {
         list.add(SIGN_AND_SIZE, "golden-cut", "Golden cut", "Within 25 of 618,033.99 or -618,033.99, where a million splits in the golden ratio",
                 "618,040.51", f -> Math.abs(f.abs() - 61_803_399) <= 2_500);
+    }
+
+    // ---------------------------------------------------------------- even-step fillers (added 2026-12-19)
+
+    private static void addEvenStepFillers(CategoryList list) {
+        list.add(SIGN_AND_SIZE, "halfway-there", "Halfway there", "Within 10,000 of 500,000 or -500,000", "-503,114.27",
+                f -> Math.abs(f.abs() - 50_000_000) <= 1_000_000);
     }
 }

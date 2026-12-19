@@ -54,6 +54,7 @@ final class DigitMixCategories {
         list.add(DIGIT_MIX, "sum-equals-product", "Sum equals product",
                 "The digits add up to the same as they multiply to, like 1.23 (1 + 2 + 3 = 1 × 2 × 3)", "1.23",
                 f -> f.sum() > 0 && f.sum() == digitProduct(f));
+        addEvenStepFillers(list);
     }
 
     /** All the digits multiplied together (any 0 makes it 0). */
@@ -61,5 +62,14 @@ final class DigitMixCategories {
         long product = 1;
         for (int i = 0; i < f.len(); i++) product *= f.digit(i);
         return product;
+    }
+
+    // ---------------------------------------------------------------- even-step fillers (added 2026-12-19)
+
+    private static void addEvenStepFillers(CategoryList list) {
+        list.add(DIGIT_MIX, "three-cubed", "Three cubed", "Digits add up to exactly 27", "999.00", f -> f.sum() == 27);
+        list.add(DIGIT_MIX, "three-sevens", "Three sevens", "Exactly three 7s", "70,717.25", f -> f.count(7) == 3);
+        list.add(DIGIT_MIX, "barely-there", "Barely there", "Digits add up to exactly 2, like 10,000.10", "10,000.10", f -> f.sum() == 2);
+        list.add(DIGIT_MIX, "almost-maxed", "Almost maxed", "Digits add up to 70 or more", "989,999.98", f -> f.sum() >= 70);
     }
 }

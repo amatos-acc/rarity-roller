@@ -69,6 +69,7 @@ final class DecimalCategories {
         addPrices(list);
         addTimesAndDates(list);
         addWholePartFromDecimals(list);
+        addEvenStepFillers(list);
     }
 
     // ---------------------------------------------------------------- batch 3 (added 2026-12-18)
@@ -217,5 +218,22 @@ final class DecimalCategories {
 
     private static int reverse2(long twoDigits) {
         return (int) ((twoDigits % 10) * 10 + twoDigits / 10);
+    }
+
+    // ---------------------------------------------------------------- even-step fillers (added 2026-12-19)
+
+    private static void addEvenStepFillers(CategoryList list) {
+        list.add(DECIMALS, "quarter-past", "Quarter past", "Ends in .25 or .75", "4,812.25", f -> f.dec() == 25 || f.dec() == 75);
+        list.add(DECIMALS, "almost-whole", "Almost whole", "Ends in .97, .98 or .99", "1,206.98", f -> f.dec() >= 97);
+        list.add(DECIMALS, "just-past", "Just past", "Ends in .01, .02 or .03", "730.02", f -> f.dec() >= 1 && f.dec() <= 3);
+        list.add(DECIMALS, "seven-cents", "Seven cents", "Ends in .07, .70 or .77", "5,281.70",
+                f -> f.dec() == 7 || f.dec() == 70 || f.dec() == 77);
+        list.add(DECIMALS, "tip-jar", "Tip jar", "Ends in .15, .18 or .20, the usual tip percentages", "42.18",
+                f -> f.dec() == 15 || f.dec() == 18 || f.dec() == 20);
+        list.add(DECIMALS, "charm-price", "Charm price", "Ends in .49 or .95, like a shop price", "19.95",
+                f -> f.dec() == 49 || f.dec() == 95);
+        list.add(DECIMALS, "nickel-or-dime", "Nickel or dime", "Ends in .05 or .10", "3,400.05", f -> f.dec() == 5 || f.dec() == 10);
+        list.add(DECIMALS, "golden-cents", "Golden cents", "Ends in .38 or .62, where the golden ratio splits a dollar", "6,180.38",
+                f -> f.dec() == 38 || f.dec() == 62);
     }
 }

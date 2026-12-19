@@ -170,6 +170,7 @@ final class DigitPatternCategories {
         addMissedPatterns(list);
         addTierFillers(list);
         addSimilarIdeas(list);
+        addEvenStepFillers(list);
     }
 
     // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
@@ -491,5 +492,31 @@ final class DigitPatternCategories {
                 f -> { for (int k = 0; k < 10; k++) if (f.count(k) >= 6) return true; return false; });
         list.add(DIGIT_PATTERNS, "repdigit-floor", "Repdigit floor", "The whole part is all one digit (two digits or more), any decimals",
                 "8,888.91", f -> f.whole() >= 10 && Long.toString(f.whole()).chars().distinct().count() == 1);
+    }
+
+    // ---------------------------------------------------------------- even-step fillers (added 2026-12-19)
+
+    private static void addEvenStepFillers(CategoryList list) {
+        list.add(DIGIT_PATTERNS, "counting-finish", "Counting finish", "The last three digits count up or down, like 4.56 or 7.65",
+                "4,234.56", f -> {
+                    String d = f.digits();
+                    if (d.length() < 3) return false;
+                    int a = d.charAt(d.length() - 3), b = d.charAt(d.length() - 2), c = d.charAt(d.length() - 1);
+                    return (b - a == 1 && c - b == 1) || (a - b == 1 && b - c == 1);
+                });
+        list.add(DIGIT_PATTERNS, "bookend-sevens", "Bookend sevens", "Starts and ends with a 7", "7,312.07",
+                f -> f.len() >= 2 && f.digit(0) == 7 && f.last() == 7);
+        list.add(DIGIT_PATTERNS, "steep-downhill", "Steep downhill", "Eight digits, each smaller than the one before", "976,532.10",
+                f -> f.len() == 8 && strictly(f.digits(), -1));
+        list.add(DIGIT_PATTERNS, "steep-uphill", "Steep uphill", "Seven or eight digits, each bigger than the one before", "13,456.89",
+                f -> f.len() >= 7 && strictly(f.digits(), 1));
+    }
+
+    /** Whether every digit is bigger (direction 1) or smaller (direction -1) than the one before it. */
+    private static boolean strictly(String digits, int direction) {
+        for (int i = 1; i < digits.length(); i++) {
+            if (Integer.signum(digits.charAt(i) - digits.charAt(i - 1)) != direction) return false;
+        }
+        return true;
     }
 }

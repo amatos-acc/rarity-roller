@@ -27,6 +27,7 @@ final class ComputerCategories {
                 "418.62", 100, 200, 201, 301, 302, 400, 401, 403, 404, 418, 500, 503);
         addWholeIn(list, "open-port", "Open port", "A network port: 21, 22, 23, 25, 53, 80, 443, 3000, 3306, 5432 or 8080",
                 "443.21", 21, 22, 23, 25, 53, 80, 443, 3_000, 3_306, 5_432, 8_080);
+        addEvenStepFillers(list);
     }
 
     /** The whole part is in a set; any decimals. */
@@ -35,5 +36,12 @@ final class ComputerCategories {
         Set<Long> set = new HashSet<>();
         for (long w : wholes) set.add(w);
         list.add(COMPUTERS, id, name, description, example, f -> set.contains(f.whole()));
+    }
+
+    // ---------------------------------------------------------------- even-step fillers (added 2026-12-19)
+
+    private static void addEvenStepFillers(CategoryList list) {
+        list.addSigned(COMPUTERS, "sixteen-bit", "Sixteen-bit", "Fits a signed 16-bit number: -32,768.00 to 32,767.99", "-32,768.00",
+                f -> f.negative() ? f.whole() < 32_768 || (f.whole() == 32_768 && f.dec() == 0) : f.whole() <= 32_767);
     }
 }

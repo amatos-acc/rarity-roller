@@ -486,4 +486,50 @@ class CategoriesTest {
         assertTrue(is("perfect-score", "147.44"));
         assertTrue(is("rubiks-slice", "184,325.20"));
     }
+
+    @Test
+    void evenStepFillers() {
+        assertTrue(is("quarter-past", "4,812.75"));
+        assertTrue(is("almost-whole", "1,206.97"));
+        assertTrue(is("just-past", "730.03"));
+        assertTrue(is("seven-cents", "5,281.07"));
+        assertTrue(is("tip-jar", "42.15"));
+        assertTrue(is("charm-price", "19.49"));
+        assertTrue(is("nickel-or-dime", "3,400.10"));
+        assertTrue(is("golden-cents", "6,180.62"));
+        assertTrue(is("sixteen-bit", "-32,768.00"));
+        assertFalse(is("sixteen-bit", "-32,768.01"));      // one cent too far
+        assertTrue(is("sixteen-bit", "32,767.99"));
+        assertFalse(is("sixteen-bit", "32,768.00"));
+        assertTrue(is("everest-climb", "29,032.00"));
+        assertFalse(is("everest-climb", "-5.00"));         // positive only
+        assertTrue(is("ocean-floor", "-35,876.00"));
+        assertTrue(is("moon-orbit", "363,300.00"));
+        assertTrue(is("marathon-run", "42,195.00"));
+        assertTrue(is("halfway-there", "509,999.00"));
+        assertTrue(is("three-cubed", "999.00"));
+        assertTrue(is("three-sevens", "70,717.25"));
+        assertFalse(is("three-sevens", "77,717.25"));      // four 7s
+        assertTrue(is("barely-there", "0.02"));
+        assertTrue(is("almost-maxed", "989,999.98"));
+        assertTrue(is("counting-finish", "17.65"));
+        assertTrue(is("bookend-sevens", "7,312.07"));
+        assertTrue(is("steep-downhill", "976,532.10"));
+        assertFalse(is("steep-downhill", "976,532.21"));   // 2 then 1 then 2 goes back up
+        assertTrue(is("steep-uphill", "13,456.89"));
+        assertFalse(is("steep-uphill", "13,446.89"));      // 4 then 4 is not bigger
+        assertTrue(is("divisible-by-37", "1,110.00"));
+        assertTrue(is("divisible-by-42", "4,200.42"));
+        assertTrue(is("divisible-by-64", "6,400.64"));
+        assertTrue(is("fifty-mark", "12,350.71"));
+        assertTrue(is("twin-prime-floor", "43.99"));
+        assertFalse(is("twin-prime-floor", "23.00"));      // 21 and 25 are not prime
+        assertTrue(is("constant-digits", "1,414.21"));
+        assertTrue(is("constant-digits", "2.71"));
+        assertFalse(is("constant-digits", "3.15"));
+        assertTrue(is("golden-powers", "4.24"));
+        assertTrue(is("sum-of-cubes", "-3,025.00"));
+        assertTrue(is("prime-cube", "1,331.00"));
+        assertFalse(is("prime-cube", "1,000.00"));         // 10 is not prime
+    }
 }

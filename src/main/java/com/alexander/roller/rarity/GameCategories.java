@@ -18,6 +18,7 @@ final class GameCategories {
         addTierFillers(list);
         addObviousIdeas(list);
         addSimilarIdeas(list);
+        addEvenStepFillers(list);
     }
 
     /** The whole part is in a set; any decimals. */
@@ -151,5 +152,12 @@ final class GameCategories {
                 "147.44", 147, 180, 300);
         list.add(GAMES, "rubiks-slice", "Rubik's slice", "Has 432520 in it, from the 43,252,003,274,489,856,000 positions of a Rubik's cube",
                 "184,325.20", f -> f.contains("432520"));
+    }
+
+    // ---------------------------------------------------------------- even-step fillers (added 2026-12-19)
+
+    private static void addEvenStepFillers(CategoryList list) {
+        list.addSigned(GAMES, "marathon-run", "Marathon run", "0 to 42,195, the metres in a marathon (positive only)",
+                "42,195.00", f -> !f.negative() && f.abs() <= 4_219_500);
     }
 }
