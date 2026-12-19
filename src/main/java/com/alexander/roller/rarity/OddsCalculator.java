@@ -31,12 +31,12 @@ public final class OddsCalculator {
 
     /**
      * Alexander's target number of categories per tier: {min, max}. With even steps every
-     * tier gets the same target, 30 to 45 categories (about 600 in total).
+     * tier gets the same target, 45 to 60 categories (720 to 960 in total).
      */
     private static final Map<Tier, int[]> TARGETS = new EnumMap<>(Tier.class);
     static {
         for (Tier t : Tier.values()) {
-            if (!t.isBad()) TARGETS.put(t, new int[] {30, 45});
+            if (!t.isBad()) TARGETS.put(t, new int[] {45, 60});
         }
     }
 
