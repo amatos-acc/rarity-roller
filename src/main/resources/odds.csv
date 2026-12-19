@@ -195,6 +195,7 @@ ten-pairs,13122
 loopy,131071
 pair-steps,5820
 square-tiles,12000
+three-six-nine,19656
 lucky-seven,113906558
 double-lucky,37379054
 triple-lucky,7618358
@@ -401,6 +402,9 @@ stubborn,270762
 circle-area,1128
 prime-stack,1092
 hex-letters,16068
+first-primes,99998
+square-start,8000
+times-table-chart,11800
 seven-out,12000000
 dice-only,4030992
 snake-eyes-or-boxcars,4000000
@@ -431,6 +435,7 @@ world-record,12
 video-game-numbers,1000
 2048-tile,99998
 knight-dialer,8852
+golf-course,150001
 visible-light,74200
 heart-rate,8200
 blood-pressure,3162
@@ -459,6 +464,11 @@ sky-clock,8
 metronome,7800
 radio-dial,218
 kelvin,301
+cruising-altitude,300001
+low-earth-orbit,184001
+lava,50001
+sunlight-zone,19999
+earth-temperature,14591
 absolute-zero,1
 the-edge,2
 one-short,2

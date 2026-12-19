@@ -122,5 +122,16 @@ final class ScienceCategories {
                 "101.10", f -> !f.negative() && stations.contains(f.abs()));
         list.addSigned(SCIENCE, "kelvin", "Kelvin", "A whole °C from -100 to 200 written in kelvin: 173.15 to 473.15 (positive only)",
                 "293.15", f -> !f.negative() && f.dec() == 15 && f.whole() >= 173 && f.whole() <= 473);
+        list.addSigned(SCIENCE, "cruising-altitude", "Cruising altitude", "9,000 to 12,000 (m), where airliners cruise (positive only)",
+                "10,668.00", f -> !f.negative() && f.abs() >= 900_000 && f.abs() <= 1_200_000);
+        list.addSigned(SCIENCE, "low-earth-orbit", "Low Earth orbit", "160 to 2,000 (km), where satellites and the space station fly (positive only)",
+                "408.00", f -> !f.negative() && f.abs() >= 16_000 && f.abs() <= 200_000);
+        list.addSigned(SCIENCE, "lava", "Lava", "700 to 1,200 (°C), as hot as molten rock (positive only)",
+                "1,150.25", f -> !f.negative() && f.abs() >= 70_000 && f.abs() <= 120_000);
+        list.addSigned(SCIENCE, "sunlight-zone", "Sunlight zone", "-0.01 to -199.99 (m): the sunlit top of the ocean",
+                "-50.00", f -> f.negative() && f.abs() < 20_000);
+        list.addSigned(SCIENCE, "earth-temperature", "Earth temperature",
+                "-89.20 to 56.70 (°C), between the coldest and hottest temperatures ever recorded on Earth",
+                "-89.20", f -> f.hundredths() >= -8_920 && f.hundredths() <= 5_670);
     }
 }

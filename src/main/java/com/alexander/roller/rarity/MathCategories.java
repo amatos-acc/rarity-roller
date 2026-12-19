@@ -315,6 +315,14 @@ final class MathCategories {
                 "-1,060.00", primeStack);
         list.whole(MATH, "hex-letters", "Hex letters", "Written in hexadecimal it uses only letters: 48,879 = BEEF",
                 "48,879.00", NumberSets.where(n -> n > 0 && Long.toHexString(n).matches("[a-f]+")));
+        list.add(MATH, "first-primes", "First primes", "Has 2357 in it, the first four primes", "212,357.03",
+                f -> f.contains("2357"));
+        list.add(MATH, "square-start", "Square start", "Has 14916 in it, the first squares: 1, 4, 9, 16", "514,916.92",
+                f -> f.contains("14916"));
+        BitSet chart = new BitSet();
+        for (int a = 1; a <= 12; a++) for (int b = 1; b <= 12; b++) chart.set(a * b);
+        list.add(MATH, "times-table-chart", "Times table chart", "The whole part is an answer on the 12 × 12 times table, like 56 or 132",
+                "132.07", f -> f.whole() <= 144 && chart.get((int) f.whole()));
     }
 
     /** How many times the digits must be multiplied together to reach a single digit. */

@@ -389,4 +389,27 @@ class CategoriesTest {
         assertTrue(is("milestone-birthday", "21.68"));
         assertTrue(is("lost-numbers", "15.40"));
     }
+
+    @Test
+    void tierFillersTwo() {
+        assertTrue(is("cruising-altitude", "10,668.00"));
+        assertFalse(is("cruising-altitude", "-10,668.00"));   // positive only
+        assertTrue(is("low-earth-orbit", "408.00"));
+        assertFalse(is("low-earth-orbit", "2,000.01"));
+        assertTrue(is("golf-course", "7,200.50"));
+        assertTrue(is("lava", "1,150.25"));
+        assertFalse(is("lava", "699.99"));
+        assertTrue(is("sunlight-zone", "-50.00"));
+        assertFalse(is("sunlight-zone", "-200.00"));          // twilight zone starts here
+        assertFalse(is("sunlight-zone", "50.00"));
+        assertTrue(is("earth-temperature", "-89.20"));
+        assertTrue(is("earth-temperature", "56.70"));
+        assertFalse(is("earth-temperature", "-89.21"));
+        assertTrue(is("first-primes", "212,357.03"));
+        assertTrue(is("square-start", "514,916.92"));
+        assertTrue(is("times-table-chart", "132.07"));        // 11 × 12
+        assertFalse(is("times-table-chart", "13.00"));        // prime, bigger than 12
+        assertTrue(is("three-six-nine", "96,993.69"));
+        assertFalse(is("three-six-nine", "96,993.60"));
+    }
 }

@@ -129,5 +129,7 @@ final class GameCategories {
                     for (int i = 1; i < f.len(); i++) if (!knightMove(f.digit(i - 1), f.digit(i))) return false;
                     return true;
                 });
+        list.addSigned(GAMES, "golf-course", "Golf course", "6,000 to 7,500 (yards), the length of an 18-hole course (positive only)",
+                "7,200.50", f -> !f.negative() && f.abs() >= 600_000 && f.abs() <= 750_000);
     }
 }

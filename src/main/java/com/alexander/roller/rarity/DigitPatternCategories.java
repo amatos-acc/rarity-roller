@@ -475,5 +475,7 @@ final class DigitPatternCategories {
                     for (int i = 0; i < 8; i += 2) if (!squares.contains(pair(f, i))) return false;
                     return true;
                 });
+        list.add(DIGIT_PATTERNS, "three-six-nine", "Three six nine", "Every digit is 3, 6 or 9 (three digits or more)",
+                "96,993.69", f -> f.len() >= 3 && f.allDigits(d -> d == 3 || d == 6 || d == 9));
     }
 }
