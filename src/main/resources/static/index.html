@@ -71,6 +71,10 @@
     #no-results { color: #9aa0a6; }
     #filters button { font-size: .9rem; padding: .35rem 1rem; background: #1c2027; color: #9aa0a6; }
     #filters button[aria-pressed="true"] { background: #2c313a; color: #e8eaed; }
+    #reset { display: block; margin: 2.5rem auto 0; font-size: .85rem; padding: .35rem 1rem;
+             background: none; color: #ff6b8a; border: 1px solid #5a2a35; }
+    #reset:disabled { opacity: .35; cursor: default; }
+    #reset.armed { background: #ff6b8a; color: #111418; border-color: #ff6b8a; }
     section.tier { text-align: left; margin-bottom: 1.75rem; }
     section.tier header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;
                           cursor: pointer; user-select: none; }
@@ -138,6 +142,7 @@
     </div>
     <div id="tiers"></div>
     <p id="no-results" hidden>No categories match.</p>
+    <button id="reset" title="Forget every category found in this browser">Reset collection</button>
   </div>
 </main>
 <script>
@@ -365,6 +370,8 @@
     $('all-count').textContent = allCategories.length;
     $('overall-bar').style.width = (100 * foundCount / allCategories.length) + '%';
     $('tab-count').textContent = '(' + foundCount + '/' + allCategories.length + ')';
+    updateThemeMenu();
+    $('reset').disabled = foundCount === 0;
 
     // Drawing hundreds of cards is only worth it while the Collection is on screen.
     if ($('view-collection').hidden) return;
@@ -420,6 +427,37 @@
     $('no-results').hidden = sections.length > 0;
   }
 
+  /** Labels each theme in the menu with found / total, like "Games (3/28)". */
+  function updateThemeMenu() {
+    for (const option of $('theme').options) {
+      const inTheme = option.value ? allCategories.filter(c => c.theme === option.value) : allCategories;
+      const found = inTheme.filter(c => collection[c.id]).length;
+      option.textContent = (option.value || 'All themes') + ' (' + found + '/' + inTheme.length + ')';
+    }
+  }
+
+  // ---------- Reset ----------
+  // Two clicks: the first arms the button for a few seconds, the second wipes the collection.
+  let resetTimer = null;
+  $('reset').addEventListener('click', () => {
+    const button = $('reset');
+    if (!button.classList.contains('armed')) {
+      button.classList.add('armed');
+      button.textContent = 'Click again to forget all ' + Object.keys(collection).length + ' found categories';
+      resetTimer = setTimeout(disarmReset, 4000);
+      return;
+    }
+    for (const id of Object.keys(collection)) delete collection[id];
+    localStorage.removeItem(STORAGE_KEY);
+    disarmReset();
+    renderCollection();
+  });
+  function disarmReset() {
+    clearTimeout(resetTimer);
+    $('reset').classList.remove('armed');
+    $('reset').textContent = 'Reset collection';
+  }
+
   $('search').addEventListener('input', renderCollection);
   $('theme').addEventListener('change', renderCollection);
   $('fold-all').addEventListener('click', () => { TIERS.forEach(t => folded.add(t)); saveFolded(); renderCollection(); });
@@ -454,7 +492,7 @@
         // Fill the theme menu from the themes that exist.
         for (const theme of [...new Set(list.map(c => c.theme))].sort()) {
           const option = document.createElement('option');
-          option.value = option.textContent = theme;
+          option.value = theme;
           $('theme').appendChild(option);
         }
         renderCollection();
