@@ -1,41 +1,51 @@
 package com.alexander.roller.rarity;
 
 /**
- * Tiers, from worst to best. The first six are "bad" tiers for unusually low-scoring
- * rolls; the rest are rarity tiers, from most common to rarest. They are used in two ways:
+ * The 25 tiers, from worst to best: 9 "bad" tiers for unusually low-scoring rolls, then
+ * Common, then 15 rarity tiers. They follow "even steps": each tier is about 3.4 times
+ * harder to reach than the one before it (and each category tier about 3 times rarer),
+ * so no jump is much bigger than another. They are used in three ways:
  *
  * <ul>
- * <li><b>Categories</b> (never bad tiers) get a tier from their exact odds, written as "1 in X": the first
- *     tier whose category limit X is not exceeded.</li>
- * <li><b>Rolls</b> get a tier from their points, using the "Ramp" split: a roll reaches a
- *     tier when at most 1 roll in X (the roll target) scores as many points. The low
- *     tiers are wider than the category limits so a normal session has variety; from
- *     Relic up they are the same.</li>
+ * <li><b>Categories</b> (never bad tiers) get a tier from their exact odds, written as
+ *     "1 in X": the first tier whose category limit X is not exceeded.</li>
+ * <li><b>Rolls</b> get a tier from their points: a roll reaches a tier when at most 1 roll
+ *     in X (the roll target) scores as many points. Uncommon is the top half of all
+ *     rolls, and each target after it is about 3.4 times the one before, up to Mythic
+ *     at 1 in 50,000,000.</li>
  * <li><b>Bad rolls</b> get a bad tier when at most 1 roll in X (the bad tier's target)
- *     scores as few points or fewer: Dull is the bottom 10% of rolls, Abyssal about the
- *     bottom 1 in 50,000. Oblivion, the worst, holds only the lowest score possible.</li>
+ *     scores as few points or fewer, again about 3.4 times apart: Dull is the bottom 1 in
+ *     11, Abyssal the bottom 1 in 57,000. Oblivion, the worst, holds only the lowest
+ *     score possible.</li>
  * </ul>
  */
 public enum Tier {
-    // Bad tiers, worst first:   label        bottom 1 in X
+    // Bad tiers, worst first:      label          bottom 1 in X
     OBLIVION("Oblivion", Double.POSITIVE_INFINITY),   // only the lowest score possible
-    ABYSSAL("Abyssal", 50_000),
-    CURSED("Cursed", 10_000),
-    DISMAL("Dismal", 1_000),
-    DUD("Dud", 100),
-    DULL("Dull", 10),
+    ABYSSAL("Abyssal", 57_000),
+    CURSED("Cursed", 17_000),
+    DOOMED("Doomed", 5_000),
+    DISMAL("Dismal", 1_500),
+    BLEAK("Bleak", 440),
+    DUD("Dud", 130),
+    DRAB("Drab", 38),
+    DULL("Dull", 11),
 
-    //           label         category limit       roll target (the "Ramp" split)
+    //           label            category limit    roll target
     COMMON("Common", 10, 1),
-    UNCOMMON("Uncommon", 50, 2),
-    UNUSUAL("Unusual", 500, 5),
-    SCARCE("Scarce", 1_500, 20),
-    RARE("Rare", 7_500, 100),
-    EXCEPTIONAL("Exceptional", 50_000, 600),
-    EPIC("Epic", 250_000, 5_000),
-    FABLED("Fabled", 1_000_000, 50_000),
-    RELIC("Relic", 3_000_000, 1_000_000),
-    LEGENDARY("Legendary", 15_000_000, 3_000_000),
+    UNCOMMON("Uncommon", 30, 2),
+    UNUSUAL("Unusual", 100, 7),
+    SCARCE("Scarce", 300, 23),
+    RARE("Rare", 1_000, 77),
+    REMARKABLE("Remarkable", 2_500, 260),
+    EXCEPTIONAL("Exceptional", 7_500, 880),
+    EPIC("Epic", 25_000, 3_000),
+    HEROIC("Heroic", 75_000, 10_000),
+    FABLED("Fabled", 200_000, 34_000),
+    ARCANE("Arcane", 600_000, 115_000),
+    CELESTIAL("Celestial", 2_000_000, 390_000),
+    RELIC("Relic", 5_000_000, 1_300_000),
+    LEGENDARY("Legendary", 15_000_000, 4_400_000),
     PRIMORDIAL("Primordial", 50_000_000, 15_000_000),
     MYTHIC("Mythic", Double.POSITIVE_INFINITY, 50_000_000);
 

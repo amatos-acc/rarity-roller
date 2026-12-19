@@ -30,22 +30,15 @@ public final class OddsCalculator {
     private static final Path OUTPUT = Path.of("src/main/resources/odds.csv");
 
     /**
-     * Alexander's target number of categories per tier: {min, max}. Aiming for about
-     * 600 in total, with the most in the tiers players actually reach (Scarce to Relic).
+     * Alexander's target number of categories per tier: {min, max}. With even steps every
+     * tier gets the same target, 30 to 45 categories (about 600 in total).
      */
-    private static final Map<Tier, int[]> TARGETS = new EnumMap<>(Map.ofEntries(
-            Map.entry(Tier.COMMON, new int[] {30, 40}),
-            Map.entry(Tier.UNCOMMON, new int[] {35, 45}),
-            Map.entry(Tier.UNUSUAL, new int[] {45, 55}),
-            Map.entry(Tier.SCARCE, new int[] {45, 55}),
-            Map.entry(Tier.RARE, new int[] {55, 65}),
-            Map.entry(Tier.EXCEPTIONAL, new int[] {55, 65}),
-            Map.entry(Tier.EPIC, new int[] {55, 65}),
-            Map.entry(Tier.FABLED, new int[] {45, 55}),
-            Map.entry(Tier.RELIC, new int[] {45, 55}),
-            Map.entry(Tier.LEGENDARY, new int[] {40, 50}),
-            Map.entry(Tier.PRIMORDIAL, new int[] {30, 40}),
-            Map.entry(Tier.MYTHIC, new int[] {40, 50})));
+    private static final Map<Tier, int[]> TARGETS = new EnumMap<>(Tier.class);
+    static {
+        for (Tier t : Tier.values()) {
+            if (!t.isBad()) TARGETS.put(t, new int[] {30, 45});
+        }
+    }
 
     /** Two categories sharing at least this share of their rolls are reported as near-duplicates. */
     private static final double NEAR_DUPLICATE = 0.9;

@@ -136,7 +136,7 @@ public final class LeaderboardCalculator {
     }
 
     static void report(Leaderboard board, NavigableMap<Long, Long> rollsWithPoints, List<Top> top) {
-        System.out.println("Roll tiers (Ramp split)");
+        System.out.println("Roll tiers (even steps)");
         System.out.println("Tier          Target 1 in   Lowest points   Rolls in tier   Share of rolls   This tier or better");
         Tier[] tiers = Tier.values();
         for (int i = 0; i < tiers.length; i++) {

@@ -23,7 +23,7 @@ import com.alexander.roller.roll.Roll;
  * leaderboard.csv, which LeaderboardCalculator writes.
  *
  * <p>It answers "how many of the 200,000,001 rolls score at least this many points?".
- * That gives a roll's honest "1 in X", and with each tier's roll target (the "Ramp"
+ * That gives a roll's honest "1 in X", and with each tier's roll target (the "even steps"
  * split in {@link Tier}) the fewest points needed for each tier.
  *
  * <p>All points here are in hundredths of a point (36.41 points → 3641), like

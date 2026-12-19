@@ -10,7 +10,7 @@ import java.util.List;
  * @param best       the rarest of them
  * @param pointsHundredths the points of all matched categories added together, in
  *                   hundredths of a point (36.41 points → 3641)
- * @param tier       the roll's tier, from its points (the "Ramp" split in {@link Tier})
+ * @param tier       the roll's tier, from its points (the "even steps" in {@link Tier})
  * @param oneIn      how rare a roll this good is: 1 in this many rolls score at least
  *                   as many points
  * @param bottomOneIn how rare a roll this bad is: 1 in this many rolls score as few
