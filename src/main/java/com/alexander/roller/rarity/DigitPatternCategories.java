@@ -169,6 +169,7 @@ final class DigitPatternCategories {
 
         addMissedPatterns(list);
         addTierFillers(list);
+        addSimilarIdeas(list);
     }
 
     // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
@@ -477,5 +478,18 @@ final class DigitPatternCategories {
                 });
         list.add(DIGIT_PATTERNS, "three-six-nine", "Three six nine", "Every digit is 3, 6 or 9 (three digits or more)",
                 "96,993.69", f -> f.len() >= 3 && f.allDigits(d -> d == 3 || d == 6 || d == 9));
+    }
+
+    // ---------------------------------------------------------------- similar ideas (added 2026-12-19)
+
+    private static void addSimilarIdeas(CategoryList list) {
+        list.add(DIGIT_PATTERNS, "slot-machine", "Slot machine", "Has 777 in it", "17,773.20", f -> f.contains("777"));
+        list.add(DIGIT_PATTERNS, "beast-inside", "Beast inside", "Has 666 in it", "258,666.64", f -> f.contains("666"));
+        list.add(DIGIT_PATTERNS, "round-trip", "Round trip", "Ends with its first three digits again (six digits or more)",
+                "351,083.51", f -> f.len() >= 6 && f.digits().substring(0, 3).equals(f.digits().substring(f.len() - 3)));
+        list.add(DIGIT_PATTERNS, "six-of-a-kind", "Six of a kind", "At least six of the same digit anywhere", "262,223.22",
+                f -> { for (int k = 0; k < 10; k++) if (f.count(k) >= 6) return true; return false; });
+        list.add(DIGIT_PATTERNS, "repdigit-floor", "Repdigit floor", "The whole part is all one digit (two digits or more), any decimals",
+                "8,888.91", f -> f.whole() >= 10 && Long.toString(f.whole()).chars().distinct().count() == 1);
     }
 }

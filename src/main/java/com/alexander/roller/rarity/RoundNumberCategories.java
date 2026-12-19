@@ -9,7 +9,9 @@ final class RoundNumberCategories {
 
     static void addTo(CategoryList list) {
         Object[][] rounds = {
+                {5, "round-five", "Round five", "6,385.00"},
                 {10, "round-ten", "Round ten", "4,870.00"},
+                {25, "round-twenty-five", "Round twenty-five", "680,825.00"},
                 {50, "round-fifty", "Round fifty", "-12,350.00"},
                 {100, "round-hundred", "Round hundred", "70,400.00"},
                 {500, "round-five-hundred", "Round five hundred", "-81,500.00"},
@@ -38,6 +40,7 @@ final class RoundNumberCategories {
         addOtherCountingSystems(list);
         addRoundWithATwist(list);
         addTierFillers(list);
+        addSimilarIdeas(list);
     }
 
     // ---------------------------------------------------------------- batch 6 (added 2026-12-18)
@@ -97,5 +100,16 @@ final class RoundNumberCategories {
         java.util.Set<Long> notes = java.util.Set.of(1L, 2L, 5L, 10L, 20L, 50L, 100L);
         list.add(ROUND_NUMBERS, "banknote", "Banknote", "The whole part is a banknote: 1, 2, 5, 10, 20, 50 or 100",
                 "20.45", f -> notes.contains(f.whole()));
+    }
+
+    // ---------------------------------------------------------------- similar ideas (added 2026-12-19)
+
+    private static void addSimilarIdeas(CategoryList list) {
+        list.add(ROUND_NUMBERS, "rough-estimate", "Rough estimate", "Only two or three digits before the zeros, 1,000 or more: 36,800.00 or 120,000.00",
+                "36,800.00", f -> {
+                    if (f.abs() < 100_000) return false;
+                    String s = f.digits().replaceAll("0+$", "");
+                    return s.length() == 2 || s.length() == 3;
+                });
     }
 }

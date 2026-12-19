@@ -41,6 +41,14 @@ final class CategoryList {
         add(FAMOUS, id, name, description, value, f -> f.abs() == v);
     }
 
+    /** Any one of several values, positive or negative: e.g. 212.00 °F or 100.00 °C. */
+    void famousAny(String id, String name, String description, String example, String... values) {
+        java.util.Set<Long> set = new java.util.HashSet<>();
+        for (String value : values) set.add(Math.abs(Category.parse(value)));
+        famousBothSigns.addAll(set);
+        add(FAMOUS, id, name, description, example, f -> set.contains(f.abs()));
+    }
+
     /** Exactly one signed value: e.g. only -273.15. */
     void famousSigned(String id, String name, String description, String value) {
         long v = Category.parse(value);

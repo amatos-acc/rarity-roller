@@ -1,0 +1,39 @@
+package com.alexander.roller.rarity;
+
+import static com.alexander.roller.rarity.Theme.*;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/** Computers: programming, the web and screens. */
+final class ComputerCategories {
+
+    private ComputerCategories() {}
+
+    static void addTo(CategoryList list) {
+        list.add(COMPUTERS, "fizzbuzz", "FizzBuzz", "The digits, read as one number, divide by 15: Fizz (3) and Buzz (5)",
+                "1,234.65", f -> f.abs() % 15 == 0);
+        list.add(COMPUTERS, "ascii-letter", "ASCII letter",
+                "The whole part is a letter's ASCII code: 65 to 90 (A to Z) or 97 to 122 (a to z)", "74.34",
+                f -> (f.whole() >= 65 && f.whole() <= 90) || (f.whole() >= 97 && f.whole() <= 122));
+        list.add(COMPUTERS, "java-max-int", "Java max int", "Has 214748 in it, from 2,147,483,647, the largest int in Java",
+                "821,474.81", f -> f.contains("214748"));
+        addWholeIn(list, "screen-resolution", "Screen resolution",
+                "The whole part is a screen resolution: 480, 720, 1,080, 1,440 or 2,160 (p)", "1,080.46",
+                480, 720, 1_080, 1_440, 2_160);
+        // Moved here from Famous numbers.
+        addWholeIn(list, "status-code", "Status code",
+                "A web status code: 100, 200, 201, 301, 302, 400, 401, 403, 404, 418 (I'm a teapot), 500 or 503",
+                "418.62", 100, 200, 201, 301, 302, 400, 401, 403, 404, 418, 500, 503);
+        addWholeIn(list, "open-port", "Open port", "A network port: 21, 22, 23, 25, 53, 80, 443, 3000, 3306, 5432 or 8080",
+                "443.21", 21, 22, 23, 25, 53, 80, 443, 3_000, 3_306, 5_432, 8_080);
+    }
+
+    /** The whole part is in a set; any decimals. */
+    private static void addWholeIn(CategoryList list, String id, String name, String description, String example,
+                                   long... wholes) {
+        Set<Long> set = new HashSet<>();
+        for (long w : wholes) set.add(w);
+        list.add(COMPUTERS, id, name, description, example, f -> set.contains(f.whole()));
+    }
+}

@@ -16,6 +16,8 @@ final class ScienceCategories {
         addEarth(list);
         addSky(list);
         addTierFillers(list);
+        addObviousIdeas(list);
+        addSimilarIdeas(list);
     }
 
     private static Set<Long> setOf(long... values) {
@@ -145,5 +147,22 @@ final class ScienceCategories {
         list.addSigned(SCIENCE, "spin-speed", "Spin speed",
                 "0 to 1,670 (km/h), how fast the ground moves as Earth spins, from the poles to the equator (positive only)",
                 "1,037.50", f -> !f.negative() && f.abs() <= 167_000);
+    }
+
+    // ---------------------------------------------------------------- obvious ideas (added 2026-12-19)
+
+    private static void addObviousIdeas(CategoryList list) {
+        addExactly(list, "unit-conversion", "Unit conversion",
+                "Exactly 2.54 (inch to cm), 1.61 (mile to km), 0.62 (km to mile), 0.45 (lb to kg), 3.28 (m to ft), 0.91 (yard to m), 28.35 (oz to g) or 3.79 (gallon to L)",
+                "2.54", 254, 161, 62, 45, 328, 91, 2_835, 379);
+    }
+
+    // ---------------------------------------------------------------- similar ideas (added 2026-12-19)
+
+    private static void addSimilarIdeas(CategoryList list) {
+        list.addSigned(SCIENCE, "oven-temperature", "Oven temperature", "300 to 500 (°F), the usual oven settings (positive only)",
+                "350.00", f -> !f.negative() && f.abs() >= 30_000 && f.abs() <= 50_000);
+        addWholeIn(list, "water-marks", "Water marks", "The whole part is where water freezes or boils: 0 or 100 (°C), 32 or 212 (°F)",
+                "32.50", 0, 32, 100, 212);
     }
 }

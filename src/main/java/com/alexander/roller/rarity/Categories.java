@@ -38,6 +38,7 @@ public final class Categories {
         MathCategories.addTo(list);
         GameCategories.addTo(list);
         ScienceCategories.addTo(list);
+        ComputerCategories.addTo(list);
         FamousNumberCategories.addTo(list); // last: Mirror world uses every famous number added before it
         return list.categories();
     }

@@ -11,7 +11,8 @@ public enum Theme {
     MATH("Math"),
     FAMOUS("Famous numbers"),
     GAMES("Games"),
-    SCIENCE("Science and nature");
+    SCIENCE("Science and nature"),
+    COMPUTERS("Computers");
 
     private final String label;
 

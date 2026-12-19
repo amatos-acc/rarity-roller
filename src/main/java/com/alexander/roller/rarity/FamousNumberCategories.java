@@ -30,7 +30,7 @@ final class FamousNumberCategories {
         list.famous("speed-of-light", "Speed of light", "299,792.46 km per second", "299,792.46");
         list.famous("speed-of-sound", "Speed of sound", "343.00, about the speed of sound in m/s", "343.00");
         list.famous("body-temperature", "Body temperature", "98.60 °F", "98.60");
-        list.famous("boiling-point", "Boiling point", "212.00 °F, where water boils", "212.00");
+        list.famousAny("boiling-point", "Boiling point", "212.00 °F or 100.00 °C, where water boils", "212.00", "212.00", "100.00");
         list.famous("freezing-point", "Freezing point", "32.00 °F, where water freezes", "32.00");
         list.famousSigned("absolute-cold", "Absolute cold", "-273.15 °C, the coldest possible temperature", "-273.15");
         list.famousSigned("absolute-cold-f", "Absolute cold (°F)", "-459.67 °F, the coldest possible temperature", "-459.67");
@@ -68,6 +68,8 @@ final class FamousNumberCategories {
 
         addMissedFamous(list);
         addTierFillers(list);
+        addObviousIdeas(list);
+        addSimilarIdeas(list);
     }
 
     // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
@@ -134,14 +136,9 @@ final class FamousNumberCategories {
     }
 
     private static void addFamousGroups(CategoryList list) {
-        addWholeIn(list, "status-code", "Status code",
-                "A web status code: 100, 200, 201, 301, 302, 400, 401, 403, 404, 418 (I'm a teapot), 500 or 503",
-                "418.62", 100, 200, 201, 301, 302, 400, 401, 403, 404, 418, 500, 503);
         addWholeIn(list, "history-book", "History book",
                 "A famous year: 1066, 1215, 1492, 1776, 1789, 1865, 1903, 1914, 1945, 1969, 1989 or 2000",
                 "1,492.10", 1_066, 1_215, 1_492, 1_776, 1_789, 1_865, 1_903, 1_914, 1_945, 1_969, 1_989, 2_000);
-        addWholeIn(list, "open-port", "Open port", "A network port: 21, 22, 23, 25, 53, 80, 443, 3000, 3306, 5432 or 8080",
-                "443.21", 21, 22, 23, 25, 53, 80, 443, 3_000, 3_306, 5_432, 8_080);
         addWholeIn(list, "calculator-word", "Calculator word",
                 "Spells a word on an upside-down calculator: 710 OIL, 7108 BOIL, 5537 LESS, 3704 HOLE, 57738 BELLS, 77345 SHELL",
                 "7,108.50", 710, 7_108, 5_537, 3_704, 57_738, 77_345);
@@ -194,5 +191,24 @@ final class FamousNumberCategories {
                 "-753.40", f -> f.negative() && f.whole() >= 1 && f.whole() <= 3_000);
         list.addSigned(FAMOUS, "middle-ages", "Middle Ages", "The whole part is a year from 500 to 1500 (positive only)",
                 "1,066.30", f -> !f.negative() && f.whole() >= 500 && f.whole() <= 1_500);
+    }
+
+    // ---------------------------------------------------------------- obvious ideas (added 2026-12-19)
+
+    private static void addObviousIdeas(CategoryList list) {
+        addWholeIn(list, "time-units", "Time units",
+                "The whole part is 7 (days a week), 12 (months), 24 (hours), 60 (minutes) or 365 (days a year)",
+                "24.99", 7, 12, 24, 60, 365);
+    }
+
+    // ---------------------------------------------------------------- similar ideas (added 2026-12-19)
+
+    private static void addSimilarIdeas(CategoryList list) {
+        java.util.Set<Long> olympics = new java.util.HashSet<>();
+        for (long y = 1896; y <= 2032; y += 4) if (y != 1916 && y != 1940 && y != 1944) olympics.add(y);
+        list.add(FAMOUS, "olympic-year", "Olympic year", "The whole part is a Summer Olympics year, 1896 to 2032 (no Games in 1916, 1940 or 1944)",
+                "1,908.26", f -> olympics.contains(f.whole()));
+        addWholeIn(list, "month-days", "Month days", "The whole part is 28, 29, 30 or 31, any decimals: the days in a month",
+                "31.07", 28, 29, 30, 31);
     }
 }

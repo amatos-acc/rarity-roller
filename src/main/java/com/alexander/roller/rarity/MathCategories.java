@@ -88,6 +88,8 @@ final class MathCategories {
 
         addMissedMath(list);
         addTierFillers(list);
+        addObviousIdeas(list);
+        addSimilarIdeas(list);
     }
 
     // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
@@ -336,5 +338,36 @@ final class MathCategories {
             rounds++;
         }
         return rounds;
+    }
+
+    // ---------------------------------------------------------------- obvious ideas (added 2026-12-19)
+
+    private static void addObviousIdeas(CategoryList list) {
+        java.util.Set<Long> angles = java.util.Set.of(30L, 45L, 60L, 90L, 180L, 270L, 360L);
+        list.add(MATH, "angle", "Angle", "The whole part is a famous angle: 30, 45, 60, 90, 180, 270 or 360 degrees", "180.26",
+                f -> angles.contains(f.whole()));
+    }
+
+    // ---------------------------------------------------------------- similar ideas (added 2026-12-19)
+
+    private static void addSimilarIdeas(CategoryList list) {
+        list.add(MATH, "few-bits", "Few bits", "The whole part has at most three 1s in binary: 4,736 = 1001010000000", "4,736.93",
+                f -> f.whole() > 0 && Long.bitCount(f.whole()) <= 3);
+        java.util.Set<Long> rims = new java.util.HashSet<>();
+        for (int r = 1; 2 * Math.PI * r <= NumberSets.MAX_WHOLE; r++) rims.add(Math.round(2 * Math.PI * r * 100));
+        list.add(MATH, "circumference", "Circumference", "The distance around a circle with a whole-number radius, to the cent: 6.28, 12.57, 18.85 ...",
+                "6.28", f -> rims.contains(f.abs()));
+        list.add(MATH, "binary-palindrome", "Binary palindrome", "A whole number that reads the same both ways in binary: 9 = 1001",
+                "75,465.00", f -> {
+                    long w = f.whole();
+                    return f.isWhole() && w > 0 && (Long.reverse(w) >>> Long.numberOfLeadingZeros(w)) == w;
+                });
+        list.add(MATH, "power-of-two-floor", "Power of two floor", "The whole part is a power of 2, any decimals", "65,536.48",
+                f -> f.whole() > 0 && Long.bitCount(f.whole()) == 1);
+        java.util.Set<Long> factorials = java.util.Set.of(1L, 2L, 6L, 24L, 120L, 720L, 5_040L, 40_320L, 362_880L);
+        list.add(MATH, "factorial-floor", "Factorial floor", "The whole part is a factorial (1, 2, 6, 24, 120 ... 362,880), any decimals",
+                "5,040.17", f -> factorials.contains(f.whole()));
+        list.add(MATH, "fibonacci-start", "Fibonacci start", "Has 11235 in it, the start of the Fibonacci sequence: 1, 1, 2, 3, 5",
+                "211,235.69", f -> f.contains("11235"));
     }
 }

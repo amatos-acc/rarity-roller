@@ -430,4 +430,60 @@ class CategoriesTest {
         assertTrue(is("spin-speed", "1,670.00"));             // at the equator
         assertFalse(is("spin-speed", "-12.00"));              // positive only
     }
+
+    @Test
+    void obviousIdeas() {
+        assertTrue(is("fizzbuzz", "1,234.65"));               // 123,465 = 15 × 8,231
+        assertFalse(is("fizzbuzz", "1,234.60"));              // divisible by 5 but not 3
+        assertTrue(is("ascii-letter", "65.00"));              // A
+        assertTrue(is("ascii-letter", "-122.99"));            // z
+        assertFalse(is("ascii-letter", "91.00"));             // [ is not a letter
+        assertTrue(is("java-max-int", "821,474.81"));
+        assertTrue(is("screen-resolution", "1,080.46"));
+        assertTrue(is("status-code", "418.62"));              // moved to Computers
+        assertEquals(Theme.COMPUTERS, Categories.ALL.stream().filter(c -> c.id().equals("open-port")).findFirst().orElseThrow().theme());
+        assertTrue(is("round-five", "6,385.00"));
+        assertFalse(is("round-five", "6,385.01"));
+        assertTrue(is("roulette", "0.40"));
+        assertFalse(is("roulette", "37.00"));
+        assertTrue(is("angle", "360.99"));
+        assertTrue(is("time-units", "365.52"));
+        assertTrue(is("unit-conversion", "2.54"));
+        assertTrue(is("unit-conversion", "-28.35"));
+        assertTrue(is("boiling-point", "100.00"));            // °C
+        assertTrue(is("boiling-point", "212.00"));            // °F
+        assertTrue(is("mirror-world", "-100.00"));
+    }
+
+    @Test
+    void similarIdeas() {
+        assertTrue(is("slot-machine", "17,773.20"));
+        assertTrue(is("beast-inside", "258,666.64"));
+        assertTrue(is("round-trip", "351,083.51"));
+        assertFalse(is("round-trip", "353.53"));              // 353 at both ends, but only five digits
+        assertTrue(is("six-of-a-kind", "262,223.22"));
+        assertTrue(is("repdigit-floor", "8,888.91"));
+        assertFalse(is("repdigit-floor", "8.91"));            // one digit isn't enough
+        assertTrue(is("few-bits", "4,736.93"));
+        assertFalse(is("few-bits", "4,737.93"));              // four 1s
+        assertTrue(is("circumference", "6.28"));
+        assertTrue(is("binary-palindrome", "9.00"));          // 1001
+        assertFalse(is("binary-palindrome", "10.00"));        // 1010
+        assertTrue(is("power-of-two-floor", "65,536.48"));
+        assertTrue(is("factorial-floor", "5,040.17"));
+        assertTrue(is("fibonacci-start", "211,235.69"));
+        assertTrue(is("golden-cut", "-618,040.51"));
+        assertTrue(is("rough-estimate", "120,000.00"));
+        assertFalse(is("rough-estimate", "100,000.00"));      // one digit before the zeros
+        assertFalse(is("rough-estimate", "123,400.00"));      // four digits
+        assertTrue(is("round-twenty-five", "680,825.00"));
+        assertTrue(is("olympic-year", "1,908.26"));
+        assertFalse(is("olympic-year", "1,916.00"));          // cancelled
+        assertTrue(is("month-days", "31.07"));
+        assertTrue(is("oven-temperature", "350.00"));
+        assertTrue(is("water-marks", "-0.50"));
+        assertTrue(is("dice-shapes", "20.45"));
+        assertTrue(is("perfect-score", "147.44"));
+        assertTrue(is("rubiks-slice", "184,325.20"));
+    }
 }

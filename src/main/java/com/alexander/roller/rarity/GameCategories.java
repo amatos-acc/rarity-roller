@@ -16,6 +16,8 @@ final class GameCategories {
         addSports(list);
         addVideoGames(list);
         addTierFillers(list);
+        addObviousIdeas(list);
+        addSimilarIdeas(list);
     }
 
     /** The whole part is in a set; any decimals. */
@@ -131,5 +133,23 @@ final class GameCategories {
                 });
         list.addSigned(GAMES, "golf-course", "Golf course", "6,000 to 7,500 (yards), the length of an 18-hole course (positive only)",
                 "7,200.50", f -> !f.negative() && f.abs() >= 600_000 && f.abs() <= 750_000);
+    }
+
+    // ---------------------------------------------------------------- obvious ideas (added 2026-12-19)
+
+    private static void addObviousIdeas(CategoryList list) {
+        list.add(GAMES, "roulette", "Roulette", "The whole part is 0 to 36, a pocket on a roulette wheel", "17.29",
+                f -> f.whole() <= 36);
+    }
+
+    // ---------------------------------------------------------------- similar ideas (added 2026-12-19)
+
+    private static void addSimilarIdeas(CategoryList list) {
+        addWholeIn(list, "dice-shapes", "Dice shapes", "The whole part is a die's number of sides: 4, 6, 8, 10, 12 or 20",
+                "20.45", 4, 6, 8, 10, 12, 20);
+        addWholeIn(list, "perfect-score", "Perfect score", "The whole part is a perfect score, any decimals: 147 (snooker), 180 (darts) or 300 (bowling)",
+                "147.44", 147, 180, 300);
+        list.add(GAMES, "rubiks-slice", "Rubik's slice", "Has 432520 in it, from the 43,252,003,274,489,856,000 positions of a Rubik's cube",
+                "184,325.20", f -> f.contains("432520"));
     }
 }
