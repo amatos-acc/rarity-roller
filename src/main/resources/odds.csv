@@ -189,6 +189,9 @@ split-personality,812500
 rocky-road,23604582
 plateau,79032
 bowl,117300
+scrambled-staircase,231840
+upside-down,1989
+ten-pairs,13122
 lucky-seven,113906558
 double-lucky,37379054
 triple-lucky,7618358
@@ -235,11 +238,13 @@ divisible-by-3,66666667
 divisible-by-4,50000001
 divisible-by-6,33333333
 divisible-by-7,28571429
+divisible-by-8,25000001
 divisible-by-9,22222223
 divisible-by-11,18181819
 divisible-by-12,16666667
 divisible-by-13,15384615
 divisible-by-32,6250001
+divisible-by-99,2020203
 divisible-by-365,547945
 divisible-by-1024,195313
 prime-suspect,11522910
@@ -387,6 +392,7 @@ fibonacci-position,56
 hidden-triangular,28283
 hidden-rectangle,19999
 hidden-fibonacci,77
+near-square,399600
 seven-out,12000000
 dice-only,4030992
 snake-eyes-or-boxcars,4000000
@@ -410,6 +416,8 @@ full-time,200
 par-for-the-course,200
 century-break,9600
 two-hundred-game,20000
+jersey-number,1000
+darts-finish,400
 under-par,18
 world-record,12
 video-game-numbers,1000
@@ -426,6 +434,8 @@ fine-structure,200
 hydrogen-line,200
 molar-mass,16
 sea-level-pressure,14
+ph-scale,1401
+piano-key,24
 doubling-time,199912
 death-zone,84900
 below-sea-level,43000
@@ -434,6 +444,7 @@ midnight-zone,300000
 abyss,200000
 planet-year,1600
 constellations,200
+earth-facts,14
 sky-clock,8
 absolute-zero,1
 the-edge,2
@@ -521,3 +532,5 @@ room-temperature,501
 fever,361
 atomic-mass,40
 mirror-world,42
+movie-phone-number,20000
+famous-address,1200

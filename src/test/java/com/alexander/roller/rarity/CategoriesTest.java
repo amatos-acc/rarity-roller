@@ -330,4 +330,26 @@ class CategoriesTest {
         assertTrue(is("sky-clock", "365.26"));
         assertFalse(is("element-number", "119.00"));        // no element 119 yet
     }
+
+    @Test
+    void missedIdeas() {
+        assertTrue(is("scrambled-staircase", "102,354.76"));  // 0 to 7 shuffled
+        assertFalse(is("scrambled-staircase", "102,354.86")); // 0 to 8 with 7 missing
+        assertTrue(is("upside-down", "69.69"));
+        assertTrue(is("upside-down", "-88.88"));      
+        assertFalse(is("upside-down", "66.66"));              // turns into 99.99
+        assertFalse(is("upside-down", "8.28"));               // 2 can't be turned
+        assertTrue(is("ten-pairs", "555,555.55"));
+        assertFalse(is("ten-pairs", "823,764.10"));
+        assertTrue(is("near-square", "99.50"));               // 100 - 1
+        assertFalse(is("near-square", "100.50"));             // a square itself
+        assertTrue(is("divisible-by-99", "990.00"));
+        assertTrue(is("movie-phone-number", "-55,512.34"));
+        assertFalse(is("movie-phone-number", "555,123.40"));  // eight digits
+        assertTrue(is("ph-scale", "14.00"));
+        assertFalse(is("ph-scale", "14.01"));
+        assertFalse(is("ph-scale", "-7.00"));                 // positive only
+        assertTrue(is("piano-key", "261.63"));                // middle C
+        assertTrue(is("earth-facts", "-6,371.00"));
+    }
 }

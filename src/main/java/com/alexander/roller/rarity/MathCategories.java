@@ -85,6 +85,18 @@ final class MathCategories {
         addWholePart(list);
         addWholeAndDecimals(list);
         addHiddenNumbers(list);
+
+        addMissedMath(list);
+    }
+
+    // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
+
+    private static void addMissedMath(CategoryList list) {
+        list.add(MATH, "near-square", "Near square", "The whole part is one away from a perfect square, like 8 or 10",
+                "657,722.43", f -> {
+                    long w = f.whole();
+                    return w >= 2 && !NumberSets.isSquare(w) && (NumberSets.isSquare(w - 1) || NumberSets.isSquare(w + 1));
+                });
     }
 
     // ---------------------------------------------------------------- batch 2 (added 2026-12-18)

@@ -14,9 +14,9 @@ final class DivisibilityCategories {
                 f -> f.last() == 2 || f.last() == 3 || f.last() == 5 || f.last() == 7);
         Object[][] divisors = {
                 {3, "Trio", "-4,512.36"}, {4, "Four square", "4,512.36"}, {6, "Half dozen", "4,512.36"},
-                {7, "Seven days", "7,012.18"}, {9, "Nine lives", "4,512.33"},
+                {7, "Seven days", "7,012.18"}, {8, "Pieces of eight", "4,514.40"}, {9, "Nine lives", "4,512.33"},
                 {11, "Legs eleven", "1,234.31"}, {12, "Dozen", "-4,512.36"}, {13, "Baker's dozen", "1,000.09"},
-                {32, "Thirty-two", "3,200.64"}, {365, "Year-round", "3,650.00"},
+                {32, "Thirty-two", "3,200.64"}, {99, "Ninety-nine", "4,516.38"}, {365, "Year-round", "3,650.00"},
                 {1024, "Kilobyte", "10,240.00"},
         };
         for (Object[] row : divisors) {

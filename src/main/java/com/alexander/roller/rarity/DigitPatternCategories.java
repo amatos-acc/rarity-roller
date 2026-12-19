@@ -166,6 +166,37 @@ final class DigitPatternCategories {
         addStartsAndEnds(list);
         addSteps(list);
         addRepeatsAndShapes(list);
+
+        addMissedPatterns(list);
+    }
+
+    // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
+
+    private static void addMissedPatterns(CategoryList list) {
+        list.add(DIGIT_PATTERNS, "scrambled-staircase", "Scrambled staircase",
+                "Eight digits that are a run like 0 to 7, 1 to 8 or 2 to 9, in any order", "487,235.96", f -> {
+                    if (f.len() != 8) return false;
+                    int seen = 0; // one bit per digit
+                    for (char ch : f.digits().toCharArray()) seen |= 1 << (ch - '0');
+                    if (Integer.bitCount(seen) != 8) return false;
+                    return (seen >> Integer.numberOfTrailingZeros(seen)) == 0xFF; // eight bits in a row
+                });
+        list.add(DIGIT_PATTERNS, "upside-down", "Upside down",
+                "Reads the same turned upside down: only 0, 1, 8, and 6 and 9 swapping", "89,111.68", f -> {
+                    String digits = f.digits();
+                    if (digits.length() < 2) return false;
+                    String turned = "01----9-86"; // what each digit becomes when turned; - means it can't be turned
+                    for (int i = 0, j = digits.length() - 1; i <= j; i++, j--) {
+                        if (turned.charAt(digits.charAt(i) - '0') != digits.charAt(j)) return false;
+                    }
+                    return true;
+                });
+        list.add(DIGIT_PATTERNS, "ten-pairs", "Ten pairs", "Eight digits; every pair adds to 10, like 82|37|64|19",
+                "823,764.19", f -> {
+                    if (f.len() != 8) return false;
+                    for (int i = 0; i < 8; i += 2) if (f.digit(i) + f.digit(i + 1) != 10) return false;
+                    return true;
+                });
     }
 
     // ---------------------------------------------------------------- batch 1 (added 2026-12-18)

@@ -90,6 +90,10 @@ final class GameCategories {
                 f -> f.whole() >= 100 && f.whole() <= 147);
         list.add(GAMES, "two-hundred-game", "200 game", "The whole part is a 200-something bowling score, 200 to 299", "274.24",
                 f -> f.whole() >= 200 && f.whole() <= 299);
+        addWholeIn(list, "jersey-number", "Jersey number", "The whole part is a legendary jersey number: 7, 10, 23, 24 or 99",
+                "23.64", 7, 10, 23, 24, 99);
+        addWholeIn(list, "darts-finish", "Darts finish", "The whole part is 501 (the starting score) or 170 (the biggest checkout)",
+                "170.10", 501, 170);
         list.addSigned(GAMES, "under-par", "Under par", "Exactly -1.00 to -18.00: a golf score under par", "-7.00",
                 f -> f.negative() && f.isWhole() && f.whole() >= 1 && f.whole() <= 18);
         // Men's athletics world records, as of 2026.

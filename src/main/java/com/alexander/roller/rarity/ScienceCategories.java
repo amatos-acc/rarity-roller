@@ -72,6 +72,11 @@ final class ScienceCategories {
         addExactly(list, "sea-level-pressure", "Sea-level pressure",
                 "Air pressure at sea level: 1,013.25 hPa, 101.33 kPa, 14.70 psi, 760.00 mmHg, 29.92 inHg, 1.01 bar or 1.00 atm",
                 "1,013.25", 101_325, 10_133, 1_470, 76_000, 2_992, 101, 100);
+        list.addSigned(SCIENCE, "ph-scale", "pH scale", "From 0.00 to 14.00, the acid-to-base scale (positive only)", "7.00",
+                f -> !f.negative() && f.abs() <= 1_400);
+        addExactly(list, "piano-key", "Piano key",
+                "A note's frequency in Hz in the middle octave, C4 to B4: 261.63 (middle C), 277.18, 293.66, 311.13, 329.63, 349.23, 369.99, 392.00, 415.30, 440.00, 466.16 or 493.88",
+                "261.63", 26_163, 27_718, 29_366, 31_113, 32_963, 34_923, 36_999, 39_200, 41_530, 44_000, 46_616, 49_388);
         list.add(SCIENCE, "doubling-time", "Doubling time", "Has 1248 or 8421 in it, digits doubling or halving", "12,480.49",
                 f -> f.contains("1248") || f.contains("8421"));
     }
@@ -95,6 +100,9 @@ final class ScienceCategories {
                 88, 225, 365, 687, 4_333, 10_759, 30_687, 60_190);
         addWholeIn(list, "constellations", "Constellations", "The whole part is 88, the number of official constellations",
                 "88.55", 88);
+        addExactly(list, "earth-facts", "Earth facts",
+                "6,371.00 (radius, km), 23.44 (tilt, °), 11.19 (escape speed, km/s), 29.78 (orbit speed, km/s), 5.97 (mass, ×10²⁴ kg), 149.60 (million km to the Sun) or 510.07 (surface, million km²)",
+                "23.44", 637_100, 2_344, 1_119, 2_978, 597, 14_960, 51_007);
         addExactly(list, "sky-clock", "Sky clock",
                 "29.53 (days new moon to new moon), 27.32 (the Moon's orbit in days), 23.93 (hours in a star day) or 365.26 (days in a star year)",
                 "29.53", 2_953, 2_732, 2_393, 36_526);

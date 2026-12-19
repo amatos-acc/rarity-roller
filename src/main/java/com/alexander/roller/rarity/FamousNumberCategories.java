@@ -65,6 +65,18 @@ final class FamousNumberCategories {
         Set<Long> mirror = Set.copyOf(list.famousValues());
         list.addSigned(FAMOUS, "mirror-world", "Mirror world", "Any famous number, but negative", "-3.14",
                 f -> f.negative() && mirror.contains(f.abs()));
+
+        addMissedFamous(list);
+    }
+
+    // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
+
+    private static void addMissedFamous(CategoryList list) {
+        list.add(FAMOUS, "movie-phone-number", "Movie phone number", "Reads like a fake movie number, 555-XXXX: seven digits starting 555",
+                "55,588.86", f -> f.len() == 7 && f.digits().startsWith("555"));
+        addWholeIn(list, "famous-address", "Famous address",
+                "221 (B Baker Street), 1600 (Pennsylvania Avenue), 742 (Evergreen Terrace), 10 (Downing Street), 4 (Privet Drive) or 123 (Sesame Street)",
+                "221.43", 221, 1_600, 742, 10, 4, 123);
     }
 
     // ---------------------------------------------------------------- batch 4 (added 2026-12-18)
