@@ -323,6 +323,8 @@ final class MathCategories {
         for (int a = 1; a <= 12; a++) for (int b = 1; b <= 12; b++) chart.set(a * b);
         list.add(MATH, "times-table-chart", "Times table chart", "The whole part is an answer on the 12 × 12 times table, like 56 or 132",
                 "132.07", f -> f.whole() <= 144 && chart.get((int) f.whole()));
+        list.add(MATH, "gauss-sum", "Gauss sum", "Has 5050 in it: 1 + 2 + ... + 100, the sum young Gauss found", "505,065.03",
+                f -> f.contains("5050"));
     }
 
     /** How many times the digits must be multiplied together to reach a single digit. */

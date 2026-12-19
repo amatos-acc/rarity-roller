@@ -412,4 +412,20 @@ class CategoriesTest {
         assertTrue(is("three-six-nine", "96,993.69"));
         assertFalse(is("three-six-nine", "96,993.60"));
     }
+
+    @Test
+    void tierFillersThree() {
+        assertTrue(is("bc-year", "-753.40"));
+        assertFalse(is("bc-year", "753.40"));                 // AD
+        assertFalse(is("bc-year", "-3,001.00"));
+        assertTrue(is("middle-ages", "1,066.30"));
+        assertFalse(is("middle-ages", "1,501.00"));
+        assertTrue(is("guitar-range", "82.41"));              // low E
+        assertFalse(is("guitar-range", "82.40"));
+        assertTrue(is("supertall", "828.00"));                // Burj Khalifa
+        assertFalse(is("supertall", "299.99"));
+        assertTrue(is("human-height", "175.26"));
+        assertFalse(is("human-height", "-175.26"));
+        assertTrue(is("gauss-sum", "505,065.03"));
+    }
 }

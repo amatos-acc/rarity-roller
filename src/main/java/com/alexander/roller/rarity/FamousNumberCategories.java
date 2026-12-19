@@ -190,5 +190,9 @@ final class FamousNumberCategories {
                 "21.68", 13, 16, 18, 21, 30, 40, 50, 60, 65, 100);
         addWholeIn(list, "lost-numbers", "Lost numbers", "The whole part is one of the numbers from the show Lost: 4, 8, 15, 16, 23 or 42",
                 "15.40", 4, 8, 15, 16, 23, 42);
+        list.addSigned(FAMOUS, "bc-year", "BC year", "The whole part is a year BC: -1 to -3,000, any decimals",
+                "-753.40", f -> f.negative() && f.whole() >= 1 && f.whole() <= 3_000);
+        list.addSigned(FAMOUS, "middle-ages", "Middle Ages", "The whole part is a year from 500 to 1500 (positive only)",
+                "1,066.30", f -> !f.negative() && f.whole() >= 500 && f.whole() <= 1_500);
     }
 }

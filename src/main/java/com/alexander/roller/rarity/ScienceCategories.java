@@ -133,5 +133,12 @@ final class ScienceCategories {
         list.addSigned(SCIENCE, "earth-temperature", "Earth temperature",
                 "-89.20 to 56.70 (°C), between the coldest and hottest temperatures ever recorded on Earth",
                 "-89.20", f -> f.hundredths() >= -8_920 && f.hundredths() <= 5_670);
+        list.addSigned(SCIENCE, "guitar-range", "Guitar range",
+                "82.41 to 1,318.51 (Hz), from a guitar's low E string to its top fret (positive only)",
+                "440.00", f -> !f.negative() && f.abs() >= 8_241 && f.abs() <= 131_851);
+        list.addSigned(SCIENCE, "supertall", "Supertall", "300 to 828 (m), a supertall skyscraper, up to the Burj Khalifa (positive only)",
+                "541.30", f -> !f.negative() && f.abs() >= 30_000 && f.abs() <= 82_800);
+        list.addSigned(SCIENCE, "human-height", "Human height", "140 to 210 (cm), a person's height (positive only)",
+                "175.26", f -> !f.negative() && f.abs() >= 14_000 && f.abs() <= 21_000);
     }
 }

@@ -405,6 +405,7 @@ hex-letters,16068
 first-primes,99998
 square-start,8000
 times-table-chart,11800
+gauss-sum,99400
 seven-out,12000000
 dice-only,4030992
 snake-eyes-or-boxcars,4000000
@@ -469,6 +470,9 @@ low-earth-orbit,184001
 lava,50001
 sunlight-zone,19999
 earth-temperature,14591
+guitar-range,123611
+supertall,52801
+human-height,7001
 absolute-zero,1
 the-edge,2
 one-short,2
@@ -559,3 +563,5 @@ movie-phone-number,20000
 famous-address,1200
 milestone-birthday,2000
 lost-numbers,1200
+bc-year,300000
+middle-ages,100100
