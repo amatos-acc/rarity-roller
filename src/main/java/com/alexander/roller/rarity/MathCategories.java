@@ -87,6 +87,7 @@ final class MathCategories {
         addHiddenNumbers(list);
 
         addMissedMath(list);
+        addTierFillers(list);
     }
 
     // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
@@ -291,5 +292,43 @@ final class MathCategories {
             b = next;
         }
         return s;
+    }
+
+    // ---------------------------------------------------------------- tier fillers (added 2026-12-19)
+
+    private static void addTierFillers(CategoryList list) {
+        list.add(MATH, "stubborn", "Stubborn", "Multiply the digits together, then again: it takes 8 or more rounds to reach one digit",
+                "698,892.49", f -> multiplicativePersistence(f) >= 8);
+        java.util.Set<Long> areas = new java.util.HashSet<>();
+        for (int r = 1; Math.PI * r * r <= NumberSets.MAX_WHOLE; r++) areas.add(Math.round(Math.PI * r * r * 100));
+        list.add(MATH, "circle-area", "Circle area", "The area of a circle with a whole-number radius, to the cent: 3.14, 12.57, 28.27 ...",
+                "12.57", f -> areas.contains(f.abs()));
+        BitSet primeStack = new BitSet();
+        long sum = 0;
+        for (int p = 2; ; p++) {
+            if (!NumberSets.isPrime(p)) continue;
+            sum += p;
+            if (sum > NumberSets.MAX_WHOLE) break;
+            primeStack.set((int) sum);
+        }
+        list.whole(MATH, "prime-stack", "Prime stack", "The first primes added up: 2 + 3 + 5 + 7 + ... like 17, 28 or 1,060",
+                "-1,060.00", primeStack);
+        list.whole(MATH, "hex-letters", "Hex letters", "Written in hexadecimal it uses only letters: 48,879 = BEEF",
+                "48,879.00", NumberSets.where(n -> n > 0 && Long.toHexString(n).matches("[a-f]+")));
+    }
+
+    /** How many times the digits must be multiplied together to reach a single digit. */
+    private static int multiplicativePersistence(RollFacts f) {
+        if (f.len() < 2) return 0;
+        long n = 1;
+        for (int i = 0; i < f.len(); i++) n *= f.digit(i);
+        int rounds = 1;
+        while (n >= 10) {
+            long p = 1;
+            for (long x = n; x > 0; x /= 10) p *= x % 10;
+            n = p;
+            rounds++;
+        }
+        return rounds;
     }
 }

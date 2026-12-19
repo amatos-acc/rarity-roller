@@ -168,6 +168,7 @@ final class DigitPatternCategories {
         addRepeatsAndShapes(list);
 
         addMissedPatterns(list);
+        addTierFillers(list);
     }
 
     // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
@@ -454,5 +455,25 @@ final class DigitPatternCategories {
         int turn = i;
         while (i < n && Integer.signum(f.digit(i) - f.digit(i - 1)) == -sign) i++;
         return i == n && (i - turn) >= 2;
+    }
+
+    // ---------------------------------------------------------------- tier fillers (added 2026-12-19)
+
+    private static void addTierFillers(CategoryList list) {
+        list.add(DIGIT_PATTERNS, "loopy", "Loopy", "Every digit has a closed loop: only 0, 6, 8 and 9 (three digits or more)",
+                "98,890.80", f -> f.len() >= 3 && f.allDigits(d -> d == 0 || d == 6 || d == 8 || d == 9));
+        list.add(DIGIT_PATTERNS, "pair-steps", "Pair steps", "Read in pairs, they go up or down by the same step: 12|24|36|48",
+                "122,436.48", f -> {
+                    if (f.len() != 8) return false;
+                    int step = pair(f, 2) - pair(f, 0);
+                    return step != 0 && pair(f, 4) - pair(f, 2) == step && pair(f, 6) - pair(f, 4) == step;
+                });
+        java.util.Set<Integer> squares = java.util.Set.of(0, 1, 4, 9, 16, 25, 36, 49, 64, 81);
+        list.add(DIGIT_PATTERNS, "square-tiles", "Square tiles", "Read in pairs, every pair is a perfect square: 25|64|81|09",
+                "256,481.09", f -> {
+                    if (f.len() != 8) return false;
+                    for (int i = 0; i < 8; i += 2) if (!squares.contains(pair(f, i))) return false;
+                    return true;
+                });
     }
 }

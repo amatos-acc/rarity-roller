@@ -37,6 +37,7 @@ final class RoundNumberCategories {
         addNearMisses(list);
         addOtherCountingSystems(list);
         addRoundWithATwist(list);
+        addTierFillers(list);
     }
 
     // ---------------------------------------------------------------- batch 6 (added 2026-12-18)
@@ -88,5 +89,13 @@ final class RoundNumberCategories {
         for (long people = 2; people <= 100; people++) shares.add(Math.round(100_000_000.0 / people)); // hundredths
         list.add(ROUND_NUMBERS, "fair-share", "Fair share", "A million split evenly between 2 to 100 people, to the cent",
                 "142,857.14", f -> shares.contains(f.abs()));
+    }
+
+    // ---------------------------------------------------------------- tier fillers (added 2026-12-19)
+
+    private static void addTierFillers(CategoryList list) {
+        java.util.Set<Long> notes = java.util.Set.of(1L, 2L, 5L, 10L, 20L, 50L, 100L);
+        list.add(ROUND_NUMBERS, "banknote", "Banknote", "The whole part is a banknote: 1, 2, 5, 10, 20, 50 or 100",
+                "20.45", f -> notes.contains(f.whole()));
     }
 }

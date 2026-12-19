@@ -15,6 +15,7 @@ final class ScienceCategories {
         addChemistryAndPhysics(list);
         addEarth(list);
         addSky(list);
+        addTierFillers(list);
     }
 
     private static Set<Long> setOf(long... values) {
@@ -106,5 +107,20 @@ final class ScienceCategories {
         addExactly(list, "sky-clock", "Sky clock",
                 "29.53 (days new moon to new moon), 27.32 (the Moon's orbit in days), 23.93 (hours in a star day) or 365.26 (days in a star year)",
                 "29.53", 2_953, 2_732, 2_393, 36_526);
+    }
+
+    // ---------------------------------------------------------------- tier fillers (added 2026-12-19)
+
+    private static void addTierFillers(CategoryList list) {
+        addWholeIn(list, "metronome", "Metronome", "The whole part is a metronome marking: 40, 42 ... 60, 63, 66 ... 208 beats a minute",
+                "120.35", 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 63, 66, 69, 72, 76, 80, 84, 88, 92, 96,
+                100, 104, 108, 112, 116, 120, 126, 132, 138, 144, 152, 160, 168, 176, 184, 192, 200, 208);
+        Set<Long> stations = new HashSet<>();
+        for (long fm = 8_810; fm <= 10_790; fm += 20) stations.add(fm);          // FM 88.1 to 107.9 MHz
+        for (long am = 530; am <= 1_700; am += 10) stations.add(am * 100);       // AM 530 to 1,700 kHz
+        list.addSigned(SCIENCE, "radio-dial", "Radio dial", "A radio station: FM 88.10 to 107.90 or AM 530 to 1,700 (positive only)",
+                "101.10", f -> !f.negative() && stations.contains(f.abs()));
+        list.addSigned(SCIENCE, "kelvin", "Kelvin", "A whole °C from -100 to 200 written in kelvin: 173.15 to 473.15 (positive only)",
+                "293.15", f -> !f.negative() && f.dec() == 15 && f.whole() >= 173 && f.whole() <= 473);
     }
 }

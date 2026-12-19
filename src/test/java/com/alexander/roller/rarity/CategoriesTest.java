@@ -352,4 +352,41 @@ class CategoriesTest {
         assertTrue(is("piano-key", "261.63"));                // middle C
         assertTrue(is("earth-facts", "-6,371.00"));
     }
+
+    @Test
+    void tierFillers() {
+        assertTrue(is("stubborn", "698,892.49"));             // 8 rounds
+        assertFalse(is("stubborn", "123.45"));                // 120, then 0: 2 rounds
+        assertTrue(is("circle-area", "12.57"));               // radius 2
+        assertTrue(is("circle-area", "-28.27"));              // radius 3
+        assertFalse(is("circle-area", "12.56"));
+        assertTrue(is("prime-stack", "1,060.00"));            // the first 25 primes
+        assertFalse(is("prime-stack", "1,061.00"));
+        assertTrue(is("hex-letters", "48,879.00"));           // BEEF
+        assertFalse(is("hex-letters", "48,880.00"));          // BEF0
+        assertTrue(is("loopy", "98,890.80"));
+        assertTrue(is("loopy", "6.08"));
+        assertFalse(is("loopy", "98,890.81"));
+        assertTrue(is("pair-steps", "122,436.48"));           // +12
+        assertTrue(is("pair-steps", "484,032.24"));           // -8
+        assertFalse(is("pair-steps", "555,555.55"));          // a step of 0 doesn't count
+        assertTrue(is("square-tiles", "256,481.09"));
+        assertFalse(is("square-tiles", "256,481.10"));
+        assertTrue(is("2048-tile", "120,483.75"));
+        assertTrue(is("knight-dialer", "167,616.06"));
+        assertFalse(is("knight-dialer", "167,616.05"));       // 6 to 5 isn't a knight move
+        assertTrue(is("banknote", "-100.99"));
+        assertFalse(is("banknote", "3.00"));
+        assertTrue(is("metronome", "120.35"));
+        assertFalse(is("metronome", "121.00"));
+        assertTrue(is("radio-dial", "101.10"));
+        assertTrue(is("radio-dial", "1,170.00"));
+        assertFalse(is("radio-dial", "101.20"));              // FM stations end in an odd tenth
+        assertFalse(is("radio-dial", "-101.10"));             // positive only
+        assertTrue(is("kelvin", "293.15"));
+        assertFalse(is("kelvin", "-293.15"));
+        assertFalse(is("kelvin", "172.15"));                  // colder than -100 °C
+        assertTrue(is("milestone-birthday", "21.68"));
+        assertTrue(is("lost-numbers", "15.40"));
+    }
 }

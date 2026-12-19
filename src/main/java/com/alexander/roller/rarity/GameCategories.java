@@ -15,6 +15,7 @@ final class GameCategories {
         addCardsAndBoards(list);
         addSports(list);
         addVideoGames(list);
+        addTierFillers(list);
     }
 
     /** The whole part is in a set; any decimals. */
@@ -107,5 +108,26 @@ final class GameCategories {
         addWholeIn(list, "video-game-numbers", "Video game numbers",
                 "99 (max level), 255 (8-bit max), 256 (Pac-Man's glitched level), 999 or 9,999 (max HP and damage)",
                 "255.64", 99, 255, 256, 999, 9_999);
+    }
+
+    // ---------------------------------------------------------------- tier fillers (added 2026-12-19)
+
+    /** Knight moves on a phone keypad (1 2 3 / 4 5 6 / 7 8 9 / _ 0 _); 5 has none. */
+    private static final int[][] KNIGHT_MOVES = {{4, 6}, {6, 8}, {7, 9}, {4, 8}, {0, 3, 9}, {}, {0, 1, 7}, {2, 6}, {1, 3}, {2, 4}};
+
+    private static boolean knightMove(int from, int to) {
+        for (int m : KNIGHT_MOVES[from]) if (m == to) return true;
+        return false;
+    }
+
+    private static void addTierFillers(CategoryList list) {
+        list.add(GAMES, "2048-tile", "2048 tile", "Has 2048 in it, the tile you chase in the game 2048", "120,483.75",
+                f -> f.contains("2048"));
+        list.add(GAMES, "knight-dialer", "Knight dialer", "Each digit is a chess knight's move from the last one on a phone keypad",
+                "167,616.06", f -> {
+                    if (f.len() < 3) return false;
+                    for (int i = 1; i < f.len(); i++) if (!knightMove(f.digit(i - 1), f.digit(i))) return false;
+                    return true;
+                });
     }
 }

@@ -192,6 +192,9 @@ bowl,117300
 scrambled-staircase,231840
 upside-down,1989
 ten-pairs,13122
+loopy,131071
+pair-steps,5820
+square-tiles,12000
 lucky-seven,113906558
 double-lucky,37379054
 triple-lucky,7618358
@@ -294,6 +297,7 @@ dozenal-dream,96
 roman-letter,14
 round-with-change,8910
 fair-share,198
+banknote,1400
 prime-time,156996
 twin-prime,32674
 palindromic-prime,226
@@ -393,6 +397,10 @@ hidden-triangular,28283
 hidden-rectangle,19999
 hidden-fibonacci,77
 near-square,399600
+stubborn,270762
+circle-area,1128
+prime-stack,1092
+hex-letters,16068
 seven-out,12000000
 dice-only,4030992
 snake-eyes-or-boxcars,4000000
@@ -421,6 +429,8 @@ darts-finish,400
 under-par,18
 world-record,12
 video-game-numbers,1000
+2048-tile,99998
+knight-dialer,8852
 visible-light,74200
 heart-rate,8200
 blood-pressure,3162
@@ -446,6 +456,9 @@ planet-year,1600
 constellations,200
 earth-facts,14
 sky-clock,8
+metronome,7800
+radio-dial,218
+kelvin,301
 absolute-zero,1
 the-edge,2
 one-short,2
@@ -534,3 +547,5 @@ atomic-mass,40
 mirror-world,42
 movie-phone-number,20000
 famous-address,1200
+milestone-birthday,2000
+lost-numbers,1200

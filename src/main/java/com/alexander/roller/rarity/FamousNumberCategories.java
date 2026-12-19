@@ -67,6 +67,7 @@ final class FamousNumberCategories {
                 f -> f.negative() && mirror.contains(f.abs()));
 
         addMissedFamous(list);
+        addTierFillers(list);
     }
 
     // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
@@ -180,5 +181,14 @@ final class FamousNumberCategories {
                 2_299L, 2_431L, 2_698L, 2_809L, 3_097L, 3_206L, 3_545L, 3_995L, 3_910L, 4_008L);
         list.add(FAMOUS, "atomic-mass", "Atomic mass", "The atomic mass of one of the first 20 elements: 1.01 (H), 12.01 (C), 40.08 (Ca) ...",
                 "12.01", f -> masses.contains(f.abs()));
+    }
+
+    // ---------------------------------------------------------------- tier fillers (added 2026-12-19)
+
+    private static void addTierFillers(CategoryList list) {
+        addWholeIn(list, "milestone-birthday", "Milestone birthday", "The whole part is a big birthday: 13, 16, 18, 21, 30, 40, 50, 60, 65 or 100",
+                "21.68", 13, 16, 18, 21, 30, 40, 50, 60, 65, 100);
+        addWholeIn(list, "lost-numbers", "Lost numbers", "The whole part is one of the numbers from the show Lost: 4, 8, 15, 16, 23 or 42",
+                "15.40", 4, 8, 15, 16, 23, 42);
     }
 }
