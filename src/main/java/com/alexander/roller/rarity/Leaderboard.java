@@ -81,10 +81,16 @@ public class Leaderboard {
         // Bad tiers, worst first: each ends at the most points that at most 1 roll in X
         // scores or fewer (again never splitting a tie, so the cutoff moves down), and
         // starts just above the worse tier before it. Common takes everything left over.
-        long from = points[points.length - 1];   // the lowest total of all
+        // Oblivion (no target) is always exactly the lowest score possible.
+        long lowest = points[points.length - 1];
+        long from = lowest;
         for (Tier t : Tier.values()) {
             minPoints.put(t, from);
             if (!t.isBad()) break;                // that was Common
+            if (t == Tier.OBLIVION) {
+                from = lowest + 1;
+                continue;
+            }
             double allowed = Roll.OUTCOMES / t.rollOneIn();
             for (int k = points.length - 1; k >= 0 && atMost(points[k]) <= allowed; k--) {
                 from = Math.max(from, points[k] + 1);

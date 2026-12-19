@@ -36,7 +36,7 @@ class LeaderboardTest {
         Tier[] tiers = Tier.values();
         for (int i = 0; i < tiers.length; i++) {
             Tier t = tiers[i];
-            if (t == Tier.COMMON) continue;   // Common is whatever is left in the middle
+            if (t == Tier.COMMON || t == Tier.OBLIVION) continue;   // Common: the middle; Oblivion: no target
             if (t.isBad()) {
                 long highest = board.minPoints(tiers[i + 1]) - 1;   // a bad tier counts from the bottom
                 assertTrue(board.bottomOneIn(highest) >= t.rollOneIn(), t.label());
@@ -48,13 +48,16 @@ class LeaderboardTest {
 
     @Test
     void badTierCutoffsAreExact() {
-        assertEquals(816, board.minPoints(Tier.ABYSSAL));    // 8.16, the lowest score possible
+        assertEquals(816, board.minPoints(Tier.OBLIVION));   // 8.16, the lowest score possible
+        assertEquals(1_438, board.rollsInTier(Tier.OBLIVION));
+        assertEquals(Tier.OBLIVION, board.tier(816));
+        assertEquals(817, board.minPoints(Tier.ABYSSAL));
+        assertEquals(808, board.rollsInTier(Tier.ABYSSAL));     // everything else up to 8.21
         assertEquals(822, board.minPoints(Tier.CURSED));
         assertEquals(1_001, board.minPoints(Tier.DISMAL));
         assertEquals(1_273, board.minPoints(Tier.DUD));
         assertEquals(1_629, board.minPoints(Tier.DULL));
         assertEquals(2_286, board.minPoints(Tier.COMMON));
-        assertEquals(2_246, board.rollsInTier(Tier.ABYSSAL));
         assertEquals(17_964_361, board.rollsInTier(Tier.DULL));
         assertEquals(Tier.ABYSSAL, board.tier(821));
         assertEquals(Tier.CURSED, board.tier(822));

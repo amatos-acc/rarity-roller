@@ -1,7 +1,7 @@
 package com.alexander.roller.rarity;
 
 /**
- * Tiers, from worst to best. The first five are "bad" tiers for unusually low-scoring
+ * Tiers, from worst to best. The first six are "bad" tiers for unusually low-scoring
  * rolls; the rest are rarity tiers, from most common to rarest. They are used in two ways:
  *
  * <ul>
@@ -13,11 +13,12 @@ package com.alexander.roller.rarity;
  *     Relic up they are the same.</li>
  * <li><b>Bad rolls</b> get a bad tier when at most 1 roll in X (the bad tier's target)
  *     scores as few points or fewer: Dull is the bottom 10% of rolls, Abyssal about the
- *     bottom 1 in 50,000.</li>
+ *     bottom 1 in 50,000. Oblivion, the worst, holds only the lowest score possible.</li>
  * </ul>
  */
 public enum Tier {
     // Bad tiers, worst first:   label        bottom 1 in X
+    OBLIVION("Oblivion", Double.POSITIVE_INFINITY),   // only the lowest score possible
     ABYSSAL("Abyssal", 50_000),
     CURSED("Cursed", 10_000),
     DISMAL("Dismal", 1_000),
@@ -58,7 +59,7 @@ public enum Tier {
         this.bad = true;
     }
 
-    /** Whether this is a bad tier (Dull to Abyssal), which only low-scoring rolls get. */
+    /** Whether this is a bad tier (Dull to Oblivion), which only low-scoring rolls get. */
     public boolean isBad() {
         return bad;
     }

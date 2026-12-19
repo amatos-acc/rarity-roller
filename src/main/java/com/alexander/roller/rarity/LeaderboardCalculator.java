@@ -151,7 +151,8 @@ public final class LeaderboardCalculator {
                 howRare = reached ? String.format(Locale.US, "1 in %,.1f", board.oneIn(board.minPoints(t))) : "-";
             }
             System.out.printf(Locale.US, "%-12s %12s %15s %15s %15s   %s%n", t.label(),
-                    (t.isBad() ? "bottom " : "") + String.format(Locale.US, "%,.0f", t.rollOneIn()),
+                    t == Tier.OBLIVION ? "lowest only"
+                            : (t.isBad() ? "bottom " : "") + String.format(Locale.US, "%,.0f", t.rollOneIn()),
                     reached ? pts(board.minPoints(t)) : "none",
                     String.format(Locale.US, "%,d", rolls),
                     String.format(Locale.US, "%.4f%%", 100.0 * rolls / Roll.OUTCOMES),
