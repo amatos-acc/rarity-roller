@@ -560,6 +560,21 @@ if (new URLSearchParams(location.search).has('effects')) {
   }
 }
 
+// One line about each tier's effect, for the Details tab.
+const EFFECT_NOTES = {
+  Mythic: 'Lightning storm, heavenly beam, halo, choir', Primordial: 'Big bang, meteors, lava cracks, earthquake',
+  Legendary: 'Wall of fire, embers, a crown, fanfare', Relic: 'Earthquake, golden rays, falling sand',
+  Celestial: 'Night sky, meteor shower, a constellation', Arcane: 'Two spinning rune circles',
+  Fabled: 'Storybook glow, fairy dust, golden stars', Heroic: 'Comic-book landing, KA-POW!',
+  Epic: 'Movie title, widescreen bars, lens flare', Exceptional: 'A thrown exception and a glitch',
+  Remarkable: 'Bystanders remark in speech bubbles', Rare: 'A gem-like flare and twinkles',
+  Scarce: 'The lights flicker, eyes in the dark',
+  Dull: 'Nods off: z z Z', Drab: 'A dreary grey wash', Dud: 'A firework that fizzles: pfft.',
+  Bleak: 'Frost and falling snow', Dismal: 'A rain cloud and pouring rain',
+  Doomed: 'Red heartbeat, spreading cracks, ash, a bell', Cursed: 'Hex circle, green flicker, ghostly wisps',
+  Abyssal: 'Sinks into the deep, bubbles', Oblivion: 'Blackout, a vortex, the number crumbles',
+};
+
 async function preview(tier) {
   if (reveal) return;   // let the current reveal finish first
   wakeAudio();
@@ -571,7 +586,7 @@ async function preview(tier) {
   clearEffects();
   $('card-note').textContent = '';
   $('record-badge').textContent = '';
-  const perDigit = $('full-spin').checked ? undefined : 120;
+  const perDigit = $('full-spin')?.checked ? undefined : 120;   // the checkbox only exists with ?effects
   startReveal(roll, [], () => {
     $('card-note').textContent = 'Effects preview · not a real roll, nothing was saved';
   }, perDigit);

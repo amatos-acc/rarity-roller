@@ -1,0 +1,64 @@
+package com.alexander.roller.api;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import com.alexander.roller.api.RollController.TierView;
+import com.alexander.roller.rarity.Leaderboard;
+import com.alexander.roller.rarity.Odds;
+import com.alexander.roller.rarity.RarityEngine;
+import com.alexander.roller.roll.Roll;
+import com.alexander.roller.roll.RollService;
+
+class RollControllerTest {
+
+    // The controller is a plain class, so a test can build it without starting Spring.
+    private static final Odds ODDS = new Odds();
+    private static final Leaderboard BOARD = new Leaderboard(ODDS);
+    private final RollController controller = new RollController(new RollService(), new RarityEngine(ODDS, BOARD), BOARD);
+
+    @Test
+    void tiersListAll25WorstFirst() {
+        List<TierView> tiers = controller.tiers();
+        assertEquals(25, tiers.size());
+        assertEquals("Oblivion", tiers.get(0).name());
+        assertEquals("Common", tiers.get(9).name());
+        assertEquals("Mythic", tiers.get(24).name());
+        assertEquals(9, tiers.stream().filter(TierView::bad).count());
+    }
+
+    @Test
+    void tiersAddUpToEveryRollAndEveryCategory() {
+        List<TierView> tiers = controller.tiers();
+        assertEquals(Roll.OUTCOMES, tiers.stream().mapToLong(TierView::rolls).sum());
+        assertEquals(controller.categories().size(), tiers.stream().mapToLong(TierView::categories).sum());
+    }
+
+    @Test
+    void tierCutoffsMatchTheLeaderboard() {
+        List<TierView> tiers = controller.tiers();
+        TierView uncommon = tiers.get(10);
+        assertEquals("Uncommon", uncommon.name());
+        assertEquals(45.13, uncommon.minPoints());
+        assertEquals(30.0, uncommon.categoryMaxOneIn());
+        assertEquals(2.0, uncommon.rollOneIn());
+        assertEquals(28.28, tiers.get(8).maxPoints());   // Dull ends just below Common's 28.29
+
+        TierView mythic = tiers.get(24);
+        assertEquals(61_977.74, mythic.minPoints());
+        assertNull(mythic.maxPoints());          // no top
+        assertNull(mythic.categoryMaxOneIn());   // no limit
+        assertEquals(4, mythic.rolls());
+
+        TierView oblivion = tiers.get(0);
+        assertNull(oblivion.rollOneIn());        // only the lowest score possible
+        assertNull(oblivion.categoryMaxOneIn()); // bad tiers have no categories
+        assertEquals(0, oblivion.categories());
+        assertEquals(114, oblivion.rolls());
+        assertEquals(8.16, oblivion.minPoints());
+        assertEquals(8.16, oblivion.maxPoints());
+    }
+}

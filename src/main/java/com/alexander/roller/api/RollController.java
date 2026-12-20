@@ -1,5 +1,6 @@
 package com.alexander.roller.api;
 
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 
@@ -12,8 +13,10 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.alexander.roller.rarity.Category;
+import com.alexander.roller.rarity.Leaderboard;
 import com.alexander.roller.rarity.RarityEngine;
 import com.alexander.roller.rarity.RarityResult;
+import com.alexander.roller.rarity.Tier;
 import com.alexander.roller.roll.Roll;
 import com.alexander.roller.roll.RollService;
 
@@ -39,13 +42,30 @@ public class RollController {
                                double bottomOneIn, double points,
                                double score, double totalScore, List<CategoryView> matches) {}
 
+    /**
+     * One tier for the Details tab, as both a category tier and a roll tier. A null number
+     * means "no limit": Mythic has no top, Oblivion no roll target, and bad tiers no categories.
+     *
+     * @param categoryMaxOneIn the largest "1 in X" a category of this tier can have
+     * @param categories       how many categories are this tier
+     * @param rollOneIn        the roll target: at most 1 roll in X reaches this tier (for a
+     *                         bad tier, at most 1 in X scores this low or lower)
+     * @param minPoints        the fewest points a roll needs for this tier
+     * @param maxPoints        the most points a roll of this tier can have
+     * @param rolls            how many of the 200,000,001 possible rolls land in this tier
+     */
+    public record TierView(String name, boolean bad, Double categoryMaxOneIn, long categories,
+                           Double rollOneIn, double minPoints, Double maxPoints, long rolls) {}
+
     private final RollService rollService;
     private final RarityEngine rarity;
+    private final Leaderboard leaderboard;
 
     // Spring sees this constructor and passes in its shared services.
-    public RollController(RollService rollService, RarityEngine rarity) {
+    public RollController(RollService rollService, RarityEngine rarity, Leaderboard leaderboard) {
         this.rollService = rollService;
         this.rarity = rarity;
+        this.leaderboard = leaderboard;
     }
 
     /** What the browser receives when a request can't be answered, such as a mistyped number. */
@@ -92,6 +112,25 @@ public class RollController {
                 .map(this::view)
                 .sorted(Comparator.comparingDouble(CategoryView::oneIn))
                 .toList();
+    }
+
+    /** GET /api/tiers → all 25 tiers, worst first, with their cutoffs and counts. */
+    @GetMapping("/tiers")
+    public List<TierView> tiers() {
+        Tier[] all = Tier.values();
+        return Arrays.stream(all).map(t -> {
+            long categories = rarity.categories().stream().filter(c -> rarity.odds().tier(c) == t).count();
+            boolean top = t.ordinal() == all.length - 1;
+            // A tier ends one hundredth of a point below where the next one starts.
+            Double maxPoints = top ? null : (leaderboard.minPoints(all[t.ordinal() + 1]) - 1) / 100.0;
+            return new TierView(t.label(), t.isBad(), t.isBad() ? null : finite(t.maxOneIn()), categories,
+                    finite(t.rollOneIn()), leaderboard.minPoints(t) / 100.0, maxPoints, leaderboard.rollsInTier(t));
+        }).toList();
+    }
+
+    /** JSON has no "infinity", so an endless limit is sent as null. */
+    private static Double finite(double x) {
+        return Double.isInfinite(x) ? null : x;
     }
 
     private CategoryView view(Category c) {

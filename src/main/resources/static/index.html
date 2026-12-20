@@ -241,6 +241,24 @@
                             font-variant-numeric: tabular-nums; }
     #recent-checks button:hover { background: #2c313a; }
     #recent-checks i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+    /* Details view: the tier tables */
+    #view-details { text-align: left; }
+    #view-details > p { text-align: center; max-width: 560px; margin: 0 auto 1rem; }
+    #view-details h2 { font-size: 1.1rem; margin: 1.5rem 0 .5rem; }
+    .table-wrap { overflow-x: auto; }
+    #view-details table { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+    #view-details th { text-align: left; color: #9aa0a6; font-weight: 600; font-size: .8rem; padding: 6px 8px;
+                       border-bottom: 1px solid #2c313a; white-space: nowrap; }
+    #view-details td { padding: 7px 8px; border-bottom: 1px solid #1c2027; vertical-align: top; }
+    #view-details tr.split td { border-top: 2px solid #2c313a; }
+    #view-details .badge { display: inline-block; font-size: .72rem; font-weight: 800; letter-spacing: .08em;
+                           text-transform: uppercase; color: #111418; border-radius: 999px; padding: 2px 9px; }
+    #view-details .effect { display: block; color: #9aa0a6; font-size: .78rem; margin-top: 3px; }
+    #view-details small { color: #9aa0a6; }
+    #view-details .mine { color: #e8eaed; font-weight: 700; }
+    #view-details .none { color: #5f6670; }
+    #view-details .play { font-size: .8rem; padding: .2rem .6rem; background: #1c2027; color: #e8eaed; }
+    #view-details .play:hover { background: #2c313a; }
     .card .example { font: inherit; padding: 0; background: none; color: #9aa0a6; border-radius: 0;
                      text-decoration: underline dotted; font-variant-numeric: tabular-nums; }
     .card .example:hover { color: #e8eaed; }
@@ -259,6 +277,7 @@
     <button id="tab-check" aria-selected="false">Check</button>
     <button id="tab-collection" aria-selected="false">Collection <span id="tab-count"></span></button>
     <button id="tab-history" aria-selected="false">History</button>
+    <button id="tab-details" aria-selected="false">Details</button>
   </nav>
 
   <div id="view-roll">
@@ -340,6 +359,22 @@
     <ul id="history"></ul>
     <p id="history-empty">No rolls yet. Your rolls will show up here.</p>
     <button id="clear-history" title="Forget your history, records and lifetime totals in this browser">Reset history and records</button>
+  </div>
+
+  <div id="view-details" hidden>
+    <p class="muted">Tiers work two ways. A <b>roll's tier</b> comes from its points (the sum of every
+      category it matches): the more points, the fewer rolls score that high. A <b>category's tier</b>
+      comes from how rare the category itself is. There are 200,000,001 possible rolls.</p>
+    <h2>Roll tiers</h2>
+    <div class="table-wrap"><table id="roll-tiers">
+      <thead><tr><th>Tier</th><th>Points</th><th>Reached by</th><th>Rolls in this tier</th><th>You</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <h2>Category tiers</h2>
+    <div class="table-wrap"><table id="category-tiers">
+      <thead><tr><th>Tier</th><th>A category's odds</th><th>Categories</th><th>Found</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
   </div>
 </main>
 <script>
@@ -1321,23 +1356,109 @@
     });
   }
 
+  // ---------- Details view ----------
+  // Every roll tier and category tier, with the cutoffs from /api/tiers (loaded once).
+  let tierInfo = null;
+  const OUTCOMES = 200000001;   // every possible roll, from -1,000,000.00 to 1,000,000.00
+  const fmt2 = x => x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  /** A table cell holding text and/or elements. */
+  function cell(...parts) {
+    const td = document.createElement('td');
+    td.append(...parts);
+    return td;
+  }
+  /** A coloured tier badge, like the one on the result card. */
+  function tierBadge(tier) {
+    const b = document.createElement('span');
+    b.className = 'badge';
+    b.textContent = tier;
+    b.style.background = colorOf(tier);
+    if (tier === 'Abyssal' || tier === 'Oblivion') b.style.color = '#e8eaed';
+    return b;
+  }
+  /** Small text with a class: grey notes, the player's own counts, or a dim zero. */
+  function detailNote(text, className = '') {
+    const el = document.createElement('small');
+    el.className = className;
+    el.textContent = text;
+    return el;
+  }
+
+  async function renderDetails() {
+    if (!tierInfo) {
+      try {
+        tierInfo = await (await fetch('/api/tiers')).json();
+      } catch (e) {
+        return;   // the server isn't reachable; try again next time the tab opens
+      }
+    }
+    const byName = new Map(tierInfo.map(t => [t.name, t]));
+
+    // Roll tiers, best first like the History tab: Mythic down to Common, then Dull down to Oblivion.
+    const rollOrder = [...TIERS].reverse().concat(BAD_TIERS);
+    $('roll-tiers').tBodies[0].replaceChildren(...rollOrder.map(name => {
+      const t = byName.get(name);
+      const points = t.maxPoints === null ? fmt2(t.minPoints) + ' or more'
+                   : t.minPoints === t.maxPoints ? 'exactly ' + fmt2(t.minPoints)
+                   : fmt2(t.minPoints) + ' to ' + fmt2(t.maxPoints);
+      const reach = name === 'Common' ? 'everything in between'
+                  : name === 'Oblivion' ? 'only the lowest score'
+                  : (t.bad ? 'bottom ' : 'top ') + oneIn(t.rollOneIn);
+      const mine = records.totals.tiers[name] || 0;
+      const effect = (EFFECT_NOTES[name] || 'Just the spin') + (SOUNDS[name] ? ' · 🔊' : '');
+      const play = document.createElement('button');
+      play.className = 'play';
+      play.textContent = '▶';
+      play.title = 'Play the ' + name + ' reveal (nothing is saved)';
+      play.addEventListener('click', () => preview(name));
+      const tr = document.createElement('tr');
+      if (name === 'Dull') tr.className = 'split';   // a line between the good tiers and the bad
+      tr.append(cell(tierBadge(name), detailNote(effect, 'effect')),
+                cell(points),
+                cell(reach),
+                cell(oneIn(OUTCOMES / t.rolls), document.createElement('br'), detailNote(fmt(t.rolls) + ' rolls')),
+                cell(detailNote(fmt(mine), mine ? 'mine' : 'none')),
+                cell(play));
+      return tr;
+    }));
+
+    // Category tiers, rarest first, with how many of each this browser has found.
+    let previous = null;   // the tier below's limit
+    const rows = TIERS.map(name => {
+      const t = byName.get(name);
+      const odds = previous === null ? oneIn(t.categoryMaxOneIn) + ' or more common'
+                 : t.categoryMaxOneIn === null ? 'rarer than ' + oneIn(previous)
+                 : 'rarer than ' + oneIn(previous) + ', up to ' + oneIn(t.categoryMaxOneIn);
+      previous = t.categoryMaxOneIn;
+      const found = allCategories.filter(c => c.tier === name && collection[c.id]).length;
+      const tr = document.createElement('tr');
+      tr.append(cell(tierBadge(name)), cell(odds), cell(fmt(t.categories)),
+                cell(detailNote(fmt(found) + ' / ' + fmt(t.categories), found ? 'mine' : 'none')));
+      return tr;
+    });
+    $('category-tiers').tBodies[0].replaceChildren(...rows.reverse());
+  }
+
   // ---------- Tabs ----------
   function show(view) {
     // The Check tab borrows the card, so a roll still spinning skips to its result first.
     if (view === 'check' && reveal) reveal.finish();
     if (view === 'roll' || view === 'check') moveCard(view);
-    for (const name of ['roll', 'check', 'collection', 'history']) {
+    for (const name of ['roll', 'check', 'collection', 'history', 'details']) {
       $('view-' + name).hidden = view !== name;
       $('tab-' + name).setAttribute('aria-selected', String(view === name));
     }
     if (view === 'check') { disarmClearChecks(); $('check-input').focus(); }
     if (view === 'collection') renderCollection();
     if (view === 'history') { disarmClear(); renderHistory(); }
+    if (view === 'details') renderDetails();
   }
   $('tab-roll').addEventListener('click', () => show('roll'));
   $('tab-check').addEventListener('click', () => show('check'));
   $('tab-collection').addEventListener('click', () => show('collection'));
   $('tab-history').addEventListener('click', () => show('history'));
+  $('tab-details').addEventListener('click', () => show('details'));
   updateTotals();
   renderRecentChecks();
 
