@@ -26,6 +26,39 @@ public record Roll(long hundredths) {
         }
     }
 
+    /**
+     * Reads a number a player typed, such as "-1,234.56", "1234.5", "+42" or ".07".
+     * Commas, spaces and underscores are ignored, so "1 234,56" is not a decimal comma:
+     * it reads as 123,456. A typographic minus sign (−) counts as a minus.
+     *
+     * @throws IllegalArgumentException with a message fit to show the player when the
+     *         text is not a number, has more than two decimals, or is out of range
+     */
+    public static Roll parse(String text) {
+        if (text == null) throw new IllegalArgumentException("Type a number, like -1,234.56");
+        String s = text.strip().replace('\u2212', '-').replaceAll("[,\\s_]", "");
+        boolean negative = s.startsWith("-");
+        if (negative || s.startsWith("+")) s = s.substring(1);
+        // Digits, then optionally a point and more digits; at least one digit somewhere.
+        if (!s.matches("\\d*(\\.\\d*)?") || s.replace(".", "").isEmpty()) {
+            throw new IllegalArgumentException("That isn't a number. Try something like -1,234.56");
+        }
+        int point = s.indexOf('.');
+        String whole = point < 0 ? s : s.substring(0, point);
+        String decimals = point < 0 ? "" : s.substring(point + 1);
+        if (decimals.length() > 2) {
+            throw new IllegalArgumentException("Rolls have at most two decimals, like 3.14");
+        }
+        whole = whole.replaceFirst("^0+", "");
+        // More than 7 digits is out of range for sure, and too long would overflow a long.
+        long wholeValue = whole.isEmpty() ? 0 : whole.length() > 7 ? Long.MAX_VALUE / 1000 : Long.parseLong(whole);
+        long hundredths = wholeValue * 100 + (decimals.isEmpty() ? 0 : Long.parseLong((decimals + "0").substring(0, 2)));
+        if (hundredths > MAX) {
+            throw new IllegalArgumentException("Rolls go from -1,000,000.00 to 1,000,000.00");
+        }
+        return new Roll(negative ? -hundredths : hundredths);
+    }
+
     public boolean isNegative() {
         return hundredths < 0;
     }

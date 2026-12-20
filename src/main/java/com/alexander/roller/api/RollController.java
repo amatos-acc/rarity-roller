@@ -3,8 +3,12 @@ package com.alexander.roller.api;
 import java.util.Comparator;
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.alexander.roller.rarity.Category;
@@ -44,10 +48,37 @@ public class RollController {
         this.rarity = rarity;
     }
 
+    /** What the browser receives when a request can't be answered, such as a mistyped number. */
+    public record ErrorResponse(String error) {}
+
     /** GET /api/roll → a new roll plus every category it belongs to, rarest first. */
     @GetMapping("/roll")
     public RollResponse roll() {
-        Roll roll = rollService.roll();
+        return describe(rollService.roll());
+    }
+
+    /**
+     * GET /api/check?number=-845,845.92 → the same answer as a roll, for a number the player
+     * typed. Nothing is random and nothing is saved: the server doesn't keep collections
+     * (the browser does), so checking can never add to one.
+     */
+    @GetMapping("/check")
+    public RollResponse check(@RequestParam String number) {
+        return describe(Roll.parse(number));
+    }
+
+    /**
+     * Turns a bad number into "400 Bad Request" with a message the page can show, instead of
+     * Spring's default error page. It runs whenever a method in this class throws
+     * IllegalArgumentException, which is what Roll.parse does.
+     */
+    @ExceptionHandler(IllegalArgumentException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse badNumber(IllegalArgumentException e) {
+        return new ErrorResponse(e.getMessage());
+    }
+
+    private RollResponse describe(Roll roll) {
         RarityResult result = rarity.evaluate(roll);
         List<CategoryView> matches = result.matches().stream().map(m -> view(m.category())).toList();
         return new RollResponse(roll.hundredths(), roll.display(), result.tier().label(), result.tier().isBad(),

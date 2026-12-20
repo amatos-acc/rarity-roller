@@ -223,6 +223,26 @@
     #clear-history.armed { background: #ff6b8a; color: #111418; border-color: #ff6b8a; }
     #clear-history:disabled { opacity: .35; cursor: default; }
     @media (max-width: 480px) { #records { grid-template-columns: 1fr; } }
+
+    /* Check view: type any number and see how rare it would be */
+    #check-form { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: .75rem; }
+    #check-input { font: inherit; font-size: 1.15rem; padding: .6rem 1rem; border-radius: 999px; width: min(280px, 100%);
+                   border: 1px solid #2c313a; background: #1c2027; color: #e8eaed; text-align: center;
+                   font-variant-numeric: tabular-nums; }
+    #check-input:focus { outline: 2px solid #7c5cff; outline-offset: 1px; }
+    #check-form button { font-size: 1.05rem; padding: .6rem 1.6rem; }
+    #check-form #surprise { background: #1c2027; color: #e8eaed; }
+    #check-error { color: #ff6b8a; margin: .5rem 0 0; }
+    #check-error:empty { display: none; }
+    #recent h2 { font-size: 1rem; font-weight: 600; color: #9aa0a6; margin: 0 0 .5rem; }
+    #recent-checks { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+    #recent-checks button { font-size: .9rem; padding: .3rem .9rem; background: #1c2027; color: #e8eaed;
+                            font-variant-numeric: tabular-nums; }
+    #recent-checks button:hover { background: #2c313a; }
+    #recent-checks i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+    .card .example { font: inherit; padding: 0; background: none; color: #9aa0a6; border-radius: 0;
+                     text-decoration: underline dotted; font-variant-numeric: tabular-nums; }
+    .card .example:hover { color: #e8eaed; }
   </style>
 </head>
 <body>
@@ -231,12 +251,15 @@
   <h1>Rarity Roller</h1>
   <nav>
     <button id="tab-roll" aria-selected="true">Roll</button>
+    <button id="tab-check" aria-selected="false">Check</button>
     <button id="tab-collection" aria-selected="false">Collection <span id="tab-count"></span></button>
     <button id="tab-history" aria-selected="false">History</button>
   </nav>
 
   <div id="view-roll">
     <p class="muted">Range: -1,000,000.00 to 1,000,000.00</p>
+    <!-- The result card lives here, and moves to #check-slot while the Check tab is open. -->
+    <div id="roll-slot">
     <article id="result" class="empty">
       <div class="top">
         <span id="card-tier"></span>
@@ -256,9 +279,27 @@
       <div id="found-new"></div>
       <div id="record-badge"></div>
     </article>
+    </div>
     <button id="roll">Roll</button>
     <div id="total">Lifetime: <b id="total-points">0.00</b> points from <b id="roll-count">0</b> rolls</div>
     <div id="best-line"></div>
+  </div>
+
+  <div id="view-check" hidden>
+    <p class="muted">See how rare any number from -1,000,000.00 to 1,000,000.00 would be.<br>
+      Checking never adds to your collection, history or records.</p>
+    <form id="check-form">
+      <input id="check-input" inputmode="decimal" placeholder="-845,845.92" autocomplete="off"
+             aria-label="Number to check" maxlength="40">
+      <button id="check-button" type="submit">Check</button>
+      <button id="surprise" type="button" title="Check a famous or eye-catching number">Surprise me</button>
+    </form>
+    <p id="check-error" role="alert"></p>
+    <div id="check-slot"></div>
+    <div id="recent" hidden>
+      <h2>Recent checks</h2>
+      <div id="recent-checks"></div>
+    </div>
   </div>
 
   <div id="view-collection" hidden>
@@ -728,6 +769,7 @@
       $('record-badge').textContent = '';
       // The roll joins the history when its reveal ends, so the History tab never gives
       // away a roll that is still spinning.
+      rollCard = { roll, newIds };
       startReveal(roll, newIds, () => {
         celebrateRecord(roll, remember(roll));
         updateTotals();
@@ -766,19 +808,167 @@
     if (reveal) return;               // never interrupt a roll that is spinning
     const roll = expand(saved);
     if (roll.matches.length === 0) return;   // categories not loaded yet
-    clearTimeout(recordTimer);
-    clearTimeout(crumbleTimer);
-    const card = $('result');
-    card.classList.remove('gloomy', 'void', 'shake');
-    $('number').classList.remove('sink', 'return', 'pop');
-    $('veil').classList.remove('flash', 'drain', 'blackout', 'dim');
-    for (const old of document.querySelectorAll('.banner, .spark')) old.remove();
     show('roll');
+    clearEffects();
+    rollCard = { roll, newIds: [] };
     showCard(roll, []);
     $('card-note').textContent = 'From your history · ' + when(saved.at);
     $('record-badge').textContent = '';
     window.scrollTo({ top: 0 });
   }
+
+  /** Stops every effect still playing on the card or the page: banners, sparks, gloom, shakes. */
+  function clearEffects() {
+    clearTimeout(recordTimer);
+    clearTimeout(crumbleTimer);
+    $('result').classList.remove('gloomy', 'void', 'shake');
+    $('number').classList.remove('sink', 'return', 'pop');
+    $('veil').classList.remove('flash', 'drain', 'blackout', 'dim');
+    for (const old of document.querySelectorAll('.banner, .spark')) old.remove();
+  }
+
+  /** The card with no number on it, as before the first roll. */
+  function emptyCard(prompt) {
+    const card = $('result');
+    card.classList.add('empty');
+    card.style.setProperty('--tier', '#2c313a');
+    card.style.setProperty('--glow', '0px');
+    $('number').textContent = '?';
+    $('card-odds').textContent = prompt;
+    $('card-note').textContent = '';
+    $('record-badge').textContent = '';
+    $('found-new').textContent = '';
+    $('matches').replaceChildren();
+    otherCount = 0;
+    updateMore();
+  }
+
+  // ---------- Check view ----------
+  // There is one result card. The Roll and Check tabs take turns holding it, and each
+  // remembers what it last showed so switching tabs puts the right number back.
+  let rollCard = null;      // the Roll tab's latest roll, as { roll, newIds }
+  let rollExtras = null;    // its note and record badge, saved when the Check tab borrows the card
+  let lastCheck = null;     // the Check tab's latest checked number
+  let cardIn = 'roll';
+
+  function moveCard(view) {
+    if (cardIn === view) return;
+    if (view === 'check') {
+      const badge = $('record-badge');
+      rollExtras = { note: $('card-note').textContent, badgeClass: badge.className, badgeText: badge.textContent };
+    }
+    $(view + '-slot').appendChild($('result'));
+    cardIn = view;
+    clearEffects();
+    if (view === 'check') {
+      if (lastCheck) showChecked(lastCheck, false);
+      else emptyCard('Type a number above to see how rare it is');
+    } else if (rollCard) {
+      showCard(rollCard.roll, rollCard.newIds);
+      $('card-note').textContent = rollExtras.note;
+      $('record-badge').className = rollExtras.badgeClass;
+      $('record-badge').textContent = rollExtras.badgeText;
+    } else {
+      emptyCard('Press Roll to start');
+    }
+  }
+
+  /** Shows a checked number on the card: no spin and no banners, so it never feels like a roll. */
+  function showChecked(roll, pop) {
+    clearEffects();
+    showCard(roll, []);
+    if (roll.bad) {   // the same gloom as a bad roll, but standing still
+      $('result').style.setProperty('--gloom', BAD_TIERS.indexOf(roll.tier) + 1);
+      $('result').classList.add('gloomy');
+      if (roll.tier === 'Oblivion') $('result').classList.add('void');
+    }
+    if (pop && !reducedMotion) {
+      void $('number').offsetWidth;
+      $('number').classList.add('pop');
+    }
+    const missing = roll.matches.filter(c => !collection[c.id]).length;
+    $('card-note').textContent = 'Checked, not rolled' + (missing === 0 ? ''
+        : missing === 1 ? ' · 1 of these categories isn\'t in your collection yet'
+        : ' · ' + missing + ' of these categories aren\'t in your collection yet');
+    $('record-badge').textContent = '';
+  }
+
+  /** Asks the server about a typed number and shows the answer, or what was wrong with it. */
+  async function check(text) {
+    text = String(text).trim();
+    if (!text) {
+      $('check-error').textContent = 'Type a number first, like -845,845.92';
+      return;
+    }
+    $('check-error').textContent = '';
+    $('check-button').disabled = true;
+    try {
+      // encodeURIComponent keeps characters like "+" and "," safe inside the address.
+      const response = await fetch('/api/check?number=' + encodeURIComponent(text));
+      const body = await response.json();
+      if (!response.ok) {
+        $('check-error').textContent = body.error || 'That number couldn\'t be checked.';
+        return;
+      }
+      lastCheck = body;
+      $('check-input').value = body.display;
+      if (cardIn === 'check') showChecked(body, true);
+      rememberCheck(body);
+    } catch (e) {
+      $('check-error').textContent = 'Couldn\'t reach the server. Is it still running?';
+    } finally {
+      $('check-button').disabled = false;
+    }
+  }
+
+  // The last few checked numbers, newest first, saved in this browser as [{ display, tier }].
+  const CHECKS_KEY = 'rarityRoller.checks.v1';
+  const CHECKS_SIZE = 10;
+  let recentChecks = (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CHECKS_KEY));
+      return Array.isArray(saved) ? saved : [];
+    } catch (e) { return []; }
+  })();
+
+  function rememberCheck(roll) {
+    recentChecks = [{ display: roll.display, tier: roll.tier },
+                    ...recentChecks.filter(c => c.display !== roll.display)].slice(0, CHECKS_SIZE);
+    localStorage.setItem(CHECKS_KEY, JSON.stringify(recentChecks));
+    renderRecentChecks();
+  }
+
+  function renderRecentChecks() {
+    $('recent').hidden = recentChecks.length === 0;
+    $('recent-checks').replaceChildren(...recentChecks.map(c => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.title = c.tier + ': check it again';
+      const dot = document.createElement('i');
+      dot.style.background = colorOf(c.tier) || '#9aa0a6';
+      button.append(dot, c.display);
+      button.addEventListener('click', () => check(c.display));
+      return button;
+    }));
+  }
+
+  // Famous and eye-catching numbers for "Surprise me".
+  const SURPRISES = ['3.14', '1,729.00', '42.00', '6,174.00', '123,456.78', '987,654.32', '777,777.77', '-666.66',
+                     '-273.15', '299,792.46', '86,400.00', '1,337.00', '0.00', '-1.00', '1,000,000.00', '314,159.27',
+                     '271,828.18', '161,803.40', '8,848.86', '525,600.00', '-40.00', '98.60', '2,048.00', '65,535.00',
+                     '11.11', '-845,845.92', '444,777.21', '5,050.00', '8,675.30', '360.00', '404.00', '12.21',
+                     '144.12', '-459.67', '90,210.00', '1,234.56', '24.00', '6.28', '1.62', '9.81'];
+
+  $('check-form').addEventListener('submit', event => {
+    event.preventDefault();   // stay on the page instead of reloading it
+    check($('check-input').value);
+  });
+  $('surprise').addEventListener('click', () => {
+    let pick;
+    do pick = SURPRISES[Math.floor(Math.random() * SURPRISES.length)];
+    while (lastCheck && pick === lastCheck.display);
+    check(pick);
+  });
 
   // ---------- History view ----------
   function fillRecord(button, label, saved) {
@@ -938,6 +1128,7 @@
       name.textContent = c.name;
       div.style.borderColor = colors[c.tier];
       lines.push(c.description);
+      lines.push(exampleLine(c));
       lines.push('First: ' + entry.first + (entry.count > 1 ? ' · found ' + fmt(entry.count) + '×' : ''));
     } else {
       name.textContent = '???';
@@ -945,9 +1136,9 @@
     }
     lines.push(oneIn(c.oneIn));
     div.appendChild(name);
-    for (const text of lines) {
+    for (const line of lines) {
       const s = document.createElement('small');
-      s.textContent = text;
+      if (typeof line === 'string') s.textContent = line; else s.append(...line);
       div.appendChild(s);
     }
     const p = document.createElement('small');
@@ -955,6 +1146,24 @@
     p.textContent = pointsText(c.points);
     div.appendChild(p);
     return div;
+  }
+
+  /**
+   * "Example: 845,845.92", where the number opens it in the Check tab. Only found categories
+   * show one: checking a locked category's example would give its name away.
+   */
+  function exampleLine(c) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'example';
+    button.title = 'Check this number';
+    button.textContent = c.example;
+    button.addEventListener('click', () => {
+      show('check');
+      window.scrollTo({ top: 0 });
+      check(c.example);
+    });
+    return ['Example: ', button];
   }
 
   function renderCollection() {
@@ -1069,19 +1278,23 @@
 
   // ---------- Tabs ----------
   function show(view) {
-    $('view-roll').hidden = view !== 'roll';
-    $('view-collection').hidden = view !== 'collection';
-    $('view-history').hidden = view !== 'history';
-    for (const name of ['roll', 'collection', 'history']) {
+    // The Check tab borrows the card, so a roll still spinning skips to its result first.
+    if (view === 'check' && reveal) reveal.finish();
+    if (view === 'roll' || view === 'check') moveCard(view);
+    for (const name of ['roll', 'check', 'collection', 'history']) {
+      $('view-' + name).hidden = view !== name;
       $('tab-' + name).setAttribute('aria-selected', String(view === name));
     }
+    if (view === 'check') $('check-input').focus();
     if (view === 'collection') renderCollection();
     if (view === 'history') { disarmClear(); renderHistory(); }
   }
   $('tab-roll').addEventListener('click', () => show('roll'));
+  $('tab-check').addEventListener('click', () => show('check'));
   $('tab-collection').addEventListener('click', () => show('collection'));
   $('tab-history').addEventListener('click', () => show('history'));
   updateTotals();
+  renderRecentChecks();
 
   // Load every category once, for the Collection.
   fetch('/api/categories')

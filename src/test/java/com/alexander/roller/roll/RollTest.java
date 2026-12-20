@@ -52,4 +52,30 @@ class RollTest {
         // Roughly half should be negative.
         assertTrue(negatives > 48_000 && negatives < 52_000, "negatives = " + negatives);
     }
+
+    @Test
+    void parsesWhatPlayersType() {
+        assertEquals(-123456, Roll.parse("-1,234.56").hundredths());
+        assertEquals(123450, Roll.parse("1234.5").hundredths());
+        assertEquals(4200, Roll.parse("+42").hundredths());
+        assertEquals(7, Roll.parse(".07").hundredths());
+        assertEquals(-84584592, Roll.parse("  \u2212845 845.92 ").hundredths()); // typographic minus, spaces
+        assertEquals(500, Roll.parse("5.").hundredths());
+        assertEquals(0, Roll.parse("-0").hundredths());
+        assertEquals(Roll.MAX, Roll.parse("1,000,000").hundredths());
+        assertEquals(Roll.MIN, Roll.parse("-0001000000.00").hundredths());   // leading zeros are fine
+    }
+
+    @Test
+    void refusesWhatIsNotARoll() {
+        for (String bad : new String[] {"", "  ", "-", ".", "abc", "1.2.3", "12a", "1e5", "--5", "0x10"}) {
+            assertThrows(IllegalArgumentException.class, () -> Roll.parse(bad), bad);
+        }
+        assertEquals("Rolls have at most two decimals, like 3.14",
+                assertThrows(IllegalArgumentException.class, () -> Roll.parse("3.141")).getMessage());
+        assertEquals("Rolls go from -1,000,000.00 to 1,000,000.00",
+                assertThrows(IllegalArgumentException.class, () -> Roll.parse("1,000,000.01")).getMessage());
+        assertThrows(IllegalArgumentException.class, () -> Roll.parse("99999999999999999999999"));
+        assertThrows(IllegalArgumentException.class, () -> Roll.parse(null));
+    }
 }
