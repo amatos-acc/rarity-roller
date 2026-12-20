@@ -94,6 +94,7 @@ final class MathCategories {
         addEvenStepFillersTwo(list);
         addEvenStepFillersThree(list);
         addEvenStepFillersFour(list);
+        addThemeGaps(list);
     }
 
     // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
@@ -558,5 +559,13 @@ final class MathCategories {
                 products.toArray(String[]::new));
         list.exactly(MATH, "quarter-turns", "Quarter turns", "90, 180, 270 or 360: right angles, in degrees", "270.00",
                 "90.00", "180.00", "270.00", "360.00");
+    }
+
+    // ---------------------------------------------------------------- obvious gaps (added 2026-12-20)
+
+    private static void addThemeGaps(CategoryList list) {
+        wholeIn(list, "power-of-eleven", "Power of eleven",
+                "The whole part is 11, 121, 1,331, 14,641 or 161,051, rows of Pascal's triangle, any decimals",
+                "1,331.62", sequence(n -> Math.round(Math.pow(11, n))));
     }
 }

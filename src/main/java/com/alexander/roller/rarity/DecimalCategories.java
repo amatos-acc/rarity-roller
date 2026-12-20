@@ -71,6 +71,7 @@ final class DecimalCategories {
         addWholePartFromDecimals(list);
         addEvenStepFillers(list);
         addEvenStepFillersTwo(list);
+        addThemeGaps(list);
     }
 
     // ---------------------------------------------------------------- batch 3 (added 2026-12-18)
@@ -245,5 +246,12 @@ final class DecimalCategories {
                 f -> f.tenths() >= 8 && f.hundredthsDigit() >= 8);
         list.add(DECIMALS, "answer-cents", "Answer cents", "Ends in .42", "1,970.42", f -> f.dec() == 42);
         list.add(DECIMALS, "unlucky-cents", "Unlucky cents", "Ends in .13", "613.13", f -> f.dec() == 13);
+    }
+
+    // ---------------------------------------------------------------- obvious gaps (added 2026-12-20)
+
+    private static void addThemeGaps(CategoryList list) {
+        list.add(DECIMALS, "point-bridge", "Point bridge", "The same digit on both sides of the decimal point, like 4,512.29",
+                "4,512.29", f -> f.whole() % 10 == f.tenths());
     }
 }

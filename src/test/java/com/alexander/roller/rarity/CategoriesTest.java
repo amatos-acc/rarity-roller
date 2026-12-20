@@ -720,4 +720,27 @@ class CategoriesTest {
         assertFalse(is("three-tone", "455,454.55"));          // only two digits: that's Two-tone
         assertFalse(is("three-tone", "455,454.36"));
     }
+
+    @Test
+    void themeGaps() {
+        assertTrue(is("ten-mark", "4,180.37"));
+        assertFalse(is("ten-mark", "4,181.30"));
+        assertFalse(is("ten-mark", "0.50"));                   // the whole part must be 10 or more
+        assertTrue(is("ten-thousand-mark", "340,000.57"));
+        assertFalse(is("ten-thousand-mark", "341,000.57"));
+        assertTrue(is("triple-eight", "218,882.40"));
+        assertFalse(is("triple-eight", "218,828.80"));
+        assertTrue(is("pi-inside", "52,314.07"));
+        assertTrue(is("pi-inside", "3.14"));
+        assertFalse(is("pi-inside", "3.41"));
+        assertTrue(is("six-seven-inside", "1,267.40"));
+        assertTrue(is("six-seven-inside", "5.67"));
+        assertFalse(is("six-seven-inside", "6,076.00"));
+        assertTrue(is("power-of-eleven", "1,331.62"));
+        assertTrue(is("power-of-eleven", "-161,051.00"));
+        assertFalse(is("power-of-eleven", "1.00"));            // 11 to the 0 isn't counted
+        assertTrue(is("point-bridge", "4,512.29"));
+        assertTrue(is("point-bridge", "0.07"));               // 0 . 0
+        assertFalse(is("point-bridge", "4,512.92"));
+    }
 }

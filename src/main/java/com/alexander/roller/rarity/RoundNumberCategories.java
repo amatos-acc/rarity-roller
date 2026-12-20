@@ -45,6 +45,7 @@ final class RoundNumberCategories {
         addEvenStepFillersTwo(list);
         addEvenStepFillersThree(list);
         addEvenStepFillersFour(list);
+        addThemeGaps(list);
     }
 
     // ---------------------------------------------------------------- batch 6 (added 2026-12-18)
@@ -177,5 +178,15 @@ final class RoundNumberCategories {
             int n = (int) row[0];
             list.add(ROUND_NUMBERS, (String) row[1], (String) row[2], (String) row[3], (String) row[4], f -> f.whole() % n == 0);
         }
+    }
+
+    // ---------------------------------------------------------------- obvious gaps (added 2026-12-20)
+
+    private static void addThemeGaps(CategoryList list) {
+        list.add(ROUND_NUMBERS, "ten-mark", "Ten mark", "The whole part ends in 0 (10 or more), any decimals", "4,180.37",
+                f -> f.whole() >= 10 && f.whole() % 10 == 0);
+        list.add(ROUND_NUMBERS, "ten-thousand-mark", "Ten-thousand mark",
+                "The whole part is a multiple of 10,000, any decimals", "340,000.57",
+                f -> f.whole() >= 10_000 && f.whole() % 10_000 == 0);
     }
 }

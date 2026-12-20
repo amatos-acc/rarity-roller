@@ -103,6 +103,7 @@ golden-cents,4000000
 high-cents,8000000
 answer-cents,2000000
 unlucky-cents,2000000
+point-bridge,20000001
 doubles,103144899
 hat-trick,10702803
 four-of-a-kind,899840
@@ -386,6 +387,8 @@ whole-years,5479
 four-hundred-mark,500001
 hour-mark,55599
 mile-mark,37999
+ten-mark,19999802
+ten-thousand-mark,19802
 prime-time,156996
 twin-prime,32674
 palindromic-prime,226
@@ -531,6 +534,7 @@ hidden-tribonacci,62
 fraction-cents,62
 times-table-answer,84
 quarter-turns,8
+power-of-eleven,1000
 seven-out,12000000
 dice-only,4030992
 snake-eyes-or-boxcars,4000000
@@ -751,3 +755,6 @@ holiday-date,20
 us-money,24
 seconds-counts,8
 roman-pair,12
+triple-eight,1099478
+pi-inside,1198800
+six-seven-inside,13701998

@@ -72,6 +72,7 @@ final class FamousNumberCategories {
         addSimilarIdeas(list);
         addEvenStepFillersTwo(list);
         addEvenStepFillersThree(list);
+        addThemeGaps(list);
     }
 
     // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
@@ -244,5 +245,15 @@ final class FamousNumberCategories {
                 "60.00", "3,600.00", "86,400.00", "604,800.00");
         list.famousAny("roman-pair", "Roman pair", "Written with a subtracting pair in Roman numerals: 4 (IV), 9 (IX), 40 (XL), 90 (XC), 400 (CD) or 900 (CM)",
                 "40.00", "4.00", "9.00", "40.00", "90.00", "400.00", "900.00");
+    }
+
+    // ---------------------------------------------------------------- obvious gaps (added 2026-12-20)
+
+    private static void addThemeGaps(CategoryList list) {
+        list.add(FAMOUS, "triple-eight", "Triple eight", "Has 888 in it, the luckiest number in China", "218,882.40",
+                f -> f.contains("888"));
+        list.add(FAMOUS, "pi-inside", "Pi inside", "Has 314 in it, the start of pi", "52,314.07", f -> f.contains("314"));
+        list.add(FAMOUS, "six-seven-inside", "Six seven inside", "Has 67 in it (six seven!)", "1,267.40",
+                f -> f.contains("67"));
     }
 }
