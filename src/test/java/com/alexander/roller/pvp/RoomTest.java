@@ -269,4 +269,18 @@ class RoomTest {
         // Spin, bounce, two losing cards opening one by one, then Epic's effect.
         assertEquals(now + 3_000 + Room.SETTLE_MILLIS + 2 * Room.FLIP_MILLIS + 4_000, view().nextAt());
     }
+
+    @Test
+    void bountiesFavourCommonCategoriesByOneOverPoints() {
+        CategoryView common = new CategoryView("easy", "easy", "", "Test", "1.00", "Common", 4, 50_000_000, 2);
+        CategoryView rare = new CategoryView("hard", "hard", "", "Test", "1.00", "Rare", 400, 500_000, 20);
+        Random random = new Random(7);
+        int easy = 0, picks = 20_000;
+        for (int i = 0; i < picks; i++) {
+            if (Room.weightedPick(List.of(common, rare), random) == common) easy++;
+        }
+        // Weights 1/2 and 1/20: the common one should come up 10 times in 11, about 90.9%.
+        assertEquals(10.0 / 11, (double) easy / picks, 0.01);
+        assertTrue(easy < picks, "the rare one still comes up");
+    }
 }

@@ -53,10 +53,9 @@ public class RoomService {
     public RoomService(RollService rollService, RollViews views, RarityEngine rarity) {
         this.rollService = rollService;
         this.views = views;
-        // Bounty categories: matched by 1 roll in 3 to 1 in 30, so someone usually hits one
-        // within a few rounds, but never so often that it is a coin flip.
-        this.bountyPool = rarity.categories().stream().map(views::view)
-                .filter(c -> c.oneIn() >= 3 && c.oneIn() <= 30).toList();
+        // Bounty categories: any of them. Each round picks one with a chance of 1 / points
+        // (Room.weightedPick), so common categories come up most and rare ones now and then.
+        this.bountyPool = rarity.categories().stream().map(views::view).toList();
     }
 
     /** Who to tell after a room changes. The WebSocket handler sets this to "send everyone the state". */

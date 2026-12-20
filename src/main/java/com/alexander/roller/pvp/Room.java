@@ -227,9 +227,28 @@ public class Room {
     private CategoryView pickBounty() {
         CategoryView pick;
         do {
-            pick = bountyPool.get(random.nextInt(bountyPool.size()));
+            pick = weightedPick(bountyPool, random);
         } while (bountyPool.size() > 1 && bounty != null && pick.id().equals(bounty.id()));
         return pick;
+    }
+
+    /**
+     * Picks a bounty with a chance of 1 / points for each category, so common categories come
+     * up most: one worth 10 times the points is 10 times less likely. Every category can still
+     * be picked.
+     *
+     * <p>How a weighted pick works: line the weights up end to end, throw a dart at a random
+     * spot along the whole line, and take the category whose stretch it lands in.
+     */
+    static CategoryView weightedPick(List<CategoryView> pool, RandomGenerator random) {
+        double total = 0;
+        for (CategoryView c : pool) total += 1 / c.points();
+        double dart = random.nextDouble() * total;
+        for (CategoryView c : pool) {
+            dart -= 1 / c.points();
+            if (dart < 0) return c;
+        }
+        return pool.get(pool.size() - 1);   // only reached through rounding at the very end
     }
 
     /** A player presses Roll. The server makes the roll, and keeps it secret until everyone has rolled. */
