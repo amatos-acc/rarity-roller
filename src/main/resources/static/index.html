@@ -245,9 +245,13 @@
                      text-decoration: underline dotted; font-variant-numeric: tabular-nums; }
     .card .example:hover { color: #e8eaed; }
   </style>
+  <link rel="stylesheet" href="effects.css">
 </head>
 <body>
 <div id="veil"></div>
+<div id="fx-back"></div>
+<div id="fx-front"></div>
+<button id="sound-toggle" aria-pressed="true" title="Sounds play for the rarest tiers: 1 in 5,000 rolls or rarer">🔊 Sound on</button>
 <main>
   <h1>Rarity Roller</h1>
   <nav>
@@ -565,28 +569,32 @@
   // the tier's time below (milliseconds per digit, Common to Mythic), so a Mythic roll with
   // 8 digits spins for 8 x 3.8 = 30.4 seconds. Rarer tiers also
   // add effects: particles from Epic, a banner from Fabled, a shake from Relic, and a dimmed
-  // page that flashes the tier colour from Legendary. Players who ask their system for reduced
-  // motion get half-length spins and none of the moving effects.
+  // page that flashes the tier colour from Legendary. On top of those, every tier from Scarce
+  // up and Dull down has its own themed effect (effects.js), and the rarest have sounds
+  // (sound.js). Players who ask their system for reduced motion get half-length spins and
+  // none of the moving effects.
   const REVEAL_MS = [500, 580, 660, 750, 850, 960, 1080, 1220, 1380, 1560, 1760, 2000, 2300, 2700, 3200, 3800];
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const atLeast = (tierIndex, name) => tierIndex >= TIERS.indexOf(name);
   let reveal = null; // the reveal playing now, as { finish }, or null
 
-  /** Spins the roll's digits, locking them in from left to right, then shows the card. */
-  function startReveal(roll, newIds, done) {
+  /** Spins the roll's digits, locking them in from left to right, then shows the card.
+      perDigitMs replaces the tier's spin speed (the effects preview uses it for short spins). */
+  function startReveal(roll, newIds, done, perDigitMs) {
     const card = $('result');
     const tierIndex = TIERS.indexOf(roll.tier);
     const chars = [...roll.display];
     // Only digits spin; the minus sign, commas and decimal point stay put.
     const digitSpots = chars.map((ch, i) => /\d/.test(ch) ? i : -1).filter(i => i >= 0);
     // Bad rolls spin at Common speed, so the bad news comes as a surprise.
-    const perDigit = REVEAL_MS[Math.max(tierIndex, 0)] * (reducedMotion ? 0.5 : 1);
+    const perDigit = (perDigitMs ?? REVEAL_MS[Math.max(tierIndex, 0)]) * (reducedMotion ? 0.5 : 1);
     const total = perDigit * digitSpots.length;  // digit k locks in at (k + 1) x perDigit
 
     card.classList.remove('empty', 'gloomy', 'void');
     $('number').classList.remove('sink', 'return');
     $('veil').classList.remove('flash', 'drain', 'blackout');
     clearTimeout(crumbleTimer);   // a finished effect would block the next dim
+    clearFx();
     card.classList.add('spinning');
     card.style.setProperty('--tier', '#2c313a');
     card.style.setProperty('--glow', '0px');
@@ -659,20 +667,22 @@
     number.classList.remove('pop');
     void number.offsetWidth; // restart the animation even if the last roll used it
     number.classList.add('pop');
+    playSound(roll.tier);
     if (reducedMotion) return;
     const mythic = roll.tier === 'Mythic';
     if (atLeast(tierIndex, 'Epic')) {
       const step = tierIndex - TIERS.indexOf('Epic');   // Epic 0 ... Mythic 8
-      const sparks = [20, 28, 36, 46, 58, 72, 88, 108, 140][step];
+      const sparks = [24, 34, 46, 62, 82, 108, 140, 180, 240][step];
       burst(colors[roll.tier], sparks, 1 + step * 0.15, mythic);
     }
-    if (atLeast(tierIndex, 'Fabled')) banner(roll.tier, mythic);
+    if (atLeast(tierIndex, 'Fabled')) banner(roll.tier, mythic, roll.tier === 'Fabled' ? 'storybook' : undefined);
     if (atLeast(tierIndex, 'Legendary')) {
       $('veil').style.setProperty('--flash', mythic ? '#ffffff' : colors[roll.tier]);
       $('veil').classList.remove('flash');
       void $('veil').offsetWidth;
       $('veil').classList.add('flash');
     }
+    tierEffect(roll);
   }
 
   /** The effects for a bad roll: the worse the tier, the gloomier. */
@@ -682,7 +692,9 @@
     card.style.setProperty('--gloom', level);
     card.classList.add('gloomy');
     if (roll.tier === 'Oblivion') card.classList.add('void');   // all colour gone
+    playSound(roll.tier);
     if (reducedMotion) return;
+    tierEffect(roll);
     if (roll.tier === 'Oblivion') return oblivion(roll);
     if (level >= 3) {   // Dud and worse: the number sinks and tilts
       const number = $('number');
@@ -762,6 +774,7 @@
     }
     const button = $('roll');
     button.disabled = true;
+    wakeAudio();   // browsers only allow sound that a click started
     try {
       const response = await fetch('/api/roll');
       const roll = await response.json();
@@ -794,8 +807,10 @@
       badge.className = 'best';
       badge.textContent = '★ New personal best! Beats ' + old.display + ' (' + fmtPoints(old.points) + ' points)';
       if (reducedMotion) return;
-      // Wait for this roll's own banner: Fabled and up 1.7 s, Abyssal 3 s, Oblivion 4.2 s.
+      // Wait for this roll's own banner: Fabled and up 1.7 s, Abyssal 3 s, Oblivion 4.2 s,
+      // and for the lightning and big bang of Mythic and Primordial.
       const wait = roll.tier === 'Oblivion' ? 4300 : roll.tier === 'Abyssal' ? 3100
+                 : roll.tier === 'Mythic' ? 6000 : roll.tier === 'Primordial' ? 3500
                  : atLeast(TIERS.indexOf(roll.tier), 'Fabled') ? 1800 : 0;
       recordTimer = setTimeout(() => banner(roll.tier, false, 'record', 'NEW BEST!'), wait);
     } else if (result.newWorst) {
@@ -823,6 +838,7 @@
   function clearEffects() {
     clearTimeout(recordTimer);
     clearTimeout(crumbleTimer);
+    clearFx();
     $('result').classList.remove('gloomy', 'void', 'shake');
     $('number').classList.remove('sink', 'return', 'pop');
     $('veil').classList.remove('flash', 'drain', 'blackout', 'dim');
@@ -1340,5 +1356,7 @@
         renderCollection();
       });
 </script>
+<script src="sound.js"></script>
+<script src="effects.js"></script>
 </body>
 </html>
