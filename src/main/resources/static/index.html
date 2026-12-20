@@ -264,6 +264,7 @@
     .card .example:hover { color: #e8eaed; }
   </style>
   <link rel="stylesheet" href="effects.css">
+  <link rel="stylesheet" href="pvp.css">
 </head>
 <body>
 <div id="veil"></div>
@@ -278,18 +279,19 @@
     <button id="tab-collection" aria-selected="false">Collection <span id="tab-count"></span></button>
     <button id="tab-history" aria-selected="false">History</button>
     <button id="tab-details" aria-selected="false">Details</button>
+    <button id="tab-pvp" aria-selected="false">PvP</button>
   </nav>
 
   <div id="view-roll">
     <p class="muted">Range: -1,000,000.00 to 1,000,000.00</p>
     <!-- The result card lives here, and moves to #check-slot while the Check tab is open. -->
     <div id="roll-slot">
-    <article id="result" class="empty">
+    <article id="result" class="fx-card empty">
       <div class="top">
-        <span id="card-tier"></span>
+        <span id="card-tier" class="fx-badge"></span>
         <span id="card-points"></span>
       </div>
-      <div id="number">?</div>
+      <div id="number" class="fx-number">?</div>
       <div id="card-odds">Press Roll to start</div>
       <div id="card-note"></div>
       <div class="featured">
@@ -375,6 +377,61 @@
       <thead><tr><th>Tier</th><th>A category's odds</th><th>Categories</th><th>Found</th></tr></thead>
       <tbody></tbody>
     </table></div>
+  </div>
+
+  <div id="view-pvp" hidden>
+    <!-- Not in a room yet: pick a nickname, then create a room or join one with its code. -->
+    <div id="pvp-entry">
+      <h2>Play against friends</h2>
+      <p class="muted">Make a room, share its code, and roll against each other: 2 to 8 players.
+        Your PvP rolls count toward your collection and history too.</p>
+      <label class="pvp-field">Your nickname
+        <input id="pvp-name" maxlength="16" placeholder="Player" autocomplete="off"></label>
+      <div class="pvp-row">
+        <button id="pvp-create">Create a room</button>
+        <span class="muted">or</span>
+        <input id="pvp-code-input" maxlength="6" placeholder="CODE" autocomplete="off" spellcheck="false">
+        <button id="pvp-join" class="pvp-secondary">Join</button>
+      </div>
+      <p id="pvp-entry-error" class="pvp-error"></p>
+    </div>
+
+    <!-- In a room: the lobby between matches, or the match being played. -->
+    <div id="pvp-room" hidden>
+      <div class="pvp-head">
+        <span>Room <b id="pvp-code"></b></span>
+        <button id="pvp-copy" class="pvp-small">Copy invite link</button>
+        <button id="pvp-leave" class="pvp-small">Leave</button>
+      </div>
+      <p id="pvp-error" class="pvp-error"></p>
+
+      <div id="pvp-lobby">
+        <div id="pvp-result" hidden></div>
+        <div class="pvp-settings">
+          <span class="pvp-label">Mode</span><div id="pvp-modes" class="pvp-choices"></div>
+          <span class="pvp-label">Best of</span><div id="pvp-lengths" class="pvp-choices"></div>
+        </div>
+        <p id="pvp-rules" class="muted"></p>
+        <ul id="pvp-players"></ul>
+        <button id="pvp-start">Start match</button>
+        <p id="pvp-wait" class="muted"></p>
+        <p class="muted pvp-hint">Invite link: <input id="pvp-invite" readonly></p>
+      </div>
+
+      <div id="pvp-match" hidden>
+        <div id="pvp-round"></div>
+        <div id="pvp-score"></div>
+        <div id="pvp-bounty" hidden></div>
+        <div id="pvp-cards"></div>
+        <div id="pvp-notice"></div>
+        <div class="pvp-timer"><div id="pvp-bar"></div></div>
+        <div id="pvp-timer-text" class="muted"></div>
+        <button id="pvp-roll">Roll!</button>
+        <p id="pvp-status" class="muted"></p>
+      </div>
+
+      <div id="pvp-reactions"></div>
+    </div>
   </div>
 </main>
 <script>
@@ -467,11 +524,12 @@
    * Adds a finished roll to the history, totals and records. Returns which records it broke
    * and the roll it beat. The very first roll is both best and worst, so it breaks neither.
    */
-  function remember(roll) {
+  function remember(roll, pvp = false) {
     const saved = {
       at: Date.now(), display: roll.display, tier: roll.tier, bad: roll.bad, oneIn: roll.oneIn,
       bottomOneIn: roll.bottomOneIn, points: roll.points, ids: roll.matches.map(c => c.id)
     };
+    if (pvp) saved.pvp = true;   // rolled in a PvP match
     records.rolls.unshift(saved);
     records.rolls.length = Math.min(records.rolls.length, HISTORY_SIZE);
     const totals = records.totals;
@@ -774,7 +832,7 @@
 
   /** Sparks flying out from the middle of the card; Mythic sparks are every colour. */
   function burst(color, count, reach, rainbow) {
-    const card = $('result');
+    const card = resultCard();   // the solo card, or the PvP winner's card (effects.js)
     for (let i = 0; i < count; i++) {
       const spark = document.createElement('span');
       spark.className = 'spark';
@@ -796,7 +854,7 @@
     div.className = ('banner ' + style).trim();
     div.textContent = text;
     div.addEventListener('animationend', () => div.remove());
-    $('result').appendChild(div);
+    resultCard().appendChild(div);
   }
 
   // Clicking the card during a reveal skips to the result.
@@ -1134,7 +1192,7 @@
       }
       const top = categoryById.get(saved.ids[0]);
       const small = document.createElement('small');
-      small.textContent = (top ? '★ ' + top.name + ' · ' : '') + when(saved.at);
+      small.textContent = (saved.pvp ? 'PvP · ' : '') + (top ? '★ ' + top.name + ' · ' : '') + when(saved.at);
       left.appendChild(small);
       const right = document.createElement('span');
       right.textContent = saved.tier;
@@ -1445,7 +1503,7 @@
     // The Check tab borrows the card, so a roll still spinning skips to its result first.
     if (view === 'check' && reveal) reveal.finish();
     if (view === 'roll' || view === 'check') moveCard(view);
-    for (const name of ['roll', 'check', 'collection', 'history', 'details']) {
+    for (const name of ['roll', 'check', 'collection', 'history', 'details', 'pvp']) {
       $('view-' + name).hidden = view !== name;
       $('tab-' + name).setAttribute('aria-selected', String(view === name));
     }
@@ -1459,6 +1517,7 @@
   $('tab-collection').addEventListener('click', () => show('collection'));
   $('tab-history').addEventListener('click', () => show('history'));
   $('tab-details').addEventListener('click', () => show('details'));
+  $('tab-pvp').addEventListener('click', () => show('pvp'));
   updateTotals();
   renderRecentChecks();
 
@@ -1479,5 +1538,6 @@
 </script>
 <script src="sound.js"></script>
 <script src="effects.js"></script>
+<script src="pvp.js"></script>
 </body>
 </html>

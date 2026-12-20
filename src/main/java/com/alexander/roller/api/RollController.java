@@ -12,10 +12,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.alexander.roller.rarity.Category;
 import com.alexander.roller.rarity.Leaderboard;
 import com.alexander.roller.rarity.RarityEngine;
-import com.alexander.roller.rarity.RarityResult;
 import com.alexander.roller.rarity.Tier;
 import com.alexander.roller.roll.Roll;
 import com.alexander.roller.roll.RollService;
@@ -60,12 +58,14 @@ public class RollController {
     private final RollService rollService;
     private final RarityEngine rarity;
     private final Leaderboard leaderboard;
+    private final RollViews views;
 
     // Spring sees this constructor and passes in its shared services.
-    public RollController(RollService rollService, RarityEngine rarity, Leaderboard leaderboard) {
+    public RollController(RollService rollService, RarityEngine rarity, Leaderboard leaderboard, RollViews views) {
         this.rollService = rollService;
         this.rarity = rarity;
         this.leaderboard = leaderboard;
+        this.views = views;
     }
 
     /** What the browser receives when a request can't be answered, such as a mistyped number. */
@@ -74,7 +74,7 @@ public class RollController {
     /** GET /api/roll → a new roll plus every category it belongs to, rarest first. */
     @GetMapping("/roll")
     public RollResponse roll() {
-        return describe(rollService.roll());
+        return views.describe(rollService.roll());
     }
 
     /**
@@ -84,7 +84,7 @@ public class RollController {
      */
     @GetMapping("/check")
     public RollResponse check(@RequestParam String number) {
-        return describe(Roll.parse(number));
+        return views.describe(Roll.parse(number));
     }
 
     /**
@@ -98,18 +98,11 @@ public class RollController {
         return new ErrorResponse(e.getMessage());
     }
 
-    private RollResponse describe(Roll roll) {
-        RarityResult result = rarity.evaluate(roll);
-        List<CategoryView> matches = result.matches().stream().map(m -> view(m.category())).toList();
-        return new RollResponse(roll.hundredths(), roll.display(), result.tier().label(), result.tier().isBad(),
-                result.oneIn(), result.bottomOneIn(), result.points(), result.score(), result.totalScore(), matches);
-    }
-
     /** GET /api/categories → every category with its exact odds, most common first. */
     @GetMapping("/categories")
     public List<CategoryView> categories() {
         return rarity.categories().stream()
-                .map(this::view)
+                .map(views::view)
                 .sorted(Comparator.comparingDouble(CategoryView::oneIn))
                 .toList();
     }
@@ -131,11 +124,5 @@ public class RollController {
     /** JSON has no "infinity", so an endless limit is sent as null. */
     private static Double finite(double x) {
         return Double.isInfinite(x) ? null : x;
-    }
-
-    private CategoryView view(Category c) {
-        var odds = rarity.odds();
-        return new CategoryView(c.id(), c.name(), c.description(), c.theme().label(), c.example(),
-                odds.tier(c).label(), odds.oneIn(c), odds.count(c), odds.points(c));
     }
 }

@@ -18,7 +18,8 @@ class RollControllerTest {
     // The controller is a plain class, so a test can build it without starting Spring.
     private static final Odds ODDS = new Odds();
     private static final Leaderboard BOARD = new Leaderboard(ODDS);
-    private final RollController controller = new RollController(new RollService(), new RarityEngine(ODDS, BOARD), BOARD);
+    private static final RarityEngine ENGINE = new RarityEngine(ODDS, BOARD);
+    private final RollController controller = new RollController(new RollService(), ENGINE, BOARD, new RollViews(ENGINE));
 
     @Test
     void tiersListAll25WorstFirst() {

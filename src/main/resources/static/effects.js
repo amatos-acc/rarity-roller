@@ -35,7 +35,11 @@ const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 const px = n => n + 'px';
 const ms = n => n + 'ms';
-const resultCard = () => $('result');
+// The card effects play on: the solo result card, or in PvP the round winner's card (pvp.js
+// sets fxTarget). A card marks its number with the class fx-number and its badge with fx-badge.
+let fxTarget = null;
+const resultCard = () => fxTarget || $('result');
+const fxPart = name => resultCard().querySelector('.fx-' + name);
 const back = () => $('fx-back');
 const front = () => $('fx-front');
 
@@ -148,7 +152,7 @@ const TIER_FX = {
   Rare() {
     replay(resultCard(), 'gleam');
     fx(resultCard(), 'fx-clip glint');
-    const badge = $('card-tier');
+    const badge = fxPart('badge');
     const spots = [[badge.offsetLeft + badge.offsetWidth, badge.offsetTop]];
     for (let i = 0; i < 4; i++) spots.push([rand(8, 92) + '%', rand(15, 85) + '%']);
     spots.forEach(([x, y], i) => at(fx(resultCard(), 'twinkle', { '--delay': ms(120 + i * 230) }, '✦'), x, y));
@@ -172,7 +176,7 @@ const TIER_FX = {
       small.textContent = line;
       box.appendChild(small);
     }
-    later(380, () => { replay($('number'), 'glitch'); replay(resultCard(), 'glitchcard'); });
+    later(380, () => { replay(fxPart('number'), 'glitch'); replay(resultCard(), 'glitchcard'); });
   },
 
   // An epic film: a camera flash, black widescreen bars, a lens flare streaks across, a huge
@@ -525,11 +529,14 @@ function tierEffect(roll) {
 function clearFx() {
   fxTimers.forEach(clearTimeout);
   fxTimers = [];
+  fxTarget = null;   // back to the solo card
   for (const el of document.querySelectorAll('.fx')) el.remove();
-  resultCard().classList.remove('startle', 'land', 'ancient', 'rumble', 'possessed', 'flicker', 'gleam', 'nod',
-                                'glitchcard', 'pushin', 'droop', 'shiver', 'thump', 'sinking', 'shrink');
+  for (const card of document.querySelectorAll('.fx-card')) {
+    card.classList.remove('startle', 'land', 'ancient', 'rumble', 'possessed', 'flicker', 'gleam', 'nod',
+                          'glitchcard', 'pushin', 'droop', 'shiver', 'thump', 'sinking', 'shrink');
+  }
   back().classList.remove('rumble');
-  $('number').classList.remove('glitch');
+  for (const number of document.querySelectorAll('.fx-number')) number.classList.remove('glitch');
 }
 
 // ---------- Preview ----------

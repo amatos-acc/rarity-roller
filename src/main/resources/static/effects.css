@@ -22,9 +22,9 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 
 /* Scarce: something gave the card a scare. The lights flicker, it jumps, and eyes blink at
    you from the corners. */
-#result.flicker { animation: flicker .45s steps(1); }
+.fx-card.flicker { animation: flicker .45s steps(1); }
 @keyframes flicker { 0% { opacity: .25; } 20% { opacity: 1; } 35% { opacity: .15; } 55% { opacity: .9; } 70% { opacity: .3; } 85% { opacity: 1; } }
-#result.startle { animation: startle .65s ease-out; }
+.fx-card.startle { animation: startle .65s ease-out; }
 @keyframes startle {
   12% { transform: translateY(-14px) scale(1.035); }
   24% { transform: translate(-5px, -6px) rotate(-1deg); }
@@ -44,7 +44,7 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 .glint::before { content: ''; position: absolute; top: -50%; left: -70%; width: 35%; height: 200%;
                  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent);
                  transform: rotate(18deg); animation: glint .85s ease-in-out .1s 2 forwards; }
-#result.gleam { animation: gleam 1.5s ease-out; }
+.fx-card.gleam { animation: gleam 1.5s ease-out; }
 @keyframes gleam { 25% { box-shadow: 0 0 46px 8px var(--tier); border-color: #fff; } }
 @keyframes glint { to { left: 140%; } }
 .twinkle { color: #fff; font-size: 28px; line-height: 1; text-shadow: 0 0 8px var(--tier), 0 0 16px #fff;
@@ -58,7 +58,7 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 .remark { padding: 6px 14px; border-radius: 14px; background: #e8eaed; color: #111418; font-weight: 800;
           font-size: 1rem; white-space: nowrap; box-shadow: 0 0 0 2px var(--tier), 0 4px 14px #0007; opacity: 0;
           animation: remark 2.5s ease-out var(--delay) forwards; }
-#result.nod { animation: nod .55s ease-out; }
+.fx-card.nod { animation: nod .55s ease-out; }
 @keyframes nod { 35% { transform: scale(1.045); } 65% { transform: scale(.99); } }
 .remark::after { content: ''; position: absolute; left: 14px; bottom: -6px; border: 6px solid transparent;
                  border-top-color: #e8eaed; border-bottom: 0; }
@@ -83,7 +83,7 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
   22%, 85% { opacity: 1; transform: translate(-50%, -120%); }
   100% { opacity: 0; transform: translate(-50%, -135%); }
 }
-#number.glitch { animation: glitch .45s steps(1) 2; }
+.fx-number.glitch { animation: glitch .45s steps(1) 2; }
 @keyframes glitch {
   0%  { text-shadow: 4px 0 #ff2a6d, -4px 0 #05d9e8; transform: translateX(3px); }
   20% { text-shadow: -6px 0 #ff2a6d, 6px 0 #05d9e8; transform: translateX(-5px) skewX(-8deg); }
@@ -91,7 +91,7 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
   60% { text-shadow: -4px 0 #ff2a6d, 4px 0 #05d9e8; transform: translateX(4px) skewX(5deg); }
   80% { text-shadow: none; transform: none; }
 }
-#result.glitchcard { animation: glitchcard .45s steps(1) 2; }
+.fx-card.glitchcard { animation: glitchcard .45s steps(1) 2; }
 @keyframes glitchcard {
   0%  { transform: translateX(-6px); border-color: #ff2a6d; }
   25% { transform: translateX(5px) skewX(2deg); border-color: #05d9e8; }
@@ -105,7 +105,7 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 .shade { inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, .75) 100%);
          animation: shade 3.2s ease-in-out forwards; }
 @keyframes shade { 15%, 80% { opacity: 1; } 100% { opacity: 0; } }
-#result.pushin { animation: pushin 3.2s ease-in-out; }
+.fx-card.pushin { animation: pushin 3.2s ease-in-out; }
 @keyframes pushin { 30%, 75% { transform: scale(1.08); } }
 .flare { left: 0; right: 0; height: 3px; opacity: 0; transform: translateY(-50%) scaleX(.2);
          background: linear-gradient(90deg, transparent, rgba(200, 180, 255, .95) 50%, transparent);
@@ -130,7 +130,7 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 @keyframes lb-bottom { 12%, 84% { transform: none; } 100% { transform: translateY(100%); } }
 
 /* Heroic: a comic-book hero landing, with speed lines, dust and a caption box. */
-#result.land { animation: land .7s cubic-bezier(.3, .7, .4, 1); }
+.fx-card.land { animation: land .7s cubic-bezier(.3, .7, .4, 1); }
 @keyframes land {
   0%  { transform: translateY(-90px) scale(1.08); }
   45% { transform: translateY(8px) scale(1.04, .92); }
@@ -234,7 +234,7 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
   75%  { opacity: .8; }
   100% { opacity: 0; transform: translate(-50%, -50%) rotate(30deg) scale(1.1); }
 }
-#result.ancient { animation: ancient 3.4s ease-out; }
+.fx-card.ancient { animation: ancient 3.4s ease-out; }
 @keyframes ancient { 0% { filter: sepia(1) brightness(.7) contrast(1.1); } 50% { filter: sepia(.5) brightness(1.2); } }
 .grit { width: var(--s); height: var(--s); background: #c8a96a; border-radius: 1px; opacity: 0;
         animation: fall var(--life) cubic-bezier(.4, 0, .9, .5) var(--delay) forwards; }
@@ -333,7 +333,7 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 .zzz { right: 26px; top: 44px; color: #9aa0a6; font-weight: 800; font-size: var(--s); opacity: 0;
        animation: zzz 2s ease-out var(--delay) forwards; }
 @keyframes zzz { 20% { opacity: .95; } 100% { opacity: 0; transform: translate(30px, -60px) rotate(14deg); } }
-#result.droop { animation: droop 2.6s ease-in-out; }
+.fx-card.droop { animation: droop 2.6s ease-in-out; }
 @keyframes droop { 35%, 70% { transform: translateY(6px) rotate(1deg); opacity: .8; } }
 
 /* Drab: a dreary beige-grey wash slides down over the card. */
@@ -372,7 +372,7 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
                      radial-gradient(circle at 100% 0, rgba(210, 235, 255, .6), transparent 34%),
                      radial-gradient(circle at 0 100%, rgba(210, 235, 255, .6), transparent 34%),
                      radial-gradient(circle at 100% 100%, rgba(210, 235, 255, .65), transparent 40%); }
-#result.shiver { animation: shiver .07s linear 18; }
+.fx-card.shiver { animation: shiver .07s linear 18; }
 @keyframes shiver { 25% { transform: translateX(2px); } 75% { transform: translateX(-2px); } }
 @keyframes frost { 30%, 70% { opacity: 1; } 100% { opacity: 0; } }
 .flake { top: -14px; color: #dbeeff; font-size: var(--s); opacity: 0; animation: flake var(--life) linear var(--delay) forwards; }
@@ -396,7 +396,7 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 /* Doomed: the page throbs blood-red like a heartbeat, and the card cracks. */
 .vignette { inset: 0; opacity: 0; animation: heartbeat 3.6s ease-in-out forwards;
             background: radial-gradient(ellipse at center, transparent 30%, rgba(140, 0, 0, .9) 100%); }
-#result.thump { animation: thump 3.6s ease-in-out; }
+.fx-card.thump { animation: thump 3.6s ease-in-out; }
 @keyframes thump { 0%, 14%, 33%, 47%, 66%, 80%, 100% { transform: none; } 8%, 41%, 74% { transform: scale(1.04); } 20%, 53%, 86% { transform: scale(1.02); } }
 @keyframes heartbeat {
   8% { opacity: 1; } 14% { opacity: .35; } 20% { opacity: .9; } 33% { opacity: .15; }
@@ -415,7 +415,7 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 .flake.ash { width: var(--s); height: var(--s); border-radius: 50%; background: #6d6262; }
 
 /* Cursed: a sickly green hex circle, ghostly wisps rising, and a card that won't sit still. */
-#result.possessed { animation: possessed 2.4s steps(1); }
+.fx-card.possessed { animation: possessed 2.4s steps(1); }
 @keyframes possessed {
   8%  { transform: translate(5px, -2px) skewX(4deg); }
   12% { transform: none; }
@@ -436,7 +436,7 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 }
 
 /* Abyssal: the card sinks with the page (plus the existing drain and falling banner). */
-#result.sinking { animation: sinking 3.6s ease-in-out; }
+.fx-card.sinking { animation: sinking 3.6s ease-in-out; }
 @keyframes sinking { 40%, 65% { transform: translateY(18px) rotate(-.6deg); } }
 
 /* Oblivion: a vortex swallows everything in the dark (with the existing blackout and crumble). */
@@ -452,7 +452,7 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 }
 .vortex.inner { width: 600px; height: 600px; animation-direction: normal; animation-duration: 3.4s;
                 background: repeating-conic-gradient(rgba(180, 170, 210, .3) 0deg 6deg, transparent 6deg 20deg); }
-#result.shrink { animation: shrink 4s ease-in-out; }
+.fx-card.shrink { animation: shrink 4s ease-in-out; }
 @keyframes shrink { 40%, 65% { transform: scale(.88) rotate(-2deg); } }
 .mote { width: 3px; height: 3px; border-radius: 50%; background: #c8c4d8; opacity: 0;
         animation: suck var(--life) ease-in var(--delay) forwards; }
@@ -469,6 +469,6 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 #preview-tiers .gap { flex-basis: 100%; height: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  #result.startle, #result.land, #result.possessed, #result.flicker, #result.droop, #result.shiver,
-  #result.thump, #result.sinking, #result.shrink, #result.pushin, #result.glitchcard, .rumble { animation: none; }
+  .fx-card.startle, .fx-card.land, .fx-card.possessed, .fx-card.flicker, .fx-card.droop, .fx-card.shiver,
+  .fx-card.thump, .fx-card.sinking, .fx-card.shrink, .fx-card.pushin, .fx-card.glitchcard, .rumble { animation: none; }
 }
