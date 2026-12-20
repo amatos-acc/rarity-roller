@@ -218,10 +218,11 @@
                     margin-left: 6px; vertical-align: 2px; color: #111418; background: #ffd23f; }
     #history .tag.worst { background: #9a8fb5; }
     #history-empty { color: #9aa0a6; }
-    #clear-history { font-size: .9rem; padding: .35rem 1rem; margin-top: 1.25rem; background: none; color: #ff6b8a;
-                     border: 1px solid #5a2a35; }
-    #clear-history.armed { background: #ff6b8a; color: #111418; border-color: #ff6b8a; }
+    #clear-history, #clear-checks { font-size: .9rem; padding: .35rem 1rem; margin-top: 1.25rem; background: none;
+                                    color: #ff6b8a; border: 1px solid #5a2a35; }
+    #clear-history.armed, #clear-checks.armed { background: #ff6b8a; color: #111418; border-color: #ff6b8a; }
     #clear-history:disabled { opacity: .35; cursor: default; }
+    #clear-checks { margin-top: .9rem; }
     @media (max-width: 480px) { #records { grid-template-columns: 1fr; } }
 
     /* Check view: type any number and see how rare it would be */
@@ -299,6 +300,7 @@
     <div id="recent" hidden>
       <h2>Recent checks</h2>
       <div id="recent-checks"></div>
+      <button id="clear-checks" type="button" title="Forget your recent checks in this browser">Reset checks</button>
     </div>
   </div>
 
@@ -952,6 +954,33 @@
     }));
   }
 
+  // Two clicks to reset, like history. This forgets the list and the checked card, nothing else.
+  let clearChecksTimer = null;
+  $('clear-checks').addEventListener('click', () => {
+    const button = $('clear-checks');
+    if (!button.classList.contains('armed')) {
+      button.classList.add('armed');
+      button.textContent = 'Click again to forget ' + recentChecks.length
+          + (recentChecks.length === 1 ? ' check' : ' checks');
+      clearChecksTimer = setTimeout(disarmClearChecks, 4000);
+      return;
+    }
+    recentChecks = [];
+    localStorage.removeItem(CHECKS_KEY);
+    lastCheck = null;
+    $('check-input').value = '';
+    $('check-error').textContent = '';
+    if (cardIn === 'check') { clearEffects(); emptyCard('Type a number above to see how rare it is'); }
+    disarmClearChecks();
+    renderRecentChecks();
+    $('check-input').focus();
+  });
+  function disarmClearChecks() {
+    clearTimeout(clearChecksTimer);
+    $('clear-checks').classList.remove('armed');
+    $('clear-checks').textContent = 'Reset checks';
+  }
+
   // Famous and eye-catching numbers for "Surprise me".
   const SURPRISES = ['3.14', '1,729.00', '42.00', '6,174.00', '123,456.78', '987,654.32', '777,777.77', '-666.66',
                      '-273.15', '299,792.46', '86,400.00', '1,337.00', '0.00', '-1.00', '1,000,000.00', '314,159.27',
@@ -1285,7 +1314,7 @@
       $('view-' + name).hidden = view !== name;
       $('tab-' + name).setAttribute('aria-selected', String(view === name));
     }
-    if (view === 'check') $('check-input').focus();
+    if (view === 'check') { disarmClearChecks(); $('check-input').focus(); }
     if (view === 'collection') renderCollection();
     if (view === 'history') { disarmClear(); renderHistory(); }
   }
