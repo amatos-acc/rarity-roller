@@ -464,6 +464,11 @@ class CategoriesTest {
         assertTrue(is("six-of-a-kind", "262,223.22"));
         assertTrue(is("repdigit-floor", "8,888.91"));
         assertFalse(is("repdigit-floor", "8.91"));            // one digit isn't enough
+        assertTrue(is("repeat-floor", "-845,845.92"));
+        assertTrue(is("repeat-floor", "1,212.07"));
+        assertFalse(is("repeat-floor", "84,584.59"));         // odd length can't split in two
+        assertFalse(is("repeat-floor", "44.10"));             // two digits is too short
+        assertFalse(is("repeat-floor", "845,854.92"));
         assertTrue(is("few-bits", "4,736.93"));
         assertFalse(is("few-bits", "4,737.93"));              // four 1s
         assertTrue(is("circumference", "6.28"));
@@ -681,5 +686,38 @@ class CategoriesTest {
         assertFalse(is("ascii-capital", "91.00"));
         assertTrue(is("http-status", "418.00"));
         assertTrue(is("famous-port", "27,017.00"));
+    }
+
+    @Test
+    void eyeCatchers() {
+        assertTrue(is("next-in-line", "245,246.18"));
+        assertTrue(is("next-in-line", "-246,245.00"));
+        assertFalse(is("next-in-line", "245,247.18"));
+        assertTrue(is("shuffled-twin", "845,458.31"));
+        assertFalse(is("shuffled-twin", "845,845.31"));      // same order is Repeat floor
+        assertFalse(is("shuffled-twin", "845,459.31"));
+        assertTrue(is("block-party", "444,777.21"));
+        assertTrue(is("block-party", "-22,999.05"));
+        assertFalse(is("block-party", "444,444.21"));        // needs two different digits
+        assertTrue(is("ping-pong-floor", "454,545.12"));
+        assertTrue(is("ping-pong-floor", "1,212.99"));
+        assertFalse(is("ping-pong-floor", "454,546.12"));
+        assertTrue(is("nines-tail", "45,999.20"));
+        assertFalse(is("nines-tail", "999.20"));              // below 1,000
+        assertTrue(is("ones-tail", "312,001.47"));
+        assertFalse(is("ones-tail", "312,011.47"));
+        assertTrue(is("zero-gap", "70,004.66"));
+        assertTrue(is("zero-gap", "-1,009.00"));
+        assertFalse(is("zero-gap", "70,000.66"));             // last digit can't be 0
+        assertFalse(is("zero-gap", "70,104.66"));
+        assertTrue(is("spot-the-difference", "777,707.77"));
+        assertTrue(is("spot-the-difference", "1,111.21"));
+        assertFalse(is("spot-the-difference", "777,700.77"));
+        assertTrue(is("picket-fence", "717,273.74"));
+        assertTrue(is("picket-fence", "-25,355.55"));         // 2 5 3 5 5 5 5: every second digit is 5
+        assertFalse(is("picket-fence", "717,273.84"));
+        assertTrue(is("three-tone", "455,454.35"));
+        assertFalse(is("three-tone", "455,454.55"));          // only two digits: that's Two-tone
+        assertFalse(is("three-tone", "455,454.36"));
     }
 }

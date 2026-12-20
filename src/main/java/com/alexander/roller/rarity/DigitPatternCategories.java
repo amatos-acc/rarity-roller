@@ -174,6 +174,7 @@ final class DigitPatternCategories {
         addEvenStepFillersTwo(list);
         addEvenStepFillersThree(list);
         addEvenStepFillersFour(list);
+        addEyeCatchers(list);
     }
 
     // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
@@ -495,6 +496,13 @@ final class DigitPatternCategories {
                 f -> { for (int k = 0; k < 10; k++) if (f.count(k) >= 6) return true; return false; });
         list.add(DIGIT_PATTERNS, "repdigit-floor", "Repdigit floor", "The whole part is all one digit (two digits or more), any decimals",
                 "8,888.91", f -> f.whole() >= 10 && Long.toString(f.whole()).chars().distinct().count() == 1);
+        list.add(DIGIT_PATTERNS, "repeat-floor", "Repeat floor",
+                "The whole part is one block of digits written twice, like 845,845 or 1,212 (any decimals)", "-845,845.92",
+                f -> {
+                    String w = Long.toString(f.whole());
+                    int h = w.length() / 2;
+                    return w.length() >= 4 && w.length() % 2 == 0 && w.substring(0, h).equals(w.substring(h));
+                });
     }
 
     // ---------------------------------------------------------------- even-step fillers (added 2026-12-19)
@@ -549,5 +557,76 @@ final class DigitPatternCategories {
 
     private static void addEvenStepFillersFour(CategoryList list) {
         list.add(DIGIT_PATTERNS, "count-down-five", "Count down from five", "Has 54321 in it", "154,321.09", f -> f.contains("54321"));
+    }
+
+    // ---------------------------------------------------------------- eye-catchers (added 2026-12-20)
+    // Patterns a player spots just by looking, found missing after a real roll of -845,845.92.
+
+    private static void addEyeCatchers(CategoryList list) {
+        list.add(DIGIT_PATTERNS, "next-in-line", "Next in line",
+                "The whole part's two comma groups are next-door numbers, like 245,246", "245,246.18",
+                f -> f.whole() >= 100_000 && Math.abs(f.whole() / 1000 - f.whole() % 1000) == 1);
+        list.add(DIGIT_PATTERNS, "shuffled-twin", "Shuffled twin",
+                "The whole part's two comma groups use the same digits in a different order, like 845,458", "845,458.31",
+                f -> {
+                    if (f.whole() < 100_000) return false;
+                    char[] high = Long.toString(f.whole() / 1000).toCharArray();
+                    char[] low = String.format("%03d", f.whole() % 1000).toCharArray();
+                    if (java.util.Arrays.equals(high, low)) return false;
+                    java.util.Arrays.sort(high);
+                    java.util.Arrays.sort(low);
+                    return java.util.Arrays.equals(high, low);
+                });
+        list.add(DIGIT_PATTERNS, "block-party", "Block party",
+                "Each comma group of the whole part is all one digit, two different digits, like 444,777", "444,777.21",
+                f -> {
+                    if (f.whole() < 10_000) return false;
+                    String high = Long.toString(f.whole() / 1000), low = String.format("%03d", f.whole() % 1000);
+                    return oneDigit(high) && oneDigit(low) && high.charAt(0) != low.charAt(0);
+                });
+        list.add(DIGIT_PATTERNS, "ping-pong-floor", "Ping-pong floor",
+                "The whole part (four digits or more) takes turns between two digits, like 454,545", "454,545.12",
+                f -> {
+                    String w = Long.toString(f.whole());
+                    if (w.length() < 4 || w.charAt(0) == w.charAt(1)) return false;
+                    for (int i = 2; i < w.length(); i++) if (w.charAt(i) != w.charAt(i - 2)) return false;
+                    return true;
+                });
+        list.add(DIGIT_PATTERNS, "nines-tail", "Nines tail",
+                "The whole part ends in 999, just short of a round thousand, like 45,999", "45,999.20",
+                f -> f.whole() >= 1000 && f.whole() % 1000 == 999);
+        list.add(DIGIT_PATTERNS, "ones-tail", "Zero-zero-one tail",
+                "The whole part ends in 001, just past a round thousand, like 312,001", "312,001.47",
+                f -> f.whole() >= 1000 && f.whole() % 1000 == 1);
+        list.add(DIGIT_PATTERNS, "zero-gap", "Zero gap",
+                "Only zeros between the whole part's first and last digit, like 70,004", "70,004.66",
+                f -> {
+                    String w = Long.toString(f.whole());
+                    if (w.length() < 4 || w.charAt(w.length() - 1) == '0') return false;
+                    for (int i = 1; i < w.length() - 1; i++) if (w.charAt(i) != '0') return false;
+                    return true;
+                });
+        list.add(DIGIT_PATTERNS, "spot-the-difference", "Spot the difference",
+                "Every digit is the same except one, like 777,707.77 (four digits or more)", "777,707.77",
+                f -> {
+                    if (f.len() < 4 || f.distinct() != 2) return false;
+                    for (int k = 0; k < 10; k++) if (f.count(k) == f.len() - 1) return true;
+                    return false;
+                });
+        list.add(DIGIT_PATTERNS, "picket-fence", "Picket fence",
+                "Seven digits or more, and every other digit is the same, like 717,273.74", "717,273.74",
+                f -> {
+                    if (f.len() < 7 || f.distinct() == 1) return false;
+                    for (int start = 0; start < 2; start++) {
+                        boolean fence = true;
+                        for (int i = start + 2; i < f.len(); i += 2) if (f.digit(i) != f.digit(start)) { fence = false; break; }
+                        if (fence) return true;
+                    }
+                    return false;
+                });
+    }
+
+    private static boolean oneDigit(String s) {
+        return s.chars().distinct().count() == 1;
     }
 }

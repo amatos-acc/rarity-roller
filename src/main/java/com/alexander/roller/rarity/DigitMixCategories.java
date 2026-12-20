@@ -43,6 +43,7 @@ final class DigitMixCategories {
         list.add(DIGIT_MIX, "binary", "Binary", "Only 0s and 1s", "101,101.10", f -> f.allDigits(x -> x <= 1));
         list.add(DIGIT_MIX, "trinary", "Trinary", "Only 0s, 1s and 2s", "120,211.02", f -> f.allDigits(x -> x <= 2));
         list.add(DIGIT_MIX, "two-tone", "Two-tone", "Uses exactly two different digits", "1,211.21", f -> f.distinct() == 2);
+        list.add(DIGIT_MIX, "three-tone", "Three-tone", "Uses exactly three different digits", "455,454.35", f -> f.distinct() == 3);
 
         list.add(DIGIT_MIX, "easy-as-123", "Easy as 1-2-3", "Has 123 in it", "41,239.05", f -> f.contains("123"));
         list.add(DIGIT_MIX, "answer-inside", "The answer inside", "Has 42 in it", "8,342.10", f -> f.contains("42"));

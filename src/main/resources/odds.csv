@@ -214,6 +214,7 @@ beast-inside,1099478
 round-trip,199800
 six-of-a-kind,43310
 repdigit-floor,9000
+repeat-floor,198000
 counting-finish,3200000
 bookend-sevens,2222220
 steep-downhill,90
@@ -224,6 +225,15 @@ top-heavy,99999902
 starts-with-123,222220
 count-to-five,8000
 count-down-five,8000
+next-in-line,359800
+shuffled-twin,745200
+block-party,32400
+ping-pong-floor,48600
+nines-tail,199800
+ones-tail,199800
+zero-gap,48600
+spot-the-difference,4862
+picket-fence,557606
 lucky-seven,113906558
 double-lucky,37379054
 triple-lucky,7618358
@@ -256,6 +266,7 @@ prime-parts,174720
 binary,513
 trinary,13123
 two-tone,39908
+three-tone,1800288
 easy-as-123,1198800
 answer-inside,13701998
 secret-agent,977222
