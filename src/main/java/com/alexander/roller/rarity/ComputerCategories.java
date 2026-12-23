@@ -17,7 +17,7 @@ final class ComputerCategories {
                 "The whole part is a letter's ASCII code: 65 to 90 (A to Z) or 97 to 122 (a to z)", "74.34",
                 f -> (f.whole() >= 65 && f.whole() <= 90) || (f.whole() >= 97 && f.whole() <= 122));
         list.add(COMPUTERS, "java-max-int", "Java max int", "Has 214748 in it, from 2,147,483,647, the largest int in Java",
-                "821,474.81", f -> f.contains("214748"));
+                "821,474.81", f -> f.contains("214748")).explain(Why.contains("214748"));
         addWholeIn(list, "screen-resolution", "Screen resolution",
                 "The whole part is a screen resolution: 480, 720, 1,080, 1,440 or 2,160 (p)", "1,080.46",
                 480, 720, 1_080, 1_440, 2_160);
@@ -51,7 +51,7 @@ final class ComputerCategories {
     // ---------------------------------------------------------------- even-step fillers, batch 2 (added 2026-12-19)
 
     private static void addEvenStepFillersTwo(CategoryList list) {
-        list.add(COMPUTERS, "not-found", "Not found", "Has 404 in it, the web's page-not-found code", "1,404.50", f -> f.contains("404"));
+        list.add(COMPUTERS, "not-found", "Not found", "Has 404 in it, the web's page-not-found code", "1,404.50", f -> f.contains("404")).explain(Why.contains("404"));
         list.add(COMPUTERS, "byte-sized", "Byte sized", "The whole part is 0 to 255, what one byte can hold", "255.40", f -> f.whole() <= 255);
     }
 

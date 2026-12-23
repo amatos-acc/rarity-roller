@@ -319,15 +319,15 @@ final class MathCategories {
         list.whole(MATH, "hex-letters", "Hex letters", "Written in hexadecimal it uses only letters: 48,879 = BEEF",
                 "48,879.00", NumberSets.where(n -> n > 0 && Long.toHexString(n).matches("[a-f]+")));
         list.add(MATH, "first-primes", "First primes", "Has 2357 in it, the first four primes", "212,357.03",
-                f -> f.contains("2357"));
+                f -> f.contains("2357")).explain(Why.contains("2357"));
         list.add(MATH, "square-start", "Square start", "Has 14916 in it, the first squares: 1, 4, 9, 16", "514,916.92",
-                f -> f.contains("14916"));
+                f -> f.contains("14916")).explain(Why.contains("14916"));
         BitSet chart = new BitSet();
         for (int a = 1; a <= 12; a++) for (int b = 1; b <= 12; b++) chart.set(a * b);
         list.add(MATH, "times-table-chart", "Times table chart", "The whole part is an answer on the 12 × 12 times table, like 56 or 132",
                 "132.07", f -> f.whole() <= 144 && chart.get((int) f.whole()));
         list.add(MATH, "gauss-sum", "Gauss sum", "Has 5050 in it: 1 + 2 + ... + 100, the sum young Gauss found", "505,065.03",
-                f -> f.contains("5050"));
+                f -> f.contains("5050")).explain(Why.contains("5050"));
     }
 
     /** How many times the digits must be multiplied together to reach a single digit. */
@@ -373,7 +373,7 @@ final class MathCategories {
         list.add(MATH, "factorial-floor", "Factorial floor", "The whole part is a factorial (1, 2, 6, 24, 120 ... 362,880), any decimals",
                 "5,040.17", f -> factorials.contains(f.whole()));
         list.add(MATH, "fibonacci-start", "Fibonacci start", "Has 11235 in it, the start of the Fibonacci sequence: 1, 1, 2, 3, 5",
-                "211,235.69", f -> f.contains("11235"));
+                "211,235.69", f -> f.contains("11235")).explain(Why.contains("11235"));
     }
 
     // ---------------------------------------------------------------- even-step fillers (added 2026-12-19)
@@ -414,7 +414,7 @@ final class MathCategories {
     // ---------------------------------------------------------------- even-step fillers, batch 2 (added 2026-12-19)
 
     private static void addEvenStepFillersTwo(CategoryList list) {
-        list.add(MATH, "full-circle", "Full circle", "Has 360 in it, the degrees in a circle", "1,360.25", f -> f.contains("360"));
+        list.add(MATH, "full-circle", "Full circle", "Has 360 in it, the degrees in a circle", "1,360.25", f -> f.contains("360")).explain(Why.contains("360"));
         wholeIn(list, "three-divisors", "Three divisors",
                 "The whole part is a prime squared (4, 9, 25, 49 ...), so it has exactly three divisors, any decimals", "49.30",
                 NumberSets.where(n -> {

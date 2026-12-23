@@ -127,7 +127,7 @@ final class GameCategories {
 
     private static void addTierFillers(CategoryList list) {
         list.add(GAMES, "2048-tile", "2048 tile", "Has 2048 in it, the tile you chase in the game 2048", "120,483.75",
-                f -> f.contains("2048"));
+                f -> f.contains("2048")).explain(Why.contains("2048"));
         list.add(GAMES, "knight-dialer", "Knight dialer", "Each digit is a chess knight's move from the last one on a phone keypad",
                 "167,616.06", f -> {
                     if (f.len() < 3) return false;
@@ -153,7 +153,7 @@ final class GameCategories {
         addWholeIn(list, "perfect-score", "Perfect score", "The whole part is a perfect score, any decimals: 147 (snooker), 180 (darts) or 300 (bowling)",
                 "147.44", 147, 180, 300);
         list.add(GAMES, "rubiks-slice", "Rubik's slice", "Has 432520 in it, from the 43,252,003,274,489,856,000 positions of a Rubik's cube",
-                "184,325.20", f -> f.contains("432520"));
+                "184,325.20", f -> f.contains("432520")).explain(Why.contains("432520"));
     }
 
     // ---------------------------------------------------------------- even-step fillers (added 2026-12-19)

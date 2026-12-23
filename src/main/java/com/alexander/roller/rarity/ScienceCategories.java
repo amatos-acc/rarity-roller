@@ -84,7 +84,7 @@ final class ScienceCategories {
                 "A note's frequency in Hz in the middle octave, C4 to B4: 261.63 (middle C), 277.18, 293.66, 311.13, 329.63, 349.23, 369.99, 392.00, 415.30, 440.00, 466.16 or 493.88",
                 "261.63", 26_163, 27_718, 29_366, 31_113, 32_963, 34_923, 36_999, 39_200, 41_530, 44_000, 46_616, 49_388);
         list.add(SCIENCE, "doubling-time", "Doubling time", "Has 1248 or 8421 in it, digits doubling or halving", "12,480.49",
-                f -> f.contains("1248") || f.contains("8421"));
+                f -> f.contains("1248") || f.contains("8421")).explain(Why.contains("1248", "8421"));
     }
 
     private static void addEarth(CategoryList list) {

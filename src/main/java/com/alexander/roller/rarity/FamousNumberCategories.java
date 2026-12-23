@@ -91,43 +91,43 @@ final class FamousNumberCategories {
     /** A famous number hidden somewhere in the digits. */
     private static void addHiddenFamous(CategoryList list) {
         list.add(FAMOUS, "moon-landing", "Moon landing", "Has 1969 in it, the year of the Moon landing", "719,690.44",
-                f -> f.contains("1969"));
+                f -> f.contains("1969")).explain(Why.contains("1969"));
         list.add(FAMOUS, "magic-trick", "Magic trick", "Has 1089 in it, the answer to the reverse-and-subtract trick",
-                "210,893.17", f -> f.contains("1089"));
+                "210,893.17", f -> f.contains("1089")).explain(Why.contains("1089"));
         list.add(FAMOUS, "arabian-nights", "Arabian Nights", "Has 1001 in it, as in A Thousand and One Nights",
-                "410,013.25", f -> f.contains("1001"));
+                "410,013.25", f -> f.contains("1001")).explain(Why.contains("1001"));
         list.add(FAMOUS, "munchhausen", "Münchhausen", "Has 3435 in it: 3³ + 4⁴ + 3³ + 5⁵ = 3,435", "534,350.82",
-                f -> f.contains("3435"));
+                f -> f.contains("3435")).explain(Why.contains("3435"));
         list.add(FAMOUS, "all-in-one", "All in one", "Has 2520 in it, the smallest number divisible by 1 to 10",
-                "725,201.66", f -> f.contains("2520"));
+                "725,201.66", f -> f.contains("2520")).explain(Why.contains("2520"));
         list.add(FAMOUS, "golden-slice", "Golden slice", "Has 1618 in it, from the golden ratio (1.618...)", "51,618.23",
-                f -> f.contains("1618"));
+                f -> f.contains("1618")).explain(Why.contains("1618"));
         list.add(FAMOUS, "root-two-slice", "Root two slice", "Has 1414 in it, from the square root of 2 (1.414...)",
-                "214,142.57", f -> f.contains("1414"));
+                "214,142.57", f -> f.contains("1414")).explain(Why.contains("1414"));
         list.add(FAMOUS, "kaprekar-inside", "Kaprekar inside", "Has 6174 in it, Kaprekar's constant", "361,740.12",
-                f -> f.contains("6174"));
+                f -> f.contains("6174")).explain(Why.contains("6174"));
         list.add(FAMOUS, "taxicab-inside", "Taxicab inside", "Has 1729 in it, Ramanujan's taxicab number", "817,290.55",
-                f -> f.contains("1729"));
+                f -> f.contains("1729")).explain(Why.contains("1729"));
         list.add(FAMOUS, "root-three-slice", "Root three slice", "Has 173205 in it, from the square root of 3 (1.73205...)",
-                "173,205.08", f -> f.contains("173205"));
+                "173,205.08", f -> f.contains("173205")).explain(Why.contains("173205"));
         list.add(FAMOUS, "light-slice", "Light slice", "Has 299792 in it, from the speed of light (299,792 km/s)",
-                "299,792.11", f -> f.contains("299792"));
+                "299,792.11", f -> f.contains("299792")).explain(Why.contains("299792"));
         list.add(FAMOUS, "avogadro-slice", "Avogadro slice", "Has 602214 in it, from Avogadro's number (6.02214 × 10²³)",
-                "602,214.08", f -> f.contains("602214"));
+                "602,214.08", f -> f.contains("602214")).explain(Why.contains("602214"));
         list.add(FAMOUS, "gravity-slice", "Gravity slice", "Has 980665 in it, from standard gravity (9.80665 m/s²)",
-                "980,665.00", f -> f.contains("980665"));
+                "980,665.00", f -> f.contains("980665")).explain(Why.contains("980665"));
         list.add(FAMOUS, "planck-slice", "Planck slice", "Has 662607 in it, from Planck's constant (6.62607 × 10⁻³⁴)",
-                "966,260.73", f -> f.contains("662607"));
+                "966,260.73", f -> f.contains("662607")).explain(Why.contains("662607"));
         list.add(FAMOUS, "jennys-number", "Jenny's number", "Has 867530 in it, from the song 867-5309/Jenny",
-                "867,530.95", f -> f.contains("867530"));
+                "867,530.95", f -> f.contains("867530")).explain(Why.contains("867530"));
         list.add(FAMOUS, "gamma-slice", "Gamma slice", "Has 577215 in it, from the Euler-Mascheroni constant (0.577215...)",
-                "577,215.66", f -> f.contains("577215"));
+                "577,215.66", f -> f.contains("577215")).explain(Why.contains("577215"));
         list.add(FAMOUS, "ln-two-slice", "ln 2 slice", "Has 693147 in it, from the natural log of 2 (0.693147...)",
-                "693,147.18", f -> f.contains("693147"));
+                "693,147.18", f -> f.contains("693147")).explain(Why.contains("693147"));
         list.add(FAMOUS, "feigenbaum-slice", "Feigenbaum slice", "Has 466920 in it, from the chaos constant (4.66920...)",
-                "466,920.16", f -> f.contains("466920"));
+                "466,920.16", f -> f.contains("466920")).explain(Why.contains("466920"));
         list.add(FAMOUS, "root-five-slice", "Root five slice", "Has 223606 in it, from the square root of 5 (2.23606...)",
-                "223,606.79", f -> f.contains("223606"));
+                "223,606.79", f -> f.contains("223606")).explain(Why.contains("223606"));
     }
 
     /** The whole part is in a set; any decimals. */
@@ -218,9 +218,9 @@ final class FamousNumberCategories {
     // ---------------------------------------------------------------- even-step fillers, batch 2 (added 2026-12-19)
 
     private static void addEvenStepFillersTwo(CategoryList list) {
-        list.add(FAMOUS, "nine-one-one", "Nine one one", "Has 911 in it", "4,911.20", f -> f.contains("911"));
-        list.add(FAMOUS, "every-day", "Every day", "Has 365 in it", "13,650.42", f -> f.contains("365"));
-        list.add(FAMOUS, "twenty-four-seven", "Twenty-four seven", "Has 247 in it, like 24/7", "2,470.15", f -> f.contains("247"));
+        list.add(FAMOUS, "nine-one-one", "Nine one one", "Has 911 in it", "4,911.20", f -> f.contains("911")).explain(Why.contains("911"));
+        list.add(FAMOUS, "every-day", "Every day", "Has 365 in it", "13,650.42", f -> f.contains("365")).explain(Why.contains("365"));
+        list.add(FAMOUS, "twenty-four-seven", "Twenty-four seven", "Has 247 in it, like 24/7", "2,470.15", f -> f.contains("247")).explain(Why.contains("247"));
         list.add(FAMOUS, "minute-of-the-day", "Minute of the day", "The whole part is 0 to 1,439, a minute of the day", "720.15",
                 f -> f.whole() <= 1_439);
         list.add(FAMOUS, "day-of-the-year", "Day of the year", "The whole part is 1 to 366, a day of the year", "256.08",
@@ -251,9 +251,9 @@ final class FamousNumberCategories {
 
     private static void addThemeGaps(CategoryList list) {
         list.add(FAMOUS, "triple-eight", "Triple eight", "Has 888 in it, the luckiest number in China", "218,882.40",
-                f -> f.contains("888"));
-        list.add(FAMOUS, "pi-inside", "Pi inside", "Has 314 in it, the start of pi", "52,314.07", f -> f.contains("314"));
+                f -> f.contains("888")).explain(Why.contains("888"));
+        list.add(FAMOUS, "pi-inside", "Pi inside", "Has 314 in it, the start of pi", "52,314.07", f -> f.contains("314")).explain(Why.contains("314"));
         list.add(FAMOUS, "six-seven-inside", "Six seven inside", "Has 67 in it (six seven!)", "1,267.40",
-                f -> f.contains("67"));
+                f -> f.contains("67")).explain(Why.contains("67"));
     }
 }

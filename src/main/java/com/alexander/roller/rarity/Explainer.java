@@ -18,14 +18,29 @@ public interface Explainer {
 
     void explain(RollFacts f, Steps out);
 
+    /**
+     * This explainer, then another one: {@code Why.ends(1).then(Why.runs())}. A default
+     * method gives every Explainer this ability, lambdas included.
+     */
+    default Explainer then(Explainer next) {
+        return (f, out) -> {
+            explain(f, out);
+            next.explain(f, out);
+        };
+    }
+
     /** Collects the lines and highlighted digits while an explainer runs. */
     final class Steps {
         private final List<String> lines = new ArrayList<>();
         private final TreeSet<Integer> marked = new TreeSet<>();   // sorted, no repeats
 
-        /** Adds one step. Returns this, so calls can be chained: out.line(...).mark(3). */
+        /**
+         * Adds one step. Returns this, so calls can be chained: out.line(...).mark(3).
+         * A line that is already there is skipped, so chained explainers don't repeat
+         * themselves.
+         */
         public Steps line(String text) {
-            lines.add(text);
+            if (!lines.contains(text)) lines.add(text);
             return this;
         }
 
