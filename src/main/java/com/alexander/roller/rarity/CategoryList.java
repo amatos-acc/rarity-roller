@@ -74,7 +74,7 @@ final class CategoryList {
     /** A whole number (.00) that belongs to the given set. */
     Draft whole(Theme theme, String id, String name, String description, String example, BitSet set) {
         return add(theme, id, name, description, example, f -> f.isWhole() && set.get((int) f.whole()))
-                .explain(Why.wholePart());
+                .explain(Why.inSet(Why.Source.WHOLE_NUMBER, set));
     }
 
     /** Any one of several exact values, positive or negative, in any theme (not counted as famous). */

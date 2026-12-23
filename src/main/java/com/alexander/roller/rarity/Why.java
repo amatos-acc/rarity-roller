@@ -3,8 +3,13 @@ package com.alexander.roller.rarity;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
+import java.util.BitSet;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.NavigableSet;
+import java.util.TreeSet;
+import java.util.function.LongPredicate;
 import java.util.StringJoiner;
 import java.util.function.IntPredicate;
 
@@ -588,6 +593,397 @@ final class Why {
                     out.line("There's no " + p + " anywhere in it.");
                 }
             }
+        };
+    }
+
+    // ---------- Maths: which number does the rule look at? ----------
+
+    /**
+     * The number a maths rule reads. Each constant writes its own first line, highlights its
+     * digits and hands the number back, so one explainer works for all three kinds of rule.
+     */
+    enum Source {
+        /** A whole number, .00 exactly ("A whole number that is prime"). */
+        WHOLE_NUMBER {
+            long intro(RollFacts f, Explainer.Steps out) {
+                out.markRange(0, wholeDigits(f));
+                out.line(f.isWhole() ? "It is a whole number: " + n(f.whole()) + "."
+                        : String.format(Locale.US, "It has decimals (.%02d), so it isn't a whole number. Its whole part is %s.",
+                                f.dec(), n(f.whole())));
+                return f.whole();
+            }
+        },
+        /** The whole part, any decimals ("The whole part is prime, any decimals"). */
+        WHOLE_PART {
+            long intro(RollFacts f, Explainer.Steps out) {
+                out.markRange(0, wholeDigits(f));
+                out.line("The whole part (before the point, ignoring the sign) is " + n(f.whole()) + ".");
+                return f.whole();
+            }
+        },
+        /** Every digit read as one number, point ignored ("The digits, read as one number ..."). */
+        ALL_DIGITS {
+            long intro(RollFacts f, Explainer.Steps out) {
+                out.markRange(0, f.len());
+                out.line("Read as one number (no sign, commas or point), its digits make " + n(f.abs()) + ".");
+                return f.abs();
+            }
+        };
+
+        abstract long intro(RollFacts f, Explainer.Steps out);
+    }
+
+    // ---------- Maths helpers ----------
+
+    /** The prime factors of n, smallest first, with repeats: 12 → [2, 2, 3]. Works past 1,000,000. */
+    static List<Long> primeFactors(long n) {
+        List<Long> found = new ArrayList<>();
+        for (long p = 2; p * p <= n; p++) {
+            while (n % p == 0) {
+                found.add(p);
+                n /= p;
+            }
+        }
+        if (n > 1) found.add(n);
+        return found;
+    }
+
+    private static final String SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+
+    /** 5 → ⁵, 12 → ¹². */
+    static String power(int exponent) {
+        StringBuilder sb = new StringBuilder();
+        for (char c : String.valueOf(exponent).toCharArray()) sb.append(SUPERSCRIPTS.charAt(c - '0'));
+        return sb.toString();
+    }
+
+    /** Prime factors written with powers: [2, 2, 2, 3, 5] → 2³ × 3 × 5. */
+    static String product(List<Long> factors) {
+        StringJoiner j = new StringJoiner(" × ");
+        for (int i = 0; i < factors.size(); ) {
+            int k = i;
+            while (k < factors.size() && factors.get(k).equals(factors.get(i))) k++;
+            j.add(n(factors.get(i)) + (k - i > 1 ? power(k - i) : ""));
+            i = k;
+        }
+        return j.toString();
+    }
+
+    static boolean isPrime(long n) {
+        return n >= 2 && primeFactors(n).size() == 1;
+    }
+
+    /** "prime" or "not prime (= 3 × 7³)". */
+    static String primeOrNot(long n) {
+        if (n < 2) return "not prime";
+        List<Long> f = primeFactors(n);
+        return f.size() == 1 ? "prime" : "not prime (" + n(n) + " = " + product(f) + ")";
+    }
+
+    /** Writes the factoring steps for n, dividing by the smallest prime each time. */
+    static void factorSteps(long n, Explainer.Steps out) {
+        if (n < 2) {
+            out.line(n(n) + " has no prime factors (primes start at 2).");
+            return;
+        }
+        List<Long> f = primeFactors(n);
+        if (f.size() == 1) {
+            out.line("No prime up to √" + n(n) + " ≈ " + n((long) Math.sqrt(n)) + " divides it evenly, so "
+                    + n(n) + " is prime.");
+            return;
+        }
+        StringJoiner chain = new StringJoiner(" → ");
+        long m = n;
+        for (int i = 0; i < f.size() - 1; i++) {
+            chain.add(n(m) + " ÷ " + n(f.get(i)) + " = " + n(m / f.get(i)));
+            m /= f.get(i);
+        }
+        chain.add(n(m) + " is prime");
+        out.line("Divide by the smallest prime that fits, again and again: " + chain + ".");
+        long different = f.stream().distinct().count();
+        out.line("So " + n(n) + " = " + product(f) + ": " + word(f.size()) + " prime factors"
+                + (different == f.size() ? ", all different." : " counting repeats (" + word((int) different) + " different primes)."));
+    }
+
+    // ---------- Maths explainers ----------
+
+    /** Factors the number, step by step. */
+    static Explainer factors(Source source) {
+        return (f, out) -> factorSteps(source.intro(f, out), out);
+    }
+
+    /** Checks the numbers a set distance away: is n − 2 or n + 2 prime? */
+    static Explainer nearbyPrimes(Source source, int... gaps) {
+        return (f, out) -> {
+            long v = source.intro(f, out);
+            for (int gap : gaps) {
+                out.line(n(v) + " − " + gap + " = " + n(v - gap) + " is " + primeOrNot(v - gap) + "; "
+                        + n(v) + " + " + gap + " = " + n(v + gap) + " is " + primeOrNot(v + gap) + ".");
+            }
+        };
+    }
+
+    /** Sophie Germain: is 2p + 1 prime too? */
+    static Explainer doublePlusOne(Source source) {
+        return (f, out) -> {
+            long v = source.intro(f, out);
+            out.line("2 × " + n(v) + " + 1 = " + n(2 * v + 1) + ", which is " + primeOrNot(2 * v + 1) + ".");
+        };
+    }
+
+    /** Emirp: the number backwards, and whether that is prime. */
+    static Explainer backwardsPrime(Source source) {
+        return (f, out) -> {
+            long v = source.intro(f, out);
+            long r = NumberSets.reverse(v);
+            out.line("Backwards it is " + n(r) + (r == v ? ", the same number" : ", which is " + primeOrNot(r)) + ".");
+        };
+    }
+
+    /** The closest primes below and above. */
+    static Explainer nearestPrimes(Source source) {
+        return (f, out) -> {
+            long v = source.intro(f, out);
+            long below = v - 1, above = v + 1;
+            while (below >= 2 && !isPrime(below)) below--;
+            while (!isPrime(above)) above++;
+            out.line((below >= 2 ? "The closest prime below is " + n(below) + " (" + (v - below) + " away)"
+                    : "There is no prime below it") + "; the closest above is " + n(above) + " (" + (above - v) + " away).");
+        };
+    }
+
+    /** Proper divisors (every divisor smaller than the number), added up. */
+    static Explainer divisorSum(Source source) {
+        return (f, out) -> {
+            long v = source.intro(f, out);
+            if (v < 1) {
+                out.line("0 has no divisors to add up.");
+                return;
+            }
+            List<Long> divisors = new ArrayList<>();
+            for (long d = 1; d < v && d <= v / 2; d++) if (v % d == 0) divisors.add(d);
+            long sum = divisors.stream().mapToLong(Long::longValue).sum();
+            StringJoiner j = new StringJoiner(", ");
+            for (int i = 0; i < divisors.size(); i++) {
+                if (i == 24 && divisors.size() > 26) { j.add("… " + (divisors.size() - 25) + " more …"); i = divisors.size() - 2; continue; }
+                j.add(n(divisors.get(i)));
+            }
+            out.line("Its divisors smaller than itself: " + (divisors.isEmpty() ? "none" : j) + ".");
+            out.line("They add up to " + n(sum) + ", which is " + (sum > v ? "more than" : sum < v ? "less than" : "exactly")
+                    + " " + n(v) + ".");
+        };
+    }
+
+    /** Amicable: the divisor sum, then the divisor sum of that, to see if it comes back. */
+    static Explainer amicable(Source source) {
+        return divisorSum(source).then((f, out) -> {
+            long v = f.whole();
+            long partner = NumberSets.properDivisorSum((int) v);
+            if (v < 1 || partner < 1 || partner > NumberSets.MAX_WHOLE) return;
+            long back = NumberSets.properDivisorSum((int) partner);
+            out.line(partner == v ? "That's the number itself, so it is perfect, not part of a pair."
+                    : "Now " + n(partner) + "'s smaller divisors add up to " + n(back) + (back == v
+                            ? ": back to " + n(v) + ", so " + n(v) + " and " + n(partner) + " are a pair."
+                            : ", not back to " + n(v) + "."));
+        });
+    }
+
+    /** How many divisors the number has, from its prime factors. */
+    static Explainer divisorCount(Source source) {
+        return (f, out) -> {
+            long v = source.intro(f, out);
+            if (v < 1) {
+                out.line("0 isn't counted: every number divides it.");
+                return;
+            }
+            List<Long> fs = primeFactors(v);
+            long count = 1;
+            StringJoiner how = new StringJoiner(" × ");
+            for (int i = 0; i < fs.size(); ) {
+                int k = i;
+                while (k < fs.size() && fs.get(k).equals(fs.get(i))) k++;
+                count *= (k - i + 1);
+                how.add(String.valueOf(k - i + 1));
+                i = k;
+            }
+            out.line(v == 1 ? "1 has just one divisor: itself."
+                    : n(v) + " = " + product(fs) + ", so it has " + how + " = " + n(count) + " divisors (add 1 to each power, then multiply).");
+        };
+    }
+
+    /** Smith number: the digit sum of the number against the digit sum of its prime factors. */
+    static Explainer smith(Source source) {
+        return (f, out) -> {
+            long v = source.intro(f, out);
+            if (v < 2) {
+                out.line(n(v) + " has no prime factors.");
+                return;
+            }
+            List<Long> fs = primeFactors(v);
+            StringJoiner plus = new StringJoiner(" + ");
+            int factorDigits = 0;
+            for (long p : fs) {
+                for (char c : Long.toString(p).toCharArray()) plus.add(String.valueOf(c));
+                factorDigits += NumberSets.digitSum(p);
+            }
+            StringJoiner own = new StringJoiner(" + ");
+            for (char c : Long.toString(v).toCharArray()) own.add(String.valueOf(c));
+            out.line(fs.size() == 1 ? n(v) + " is prime, and primes don't count."
+                    : n(v) + " = " + String.join(" × ", fs.stream().map(Why::n).toList()) + ".");
+            if (fs.size() > 1) {
+                out.line("Its digits: " + own + " = " + NumberSets.digitSum(v) + ".");
+                out.line("Its prime factors' digits: " + plus + " = " + factorDigits + ".");
+            }
+        };
+    }
+
+    /** Divides the number by d and shows the remainder. */
+    static Explainer divides(Source source, long d) {
+        return (f, out) -> {
+            long v = source.intro(f, out);
+            out.line(n(v) + " ÷ " + n(d) + " = " + n(v / d) + (v % d == 0 ? " exactly, with nothing left over."
+                    : ", remainder " + n(v % d) + "."));
+        };
+    }
+
+    /** The remainders after dividing by each number. */
+    static Explainer remainders(Source source, long... ds) {
+        return (f, out) -> {
+            long v = source.intro(f, out);
+            StringJoiner j = new StringJoiner("; ");
+            for (long d : ds) j.add(n(v) + " ÷ " + d + " leaves " + v % d);
+            out.line(j + ".");
+        };
+    }
+
+    /** Divides the number by each of its own digits. */
+    static Explainer byEachDigit(Source source) {
+        return (f, out) -> {
+            long v = source.intro(f, out);
+            StringJoiner j = new StringJoiner("; ");
+            for (long d : new TreeSet<>(Long.toString(v).chars().mapToObj(c -> (long) (c - '0')).toList())) {
+                if (d != 0) j.add("÷ " + d + (v % d == 0 ? " ✓" : " leaves " + v % d));
+            }
+            out.line("Dividing " + n(v) + " by each digit (0s skipped): " + j + ".");
+        };
+    }
+
+    /** Zuckerman: divides by its digits multiplied together. */
+    static Explainer byDigitProduct(Source source) {
+        return (f, out) -> {
+            long v = source.intro(f, out);
+            long product = 1;
+            StringJoiner j = new StringJoiner(" × ");
+            for (char c : Long.toString(v).toCharArray()) { product *= c - '0'; j.add(String.valueOf(c)); }
+            out.line("Its digits multiplied: " + j + " = " + n(product) + ".");
+            out.line(product == 0 ? "A 0 makes that 0, and nothing divides by 0."
+                    : n(v) + " ÷ " + n(product) + " = " + n(v / product) + (v % product == 0 ? " exactly." : ", remainder " + n(v % product) + "."));
+        };
+    }
+
+    /** Reverse multiple: the number backwards, then the number divided by that. */
+    static Explainer byReverse(Source source) {
+        return (f, out) -> {
+            long v = source.intro(f, out);
+            long r = NumberSets.reverse(v);
+            out.line("Backwards it is " + n(r) + ".");
+            if (r == v || r == 0) out.line(r == 0 ? "That is 0, which nothing divides by." : "That's the same number, which doesn't count.");
+            else out.line(n(v) + " ÷ " + n(r) + " = " + n(v / r) + (v % r == 0 ? " exactly." : ", remainder " + n(v % r) + "."));
+        };
+    }
+
+    /** Harshad: divides by its own digit sum. */
+    static Explainer byDigitSum(Source source) {
+        return (f, out) -> {
+            long v = source.intro(f, out);
+            int sum = NumberSets.digitSum(v);
+            out.line("Its digits add up to " + sum + ".");
+            if (sum > 0) out.line(n(v) + " ÷ " + sum + " = " + n(v / sum) + (v % sum == 0 ? " exactly." : ", remainder " + n(v % sum) + "."));
+        };
+    }
+
+    /** The k-th root: √1,521 = 39, or falls between two whole roots. */
+    static Explainer root(Source source, int k) {
+        return (f, out) -> {
+            long v = source.intro(f, out);
+            long r = Math.round(Math.pow(v, 1.0 / k));
+            while (r > 0 && pow(r, k) > v) r--;
+            while (pow(r + 1, k) <= v) r++;
+            String name = k == 2 ? "square root" : k == 3 ? "cube root" : ordinal(k) + " root";
+            if (pow(r, k) == v) {
+                out.line("Its " + name + " is exactly " + n(r) + ": " + n(r) + power(k) + " = " + n(v) + ".");
+            } else {
+                out.line("Its " + name + " isn't a whole number: " + n(r) + power(k) + " = " + n(pow(r, k)) + " and "
+                        + n(r + 1) + power(k) + " = " + n(pow(r + 1, k)) + ", and " + n(v) + " falls between them.");
+            }
+        };
+    }
+
+    private static long pow(long base, int k) {
+        long result = 1;
+        for (int i = 0; i < k; i++) result *= base;
+        return result;
+    }
+
+    /** A power of the base: 65,536 = 2¹⁶, or between two powers. */
+    static Explainer powerOf(Source source, int base) {
+        return (f, out) -> {
+            long v = source.intro(f, out);
+            long p = 1;
+            int e = 0;
+            while (p * base <= v) { p *= base; e++; }
+            if (v == 0) out.line("0 isn't a power of " + base + ".");
+            else if (p == v) out.line(n(v) + " = " + base + power(e) + ", a power of " + base + ".");
+            else out.line(n(v) + " falls between " + base + power(e) + " = " + n(p) + " and " + base + power(e + 1)
+                    + " = " + n(p * base) + ".");
+        };
+    }
+
+    /** Writes the number in binary and counts its 1s. */
+    static Explainer binary(Source source) {
+        return (f, out) -> {
+            long v = source.intro(f, out);
+            out.line("In binary (base 2), " + n(v) + " is " + Long.toBinaryString(v) + ", with " + word(Long.bitCount(v))
+                    + " 1" + (Long.bitCount(v) == 1 ? "" : "s") + ".");
+        };
+    }
+
+    /** The members of a set closest to the number, from a BitSet (whole numbers that belong). */
+    static Explainer inSet(Source source, BitSet set) {
+        return near(source, v -> v > 0 ? set.previousSetBit((int) Math.min(v - 1, Integer.MAX_VALUE)) : -1,
+                v -> v + 1 <= Integer.MAX_VALUE ? set.nextSetBit((int) v + 1) : -1, v -> v <= Integer.MAX_VALUE && set.get((int) v));
+    }
+
+    /** The members of a set closest to the number, from a list of the values that belong. */
+    static Explainer inSet(Source source, Collection<Long> values) {
+        NavigableSet<Long> sorted = new TreeSet<>(values);
+        return near(source, v -> orMinus(sorted.lower(v)), v -> orMinus(sorted.higher(v)), sorted::contains);
+    }
+
+    /** The members closest to the number, found by testing the numbers next to it one by one. */
+    static Explainer inSet(Source source, LongPredicate test) {
+        int reach = 2_000_000;
+        return near(source, v -> {
+            for (long x = v - 1; x >= 0 && x >= v - reach; x--) if (test.test(x)) return x;
+            return -1;
+        }, v -> {
+            for (long x = v + 1; x <= v + reach; x++) if (test.test(x)) return x;
+            return -1;
+        }, test);
+    }
+
+    private static long orMinus(Long value) {
+        return value == null ? -1 : value;
+    }
+
+    private static Explainer near(Source source, java.util.function.LongUnaryOperator below,
+                                  java.util.function.LongUnaryOperator above, LongPredicate member) {
+        return (f, out) -> {
+            long v = source.intro(f, out);
+            long lo = below.applyAsLong(v), hi = above.applyAsLong(v);
+            String around = (lo >= 0 ? n(lo) : "none") + " below and " + (hi >= 0 ? n(hi) : "none") + " above";
+            out.line(member.test(v) ? n(v) + " is one of the numbers that fit (the nearest others are " + around + ")."
+                    : n(v) + " isn't one of the numbers that fit. The nearest that do: " + around + ".");
         };
     }
 }

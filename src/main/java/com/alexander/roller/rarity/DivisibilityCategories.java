@@ -8,10 +8,10 @@ final class DivisibilityCategories {
     private DivisibilityCategories() {}
 
     static void addTo(CategoryList list) {
-        list.add(DIVISIBILITY, "even-steven", "Even Steven", "Ends in an even digit", "1,204.38", f -> f.last() % 2 == 0);
-        list.add(DIVISIBILITY, "odd-one", "Odd one out", "Ends in an odd digit", "1,204.37", f -> f.last() % 2 == 1);
+        list.add(DIVISIBILITY, "even-steven", "Even Steven", "Ends in an even digit", "1,204.38", f -> f.last() % 2 == 0).explain(Why.finish(1));
+        list.add(DIVISIBILITY, "odd-one", "Odd one out", "Ends in an odd digit", "1,204.37", f -> f.last() % 2 == 1).explain(Why.finish(1));
         list.add(DIVISIBILITY, "prime-finish", "Prime finish", "Ends in 2, 3, 5 or 7", "4,512.37",
-                f -> f.last() == 2 || f.last() == 3 || f.last() == 5 || f.last() == 7);
+                f -> f.last() == 2 || f.last() == 3 || f.last() == 5 || f.last() == 7).explain(Why.finish(1));
         Object[][] divisors = {
                 {3, "Trio", "-4,512.36"}, {4, "Four square", "4,512.36"}, {6, "Half dozen", "4,512.36"},
                 {7, "Seven days", "7,012.18"}, {8, "Pieces of eight", "4,514.40"}, {9, "Nine lives", "4,512.33"},
@@ -23,17 +23,17 @@ final class DivisibilityCategories {
             int n = (int) row[0];
             list.add(DIVISIBILITY, "divisible-by-" + n, (String) row[1],
                     "The digits, read as one number, divide evenly by " + n, (String) row[2],
-                    f -> f.abs() % n == 0);
+                    f -> f.abs() % n == 0).explain(Why.divides(Why.Source.ALL_DIGITS, n));
         }
         list.add(DIVISIBILITY, "prime-suspect", "Prime suspect", "The digits, read as one number, make a prime", "1,234.57",
-                f -> NumberSets.isPrime(f.abs()));
+                f -> NumberSets.isPrime(f.abs())).explain(Why.factors(Why.Source.ALL_DIGITS));
         list.add(DIVISIBILITY, "hidden-square", "Hidden square", "The digits, read as one number, make a perfect square", "15.21",
-                f -> NumberSets.isPerfectPower(f.abs(), 2));
+                f -> NumberSets.isPerfectPower(f.abs(), 2)).explain(Why.root(Why.Source.ALL_DIGITS, 2));
         list.add(DIVISIBILITY, "hidden-cube", "Hidden cube", "The digits, read as one number, make a perfect cube", "17.28",
-                f -> NumberSets.isPerfectPower(f.abs(), 3));
+                f -> NumberSets.isPerfectPower(f.abs(), 3)).explain(Why.root(Why.Source.ALL_DIGITS, 3));
         list.add(DIVISIBILITY, "hidden-power-of-two", "Hidden power of two",
                 "The digits, read as one number, make a power of 2", "655.36",
-                f -> f.abs() > 0 && Long.bitCount(f.abs()) == 1);
+                f -> f.abs() > 0 && Long.bitCount(f.abs()) == 1).explain(Why.powerOf(Why.Source.ALL_DIGITS, 2));
 
         addDivisors(list);
         addPuzzles(list);
@@ -44,7 +44,8 @@ final class DivisibilityCategories {
 
     /** All the digits read as one number divide evenly by n: exactly 1 in n of all rolls. */
     private static void addDivisor(CategoryList list, String id, String name, String description, String example, long n) {
-        list.add(DIVISIBILITY, id, name, description, example, f -> f.abs() % n == 0);
+        list.add(DIVISIBILITY, id, name, description, example, f -> f.abs() % n == 0)
+                .explain(Why.divides(Why.Source.ALL_DIGITS, n));
     }
 
     private static void addDivisors(CategoryList list) {
@@ -86,25 +87,25 @@ final class DivisibilityCategories {
                         if (digit != 0 && n % digit != 0) return false;
                     }
                     return true;
-                });
+                }).explain(Why.byEachDigit(Why.Source.ALL_DIGITS));
         list.add(DIVISIBILITY, "sunzis-puzzle", "Sunzi's puzzle",
                 "Leaves 2 when divided by 3, 3 when divided by 5 and 2 when divided by 7 (a 1,700-year-old puzzle)",
-                "580,217.63", f -> f.abs() % 3 == 2 && f.abs() % 5 == 3 && f.abs() % 7 == 2);
+                "580,217.63", f -> f.abs() % 3 == 2 && f.abs() % 5 == 3 && f.abs() % 7 == 2).explain(Why.remainders(Why.Source.ALL_DIGITS, 3, 5, 7));
         list.add(DIVISIBILITY, "one-left-over", "One left over", "Leaves 1 when divided by any number from 2 to 10",
-                "650,160.01", f -> f.abs() % 2_520 == 1);
+                "650,160.01", f -> f.abs() % 2_520 == 1).explain(Why.remainders(Why.Source.ALL_DIGITS, 2, 3, 4, 5, 6, 7, 8, 9, 10));
         list.add(DIVISIBILITY, "zuckerman", "Zuckerman", "Divides evenly by its digits multiplied together: 111,195 ÷ 45",
                 "1,111.95", f -> {
                     long n = f.abs();
                     long product = 1;
                     for (long m = n; m > 0; m /= 10) product *= m % 10;
                     return n > 0 && product > 0 && n % product == 0;
-                });
+                }).explain(Why.byDigitProduct(Why.Source.ALL_DIGITS));
         list.add(DIVISIBILITY, "reverse-multiple", "Reverse multiple", "A multiple of its own reverse: 8,712 = 4 × 2,178",
                 "87.12", f -> {
                     long n = f.abs();
                     long reversed = NumberSets.reverse(n);
                     return n % 10 != 0 && reversed != n && n % reversed == 0;
-                });
+                }).explain(Why.byReverse(Why.Source.ALL_DIGITS));
     }
 
     // ---------------------------------------------------------------- even-step fillers (added 2026-12-19)
@@ -115,7 +116,7 @@ final class DivisibilityCategories {
             int n = (int) row[0];
             list.add(DIVISIBILITY, "divisible-by-" + n, (String) row[1],
                     "The digits, read as one number, divide evenly by " + n, (String) row[2],
-                    f -> f.abs() % n == 0);
+                    f -> f.abs() % n == 0).explain(Why.divides(Why.Source.ALL_DIGITS, n));
         }
     }
 }

@@ -11,23 +11,23 @@ final class MathCategories {
 
     static void addTo(CategoryList list) {
         BitSet primes = NumberSets.PRIMES;
-        list.whole(MATH, "prime-time", "Prime time", "A whole number that is prime", "7,919.00", primes);
+        list.whole(MATH, "prime-time", "Prime time", "A whole number that is prime", "7,919.00", primes).explain(Why.factors(Why.Source.WHOLE_NUMBER));
         list.whole(MATH, "twin-prime", "Twin prime", "A prime with another prime 2 away", "-1,031.00",
                 NumberSets.where(n -> primes.get((int) n) && ((n >= 2 && primes.get((int) n - 2))
-                        || (n + 2 <= NumberSets.MAX_WHOLE && primes.get((int) n + 2)))));
+                        || (n + 2 <= NumberSets.MAX_WHOLE && primes.get((int) n + 2))))).explain(Why.factors(Why.Source.WHOLE_NUMBER).then(Why.nearbyPrimes(Why.Source.WHOLE_NUMBER, 2)));
         list.whole(MATH, "palindromic-prime", "Palindromic prime", "A prime that reads the same both ways", "10,301.00",
-                NumberSets.where(n -> primes.get((int) n) && NumberSets.isPalindrome(n)));
+                NumberSets.where(n -> primes.get((int) n) && NumberSets.isPalindrome(n))).explain(Why.factors(Why.Source.WHOLE_NUMBER).then(Why.mirrorWhole()));
         list.whole(MATH, "happy-number", "Happy number", "Squaring and adding its digits over and over reaches 1", "-1,000.00",
                 NumberSets.where(NumberSets::isHappy));
-        list.whole(MATH, "perfect-square", "Perfect square", "A whole number times itself", "1,024.00", NumberSets.kthPowers(2));
-        list.whole(MATH, "perfect-cube", "Perfect cube", "A whole number cubed", "3,375.00", NumberSets.kthPowers(3));
-        list.whole(MATH, "fourth-power", "Fourth power", "A whole number to the 4th power", "-20,736.00", NumberSets.kthPowers(4));
-        list.whole(MATH, "fifth-power", "Fifth power", "A whole number to the 5th power", "248,832.00", NumberSets.kthPowers(5));
-        list.whole(MATH, "sixth-power", "Sixth power", "A whole number to the 6th power", "46,656.00", NumberSets.kthPowers(6));
-        list.whole(MATH, "seventh-power", "Seventh power", "A whole number to the 7th power", "78,125.00", NumberSets.kthPowers(7));
-        list.whole(MATH, "eighth-power", "Eighth power", "A whole number to the 8th power", "390,625.00", NumberSets.kthPowers(8));
-        list.whole(MATH, "ninth-power", "Ninth power", "A whole number to the 9th power", "262,144.00", NumberSets.kthPowers(9));
-        list.whole(MATH, "tenth-power", "Tenth power", "A whole number to the 10th power", "59,049.00", NumberSets.kthPowers(10));
+        list.whole(MATH, "perfect-square", "Perfect square", "A whole number times itself", "1,024.00", NumberSets.kthPowers(2)).explain(Why.root(Why.Source.WHOLE_NUMBER, 2));
+        list.whole(MATH, "perfect-cube", "Perfect cube", "A whole number cubed", "3,375.00", NumberSets.kthPowers(3)).explain(Why.root(Why.Source.WHOLE_NUMBER, 3));
+        list.whole(MATH, "fourth-power", "Fourth power", "A whole number to the 4th power", "-20,736.00", NumberSets.kthPowers(4)).explain(Why.root(Why.Source.WHOLE_NUMBER, 4));
+        list.whole(MATH, "fifth-power", "Fifth power", "A whole number to the 5th power", "248,832.00", NumberSets.kthPowers(5)).explain(Why.root(Why.Source.WHOLE_NUMBER, 5));
+        list.whole(MATH, "sixth-power", "Sixth power", "A whole number to the 6th power", "46,656.00", NumberSets.kthPowers(6)).explain(Why.root(Why.Source.WHOLE_NUMBER, 6));
+        list.whole(MATH, "seventh-power", "Seventh power", "A whole number to the 7th power", "78,125.00", NumberSets.kthPowers(7)).explain(Why.root(Why.Source.WHOLE_NUMBER, 7));
+        list.whole(MATH, "eighth-power", "Eighth power", "A whole number to the 8th power", "390,625.00", NumberSets.kthPowers(8)).explain(Why.root(Why.Source.WHOLE_NUMBER, 8));
+        list.whole(MATH, "ninth-power", "Ninth power", "A whole number to the 9th power", "262,144.00", NumberSets.kthPowers(9)).explain(Why.root(Why.Source.WHOLE_NUMBER, 9));
+        list.whole(MATH, "tenth-power", "Tenth power", "A whole number to the 10th power", "59,049.00", NumberSets.kthPowers(10)).explain(Why.root(Why.Source.WHOLE_NUMBER, 10));
         list.whole(MATH, "triangular", "Triangular", "1 + 2 + 3 + ... up to some number", "5,050.00",
                 NumberSets.sequence(n -> n * (n + 1) / 2));
         list.whole(MATH, "pyramid-stack", "Pyramid stack", "A tetrahedral number: balls stacked in a pyramid", "-1,140.00",
@@ -48,13 +48,13 @@ final class MathCategories {
                 NumberSets.of(1, 2, 5, 14, 42, 132, 429, 1_430, 4_862, 16_796, 58_786, 208_012, 742_900));
         list.whole(MATH, "factorial", "Factorial", "1 × 2 × 3 × ... up to some number, like 5,040", "5,040.00",
                 NumberSets.of(1, 2, 6, 24, 120, 720, 5_040, 40_320, 362_880));
-        list.whole(MATH, "power-of-two", "Power of two", "1, 2, 4, 8, 16 ... up to 524,288", "65,536.00", NumberSets.powersOf(2));
-        list.whole(MATH, "power-of-three", "Power of three", "1, 3, 9, 27 ... up to 531,441", "-59,049.00", NumberSets.powersOf(3));
-        list.whole(MATH, "power-of-five", "Power of five", "1, 5, 25, 125 ... up to 390,625", "3,125.00", NumberSets.powersOf(5));
-        list.whole(MATH, "power-of-seven", "Power of seven", "1, 7, 49, 343 ... up to 823,543", "-2,401.00", NumberSets.powersOf(7));
-        list.whole(MATH, "power-of-ten", "Power of ten", "1, 10, 100 ... up to 1,000,000", "100,000.00", NumberSets.powersOf(10));
+        list.whole(MATH, "power-of-two", "Power of two", "1, 2, 4, 8, 16 ... up to 524,288", "65,536.00", NumberSets.powersOf(2)).explain(Why.powerOf(Why.Source.WHOLE_NUMBER, 2));
+        list.whole(MATH, "power-of-three", "Power of three", "1, 3, 9, 27 ... up to 531,441", "-59,049.00", NumberSets.powersOf(3)).explain(Why.powerOf(Why.Source.WHOLE_NUMBER, 3));
+        list.whole(MATH, "power-of-five", "Power of five", "1, 5, 25, 125 ... up to 390,625", "3,125.00", NumberSets.powersOf(5)).explain(Why.powerOf(Why.Source.WHOLE_NUMBER, 5));
+        list.whole(MATH, "power-of-seven", "Power of seven", "1, 7, 49, 343 ... up to 823,543", "-2,401.00", NumberSets.powersOf(7)).explain(Why.powerOf(Why.Source.WHOLE_NUMBER, 7));
+        list.whole(MATH, "power-of-ten", "Power of ten", "1, 10, 100 ... up to 1,000,000", "100,000.00", NumberSets.powersOf(10)).explain(Why.powerOf(Why.Source.WHOLE_NUMBER, 10));
         list.whole(MATH, "perfect-number", "Perfect number", "Its smaller divisors add up to exactly itself: 6, 28, 496, 8,128",
-                "496.00", NumberSets.of(6, 28, 496, 8_128));
+                "496.00", NumberSets.of(6, 28, 496, 8_128)).explain(Why.divisorSum(Why.Source.WHOLE_NUMBER));
         list.whole(MATH, "fermat-prime", "Fermat prime", "3, 5, 17, 257 or 65,537", "-65,537.00",
                 NumberSets.of(3, 5, 17, 257, 65_537));
         list.whole(MATH, "mersenne-prime", "Mersenne prime", "A prime one less than a power of 2: 3, 7, 31, 127 ...", "8,191.00",
@@ -69,9 +69,9 @@ final class MathCategories {
         list.whole(MATH, "taxicab", "Taxicab", "A sum of two cubes in two different ways, like 1,729", "4,104.00",
                 NumberSets.taxicab());
         list.whole(MATH, "amicable", "Amicable", "Part of a pair whose divisors add up to each other, like 220 and 284",
-                "284.00", NumberSets.amicable());
+                "284.00", NumberSets.amicable()).explain(Why.amicable(Why.Source.WHOLE_NUMBER));
         list.whole(MATH, "highly-composite", "Highly composite", "Has more divisors than any smaller number", "5,040.00",
-                NumberSets.highlyComposite());
+                NumberSets.highlyComposite()).explain(Why.divisorCount(Why.Source.WHOLE_NUMBER));
         list.whole(MATH, "platonic", "Platonic", "Faces on a Platonic solid (dice): 4, 6, 8, 12 or 20", "20.00",
                 NumberSets.of(4, 6, 8, 12, 20));
         list.whole(MATH, "month-length", "Month length", "Days in a month: 28, 29, 30 or 31", "31.00",
@@ -104,7 +104,7 @@ final class MathCategories {
                 "657,722.43", f -> {
                     long w = f.whole();
                     return w >= 2 && !NumberSets.isSquare(w) && (NumberSets.isSquare(w - 1) || NumberSets.isSquare(w + 1));
-                });
+                }).explain(Why.root(Why.Source.WHOLE_PART, 2));
     }
 
     // ---------------------------------------------------------------- batch 2 (added 2026-12-18)
@@ -115,39 +115,39 @@ final class MathCategories {
 
     private static void addPrimesAndFactors(CategoryList list) {
         list.whole(MATH, "six-apart", "Six apart", "A prime with another prime 6 away", "37.00",
-                NumberSets.where(n -> prime(n) && (prime(n - 6) || prime(n + 6))));
+                NumberSets.where(n -> prime(n) && (prime(n - 6) || prime(n + 6)))).explain(Why.factors(Why.Source.WHOLE_NUMBER).then(Why.nearbyPrimes(Why.Source.WHOLE_NUMBER, 6)));
         list.whole(MATH, "prime-cousins", "Prime cousins", "A prime with another prime 4 away", "43.00",
-                NumberSets.where(n -> prime(n) && (prime(n - 4) || prime(n + 4))));
+                NumberSets.where(n -> prime(n) && (prime(n - 4) || prime(n + 4)))).explain(Why.factors(Why.Source.WHOLE_NUMBER).then(Why.nearbyPrimes(Why.Source.WHOLE_NUMBER, 4)));
         list.whole(MATH, "sophie-germain", "Sophie Germain", "A prime p where 2p + 1 is also prime, like 89 (179)",
-                "89.00", NumberSets.where(n -> prime(n) && prime(2 * n + 1)));
+                "89.00", NumberSets.where(n -> prime(n) && prime(2 * n + 1))).explain(Why.factors(Why.Source.WHOLE_NUMBER).then(Why.doublePlusOne(Why.Source.WHOLE_NUMBER)));
         list.whole(MATH, "emirp", "Emirp", "A prime that is a different prime backwards, like 107 (701)", "107.00",
-                NumberSets.where(n -> prime(n) && NumberSets.reverse(n) != n && prime(NumberSets.reverse(n))));
+                NumberSets.where(n -> prime(n) && NumberSets.reverse(n) != n && prime(NumberSets.reverse(n)))).explain(Why.factors(Why.Source.WHOLE_NUMBER).then(Why.backwardsPrime(Why.Source.WHOLE_NUMBER)));
         list.whole(MATH, "lonely-prime", "Lonely prime", "A prime with no other prime within 25 either side",
                 "577,427.00", NumberSets.where(n -> {
                     if (!prime(n)) return false;
                     for (int d = 1; d <= 25; d++) if (prime(n - d) || prime(n + d)) return false;
                     return true;
-                }));
+                })).explain(Why.factors(Why.Source.WHOLE_NUMBER).then(Why.nearestPrimes(Why.Source.WHOLE_NUMBER)));
         list.whole(MATH, "semiprime", "Semiprime", "Two primes multiplied, like 221 = 13 × 17", "221.00",
-                NumberSets.where(n -> n >= 4 && NumberSets.primeFactorCount((int) n) == 2));
+                NumberSets.where(n -> n >= 4 && NumberSets.primeFactorCount((int) n) == 2)).explain(Why.factors(Why.Source.WHOLE_NUMBER));
         list.whole(MATH, "three-way-split", "Three-way split", "Three different primes multiplied, like 1,001 = 7 × 11 × 13",
                 "1,001.00", NumberSets.where(n -> n >= 30 && NumberSets.primeFactorCount((int) n) == 3
-                        && NumberSets.isSquareFree((int) n)));
+                        && NumberSets.isSquareFree((int) n))).explain(Why.factors(Why.Source.WHOLE_NUMBER));
         list.whole(MATH, "square-free", "Square-free", "No square (4, 9, 25 ...) divides it", "1,002.00",
-                NumberSets.where(n -> NumberSets.isSquareFree((int) n)));
+                NumberSets.where(n -> NumberSets.isSquareFree((int) n))).explain(Why.factors(Why.Source.WHOLE_NUMBER));
         list.whole(MATH, "abundant", "Abundant", "Its smaller divisors add up to more than itself", "120.00",
-                NumberSets.where(n -> n >= 1 && NumberSets.properDivisorSum((int) n) > n));
+                NumberSets.where(n -> n >= 1 && NumberSets.properDivisorSum((int) n) > n)).explain(Why.divisorSum(Why.Source.WHOLE_NUMBER));
         list.whole(MATH, "odd-abundance", "Odd abundance", "An odd number whose smaller divisors add up to more than itself",
-                "945.00", NumberSets.where(n -> n % 2 == 1 && NumberSets.properDivisorSum((int) n) > n));
+                "945.00", NumberSets.where(n -> n % 2 == 1 && NumberSets.properDivisorSum((int) n) > n)).explain(Why.divisorSum(Why.Source.WHOLE_NUMBER));
         list.whole(MATH, "smith-number", "Smith number",
                 "Its digits add up to the same as its prime factors' digits: 666 = 2 × 3 × 3 × 37", "666.00",
-                NumberSets.where(n -> NumberSets.isSmith((int) n)));
+                NumberSets.where(n -> NumberSets.isSmith((int) n))).explain(Why.smith(Why.Source.WHOLE_NUMBER));
         list.whole(MATH, "humble", "Humble", "No prime factor bigger than 7", "1,575.00",
-                NumberSets.where(n -> NumberSets.isSmooth((int) n, 7)));
+                NumberSets.where(n -> NumberSets.isSmooth((int) n, 7))).explain(Why.factors(Why.Source.WHOLE_NUMBER));
         list.whole(MATH, "powerful", "Powerful", "Every prime factor appears at least squared (but not a perfect square), like 108 = 2² × 3³",
-                "108.00", NumberSets.where(n -> NumberSets.isPowerful((int) n) && !NumberSets.isSquare(n)));
+                "108.00", NumberSets.where(n -> NumberSets.isPowerful((int) n) && !NumberSets.isSquare(n))).explain(Why.factors(Why.Source.WHOLE_NUMBER));
         list.whole(MATH, "prime-power", "Prime power", "A prime to the 2nd power or higher, like 13⁴", "28,561.00",
-                NumberSets.where(n -> n >= 4 && NumberSets.isPrimePower((int) n)));
+                NumberSets.where(n -> n >= 4 && NumberSets.isPrimePower((int) n))).explain(Why.factors(Why.Source.WHOLE_NUMBER));
     }
 
     private static void addShapes(CategoryList list) {
@@ -213,17 +213,17 @@ final class MathCategories {
         BitSet cubes = NumberSets.kthPowers(3);
         BitSet fibonacci = NumberSets.recurrence(0, 1);
         list.add(MATH, "prime-real-estate", "Prime real estate", "The whole part is prime, any decimals", "7,919.42",
-                f -> prime(f.whole()));
+                f -> prime(f.whole())).explain(Why.factors(Why.Source.WHOLE_PART));
         list.add(MATH, "harshad", "Harshad", "The whole part divides evenly by its own digit sum, like 1,729 ÷ 19",
-                "1,729.14", f -> f.whole() >= 1 && f.whole() % NumberSets.digitSum(f.whole()) == 0);
+                "1,729.14", f -> f.whole() >= 1 && f.whole() % NumberSets.digitSum(f.whole()) == 0).explain(Why.byDigitSum(Why.Source.WHOLE_PART));
         list.add(MATH, "triangle-zone", "Triangle zone", "The whole part is triangular, any decimals", "5,050.31",
-                f -> NumberSets.isTriangular(f.whole()));
+                f -> NumberSets.isTriangular(f.whole())).explain(Why.inSet(Why.Source.WHOLE_PART, (java.util.function.LongPredicate) NumberSets::isTriangular));
         list.add(MATH, "square-footage", "Square footage", "The whole part is a perfect square, any decimals", "1,024.75",
-                f -> NumberSets.isSquare(f.whole()));
+                f -> NumberSets.isSquare(f.whole())).explain(Why.root(Why.Source.WHOLE_PART, 2));
         list.add(MATH, "cube-farm", "Cube farm", "The whole part is a perfect cube, any decimals", "4,913.65",
-                f -> cubes.get((int) f.whole()));
+                f -> cubes.get((int) f.whole())).explain(Why.root(Why.Source.WHOLE_PART, 3));
         list.add(MATH, "fibonacci-floor", "Fibonacci floor", "The whole part is a Fibonacci number, any decimals",
-                "377.91", f -> fibonacci.get((int) f.whole()));
+                "377.91", f -> fibonacci.get((int) f.whole())).explain(Why.inSet(Why.Source.WHOLE_PART, fibonacci));
     }
 
     /** Rules that link the whole part and the decimals. */
@@ -278,11 +278,11 @@ final class MathCategories {
             b = next;
         }
         list.add(MATH, "hidden-triangular", "Hidden triangular", "All the digits, read as one number, are triangular: 50.50 → 5,050",
-                "50.50", f -> NumberSets.isTriangular(f.abs()));
+                "50.50", f -> NumberSets.isTriangular(f.abs())).explain(Why.inSet(Why.Source.ALL_DIGITS, (java.util.function.LongPredicate) NumberSets::isTriangular));
         list.add(MATH, "hidden-rectangle", "Hidden rectangle", "All the digits, read as one number, are n × (n + 1): 1.10 → 110 = 10 × 11",
-                "1.10", f -> NumberSets.isPronic(f.abs()));
+                "1.10", f -> NumberSets.isPronic(f.abs())).explain(Why.inSet(Why.Source.ALL_DIGITS, (java.util.function.LongPredicate) NumberSets::isPronic));
         list.add(MATH, "hidden-fibonacci", "Hidden Fibonacci", "All the digits, read as one number, are a Fibonacci number",
-                "35,245.78", f -> fibonacci.get((int) f.abs()));
+                "35,245.78", f -> fibonacci.get((int) f.abs())).explain(Why.inSet(Why.Source.ALL_DIGITS, fibonacci));
     }
 
     private static BitSet pell() {
@@ -325,7 +325,7 @@ final class MathCategories {
         BitSet chart = new BitSet();
         for (int a = 1; a <= 12; a++) for (int b = 1; b <= 12; b++) chart.set(a * b);
         list.add(MATH, "times-table-chart", "Times table chart", "The whole part is an answer on the 12 × 12 times table, like 56 or 132",
-                "132.07", f -> f.whole() <= 144 && chart.get((int) f.whole()));
+                "132.07", f -> f.whole() <= 144 && chart.get((int) f.whole())).explain(Why.inSet(Why.Source.WHOLE_PART, chart));
         list.add(MATH, "gauss-sum", "Gauss sum", "Has 5050 in it: 1 + 2 + ... + 100, the sum young Gauss found", "505,065.03",
                 f -> f.contains("5050")).explain(Why.contains("5050"));
     }
@@ -350,14 +350,14 @@ final class MathCategories {
     private static void addObviousIdeas(CategoryList list) {
         java.util.Set<Long> angles = java.util.Set.of(30L, 45L, 60L, 90L, 180L, 270L, 360L);
         list.add(MATH, "angle", "Angle", "The whole part is a famous angle: 30, 45, 60, 90, 180, 270 or 360 degrees", "180.26",
-                f -> angles.contains(f.whole()));
+                f -> angles.contains(f.whole())).explain(Why.inSet(Why.Source.WHOLE_PART, angles));
     }
 
     // ---------------------------------------------------------------- similar ideas (added 2026-12-19)
 
     private static void addSimilarIdeas(CategoryList list) {
         list.add(MATH, "few-bits", "Few bits", "The whole part has at most three 1s in binary: 4,736 = 1001010000000", "4,736.93",
-                f -> f.whole() > 0 && Long.bitCount(f.whole()) <= 3);
+                f -> f.whole() > 0 && Long.bitCount(f.whole()) <= 3).explain(Why.binary(Why.Source.WHOLE_PART));
         java.util.Set<Long> rims = new java.util.HashSet<>();
         for (int r = 1; 2 * Math.PI * r <= NumberSets.MAX_WHOLE; r++) rims.add(Math.round(2 * Math.PI * r * 100));
         list.add(MATH, "circumference", "Circumference", "The distance around a circle with a whole-number radius, to the cent: 6.28, 12.57, 18.85 ...",
@@ -366,12 +366,12 @@ final class MathCategories {
                 "75,465.00", f -> {
                     long w = f.whole();
                     return f.isWhole() && w > 0 && (Long.reverse(w) >>> Long.numberOfLeadingZeros(w)) == w;
-                });
+                }).explain(Why.binary(Why.Source.WHOLE_NUMBER));
         list.add(MATH, "power-of-two-floor", "Power of two floor", "The whole part is a power of 2, any decimals", "65,536.48",
-                f -> f.whole() > 0 && Long.bitCount(f.whole()) == 1);
+                f -> f.whole() > 0 && Long.bitCount(f.whole()) == 1).explain(Why.powerOf(Why.Source.WHOLE_PART, 2));
         java.util.Set<Long> factorials = java.util.Set.of(1L, 2L, 6L, 24L, 120L, 720L, 5_040L, 40_320L, 362_880L);
         list.add(MATH, "factorial-floor", "Factorial floor", "The whole part is a factorial (1, 2, 6, 24, 120 ... 362,880), any decimals",
-                "5,040.17", f -> factorials.contains(f.whole()));
+                "5,040.17", f -> factorials.contains(f.whole())).explain(Why.inSet(Why.Source.WHOLE_PART, factorials));
         list.add(MATH, "fibonacci-start", "Fibonacci start", "Has 11235 in it, the start of the Fibonacci sequence: 1, 1, 2, 3, 5",
                 "211,235.69", f -> f.contains("11235")).explain(Why.contains("11235"));
     }
@@ -383,7 +383,7 @@ final class MathCategories {
                 "41.08", f -> {
                     long w = f.whole();
                     return NumberSets.isPrime(w) && (NumberSets.isPrime(w + 2) || (w >= 2 && NumberSets.isPrime(w - 2)));
-                });
+                }).explain(Why.factors(Why.Source.WHOLE_PART).then(Why.nearbyPrimes(Why.Source.WHOLE_PART, 2)));
         String[] constants = {"31415926", "27182818", "16180339", "14142135", "17320508"};   // π, e, φ, √2, √3
         list.add(MATH, "constant-digits", "Constant digits", "The digits are the start of π, e, φ, √2 or √3 (three to eight digits): 314,159.26 or 1,414.21",
                 "314,159.26", f -> {
@@ -408,7 +408,7 @@ final class MathCategories {
                     if (!f.isWhole()) return false;
                     long r = Math.round(Math.cbrt(f.whole()));
                     return r * r * r == f.whole() && NumberSets.isPrime(r);
-                });
+                }).explain(Why.factors(Why.Source.WHOLE_NUMBER));
     }
 
     // ---------------------------------------------------------------- even-step fillers, batch 2 (added 2026-12-19)
@@ -450,7 +450,8 @@ final class MathCategories {
 
     /** Matches when the whole part (any decimals) is in the set. */
     private static void wholeIn(CategoryList list, String id, String name, String description, String example, java.util.BitSet set) {
-        list.add(MATH, id, name, description, example, f -> set.get((int) f.whole()));
+        list.add(MATH, id, name, description, example, f -> set.get((int) f.whole()))
+                .explain(Why.inSet(Why.Source.WHOLE_PART, set));
     }
 
     /** term(1), term(2), ... up to MAX_WHOLE; the terms must grow. */
@@ -495,7 +496,7 @@ final class MathCategories {
         hidden(list, "hidden-fifth-power", "Hidden fifth power", "a whole number to the 5th power", "2.43", n -> {
             long r = Math.round(Math.pow(n, 0.2));
             return r * r * r * r * r == n;
-        });
+        }, Why.root(Why.Source.ALL_DIGITS, 5));
         java.util.Set<Long> lucas = new java.util.HashSet<>();
         for (long a = 2, b = 1; a <= 100_000_000; ) {
             lucas.add(a);
@@ -503,20 +504,30 @@ final class MathCategories {
             a = b;
             b = next;
         }
-        hidden(list, "hidden-lucas", "Hidden Lucas", "in the sequence 2, 1, 3, 4, 7, 11, 18 ...", "1.23", lucas::contains);
+        hidden(list, "hidden-lucas", "Hidden Lucas", "in the sequence 2, 1, 3, 4, 7, 11, 18 ...", "1.23", lucas::contains,
+                Why.inSet(Why.Source.ALL_DIGITS, lucas));
         hidden(list, "hidden-power-of-three", "Hidden power of three", "a power of 3", "7.29", n -> {
             while (n % 3 == 0) n /= 3;
             return n == 1;
-        });
+        }, Why.powerOf(Why.Source.ALL_DIGITS, 3));
         java.util.Set<Long> factorials = java.util.Set.of(1L, 2L, 6L, 24L, 120L, 720L, 5_040L, 40_320L, 362_880L, 3_628_800L, 39_916_800L);
-        hidden(list, "hidden-factorial", "Hidden factorial", "a factorial (1, 2, 6, 24, 120 ...)", "50.40", factorials::contains);
+        hidden(list, "hidden-factorial", "Hidden factorial", "a factorial (1, 2, 6, 24, 120 ...)", "50.40", factorials::contains,
+                Why.inSet(Why.Source.ALL_DIGITS, factorials));
         java.util.Set<Long> perfect = java.util.Set.of(6L, 28L, 496L, 8_128L, 33_550_336L);
-        hidden(list, "hidden-perfect", "Hidden perfect", "a perfect number: 6, 28, 496, 8,128 or 33,550,336", "335,503.36", perfect::contains);
+        hidden(list, "hidden-perfect", "Hidden perfect", "a perfect number: 6, 28, 496, 8,128 or 33,550,336", "335,503.36", perfect::contains,
+                Why.inSet(Why.Source.ALL_DIGITS, perfect));
     }
 
     /** Ignore the decimal point: the digits, read as one number, pass the test. */
     private static void hidden(CategoryList list, String id, String name, String what, String example, java.util.function.LongPredicate test) {
-        list.add(MATH, id, name, "The digits, read as one number, make " + what, example, f -> f.abs() > 0 && test.test(f.abs()));
+        hidden(list, id, name, what, example, test, Why.inSet(Why.Source.ALL_DIGITS, n -> n > 0 && test.test(n)));
+    }
+
+    /** The same, with its own explainer (for sets too sparse to search around the number). */
+    private static void hidden(CategoryList list, String id, String name, String what, String example,
+                               java.util.function.LongPredicate test, Explainer why) {
+        list.add(MATH, id, name, "The digits, read as one number, make " + what, example, f -> f.abs() > 0 && test.test(f.abs()))
+                .explain(why);
     }
 
     /** Each value rounded to the cent, written like 2.24 (only values up to the biggest roll). */
@@ -530,7 +541,7 @@ final class MathCategories {
         hidden(list, "hidden-sixth-power", "Hidden sixth power", "a whole number to the 6th power", "40.96", n -> {
             long r = Math.round(Math.pow(n, 1.0 / 6));
             return r * r * r * r * r * r == n;
-        });
+        }, Why.root(Why.Source.ALL_DIGITS, 6));
         java.util.Set<Long> pell = new java.util.HashSet<>();
         for (long a = 1, b = 2; a <= 100_000_000; ) {
             pell.add(a);
@@ -538,7 +549,8 @@ final class MathCategories {
             a = b;
             b = next;
         }
-        hidden(list, "hidden-pell", "Hidden Pell", "in the sequence 1, 2, 5, 12, 29, 70, 169 ...", "1.69", pell::contains);
+        hidden(list, "hidden-pell", "Hidden Pell", "in the sequence 1, 2, 5, 12, 29, 70, 169 ...", "1.69", pell::contains,
+                Why.inSet(Why.Source.ALL_DIGITS, pell));
         java.util.Set<Long> tribonacci = new java.util.HashSet<>();
         for (long a = 1, b = 1, c = 2; a <= 100_000_000; ) {
             tribonacci.add(a);
@@ -548,7 +560,7 @@ final class MathCategories {
             c = next;
         }
         hidden(list, "hidden-tribonacci", "Hidden tribonacci", "in the sequence 1, 1, 2, 4, 7, 13, 24, 44 ... (each is the three before added)", "2.74",
-                tribonacci::contains);
+                tribonacci::contains, Why.inSet(Why.Source.ALL_DIGITS, tribonacci));
         java.util.Set<String> fractions = new java.util.TreeSet<>();
         for (int b = 2; b <= 10; b++) for (int a = 1; a < b; a++) fractions.add(String.format("0.%02d", Math.round(100.0 * a / b)));
         list.exactly(MATH, "fraction-cents", "Simple fraction", "A fraction with a bottom number up to 10, to the cent: 0.50, 0.33, 0.67, 0.38 (3/8) ...",
