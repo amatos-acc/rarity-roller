@@ -495,31 +495,6 @@ const ART = {
       + '<ellipse cx="7" cy="5" rx="5" ry="1.6" fill="#e8e0c8"/><line x1="7" y1="5" x2="7" y2="1" stroke="#222" stroke-width="1"/></svg>';
   },
 
-  /** Abyssal: an anglerfish, lit only by its own lure: huge jaws full of needle teeth, a small
-      dead eye and ragged fins. The lure's light is at (40, 20). */
-  angler() {
-    const lit = uid('lit'), glow = uid('glow');
-    let teeth = '';
-    for (let i = 0; i < 9; i++) {
-      const t = i / 8;
-      const ux = 110 - t * 46, uy = 84 + t * 36;   // along the upper jaw
-      teeth += '<path d="M' + r1(ux) + ' ' + r1(uy) + ' l' + r1(-2 + t * 3) + ' ' + r1(12 + 4 * Math.sin(i)) + ' l4 -11 Z"/>';
-      const lx = 64 + t * 52, ly = 150 + t * 10;   // along the lower jaw
-      teeth += '<path d="M' + r1(lx) + ' ' + r1(ly) + ' l2 ' + r1(-12 - 4 * Math.cos(i)) + ' l4 12 Z"/>';
-    }
-    return '<svg viewBox="0 0 300 220"><defs>' + radial(lit, [[0, '#2a4048'], [0.35, '#0c161c'], [1, '#020406']], 0.13, 0.09, 0.9) + glowFilter(glow, 3) + '</defs>'
-      + '<g class="abody">'
-      + '<path d="M150 58 L160 30 L172 56 L186 34 L194 62 L210 44 L214 72 Z" fill="url(#' + lit + ')"/>'
-      + '<path d="M110 80 C150 50 220 60 260 100 C276 116 286 128 300 118 L296 164 C286 154 276 152 262 162 C220 196 150 196 118 170 C100 176 78 172 60 150 L70 146 C86 158 102 160 116 154 L66 120 Z" fill="url(#' + lit + ')" stroke="rgba(120,200,210,.25)" stroke-width="1"/>'
-      + '<path d="M66 120 L118 170" stroke="#000" stroke-width="3"/>'
-      + '<path d="M190 150 C200 170 220 176 236 172 C226 160 214 152 200 146 Z" fill="#0a1418"/>'
-      + '<g fill="#d8d6c4" opacity=".9">' + teeth + '</g>'
-      + '<circle cx="142" cy="94" r="7" fill="#101a18" stroke="rgba(150,220,210,.4)"/><circle cx="140" cy="92" r="1.8" fill="#9fffe8"/></g>'
-      + '<path d="M118 82 C100 40 70 14 40 20" stroke="#1a2a2e" stroke-width="2.5" fill="none"/>'
-      + '<circle cx="40" cy="20" r="14" fill="rgba(120,255,220,.25)" filter="url(#' + glow + ')"/>'
-      + '<circle cx="40" cy="20" r="6" fill="#e8fff8" filter="url(#' + glow + ')"/></svg>';
-  },
-
   /** Abyssal: the giant eye: a wet dark eyeball with veins, a striped amber iris with a slit
       pupil and highlights (the iris group looks around), and heavy lids. */
   eye() {

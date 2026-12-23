@@ -749,15 +749,10 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 .godray { top: -10%; left: calc(10% + var(--i) * 18%); width: 70px; height: 110%; transform: rotate(14deg); opacity: 0; filter: blur(12px);
           background: linear-gradient(to bottom, rgba(150, 200, 255, .35), transparent); animation: godray 4.4s ease-in-out forwards; }
 @keyframes godray { 25%, 55% { opacity: 1; } 100% { opacity: 0; } }
-/* The anglerfish: placed so its lure (13%, 9% of the picture) sits on its point; the body shows
-   only once it has drifted close. */
-.angler { width: min(64vw, 440px); opacity: 0; transform: translate(-13%, -9%); filter: drop-shadow(0 0 22px #2affb855);
-          animation: angler 5s ease-in-out forwards; }
-.angler svg { display: block; width: 100%; overflow: visible; }
-.angler .abody { opacity: 0; animation: abody 5s ease-in-out forwards; }
-@keyframes angler { 10% { opacity: 1; } 30% { transform: translate(calc(-13% - 16px), calc(-9% + 10px)); } 55% { transform: translate(calc(-13% + 10px), calc(-9% - 6px)); }
-                    80% { opacity: 1; transform: translate(calc(-13% - 6px), calc(-9% + 4px)); } 100% { opacity: 0; transform: translate(-13%, -9%); } }
-@keyframes abody { 25% { opacity: 0; } 45%, 80% { opacity: .95; } 100% { opacity: 0; } }
+.lure { width: 14px; height: 14px; border-radius: 50%; background: #d8fff4; box-shadow: 0 0 16px #7affd8, 0 0 40px #2affb8; opacity: 0;
+        animation: lure 5s ease-in-out forwards; }
+.lure::before { content: ''; position: absolute; left: 6px; bottom: 12px; width: 2px; height: 70px; background: linear-gradient(transparent, #1a3a3a); transform-origin: bottom; transform: rotate(-20deg); }
+@keyframes lure { 10% { opacity: 1; } 30% { transform: translate(-16px, 10px); } 55% { transform: translate(10px, -6px); } 80% { opacity: 1; transform: translate(-6px, 4px); } 100% { opacity: 0; } }
 .eye { transform: translate(-50%, -50%) scaleY(0); opacity: 0; filter: drop-shadow(0 0 30px #ffb00088); animation: eye 3.6s ease-in-out forwards; }
 .eye svg { display: block; width: 100%; }
 .eye .iris { animation: look 3.6s ease-in-out forwards; }

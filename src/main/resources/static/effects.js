@@ -1238,7 +1238,7 @@ Object.assign(TIER_FX, {
     // Act 2.
     later(4000, () => {
       backdrop('#010208', 0, 1200, 3600, 1000, 0.9);
-      at(fx(back(), 'angler'), c.x + c.width * 0.62, c.top - 20).innerHTML = ART.angler();   // its lure sits on this point
+      at(fx(back(), 'lure'), c.x + c.width * 0.62, c.top - 20);
       banner('Abyssal', false, 'gloom', 'ABYSSAL...');
     });
     later(5600, () => {
@@ -1403,7 +1403,7 @@ const EFFECT_NOTES = {
   Doomed: 'Red heartbeat, cracks, a funeral bell',
   Haunted: 'Ghosts peek out, then one flies past',
   Cursed: 'A hex, possession, candles that blow out',
-  Abyssal: 'Sinks into the deep... an anglerfish passes, and a giant eye opens',
+  Abyssal: 'Sinks into the deep... a giant eye opens',
   Forsaken: 'Alone in the dark, drifting away',
   Oblivion: 'A vortex swallows the number, then the void',
 };
