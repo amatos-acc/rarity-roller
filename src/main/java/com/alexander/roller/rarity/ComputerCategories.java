@@ -12,10 +12,10 @@ final class ComputerCategories {
 
     static void addTo(CategoryList list) {
         list.add(COMPUTERS, "fizzbuzz", "FizzBuzz", "The digits, read as one number, divide by 15: Fizz (3) and Buzz (5)",
-                "1,234.65", f -> f.abs() % 15 == 0);
+                "1,234.65", f -> f.abs() % 15 == 0).explain(Why.remainders(Why.Source.ALL_DIGITS, 3, 5));
         list.add(COMPUTERS, "ascii-letter", "ASCII letter",
                 "The whole part is a letter's ASCII code: 65 to 90 (A to Z) or 97 to 122 (a to z)", "74.34",
-                f -> (f.whole() >= 65 && f.whole() <= 90) || (f.whole() >= 97 && f.whole() <= 122));
+                f -> (f.whole() >= 65 && f.whole() <= 90) || (f.whole() >= 97 && f.whole() <= 122)).explain(Why.wholePart());
         list.add(COMPUTERS, "java-max-int", "Java max int", "Has 214748 in it, from 2,147,483,647, the largest int in Java",
                 "821,474.81", f -> f.contains("214748")).explain(Why.contains("214748"));
         addWholeIn(list, "screen-resolution", "Screen resolution",
@@ -38,21 +38,22 @@ final class ComputerCategories {
                                    long... wholes) {
         Set<Long> set = new HashSet<>();
         for (long w : wholes) set.add(w);
-        list.add(COMPUTERS, id, name, description, example, f -> set.contains(f.whole()));
+        list.add(COMPUTERS, id, name, description, example, f -> set.contains(f.whole()))
+                .explain(Why.inSet(Why.Source.WHOLE_PART, set));
     }
 
     // ---------------------------------------------------------------- even-step fillers (added 2026-12-19)
 
     private static void addEvenStepFillers(CategoryList list) {
         list.addSigned(COMPUTERS, "sixteen-bit", "Sixteen-bit", "Fits a signed 16-bit number: -32,768.00 to 32,767.99", "-32,768.00",
-                f -> f.negative() ? f.whole() < 32_768 || (f.whole() == 32_768 && f.dec() == 0) : f.whole() <= 32_767);
+                f -> f.negative() ? f.whole() < 32_768 || (f.whole() == 32_768 && f.dec() == 0) : f.whole() <= 32_767).explain(Why.signed());
     }
 
     // ---------------------------------------------------------------- even-step fillers, batch 2 (added 2026-12-19)
 
     private static void addEvenStepFillersTwo(CategoryList list) {
         list.add(COMPUTERS, "not-found", "Not found", "Has 404 in it, the web's page-not-found code", "1,404.50", f -> f.contains("404")).explain(Why.contains("404"));
-        list.add(COMPUTERS, "byte-sized", "Byte sized", "The whole part is 0 to 255, what one byte can hold", "255.40", f -> f.whole() <= 255);
+        list.add(COMPUTERS, "byte-sized", "Byte sized", "The whole part is 0 to 255, what one byte can hold", "255.40", f -> f.whole() <= 255).explain(Why.wholePart());
     }
 
     // ---------------------------------------------------------------- even-step fillers, batch 3 (added 2026-12-19)

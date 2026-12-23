@@ -65,12 +65,11 @@ class ExplainTest {
         assertEquals(List.of(0, 1, 2, 3), whole.marked());                  // the digits 1 0 0 1, not the .00
     }
 
-    /** How many categories still use the plain fallback (the build order brings this to 0). */
+    /** Every category has its own explainer: a new category without one fails here. */
     @Test
-    void reportFallbackCount() {
-        long left = Categories.ALL.stream().filter(c -> c.explainer() == Why.digits()).count();
-        System.out.println("Categories still on the fallback explainer: " + left + " of " + Categories.ALL.size());
-        assertTrue(left <= Categories.ALL.size());
+    void noCategoryUsesTheFallback() {
+        List<String> left = Categories.ALL.stream().filter(c -> c.explainer() == Why.digits()).map(Category::id).toList();
+        assertEquals(List.of(), left, "these categories need .explain(...)");
     }
 
     private static Category byId(String id) {

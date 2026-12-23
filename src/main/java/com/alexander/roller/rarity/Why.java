@@ -11,6 +11,7 @@ import java.util.NavigableSet;
 import java.util.TreeSet;
 import java.util.function.LongPredicate;
 import java.util.StringJoiner;
+import java.util.function.Function;
 import java.util.function.IntPredicate;
 
 /**
@@ -981,9 +982,125 @@ final class Why {
         return (f, out) -> {
             long v = source.intro(f, out);
             long lo = below.applyAsLong(v), hi = above.applyAsLong(v);
-            String around = (lo >= 0 ? n(lo) : "none") + " below and " + (hi >= 0 ? n(hi) : "none") + " above";
-            out.line(member.test(v) ? n(v) + " is one of the numbers that fit (the nearest others are " + around + ")."
-                    : n(v) + " isn't one of the numbers that fit. The nearest that do: " + around + ".");
+            List<String> sides = new ArrayList<>();
+            if (lo >= 0) sides.add(n(lo) + " below");
+            if (hi >= 0) sides.add(n(hi) + " above");
+            String around = String.join(" and ", sides);
+            if (member.test(v)) {
+                out.line(n(v) + " is one of the numbers that fit" + (sides.isEmpty() ? ", the only one."
+                        : " (the nearest others are " + around + ")."));
+            } else {
+                out.line(n(v) + " isn't one of the numbers that fit." + (sides.isEmpty() ? "" : " The nearest that do: " + around + "."));
+            }
         };
+    }
+
+    // ---------- Decimals, and one-off sentences ----------
+
+    /** The decimals as cents, with both decimal digits. */
+    static Explainer decimals() {
+        return (f, out) -> {
+            out.markRange(f.len() - 2, f.len());
+            out.line(String.format(Locale.US, "The decimals (after the point) are .%02d: the first decimal is %d and the second is %d.",
+                    f.dec(), f.tenths(), f.hundredthsDigit()));
+        };
+    }
+
+    /** The whole part and the decimals side by side, as two numbers. */
+    static Explainer wholeAndDecimals() {
+        return (f, out) -> {
+            out.markRange(0, f.len());
+            out.line(String.format(Locale.US, "The whole part is %s and the decimals are .%02d (%d as a number).",
+                    n(f.whole()), f.dec(), f.dec()));
+        };
+    }
+
+    /**
+     * One sentence worked out from the roll, for rules too particular to share an explainer:
+     * {@code Why.say(f -> "12² = " + 12 * 12)}. The function builds the text when it runs.
+     */
+    static Explainer say(Function<RollFacts, String> sentence) {
+        return (f, out) -> out.line(sentence.apply(f));
+    }
+
+    /** The number as money-style text without its sign, from hundredths: 123456 → 1,234.56. */
+    static String cents(long hundredths) {
+        return String.format(Locale.US, "%,d.%02d", hundredths / 100, hundredths % 100);
+    }
+
+    /** How far the number (ignoring the sign) is from a target, given in hundredths. */
+    static Explainer distanceFrom(long targetHundredths) {
+        return (f, out) -> out.line("Ignoring the sign, it is " + size(f) + ", which is "
+                + cents(Math.abs(f.abs() - targetHundredths)) + " away from " + cents(targetHundredths) + ".");
+    }
+
+    // ---------- One-off rules ----------
+
+    /** Just the number the rule reads (a whole number, the whole part, or all the digits). */
+    static Explainer intro(Source source) {
+        return (f, out) -> source.intro(f, out);
+    }
+
+    /** How far the number is from the nearest round multiple of step (1,000, 10,000 ...). */
+    static Explainer nearestMultiple(long step) {
+        return (f, out) -> {
+            long unit = step * 100;   // in hundredths
+            long nearest = Math.round((double) f.abs() / unit) * unit;
+            out.line("Ignoring the sign, it is " + size(f) + ". The nearest round " + n(step) + " is " + cents(nearest)
+                    + ", which is " + cents(Math.abs(f.abs() - nearest)) + " away.");
+        };
+    }
+
+    /** Multiplies the digits together again and again until one digit is left. */
+    static Explainer persistence() {
+        return (f, out) -> {
+            StringJoiner chain = new StringJoiner(" → ");
+            String digits = f.digits();
+            chain.add(digits);
+            int rounds = 0;
+            while (digits.length() > 1) {
+                long product = 1;
+                for (char c : digits.toCharArray()) product *= c - '0';
+                digits = Long.toString(product);
+                chain.add(digits);
+                rounds++;
+            }
+            out.line("Multiplying the digits together each round: " + chain + ".");
+            out.line("That took " + word(rounds) + " round" + (rounds == 1 ? "" : "s") + ".");
+        };
+    }
+
+    /** The phone keypad moves a chess knight can make, digit to digit. */
+    static Explainer knightMoves() {
+        String[] moves = {"46", "68", "79", "48", "039", "", "017", "26", "13", "24"};   // from each digit
+        return (f, out) -> {
+            StringJoiner j = new StringJoiner(", ");
+            for (int i = 1; i < f.len(); i++) {
+                int a = f.digit(i - 1), b = f.digit(i);
+                boolean ok = moves[a].indexOf((char) ('0' + b)) >= 0;
+                if (!ok) out.mark(i);
+                j.add(a + "→" + b + (ok ? " ✓" : " ✗"));
+            }
+            out.line("On a phone keypad (1 2 3 / 4 5 6 / 7 8 9 / 0), a knight jumps two keys one way and one key the other.");
+            out.line("Move by move: " + j + ".");
+        };
+    }
+
+    /** The n-th prime: 2 is the 1st, 3 the 2nd ... */
+    static long nthPrime(int n) {
+        long p = 1;
+        for (int found = 0; found < n; ) if (isPrime(++p)) found++;
+        return n < 1 ? 0 : p;
+    }
+
+    /** The n-th Fibonacci number, with F1 = F2 = 1. */
+    static long nthFibonacci(int n) {
+        long a = 0, b = 1;
+        for (int i = 0; i < n; i++) {
+            long next = a + b;
+            a = b;
+            b = next;
+        }
+        return a;
     }
 }

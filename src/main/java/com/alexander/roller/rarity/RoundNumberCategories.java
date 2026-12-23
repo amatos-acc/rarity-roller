@@ -28,13 +28,13 @@ final class RoundNumberCategories {
             int m = (int) row[0];
             list.add(ROUND_NUMBERS, (String) row[1], (String) row[2],
                     String.format("A whole number that is a multiple of %,d", m), (String) row[3],
-                    f -> f.isWhole() && f.whole() % m == 0);
+                    f -> f.isWhole() && f.whole() % m == 0).explain(Why.divides(Why.Source.WHOLE_NUMBER, m));
         }
         list.add(ROUND_NUMBERS, "whole-repdigit", "Whole repdigit", "A whole number with every digit the same, like 7,777.00",
                 "7,777.00", f -> f.isWhole() && f.whole() > 0 && NumberSets.isPalindrome(f.whole())
-                        && Long.toString(f.whole()).chars().distinct().count() == 1);
+                        && Long.toString(f.whole()).chars().distinct().count() == 1).explain(Why.intro(Why.Source.WHOLE_NUMBER));
         list.add(ROUND_NUMBERS, "whole-sevens", "Whole sevens", "7, 77, 777 ... up to 777,777, as a whole number", "77,777.00",
-                f -> f.isWhole() && f.whole() > 0 && Long.toString(f.whole()).chars().allMatch(c -> c == '7'));
+                f -> f.isWhole() && f.whole() > 0 && Long.toString(f.whole()).chars().allMatch(c -> c == '7')).explain(Why.intro(Why.Source.WHOLE_NUMBER));
 
         addNearMisses(list);
         addOtherCountingSystems(list);
@@ -59,11 +59,11 @@ final class RoundNumberCategories {
 
     private static void addNearMisses(CategoryList list) {
         list.add(ROUND_NUMBERS, "close-to-a-grand", "Close to a grand", "Within 1.00 of a round thousand, but not on it",
-                "493,999.28", f -> closeTo(f, 1_000));
+                "493,999.28", f -> closeTo(f, 1_000)).explain(Why.nearestMultiple(1_000));
         list.add(ROUND_NUMBERS, "close-to-ten-grand", "Close to ten grand", "Within 1.00 of a round ten thousand, but not on it",
-                "80,000.94", f -> closeTo(f, 10_000));
+                "80,000.94", f -> closeTo(f, 10_000)).explain(Why.nearestMultiple(10_000));
         list.add(ROUND_NUMBERS, "close-to-a-hundred-grand", "Close to a hundred grand",
-                "Within 1.00 of a round hundred thousand, but not on it", "499,999.60", f -> closeTo(f, 100_000));
+                "Within 1.00 of a round hundred thousand, but not on it", "499,999.60", f -> closeTo(f, 100_000)).explain(Why.nearestMultiple(100_000));
     }
 
     /** A whole number that is a positive multiple of m. */
@@ -73,16 +73,16 @@ final class RoundNumberCategories {
 
     private static void addOtherCountingSystems(CategoryList list) {
         list.add(ROUND_NUMBERS, "round-gross", "Round gross", "A whole multiple of 144, a dozen dozen", "37,872.00",
-                f -> wholeMultiple(f, 144));
+                f -> wholeMultiple(f, 144)).explain(Why.divides(Why.Source.WHOLE_NUMBER, 144));
         list.add(ROUND_NUMBERS, "round-in-hex", "Round in hex", "A whole multiple of 256: it ends in 00 in hexadecimal",
-                "76,800.00", f -> wholeMultiple(f, 256));
+                "76,800.00", f -> wholeMultiple(f, 256)).explain(Why.divides(Why.Source.WHOLE_NUMBER, 256));
         list.add(ROUND_NUMBERS, "great-gross", "Great gross", "A whole multiple of 1,728 (12 × 12 × 12)", "145,152.00",
-                f -> wholeMultiple(f, 1_728));
+                f -> wholeMultiple(f, 1_728)).explain(Why.divides(Why.Source.WHOLE_NUMBER, 1_728));
         list.add(ROUND_NUMBERS, "dozenal-dream", "Dozenal dream", "A whole multiple of 20,736: it ends in 0000 in base 12",
-                "352,512.00", f -> wholeMultiple(f, 20_736));
+                "352,512.00", f -> wholeMultiple(f, 20_736)).explain(Why.divides(Why.Source.WHOLE_NUMBER, 20_736));
         java.util.Set<Long> romanLetters = java.util.Set.of(1L, 5L, 10L, 50L, 100L, 500L, 1_000L);
         list.add(ROUND_NUMBERS, "roman-letter", "Roman letter", "A single Roman numeral: I, V, X, L, C, D or M", "500.00",
-                f -> f.isWhole() && romanLetters.contains(f.whole()));
+                f -> f.isWhole() && romanLetters.contains(f.whole())).explain(Why.intro(Why.Source.WHOLE_NUMBER));
     }
 
     private static void addRoundWithATwist(CategoryList list) {
@@ -92,11 +92,11 @@ final class RoundNumberCategories {
                     if (w < 10 || f.dec() == 0) return false;
                     while (w % 10 == 0) w /= 10;
                     return w < 10;
-                });
+                }).explain(Why.wholePart());
         java.util.Set<Long> shares = new java.util.HashSet<>();
         for (long people = 2; people <= 100; people++) shares.add(Math.round(100_000_000.0 / people)); // hundredths
         list.add(ROUND_NUMBERS, "fair-share", "Fair share", "A million split evenly between 2 to 100 people, to the cent",
-                "142,857.14", f -> shares.contains(f.abs()));
+                "142,857.14", f -> shares.contains(f.abs())).explain(Why.say(f -> { long people = Math.max(1, Math.round(100_000_000.0 / Math.max(1, f.abs()))); return "1,000,000 split between " + people + " people is " + Why.cents(Math.round(100_000_000.0 / people)) + " each, to the cent."; }));
     }
 
     // ---------------------------------------------------------------- tier fillers (added 2026-12-19)
@@ -104,7 +104,7 @@ final class RoundNumberCategories {
     private static void addTierFillers(CategoryList list) {
         java.util.Set<Long> notes = java.util.Set.of(1L, 2L, 5L, 10L, 20L, 50L, 100L);
         list.add(ROUND_NUMBERS, "banknote", "Banknote", "The whole part is a banknote: 1, 2, 5, 10, 20, 50 or 100",
-                "20.45", f -> notes.contains(f.whole()));
+                "20.45", f -> notes.contains(f.whole())).explain(Why.wholePart());
     }
 
     // ---------------------------------------------------------------- similar ideas (added 2026-12-19)
@@ -115,14 +115,14 @@ final class RoundNumberCategories {
                     if (f.abs() < 100_000) return false;
                     String s = f.digits().replaceAll("0+$", "");
                     return s.length() == 2 || s.length() == 3;
-                });
+                }).explain(Why.intro(Why.Source.ALL_DIGITS).then(Why.say(f -> "Without the zeros at the end, the digits are " + (f.digits().replaceAll("0+$", "").isEmpty() ? "nothing" : f.digits().replaceAll("0+$", "")) + ".")));
     }
 
     // ---------------------------------------------------------------- even-step fillers (added 2026-12-19)
 
     private static void addEvenStepFillers(CategoryList list) {
         list.add(ROUND_NUMBERS, "fifty-mark", "Fifty mark", "The whole part is a multiple of 50, any decimals", "12,350.71",
-                f -> f.whole() % 50 == 0);
+                f -> f.whole() % 50 == 0).explain(Why.divides(Why.Source.WHOLE_PART, 50));
     }
 
     // ---------------------------------------------------------------- even-step fillers, batch 2 (added 2026-12-19)
@@ -137,7 +137,8 @@ final class RoundNumberCategories {
         };
         for (Object[] row : marks) {
             int n = (int) row[0];
-            list.add(ROUND_NUMBERS, (String) row[1], (String) row[2], (String) row[3], (String) row[4], f -> f.whole() % n == 0);
+            list.add(ROUND_NUMBERS, (String) row[1], (String) row[2], (String) row[3], (String) row[4], f -> f.whole() % n == 0)
+                    .explain(Why.divides(Why.Source.WHOLE_PART, n));
         }
     }
 
@@ -151,7 +152,8 @@ final class RoundNumberCategories {
         };
         for (Object[] row : marks) {
             int n = (int) row[0];
-            list.add(ROUND_NUMBERS, (String) row[1], (String) row[2], (String) row[3], (String) row[4], f -> f.whole() % n == 0);
+            list.add(ROUND_NUMBERS, (String) row[1], (String) row[2], (String) row[3], (String) row[4], f -> f.whole() % n == 0)
+                    .explain(Why.divides(Why.Source.WHOLE_PART, n));
         }
         Object[][] wholes = {
                 {7, "whole-weeks", "Whole weeks", "A whole number that is a multiple of 7", "4,914.00"},
@@ -162,7 +164,8 @@ final class RoundNumberCategories {
         };
         for (Object[] row : wholes) {
             int n = (int) row[0];
-            list.add(ROUND_NUMBERS, (String) row[1], (String) row[2], (String) row[3], (String) row[4], f -> f.isWhole() && f.whole() % n == 0);
+            list.add(ROUND_NUMBERS, (String) row[1], (String) row[2], (String) row[3], (String) row[4], f -> f.isWhole() && f.whole() % n == 0)
+                    .explain(Why.divides(Why.Source.WHOLE_NUMBER, n));
         }
     }
 
@@ -176,7 +179,8 @@ final class RoundNumberCategories {
         };
         for (Object[] row : marks) {
             int n = (int) row[0];
-            list.add(ROUND_NUMBERS, (String) row[1], (String) row[2], (String) row[3], (String) row[4], f -> f.whole() % n == 0);
+            list.add(ROUND_NUMBERS, (String) row[1], (String) row[2], (String) row[3], (String) row[4], f -> f.whole() % n == 0)
+                    .explain(Why.divides(Why.Source.WHOLE_PART, n));
         }
     }
 
@@ -184,9 +188,9 @@ final class RoundNumberCategories {
 
     private static void addThemeGaps(CategoryList list) {
         list.add(ROUND_NUMBERS, "ten-mark", "Ten mark", "The whole part ends in 0 (10 or more), any decimals", "4,180.37",
-                f -> f.whole() >= 10 && f.whole() % 10 == 0);
+                f -> f.whole() >= 10 && f.whole() % 10 == 0).explain(Why.wholePart());
         list.add(ROUND_NUMBERS, "ten-thousand-mark", "Ten-thousand mark",
                 "The whole part is a multiple of 10,000, any decimals", "340,000.57",
-                f -> f.whole() >= 10_000 && f.whole() % 10_000 == 0);
+                f -> f.whole() >= 10_000 && f.whole() % 10_000 == 0).explain(Why.divides(Why.Source.WHOLE_PART, 10_000));
     }
 }

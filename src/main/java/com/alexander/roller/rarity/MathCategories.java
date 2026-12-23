@@ -232,28 +232,31 @@ final class MathCategories {
         for (int n = 2, k = 1; k < 100; n++) if (NumberSets.PRIMES.get(n)) firstPrimes[k++] = n;
 
         list.add(MATH, "strangers", "Strangers", "The whole part and the decimals share no factor except 1",
-                "884,539.57", f -> f.dec() >= 1 && NumberSets.gcd(f.whole(), f.dec()) == 1);
+                "884,539.57", f -> f.dec() >= 1 && NumberSets.gcd(f.whole(), f.dec()) == 1).explain(Why.wholeAndDecimals().then(Why.say(f -> "The biggest number that divides both " + Why.n(f.whole()) + " and " + f.dec() + " is " + NumberSets.gcd(f.whole(), f.dec()) + ".")));
         list.add(MATH, "clean-division", "Clean division", "The whole part divides evenly by the decimals (.02 or more)",
-                "96.12", f -> f.dec() >= 2 && f.whole() % f.dec() == 0);
+                "96.12", f -> f.dec() >= 2 && f.whole() % f.dec() == 0).explain(Why.wholeAndDecimals().then(Why.say(f -> f.dec() == 0 ? "The decimals are 0, and nothing divides by 0." : Why.n(f.whole()) + " ÷ " + f.dec() + " = " + Why.n(f.whole() / f.dec()) + (f.whole() % f.dec() == 0 ? " exactly." : ", remainder " + f.whole() % f.dec() + "."))));
         list.add(MATH, "perfect-fit", "Perfect fit", "The whole part divides evenly by the decimals (.10 or more)",
-                "500.25", f -> f.dec() >= 10 && f.whole() % f.dec() == 0);
+                "500.25", f -> f.dec() >= 10 && f.whole() % f.dec() == 0)
+                .explain(Why.wholeAndDecimals().then(Why.say(f -> f.dec() == 0 ? "The decimals are 0, and nothing divides by 0."
+                        : Why.n(f.whole()) + " ÷ " + f.dec() + " = " + Why.n(f.whole() / f.dec())
+                        + (f.whole() % f.dec() == 0 ? " exactly." : ", remainder " + f.whole() % f.dec() + "."))));
         list.add(MATH, "prime-couple", "Prime couple", "The whole part and the decimals are both prime", "7,919.13",
-                f -> prime(f.whole()) && prime(f.dec()));
+                f -> prime(f.whole()) && prime(f.dec())).explain(Why.factors(Why.Source.WHOLE_PART).then(Why.say(f -> "The decimals, " + f.dec() + ", are " + Why.primeOrNot(f.dec()) + ".")));
         list.add(MATH, "square-ending", "Square ending",
                 "The decimals are the last two digits of the whole part squared, like 12.44 (12² = 144)", "12.44",
-                f -> f.whole() >= 10 && f.dec() == f.whole() * f.whole() % 100);
+                f -> f.whole() >= 10 && f.dec() == f.whole() * f.whole() % 100).explain(Why.decimals());
         list.add(MATH, "square-couple", "Square couple", "The whole part and the decimals are both perfect squares",
-                "1,024.49", f -> f.dec() >= 1 && NumberSets.isSquare(f.dec()) && NumberSets.isSquare(f.whole()));
+                "1,024.49", f -> f.dec() >= 1 && NumberSets.isSquare(f.dec()) && NumberSets.isSquare(f.whole())).explain(Why.root(Why.Source.WHOLE_PART, 2).then(Why.say(f -> "The decimals, " + f.dec() + (NumberSets.isSquare(f.dec()) ? ", are" : ", aren't") + " a perfect square.")));
         list.add(MATH, "pythagorean", "Pythagorean", "Whole² + decimals² is a perfect square: 12² + 5² = 13²", "12.05",
                 f -> f.whole() >= 1 && f.dec() >= 1
-                        && NumberSets.isSquare(f.whole() * f.whole() + (long) f.dec() * f.dec()));
+                        && NumberSets.isSquare(f.whole() * f.whole() + (long) f.dec() * f.dec())).explain(Why.wholeAndDecimals().then(Why.say(f -> { long w = f.whole(), d = f.dec(), s = w * w + d * d, r = (long) Math.sqrt(s); return Why.n(w) + "² + " + d + "² = " + Why.n(s) + (r * r == s ? ", which is " + Why.n(r) + "²." : ", which isn't a perfect square (it falls between " + Why.n(r) + "² and " + Why.n(r + 1) + "²)."); })));
         list.add(MATH, "stacked-up", "Stacked up", "The whole part is 1 + 2 + ... + the decimals: 1 + ... + 98 = 4,851",
-                "4,851.98", f -> f.dec() >= 1 && f.whole() == (long) f.dec() * (f.dec() + 1) / 2);
+                "4,851.98", f -> f.dec() >= 1 && f.whole() == (long) f.dec() * (f.dec() + 1) / 2).explain(Why.wholeAndDecimals().then(Why.say(f -> "1 + 2 + ... + " + f.dec() + " = " + f.dec() + " × " + (f.dec() + 1) + " ÷ 2 = " + Why.n((long) f.dec() * (f.dec() + 1) / 2) + ".")));
         list.add(MATH, "prime-position", "Prime position", "The whole part is the n-th prime, n = the decimals: 29 is the 10th",
-                "29.10", f -> f.dec() >= 1 && f.whole() == firstPrimes[f.dec()]);
+                "29.10", f -> f.dec() >= 1 && f.whole() == firstPrimes[f.dec()]).explain(Why.wholeAndDecimals().then(Why.say(f -> f.dec() == 0 ? "The decimals are 0, and there is no 0th prime." : "The " + Why.ordinal(f.dec()) + " prime is " + Why.n(Why.nthPrime(f.dec())) + ".")));
         list.add(MATH, "fibonacci-position", "Fibonacci position",
                 "The whole part is the n-th Fibonacci number, n = the decimals (3 or more): 6,765 is the 20th", "6,765.20",
-                f -> f.dec() >= 3 && f.whole() == fibonacciNumber(f.dec()));
+                f -> f.dec() >= 3 && f.whole() == fibonacciNumber(f.dec())).explain(Why.wholeAndDecimals().then(Why.say(f -> "The " + Why.ordinal(f.dec()) + " Fibonacci number (1, 1, 2, 3, 5 ...) is " + Why.n(Why.nthFibonacci(f.dec())) + ".")));
     }
 
     /** The n-th Fibonacci number (F1 = F2 = 1), or -1 if it is past 1,000,000. */
@@ -301,11 +304,11 @@ final class MathCategories {
 
     private static void addTierFillers(CategoryList list) {
         list.add(MATH, "stubborn", "Stubborn", "Multiply the digits together, then again: it takes 8 or more rounds to reach one digit",
-                "698,892.49", f -> multiplicativePersistence(f) >= 8);
+                "698,892.49", f -> multiplicativePersistence(f) >= 8).explain(Why.persistence());
         java.util.Set<Long> areas = new java.util.HashSet<>();
         for (int r = 1; Math.PI * r * r <= NumberSets.MAX_WHOLE; r++) areas.add(Math.round(Math.PI * r * r * 100));
         list.add(MATH, "circle-area", "Circle area", "The area of a circle with a whole-number radius, to the cent: 3.14, 12.57, 28.27 ...",
-                "12.57", f -> areas.contains(f.abs()));
+                "12.57", f -> areas.contains(f.abs())).explain(Why.say(f -> { long r = Math.max(1, Math.round(Math.sqrt(f.abs() / 100.0 / Math.PI))); return "Ignoring the sign, it is " + Why.size(f) + ". The closest circle: radius " + r + ", area π × " + r + "² = " + Why.cents(Math.round(Math.PI * r * r * 100)) + "."; }));
         BitSet primeStack = new BitSet();
         long sum = 0;
         for (int p = 2; ; p++) {
@@ -361,7 +364,7 @@ final class MathCategories {
         java.util.Set<Long> rims = new java.util.HashSet<>();
         for (int r = 1; 2 * Math.PI * r <= NumberSets.MAX_WHOLE; r++) rims.add(Math.round(2 * Math.PI * r * 100));
         list.add(MATH, "circumference", "Circumference", "The distance around a circle with a whole-number radius, to the cent: 6.28, 12.57, 18.85 ...",
-                "6.28", f -> rims.contains(f.abs()));
+                "6.28", f -> rims.contains(f.abs())).explain(Why.say(f -> { long r = Math.max(1, Math.round(f.abs() / 100.0 / (2 * Math.PI))); return "Ignoring the sign, it is " + Why.size(f) + ". The closest circle: radius " + r + ", distance around 2 × π × " + r + " = " + Why.cents(Math.round(2 * Math.PI * r * 100)) + "."; }));
         list.add(MATH, "binary-palindrome", "Binary palindrome", "A whole number that reads the same both ways in binary: 9 = 1001",
                 "75,465.00", f -> {
                     long w = f.whole();
@@ -390,19 +393,19 @@ final class MathCategories {
                     if (f.len() < 3) return false;
                     for (String k : constants) if (k.startsWith(f.digits())) return true;
                     return false;
-                });
+                }).explain(Why.intro(Why.Source.ALL_DIGITS).then(Why.say(f -> "The constants start: π 31415926, e 27182818, φ 16180339, √2 14142135, √3 17320508.")));
         java.util.Set<Long> golden = new java.util.HashSet<>();
         double phi = (1 + Math.sqrt(5)) / 2;
         for (int n = 1; Math.pow(phi, n) <= NumberSets.MAX_WHOLE; n++) golden.add(Math.round(Math.pow(phi, n) * 100));
         list.add(MATH, "golden-powers", "Golden powers", "The golden ratio to a whole power, to the cent: 1.62, 2.62, 4.24, 6.85, 11.09 ...",
-                "11.09", f -> golden.contains(f.abs()));
+                "11.09", f -> golden.contains(f.abs())).explain(Why.say(f -> { long k = Math.max(1, Math.round(Math.log(Math.max(1, f.abs()) / 100.0) / Math.log(phi))); return "Ignoring the sign, it is " + Why.size(f) + ". The closest power: φ" + Why.power((int) k) + " = " + Why.cents(Math.round(Math.pow(phi, k) * 100)) + "."; }));
         java.util.Set<Long> cubeSums = new java.util.HashSet<>();
         for (long n = 1; (n * (n + 1) / 2) * (n * (n + 1) / 2) <= NumberSets.MAX_WHOLE; n++) {
             long t = n * (n + 1) / 2;
             cubeSums.add(t * t * 100);
         }
         list.add(MATH, "sum-of-cubes", "Sum of cubes", "1³ + 2³ + ... + n³, exactly: 1, 9, 36, 100, 225 ...", "3,025.00",
-                f -> cubeSums.contains(f.abs()));
+                f -> cubeSums.contains(f.abs())).explain(Why.root(Why.Source.WHOLE_NUMBER, 2).then(Why.say(f -> "1³ + 2³ + ... + n³ always equals (1 + 2 + ... + n)², so the numbers that fit are squares of 1, 3, 6, 10, 15 ...")));
         list.add(MATH, "prime-cube", "Prime cube", "A prime cubed, exactly: 8, 27, 125 ... 970,299", "1,331.00",
                 f -> {
                     if (!f.isWhole()) return false;

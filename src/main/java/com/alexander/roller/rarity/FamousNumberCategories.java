@@ -10,7 +10,7 @@ final class FamousNumberCategories {
     private FamousNumberCategories() {}
 
     static void addTo(CategoryList list) {
-        list.add(FAMOUS, "absolute-zero", "Absolute zero", "Exactly 0.00", "0.00", f -> f.abs() == 0);
+        list.add(FAMOUS, "absolute-zero", "Absolute zero", "Exactly 0.00", "0.00", f -> f.abs() == 0).explain(Why.exactly());
         list.famous("the-edge", "The edge", "Exactly 1,000,000.00 or -1,000,000.00", "1,000,000.00");
         list.famous("one-short", "One short", "999,999.99 or -999,999.99", "999,999.99");
         list.famous("penny", "Penny", "0.01 or -0.01", "0.01");
@@ -64,7 +64,7 @@ final class FamousNumberCategories {
 
         Set<Long> mirror = Set.copyOf(list.famousValues());
         list.addSigned(FAMOUS, "mirror-world", "Mirror world", "Any famous number, but negative", "-3.14",
-                f -> f.negative() && mirror.contains(f.abs()));
+                f -> f.negative() && mirror.contains(f.abs())).explain(Why.exactlySigned());
 
         addMissedFamous(list);
         addTierFillers(list);
@@ -79,7 +79,7 @@ final class FamousNumberCategories {
 
     private static void addMissedFamous(CategoryList list) {
         list.add(FAMOUS, "movie-phone-number", "Movie phone number", "Reads like a fake movie number, 555-XXXX: seven digits starting 555",
-                "55,588.86", f -> f.len() == 7 && f.digits().startsWith("555"));
+                "55,588.86", f -> f.len() == 7 && f.digits().startsWith("555")).explain(Why.start(3));
         addWholeIn(list, "famous-address", "Famous address",
                 "221 (B Baker Street), 1600 (Pennsylvania Avenue), 742 (Evergreen Terrace), 10 (Downing Street), 4 (Privet Drive) or 123 (Sesame Street)",
                 "221.43", 221, 1_600, 742, 10, 4, 123);
@@ -135,7 +135,8 @@ final class FamousNumberCategories {
                                    long... wholes) {
         Set<Long> set = new java.util.HashSet<>();
         for (long w : wholes) set.add(w);
-        list.add(FAMOUS, id, name, description, example, f -> set.contains(f.whole()));
+        list.add(FAMOUS, id, name, description, example, f -> set.contains(f.whole()))
+                .explain(Why.inSet(Why.Source.WHOLE_PART, set));
     }
 
     private static void addFamousGroups(CategoryList list) {
@@ -173,14 +174,14 @@ final class FamousNumberCategories {
 
     private static void addRangesAndMasses(CategoryList list) {
         list.addSigned(FAMOUS, "room-temperature", "Room temperature", "From 20.00 to 25.00 (°C), positive only", "21.50",
-                f -> !f.negative() && f.hundredths() >= 2_000 && f.hundredths() <= 2_500);
+                f -> !f.negative() && f.hundredths() >= 2_000 && f.hundredths() <= 2_500).explain(Why.signed());
         list.addSigned(FAMOUS, "fever", "Fever", "From 100.40 to 104.00 (°F), positive only", "101.30",
-                f -> !f.negative() && f.hundredths() >= 10_040 && f.hundredths() <= 10_400);
+                f -> !f.negative() && f.hundredths() >= 10_040 && f.hundredths() <= 10_400).explain(Why.signed());
         // Standard atomic masses of hydrogen (1.01) through calcium (40.08).
         Set<Long> masses = Set.of(101L, 400L, 694L, 901L, 1_081L, 1_201L, 1_401L, 1_600L, 1_900L, 2_018L,
                 2_299L, 2_431L, 2_698L, 2_809L, 3_097L, 3_206L, 3_545L, 3_995L, 3_910L, 4_008L);
         list.add(FAMOUS, "atomic-mass", "Atomic mass", "The atomic mass of one of the first 20 elements: 1.01 (H), 12.01 (C), 40.08 (Ca) ...",
-                "12.01", f -> masses.contains(f.abs()));
+                "12.01", f -> masses.contains(f.abs())).explain(Why.exactly());
     }
 
     // ---------------------------------------------------------------- tier fillers (added 2026-12-19)
@@ -191,9 +192,9 @@ final class FamousNumberCategories {
         addWholeIn(list, "lost-numbers", "Lost numbers", "The whole part is one of the numbers from the show Lost: 4, 8, 15, 16, 23 or 42",
                 "15.40", 4, 8, 15, 16, 23, 42);
         list.addSigned(FAMOUS, "bc-year", "BC year", "The whole part is a year BC: -1 to -3,000, any decimals",
-                "-753.40", f -> f.negative() && f.whole() >= 1 && f.whole() <= 3_000);
+                "-753.40", f -> f.negative() && f.whole() >= 1 && f.whole() <= 3_000).explain(Why.wholePart());
         list.addSigned(FAMOUS, "middle-ages", "Middle Ages", "The whole part is a year from 500 to 1500 (positive only)",
-                "1,066.30", f -> !f.negative() && f.whole() >= 500 && f.whole() <= 1_500);
+                "1,066.30", f -> !f.negative() && f.whole() >= 500 && f.whole() <= 1_500).explain(Why.signed());
     }
 
     // ---------------------------------------------------------------- obvious ideas (added 2026-12-19)
@@ -210,7 +211,7 @@ final class FamousNumberCategories {
         java.util.Set<Long> olympics = new java.util.HashSet<>();
         for (long y = 1896; y <= 2032; y += 4) if (y != 1916 && y != 1940 && y != 1944) olympics.add(y);
         list.add(FAMOUS, "olympic-year", "Olympic year", "The whole part is a Summer Olympics year, 1896 to 2032 (no Games in 1916, 1940 or 1944)",
-                "1,908.26", f -> olympics.contains(f.whole()));
+                "1,908.26", f -> olympics.contains(f.whole())).explain(Why.wholePart());
         addWholeIn(list, "month-days", "Month days", "The whole part is 28, 29, 30 or 31, any decimals: the days in a month",
                 "31.07", 28, 29, 30, 31);
     }
@@ -222,9 +223,9 @@ final class FamousNumberCategories {
         list.add(FAMOUS, "every-day", "Every day", "Has 365 in it", "13,650.42", f -> f.contains("365")).explain(Why.contains("365"));
         list.add(FAMOUS, "twenty-four-seven", "Twenty-four seven", "Has 247 in it, like 24/7", "2,470.15", f -> f.contains("247")).explain(Why.contains("247"));
         list.add(FAMOUS, "minute-of-the-day", "Minute of the day", "The whole part is 0 to 1,439, a minute of the day", "720.15",
-                f -> f.whole() <= 1_439);
+                f -> f.whole() <= 1_439).explain(Why.wholePart());
         list.add(FAMOUS, "day-of-the-year", "Day of the year", "The whole part is 1 to 366, a day of the year", "256.08",
-                f -> f.whole() >= 1 && f.whole() <= 366);
+                f -> f.whole() >= 1 && f.whole() <= 366).explain(Why.wholePart());
     }
 
     // ---------------------------------------------------------------- even-step fillers, batch 3 (added 2026-12-19)
@@ -232,7 +233,7 @@ final class FamousNumberCategories {
     private static void addEvenStepFillersThree(CategoryList list) {
         list.add(FAMOUS, "leap-year", "Leap year",
                 "The whole part is a leap year: divisible by 4, but centuries only if divisible by 400, any decimals", "2,024.50",
-                f -> f.whole() % 4 == 0 && (f.whole() % 100 != 0 || f.whole() % 400 == 0));
+                f -> f.whole() % 4 == 0 && (f.whole() % 100 != 0 || f.whole() % 400 == 0)).explain(Why.wholePart());
         String[] mirrorTimes = new String[23];
         for (int h = 1; h <= 23; h++) mirrorTimes[h - 1] = h + "." + (h < 10 ? "0" + h : "" + h);
         list.famousAny("mirror-time", "Mirror time", "Hour and minutes match on a 24-hour clock: 1.01, 12.12 ... 23.23", "12.12", mirrorTimes);
