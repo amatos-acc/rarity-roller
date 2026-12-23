@@ -154,11 +154,12 @@ public class Leaderboard {
     }
 
     /**
-     * A short code for the categories and points the leaderboard was counted with.
-     * If any category is added, removed or changes its points, the code changes.
+     * A short code for the categories, points and points formula the leaderboard was
+     * counted with. If any category is added, removed or changes its points, or the way
+     * points combine changes ({@link Points#FORMULA}), the code changes.
      */
     static String fingerprint(List<Category> categories, Odds odds) {
-        String all = categories.stream()
+        String all = Points.FORMULA + ";" + categories.stream()
                 .map(c -> c.id() + ":" + odds.pointsHundredths(c))
                 .sorted()
                 .collect(Collectors.joining(","));

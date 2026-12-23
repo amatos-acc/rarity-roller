@@ -91,28 +91,33 @@ public final class LeaderboardCalculator {
         List<Counts> parts = IntStream.range(0, chunks).parallel().mapToObj(chunk -> {
             Counts counts = new Counts();
             RollFacts f = new RollFacts();
+            // Points of the categories this roll matches; Points.combine sorts the scratch copy.
+            long[] shared = new long[n];
+            long[] scratch = new long[n];
             long from = chunk * per;
             long to = Math.min(sizes, from + per);
             for (long abs = from; abs < to; abs++) {
                 f.set(abs, false);
-                // Sign-free categories give the same points to +abs and -abs.
-                long shared = 0;
+                // Sign-free categories match +abs and -abs alike, so they are checked once.
+                int nShared = 0;
                 for (int i : plain) {
-                    if (cats.get(i).matches(f)) shared += points[i];
+                    if (cats.get(i).matches(f)) shared[nShared++] = points[i];
                 }
-                long positive = shared;
+                System.arraycopy(shared, 0, scratch, 0, nShared);
+                int k = nShared;
                 for (int i : signed) {
-                    if (cats.get(i).matches(f)) positive += points[i];
+                    if (cats.get(i).matches(f)) scratch[k++] = points[i];
                 }
-                counts.add(abs, positive);
+                counts.add(abs, Points.combine(scratch, k));
 
                 if (abs != 0) {
                     f.setNegative(true);
-                    long negative = shared;
+                    System.arraycopy(shared, 0, scratch, 0, nShared);
+                    k = nShared;
                     for (int i : signed) {
-                        if (cats.get(i).matches(f)) negative += points[i];
+                        if (cats.get(i).matches(f)) scratch[k++] = points[i];
                     }
-                    counts.add(-abs, negative);
+                    counts.add(-abs, Points.combine(scratch, k));
                 }
             }
             return counts;

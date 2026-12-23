@@ -100,26 +100,37 @@ class RarityEngineTest {
     }
 
     @Test
-    void rollPointsAreTheSumOfEveryMatch() {
+    void rollPointsHalveWithEachLessRareMatch() {
+        // Matches come rarest first: the 1st counts in full, the 2nd half, the 3rd a quarter ...
         for (String v : new String[] {"3.14", "0.00", "-4,555.12", "482,019.55"}) {
             RarityResult r = roll(v);
-            assertEquals(r.matches().stream().mapToLong(RarityResult.Match::pointsHundredths).sum(),
-                    r.pointsHundredths(), v);
+            double expected = 0;
+            for (int i = 0; i < r.matches().size(); i++) {
+                expected += r.matches().get(i).pointsHundredths() / Math.pow(2, i);
+            }
+            assertEquals(Math.round(expected), r.pointsHundredths(), v);
+            // Never more than twice the rarest match, however many categories pile up.
+            assertTrue(r.pointsHundredths() < 2 * r.best().pointsHundredths(), v);
         }
-        assertTrue(roll("3.14").points() > 10_000.0);
     }
 
     @Test
     void rollTierComesFromPoints() {
-        // ...but the roll 3.14 is Relic: 23,196.14 points (3 is Fibonacci and prime, 3:14 is a clock time, 3.14 is Pi Day ...), and 46 other rolls score at least as much.
+        // ...but the roll 3.14 is Legendary: 12,586.52 points from 59 matches, led by Pi,
+        // and only 29 other rolls score at least as much.
         RarityResult pi = roll("3.14");
-        assertEquals(2_319_614, pi.pointsHundredths());
-        assertEquals(23_196.14, pi.points());
-        assertEquals(Tier.RELIC, pi.tier());
+        assertEquals(1_258_652, pi.pointsHundredths());
+        assertEquals(12_586.52, pi.points());
+        assertEquals(Tier.LEGENDARY, pi.tier());
 
-        assertEquals(Tier.MYTHIC, roll("0.00").tier());     // #3 of all 200,000,001 rolls
-        assertEquals(Tier.MYTHIC, roll("1.00").tier());     // #2; -1.00 (also Under par) is #1
-        assertEquals(Tier.PRIMORDIAL, roll("1,000,000.00").tier());
+        // The four Mythic rolls: 0.00, -40.00 (where Celsius meets Fahrenheit) and the two ends.
+        assertEquals(Tier.MYTHIC, roll("0.00").tier());     // #1 of all 200,000,001 rolls
+        assertEquals(Tier.MYTHIC, roll("-40.00").tier());   // #2
+        assertEquals(Tier.MYTHIC, roll("1,000,000.00").tier());
+        assertEquals(Tier.MYTHIC, roll("-1,000,000.00").tier());
+        assertEquals(Tier.PRIMORDIAL, roll("-273.15").tier());  // absolute zero
+        // Tiny numbers no longer win just by matching many categories at once.
+        assertEquals(Tier.RELIC, roll("1.00").tier());
 
         // A roll's tier and odds always agree with the leaderboard.
         for (String v : new String[] {"482,019.55", "-995,377.77", "12,321.00", "777,777.77"}) {

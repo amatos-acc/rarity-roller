@@ -426,8 +426,9 @@
   </div>
 
   <div id="view-details" hidden>
-    <p class="muted">Tiers work two ways. A <b>roll's tier</b> comes from its points (the sum of every
-      category it matches): the more points, the fewer rolls score that high. A <b>category's tier</b>
+    <p class="muted">Tiers work two ways. A <b>roll's tier</b> comes from its points: its rarest category
+      counts in full, the next rarest half, the next a quarter, and so on. The more points, the
+      fewer rolls score that high. A <b>category's tier</b>
       comes from how rare the category itself is. There are 200,000,001 possible rolls.</p>
     <h2>Roll tiers</h2>
     <div class="table-wrap"><table id="roll-tiers">
@@ -1811,6 +1812,93 @@
   $('tab-pvp').addEventListener('click', () => show('pvp'));
   updateTotals();
   renderRecentChecks();
+
+  // ---------- One-time rescore ----------
+  // Points used to be the sum of every match; now they halve with each less rare match (see
+  // Points.java). Rolls saved before the change carry old points and tiers, so the first
+  // visit after it asks the server to score each saved number again and rebuilds the records
+  // from those. Lifetime totals are adjusted for every roll still known; rolls that already
+  // left the history keep the points they earned. If the server can't be reached, it tries
+  // again on the next visit.
+  const POINTS_VERSION = '2';
+  const POINTS_VERSION_KEY = 'rarityRoller.pointsVersion';
+
+  async function rescoreSavedRolls() {
+    if (localStorage.getItem(POINTS_VERSION_KEY) === POINTS_VERSION) return;
+    // Every distinct roll we still have, by moment and number (best and worst may also be in history).
+    const known = new Map();
+    for (const r of [...records.rolls, records.best, records.worst, ...records.fame].filter(Boolean)) {
+      const key = r.at + '|' + r.display;
+      if (!known.has(key)) known.set(key, r);
+    }
+    const numbers = new Set([...[...known.values()].map(r => r.display), ...Object.keys(rareNumbers),
+                             ...recentChecks.map(c => c.display)]);
+    const fresh = new Map();
+    try {
+      const list = [...numbers];
+      for (let i = 0; i < list.length; i += 8) {      // eight at a time, so the server isn't flooded
+        await Promise.all(list.slice(i, i + 8).map(async display => {
+          const response = await fetch('/api/check?number=' + encodeURIComponent(display));
+          if (!response.ok) throw new Error(display);
+          fresh.set(display, await response.json());
+        }));
+      }
+    } catch (e) {
+      return;   // try again next visit
+    }
+
+    const totals = records.totals;
+    for (const r of known.values()) {
+      const now = fresh.get(r.display);
+      totals.hundredths += Math.round(now.points * 100) - Math.round(r.points * 100);
+      if (totals.tiers[r.tier]) totals.tiers[r.tier] -= 1;
+      totals.tiers[now.tier] = (totals.tiers[now.tier] || 0) + 1;
+      // Update the object in place: history, best, worst and fame may all share it.
+      Object.assign(r, { tier: now.tier, bad: now.bad, oneIn: now.oneIn, bottomOneIn: now.bottomOneIn,
+                         points: now.points, ids: now.matches.map(c => c.id) });
+    }
+    // The same roll can be saved as separate copies (history vs best); copy the new score to all.
+    for (const r of [...records.rolls, records.best, records.worst, ...records.fame].filter(Boolean)) {
+      const now = known.get(r.at + '|' + r.display);
+      if (now && now !== r) Object.assign(r, { tier: now.tier, bad: now.bad, oneIn: now.oneIn,
+                                        bottomOneIn: now.bottomOneIn, points: now.points, ids: now.ids });
+    }
+    // Best and worst among the rolls still known (a tie keeps the older one), and a fresh Hall of Fame.
+    // Rebuilt from the lists as they are now, so a roll made while this ran is included too.
+    const current = new Map();
+    for (const r of [...records.rolls, records.best, records.worst, ...records.fame].filter(Boolean)) {
+      if (!current.has(r.at + '|' + r.display)) current.set(r.at + '|' + r.display, r);
+    }
+    const byAge = [...current.values()].sort((a, b) => a.at - b.at);
+    records.best = byAge.reduce((best, r) => !best || r.points > best.points ? r : best, null);
+    records.worst = byAge.reduce((worst, r) => !worst || r.points < worst.points ? r : worst, null);
+    records.fame = [];
+    for (const r of byAge) enterFame(records.fame, r);
+    saveRecords();
+
+    // Rare numbers: keep the ones still Relic or better (with their new tier), and add any
+    // known roll that has become one.
+    const rare = {};
+    for (const [display, r] of Object.entries(rareNumbers)) {
+      const tier = fresh.get(display).tier;
+      if (RARE_TIERS.includes(tier)) rare[display] = { ...r, tier };
+    }
+    for (const r of byAge) {
+      if (RARE_TIERS.includes(r.tier) && !rare[r.display]) rare[r.display] = { tier: r.tier, at: r.at, ...(r.pvp ? { pvp: true } : {}) };
+    }
+    rareNumbers = rare;
+    saveRare();
+
+    recentChecks = recentChecks.map(c => ({ ...c, tier: fresh.get(c.display).tier }));
+    localStorage.setItem(CHECKS_KEY, JSON.stringify(recentChecks));
+
+    localStorage.setItem(POINTS_VERSION_KEY, POINTS_VERSION);
+    updateTotals();
+    renderRecentChecks();
+    renderCollection();
+    if (!$('view-history').hidden) renderHistory();
+  }
+  rescoreSavedRolls();
 
   // Load every category once, for the Collection.
   loadTiers();
