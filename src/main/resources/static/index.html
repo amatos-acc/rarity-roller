@@ -191,6 +191,25 @@
     #next-text { text-align: center; color: #9aa0a6; font-size: .8rem; margin-top: .3rem; }
     #next-tier.close #next-text { color: #e8eaed; font-weight: 600; }
     @media (prefers-reduced-motion: reduce) { #next-fill { transition: none; } }
+    /* "One of only 32 Legendary numbers" on rare cards. */
+    #card-rare { text-align: center; font-size: .85rem; color: var(--tier); margin: .35rem 0 .1rem; }
+    #card-rare:empty { display: none; }
+    #card-rare.new { font-weight: 700; }
+    #result.empty #card-rare, #result.spinning #card-rare { display: none; }
+    /* The rare-number slots at the top of the Collection tab. */
+    #rare-numbers { border: 1px solid #2c313a; border-radius: 12px; padding: .75rem 1rem; margin-bottom: 1.25rem; text-align: left; }
+    #rare-numbers header { display: flex; justify-content: space-between; align-items: baseline; }
+    #rare-numbers h2 { font-size: 1.1rem; margin: 0; }
+    #rare-numbers > p { font-size: .8rem; margin: .3rem 0 .6rem; }
+    .rare-row { display: flex; gap: .75rem; align-items: flex-start; padding: .4rem 0; border-top: 1px solid #22262d; }
+    .rare-row .name { width: 6.5rem; flex: none; font-weight: 600; }
+    .rare-row .name small { display: block; color: #9aa0a6; font-weight: 400; }
+    .rare-slots { display: flex; flex-wrap: wrap; gap: 6px; }
+    .rare-slot { font: inherit; font-size: .8rem; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--tier);
+                 background: transparent; color: var(--tier); font-variant-numeric: tabular-nums; }
+    button.rare-slot { cursor: pointer; }
+    button.rare-slot:hover { background: #2c313a; }
+    .rare-slot.hidden { border-style: dashed; border-color: #3a3f48; color: #5f6670; }
     #card-note { text-align: center; color: #9aa0a6; font-size: .85rem; font-style: italic; }
     #card-note:empty, #record-badge:empty { display: none; }
     #record-badge { text-align: center; font-weight: 700; padding-top: 6px; }
@@ -306,6 +325,7 @@
         <div class="bar"><span id="next-fill"></span></div>
         <div id="next-text"></div>
       </div>
+      <div id="card-rare"></div>
       <div id="card-note"></div>
       <div class="featured">
         <div class="label">Rarest match</div>
@@ -343,6 +363,15 @@
   </div>
 
   <div id="view-collection" hidden>
+    <section id="rare-numbers">
+      <header>
+        <h2>Rare numbers</h2>
+        <span class="muted"><b id="rare-found">0</b> of <b id="rare-total">0</b> found</span>
+      </header>
+      <p class="muted">Only a handful of the 200,000,001 possible numbers are Relic or better, and
+        every one is fixed forever. Roll one to fill its slot. Checked numbers don't count.</p>
+      <div id="rare-tiers"></div>
+    </section>
     <div id="overall">
       <p><b id="found-count">0</b> of <b id="all-count">0</b> categories found</p>
       <div class="bar"><div id="overall-bar" style="background:#7c5cff"></div></div>
@@ -557,7 +586,44 @@
     if (newBest) records.best = saved;
     if (newWorst) records.worst = saved;
     saveRecords();
-    return { newBest: newBest && !first, newWorst: newWorst && !first, previousBest, previousWorst };
+    const newRare = collectRare(roll, pvp);
+    return { newBest: newBest && !first, newWorst: newWorst && !first, previousBest, previousWorst, newRare };
+  }
+
+  // ---------- Rare numbers ----------
+  // Relic and up hold so few numbers (108, 32, 9 and 4) that each one can be collected by
+  // name. The page never learns which numbers they are: /api/tiers only says how many each
+  // tier has, so the slots stay "???" until you roll one. Saved in this browser as
+  //   { "-0.03": { tier: "Celestial", at: 1766... , pvp: true }, ... }
+  const RARE_TIERS = ['Mythic', 'Primordial', 'Legendary', 'Relic'];   // rarest first
+  const RARE_KEY = 'rarityRoller.rareNumbers.v1';
+
+  function loadRareNumbers() {
+    let saved = {};
+    try {
+      saved = JSON.parse(localStorage.getItem(RARE_KEY)) || {};
+    } catch (e) { /* unreadable data: start fresh */ }
+    // Rolls from before this feature existed: pick up any rare ones still in the history.
+    for (const r of [...records.rolls, records.best].filter(Boolean)) {
+      if (RARE_TIERS.includes(r.tier) && !saved[r.display]) {
+        saved[r.display] = { tier: r.tier, at: r.at, ...(r.pvp ? { pvp: true } : {}) };
+      }
+    }
+    return saved;
+  }
+  let rareNumbers = loadRareNumbers();
+  const saveRare = () => localStorage.setItem(RARE_KEY, JSON.stringify(rareNumbers));
+  saveRare();
+  const rareFound = tier => Object.values(rareNumbers).filter(r => r.tier === tier).length;
+  /** How many numbers this tier holds in all, from /api/tiers (null until it arrives). */
+  const tierSize = tier => tierInfo ? (tierInfo.find(t => t.name === tier) || {}).rolls : null;
+
+  /** Saves a rolled number if it is rare and new; returns whether it was. */
+  function collectRare(roll, pvp) {
+    if (!RARE_TIERS.includes(roll.tier) || rareNumbers[roll.display]) return false;
+    rareNumbers[roll.display] = { tier: roll.tier, at: Date.now(), ...(pvp ? { pvp: true } : {}) };
+    saveRare();
+    return true;
   }
 
   // Every category by id, for rebuilding saved rolls (filled once /api/categories arrives).
@@ -632,6 +698,7 @@
     $('number').textContent = roll.display;
     $('card-odds').textContent = oddsOf(roll);
     showNextTier(roll);
+    showRareLine(roll, false);
 
     const best = roll.matches[0];
     const star = document.createElement('span');
@@ -705,6 +772,27 @@
       }
     }
     box.hidden = false;
+  }
+
+  /**
+   * "One of only 32 Legendary numbers", under the bar on Relic-and-up cards, with how many
+   * of that tier you own. justFound marks the roll that has just filled a slot.
+   */
+  function showRareLine(roll, justFound) {
+    const line = $('card-rare');
+    line.classList.toggle('new', justFound);
+    if (!RARE_TIERS.includes(roll.tier)) return line.textContent = '';
+    const size = tierSize(roll.tier);
+    if (size == null) {            // tier sizes not loaded yet: fill the line in when they are
+      line.textContent = '';
+      loadTiers().then(() => { if (tierInfo && rollShown === roll) showRareLine(roll, justFound); });
+      return;
+    }
+    const found = rareFound(roll.tier);
+    const only = '◆ One of only ' + fmt(size) + ' ' + roll.tier + ' numbers';
+    line.textContent = justFound ? '◆ NEW rare number! ' + only.slice(2) + ' · You\'ve found ' + found + ' of them'
+                     : rareNumbers[roll.display] ? only + ' · You\'ve found ' + found + ' of them'
+                     : only + ' · You haven\'t rolled this one';
   }
 
   function updateMore() {
@@ -942,7 +1030,9 @@
       // away a roll that is still spinning.
       rollCard = { roll, newIds };
       startReveal(roll, newIds, () => {
-        celebrateRecord(roll, remember(roll));
+        const result = remember(roll);
+        celebrateRecord(roll, result);
+        if (result.newRare || RARE_TIERS.includes(roll.tier)) showRareLine(roll, result.newRare);
         updateTotals();
         renderCollection();
         if (!$('view-history').hidden) renderHistory();
@@ -1367,7 +1457,54 @@
     return ['Example: ', button];
   }
 
+  /** The rare-number slots: found numbers (click one to see it again) and "???" for the rest. */
+  function renderRareNumbers() {
+    if (!tierInfo) return void loadTiers().then(() => tierInfo && renderRareNumbers());
+    let total = 0, found = 0;
+    $('rare-tiers').replaceChildren(...RARE_TIERS.map(tier => {
+      const size = tierSize(tier);
+      const mine = Object.entries(rareNumbers).filter(([, r]) => r.tier === tier)
+          .sort(([, a], [, b]) => a.at - b.at);
+      total += size;
+      found += mine.length;
+
+      const row = document.createElement('div');
+      row.className = 'rare-row';
+      row.style.setProperty('--tier', colorOf(tier));
+      const name = document.createElement('div');
+      name.className = 'name';
+      name.style.color = colorOf(tier);
+      name.append(tier, detailNote(mine.length + ' / ' + fmt(size)));
+
+      const slots = document.createElement('div');
+      slots.className = 'rare-slots';
+      for (const [display, r] of mine) {
+        const b = document.createElement('button');
+        b.className = 'rare-slot';
+        b.textContent = display;
+        b.title = 'Rolled ' + when(r.at) + (r.pvp ? ' in PvP' : '') + ' · click to see it';
+        b.addEventListener('click', () => { show('check'); check(display); });
+        slots.appendChild(b);
+      }
+      // Up to 32 empty slots are drawn one by one; Relic's 108 would just be a wall of "???".
+      const missing = size - mine.length;
+      const hidden = text => {
+        const el = document.createElement('span');
+        el.className = 'rare-slot hidden';
+        el.textContent = text;
+        return el;
+      };
+      if (size <= 32) for (let k = 0; k < missing; k++) slots.appendChild(hidden('???'));
+      else if (missing > 0) slots.appendChild(hidden('??? × ' + missing));
+      row.append(name, slots);
+      return row;
+    }));
+    $('rare-found').textContent = found;
+    $('rare-total').textContent = total;
+  }
+
   function renderCollection() {
+    if (!$('view-collection').hidden) renderRareNumbers();
     if (allCategories.length === 0) return;
     const foundCount = allCategories.filter(c => collection[c.id]).length;
     $('found-count').textContent = foundCount;
@@ -1447,12 +1584,16 @@
     const button = $('reset');
     if (!button.classList.contains('armed')) {
       button.classList.add('armed');
-      button.textContent = 'Click again to forget all ' + Object.keys(collection).length + ' found categories';
+      const rare = Object.keys(rareNumbers).length;
+      button.textContent = 'Click again to forget all ' + Object.keys(collection).length + ' found categories'
+          + (rare ? ' and ' + rare + ' rare number' + (rare === 1 ? '' : 's') : '');
       resetTimer = setTimeout(disarmReset, 4000);
       return;
     }
     for (const id of Object.keys(collection)) delete collection[id];
     localStorage.removeItem(STORAGE_KEY);
+    rareNumbers = {};
+    localStorage.removeItem(RARE_KEY);
     disarmReset();
     renderCollection();
   });
