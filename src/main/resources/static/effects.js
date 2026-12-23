@@ -823,7 +823,7 @@ const TIER_FX = {
       }
     });
     // Act 3: the dragon crosses from right to left, breathing fire down towards the card.
-    const D = 4600, dw = Math.min(innerWidth * 0.6, 620);
+    const D = 4600, dw = Math.min(innerWidth * 0.65, 680);
     later(8800, () => {
       const dragon = fx(front(), 'dragon');
       dragon.innerHTML = ART.dragon();
@@ -832,7 +832,7 @@ const TIER_FX = {
         const x = innerWidth + dw * 0.2 - t * (innerWidth + dw * 1.4), y = innerHeight * 0.06 + Math.sin(t * Math.PI * 3) * 24;
         at(dragon, x, y);
         if (t > 0.12 && t < 0.78 && Math.random() < 0.85) {   // fire from the mouth, at the left of the picture
-          const mx = x + dw * 0.035, my = y + dw * 0.45;
+          const mx = x + dw * 0.037, my = y + dw * 0.29;
           bit(front(), mx, my, { s: rand(14, 30), c: pick(['#ffb53b', '#ff5e1a', '#ffe08a']), dx: rand(-140, -40) + (c.x - mx) * 0.3,
                                  dy: (c.top - my) * rand(0.6, 1), life: rand(700, 1100), g: 18, s0: 0.4, s1: 1.8 });
         }

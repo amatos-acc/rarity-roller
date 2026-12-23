@@ -588,7 +588,7 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 @keyframes flame { 10% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--rise)) scale(.3); } }
 .dragon { filter: drop-shadow(0 0 18px #ff5e1a) drop-shadow(0 0 40px #c22a00); }
 .dragon svg { display: block; width: 100%; overflow: visible; }
-.dragon .dwing { transform-box: fill-box; transform-origin: 12% 98%; animation: flap .5s ease-in-out infinite alternate; }
+.dragon .dwing { transform-box: fill-box; transform-origin: 0% 88%; animation: flap .5s ease-in-out infinite alternate; }
 .dragon .dwing.far { animation-delay: -.08s; }
 @keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(-.6); } }
 .crown { left: 50%; top: 0; width: 100px; filter: drop-shadow(0 0 12px #ffd23f); opacity: 0;

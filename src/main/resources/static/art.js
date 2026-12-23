@@ -198,48 +198,86 @@ const ART = {
   /** Where a wing's root sits in its picture, and the picture's size, for lining up wings. */
   WING: { w: 345, h: 180, x: 330, y: 70 },
 
-  /** Legendary: a dragon in flight, facing left: scaled body lit from below by its own fire,
-      a pale ridged belly, horns, a glowing eye, spines down its back, a barbed tail, and two
-      membrane wings with finger bones (they flap: class dwing). The mouth is at (14, 120); the picture starts at y = -60. */
+  /** Legendary: a dragon in flight, facing left, drawn as one long S-shaped body (head, neck,
+      back and a whip-like tail in a single outline, so there are no seams), lit from below by
+      its own fire. Belly plates run along the underside, spines along the back, the legs are
+      tucked back as it flies, and two wide swept-back wings have scalloped membranes between
+      their finger bones (they flap: class dwing). The mouth is at (18, 78); the picture's
+      viewBox starts at (0, -64) and is 490 wide. */
   dragon() {
-    const body = uid('body'), belly = uid('belly'), wing = uid('wing'), wingFar = uid('wing'), scales = uid('scales'), glow = uid('glow'), horn = uid('horn');
-    const wingPath = 'M168 112 L198 40 L148 -2 Q184 26 214 -14 Q236 28 276 0 Q286 42 320 42 Q284 72 262 114 Z';
-    const bones = 'M168 112 L198 40 M198 40 L148 -2 M198 40 L214 -14 M198 40 L276 0 M198 40 L320 42';
-    const spines = [[70, 95], [86, 95], [100, 99], [126, 103], [150, 99], [174, 97], [198, 97], [222, 99], [244, 104], [268, 114], [296, 120], [324, 128], [352, 131]]
-      .map(([x, y], i) => { const h = i < 3 ? 7 : r1(13 - i * 0.6); return '<path d="M' + (x - 5) + ' ' + (y + 3) + ' L' + (x + 4) + ' ' + r1(y - h) + ' L' + (x + 6) + ' ' + (y + 3) + ' Z"/>'; }).join('');
-    const bodyPath = 'M110 112 C140 95 210 92 255 108 C275 116 285 130 280 142 C260 156 200 160 150 152 C125 148 110 138 104 126 Z';
-    const neck = 'M118 116 C100 100 80 92 62 96 L58 118 C76 116 92 124 108 138 Z';
-    const head = 'M62 92 C52 88 40 92 30 100 L12 112 C8 116 10 120 16 121 L34 122 C40 128 52 128 62 120 Z';
-    const tail = 'M270 120 C310 110 330 140 360 132 C380 126 388 110 394 104 L392 116 C384 134 360 150 330 150 C305 150 290 140 276 140 Z';
-    const wingSvg = (fill, cls, k) => '<g transform="translate(168 112) scale(' + k + ') translate(-168 -112)"><g class="' + cls + '"><path d="' + wingPath + '" fill="url(#' + fill + ')" stroke="#ff7a3a" stroke-opacity=".35" stroke-width="1"/>'
-      + '<path d="' + bones + '" stroke="#2a0804" stroke-width="3.5" stroke-linecap="round"/><path d="' + bones + '" stroke="rgba(255,150,90,.35)" stroke-width="1"/>'
-      + '<path d="M198 40 L190 28 L202 35 Z" fill="#e8d8c0"/></g></g>';
-    return '<svg viewBox="0 -60 400 300"><defs>'
-      + linear(body, [[0, '#6a1e0c'], [0.55, '#3a0c05'], [1, '#c2481a']])
-      + linear(belly, [[0, '#e0a060'], [1, '#8a3a14']])
-      + radial(wing, [[0, '#b8341a'], [0.6, '#5a1208'], [1, '#2a0604']], 0.3, 0.9, 1)
-      + radial(wingFar, [[0, '#5a1208'], [1, '#160302']], 0.3, 0.9, 1)
-      + linear(horn, [[0, '#f0e2c8'], [1, '#6a5a44']], 0, 0, 1, 0)
-      + '<pattern id="' + scales + '" width="9" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 Q4.5 0 9 6" fill="none" stroke="rgba(255,150,90,.22)" stroke-width="1"/></pattern>'
-      + glowFilter(glow, 2.5) + '</defs>'
-      + '<g transform="translate(-16 8)">' + wingSvg(wingFar, 'dwing far', 1.25) + '</g>'
-      + '<path d="M392 98 L402 88 L400 112 L386 114 Z" fill="#3a0c05" stroke="#ff7a3a" stroke-opacity=".5"/>'
-      + '<path d="' + tail + '" fill="url(#' + body + ')"/><path d="' + tail + '" fill="url(#' + scales + ')"/>'
-      + '<path d="M222 140 C232 160 228 176 238 190 L252 192 L246 186 L254 186 L248 180 C240 168 246 152 252 140 Z" fill="#2a0804"/>'
-      + '<g fill="#3a0c05" stroke="#ff7a3a" stroke-opacity=".4" stroke-width=".8">' + spines + '</g>'
-      + '<path d="' + bodyPath + '" fill="url(#' + body + ')" stroke="#ff7a3a" stroke-opacity=".55" stroke-width="1.2"/><path d="' + bodyPath + '" fill="url(#' + scales + ')"/>'
-      + '<path d="M112 132 C140 150 210 156 272 144 C256 152 200 160 150 153 C128 149 114 141 112 132 Z" fill="url(#' + belly + ')"/>'
-      + [130, 150, 170, 190, 210, 230, 250].map(x => '<path d="M' + x + ' ' + (x < 200 ? 146 : 152) + ' l2 8" stroke="#6a2a10" stroke-width="1"/>').join('')
-      + '<path d="M140 146 C138 162 130 172 136 186 L150 188 L146 182 L154 182 L148 176 C144 164 152 156 158 148 Z" fill="#3a0c05" stroke="#ff7a3a" stroke-opacity=".4"/>'
-      + '<path d="' + neck + '" fill="url(#' + body + ')" stroke="#ff7a3a" stroke-opacity=".55" stroke-width="1.2"/><path d="' + neck + '" fill="url(#' + scales + ')"/>'
-      + '<path d="M52 92 C60 74 76 66 96 64 C80 74 70 84 64 98 Z M42 93 C46 80 56 72 70 70 C60 78 54 86 52 97 Z" fill="url(#' + horn + ')"/>'
-      + '<path d="' + head + '" fill="url(#' + body + ')" stroke="#ff7a3a" stroke-opacity=".6" stroke-width="1.2"/><path d="' + head + '" fill="url(#' + scales + ')"/>'
-      + '<path d="M16 122 L36 124 C44 130 54 130 60 124 L58 133 C46 139 30 135 18 129 Z" fill="#2a0804" stroke="#ff7a3a" stroke-opacity=".5"/>'
-      + '<path d="M18 121 l2 4 l2 -4 l2 4 l2 -4 l2 4 l2 -4 l2 4 l2 -4" stroke="#f0e2c8" stroke-width="1.2" fill="none"/>'
-      + '<path d="M24 102 C30 98 40 98 48 102" stroke="#1a0402" stroke-width="2" fill="none"/>'
-      + '<ellipse cx="44" cy="106" rx="4.5" ry="2.6" fill="#ffcf3b" filter="url(#' + glow + ')"/><ellipse cx="44" cy="106" rx="1" ry="2.3" fill="#3a0c05"/>'
-      + '<circle cx="18" cy="113" r="1.6" fill="#1a0402"/>'
-      + wingSvg(wing, 'dwing', 1.4) + '</svg>';
+    const body = uid('body'), belly = uid('belly'), wing = uid('wing'), wingFar = uid('wing'), scales = uid('scales'),
+          glow = uid('glow'), horn = uid('horn'), clip = uid('clip');
+    // The top of the body (neck, back, tail) as cubic curves, so the spines can follow it.
+    const top = [[[82, 58], [100, 64], [112, 84], [146, 92]], [[146, 92], [186, 82], [232, 86], [266, 104]],
+                 [[266, 104], [304, 124], [344, 146], [384, 136]], [[384, 136], [414, 128], [434, 108], [456, 100]]];
+    const outline = 'M16 72 C20 62 34 56 50 54 C62 50 74 52 82 58 '
+      + top.map(([, a, b, c]) => 'C' + a + ' ' + b + ' ' + c).join(' ')
+      + ' L452 110 C432 120 414 150 382 156 C340 164 300 150 266 146 C232 166 180 166 148 146 C122 132 104 106 84 92'
+      + ' C74 96 62 98 56 94 L22 80 Z';
+    const bez = ([p0, p1, p2, p3], t) => [0, 1].map(k => (1 - t) ** 3 * p0[k] + 3 * (1 - t) ** 2 * t * p1[k] + 3 * (1 - t) * t * t * p2[k] + t ** 3 * p3[k]);
+    let spines = '', n = 0;
+    top.forEach((seg, si) => {
+      for (let t = 0.1; t < 1; t += 0.2) {
+        const [x, y] = bez(seg, t), [x2, y2] = bez(seg, t + 0.02);
+        const len = Math.hypot(x2 - x, y2 - y), nx = (y2 - y) / len, ny = -(x2 - x) / len;   // pointing up and out
+        const h = Math.max(4, 15 - n * 0.6), w = Math.max(3, 7 - n * 0.2);
+        spines += '<path d="M' + r1(x - (x2 - x) / len * w) + ' ' + r1(y - (y2 - y) / len * w) + ' L' + r1(x + nx * h + (x2 - x) / len * 4) + ' '
+          + r1(y + ny * h + (y2 - y) / len * 4) + ' L' + r1(x + (x2 - x) / len * w) + ' ' + r1(y + (y2 - y) / len * w) + ' Z"/>';
+        n++;
+      }
+    });
+    // The belly plates: a pale band along the underside (clipped to the body), crossed by lines.
+    const plates = 'M92 104 C108 120 124 140 150 152 C190 170 232 164 266 154 C304 162 344 170 386 162 C416 154 436 126 456 108';
+    // Teeth one by one: the top row points down, the bottom row up.
+    let teeth = '';
+    for (let i = 0; i < 7; i++) teeth += '<path d="M' + r1(25 + i * 4.6) + ' ' + r1(81 + i * 1.05) + ' l1.7 4.2 l1.7 -4.2 Z"/>';
+    for (let i = 0; i < 5; i++) teeth += '<path d="M' + r1(28 + i * 5) + ' ' + r1(93 + i * 0.9) + ' l1.6 -3.8 l1.6 3.8 Z"/>';
+    // A wing: an arm up to the wrist, three long fingers fanning back, and a membrane whose edge
+    // curves in between the fingertips.
+    const wingSvg = (fill, cls, dx, dy, k) => {
+      const P = ([x, y]) => r1(168 + (x - 168) * k + dx) + ' ' + r1(106 + (y - 106) * k + dy - 16);
+      const wrist = [250, 10], tips = [[322, -8], [372, 30], [374, 78]];
+      const d = 'M' + P([166, 108]) + ' C' + P([182, 70]) + ' ' + P([190, 50]) + ' ' + P([204, 38]) + ' C' + P([220, 26]) + ' ' + P([236, 16]) + ' ' + P(wrist)
+        + ' L' + P(tips[0]) + ' Q' + P([322, 22]) + ' ' + P(tips[1]) + ' Q' + P([340, 52]) + ' ' + P(tips[2]) + ' Q' + P([304, 86]) + ' ' + P([262, 124]) + ' Z';
+      const bones = 'M' + P([166, 108]) + ' Q' + P([186, 56]) + ' ' + P(wrist) + tips.map(t => ' M' + P(wrist) + ' L' + P(t)).join('');
+      return '<g class="' + cls + '"><path d="' + d + '" fill="url(#' + fill + ')" stroke="#ff8a4a" stroke-opacity=".45" stroke-width="1.2"/>'
+        + '<path d="' + bones + '" stroke="#2a0804" stroke-width="' + r1(4 * k) + '" stroke-linecap="round" fill="none"/>'
+        + '<path d="' + bones + '" stroke="rgba(255,160,100,.35)" stroke-width="1" fill="none"/>'
+        + '<path d="M' + P(wrist) + ' l' + r1(-6 * k) + ' ' + r1(-12 * k) + ' l' + r1(10 * k) + ' ' + r1(6 * k) + ' Z" fill="#efe0c8"/></g>';
+    };
+    // A leg tucked back: thigh, shin swept towards the tail, and three pale claws.
+    const leg = (x, y, s) => '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')">'
+      + '<path d="M-18 -10 C-4 -18 16 -12 22 2 C26 12 30 18 40 22 C44 24 46 28 44 32 C30 34 14 30 4 20 C-6 12 -16 6 -18 -10 Z" fill="url(#' + body + ')" stroke="#ff7a3a" stroke-opacity=".4"/>'
+      + '<path d="M-10 -4 C0 -8 12 -2 14 8" stroke="rgba(255,190,120,.35)" stroke-width="2" fill="none" stroke-linecap="round"/>'
+      + '<path d="M42 22 q8 -6 12 -4 M45 27 q8 0 11 3 M42 32 q6 4 7 8" stroke="#f4e8d0" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>';
+    return '<svg viewBox="0 -64 490 260"><defs>'
+      + linear(body, [[0, '#5a1508'], [0.45, '#8a2a10'], [1, '#d8601e']])
+      + linear(belly, [[0, '#f2c27a'], [1, '#c2702e']])
+      + radial(wing, [[0, '#d84a20'], [0.55, '#7a1c0a'], [1, '#3a0804']], 0.15, 0.9, 1.1)
+      + radial(wingFar, [[0, '#6a1608'], [1, '#1e0402']], 0.15, 0.9, 1.1)
+      + linear(horn, [[0, '#f4e8d0'], [1, '#7a6a50']], 0, 0, 1, 0)
+      + '<pattern id="' + scales + '" width="8" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 Q4 0 8 6" fill="none" stroke="rgba(255,170,110,.25)" stroke-width="1"/></pattern>'
+      + '<clipPath id="' + clip + '"><path d="' + outline + '"/></clipPath>' + glowFilter(glow, 2.5) + '</defs>'
+      + wingSvg(wingFar, 'dwing far', -30, 2, 1.2)
+      + leg(270, 146, 1.1)
+      + '<path d="M454 104 L478 88 L472 106 L486 118 L456 112 Z" fill="#6a1a0a" stroke="#ff7a3a" stroke-opacity=".5"/>'
+      + '<g fill="#5a1508" stroke="#ff8a4a" stroke-opacity=".45" stroke-width=".8">' + spines + '</g>'
+      + '<path d="' + outline + '" fill="url(#' + body + ')"/>'
+      + '<g clip-path="url(#' + clip + ')"><path d="' + outline + '" fill="url(#' + scales + ')"/>'
+      + '<path d="' + plates + '" stroke="url(#' + belly + ')" stroke-width="20" fill="none"/>'
+      + '<path d="' + plates + '" stroke="#7a3010" stroke-width="20" stroke-dasharray="1.4 8" fill="none" opacity=".5"/></g>'
+      + '<path d="' + outline + '" fill="none" stroke="#ff8a4a" stroke-opacity=".6" stroke-width="1.3"/>'
+      + leg(156, 148, 1.3)
+      // The head: swept-back horns, a brow ridge over a glowing slit eye, a nostril, cheek spikes
+      // and an open jaw full of teeth.
+      + '<path d="M62 56 C78 40 98 30 122 28 C102 38 88 48 80 62 Z M52 56 C62 42 76 34 94 34 C80 42 70 50 66 62 Z" fill="url(#' + horn + ')" stroke="#5a4a34" stroke-width=".6"/>'
+      + '<path d="M80 74 L100 70 L88 80 L104 84 L86 88 Z" fill="#5a1508" stroke="#ff8a4a" stroke-opacity=".5" stroke-width=".8"/>'
+      + '<path d="M22 80 L56 88 C60 94 68 98 76 96 L72 104 C58 108 38 102 20 90 Z" fill="#3a0a04" stroke="#ff8a4a" stroke-opacity=".55"/>'
+      + '<g fill="#f4e8d0">' + teeth + '</g>'
+      + '<path d="M38 60 C46 56 58 56 66 60" stroke="#2a0602" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+      + '<ellipse cx="56" cy="65" rx="5" ry="2.8" fill="#ffd23f" filter="url(#' + glow + ')"/><ellipse cx="56" cy="65" rx="1.1" ry="2.5" fill="#2a0602"/>'
+      + '<path d="M23 67 q3 -2 6 0" stroke="#1a0402" stroke-width="1.8" fill="none" stroke-linecap="round"/>'
+      + wingSvg(wing, 'dwing', 0, 0, 1.35) + '</svg>';
   },
 
   /** Legendary: a jewelled crown over a red velvet cap: five points, pearls and three stones. */
