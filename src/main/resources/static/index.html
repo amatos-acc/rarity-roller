@@ -230,6 +230,21 @@
     .record .num { display: block; font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; margin: 2px 0; }
     .record small { display: block; color: #9aa0a6; font-size: .8rem; }
     .record .pts, #history .pts { color: #ffd23f; font-weight: 600; }
+    /* Hall of Fame: every Epic-or-better roll as a small card in its tier colour, best first. */
+    #fame-box { margin: .5rem 0 1.25rem; }
+    #fame-box h2 small { font-size: .8rem; font-weight: 400; }
+    #fame { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    #fame-empty { font-size: .85rem; text-align: left; margin: 0; }
+    .fame { --tier: #2c313a; position: relative; text-align: left; padding: 10px 12px; border-radius: 12px; font: inherit;
+            color: inherit; cursor: pointer; background: #181b20; border: 1px solid var(--tier);
+            box-shadow: 0 0 var(--glow, 0px) color-mix(in srgb, var(--tier) 45%, transparent); }
+    .fame:hover { background: #20242b; }
+    .fame .rank { position: absolute; top: 8px; right: 10px; font-size: .75rem; color: #9aa0a6; }
+    .fame .badge { font-size: .65rem; padding: 1px 6px; border-radius: 4px; color: #111418; font-weight: 700;
+                   letter-spacing: .06em; text-transform: uppercase; background: var(--tier); }
+    .fame .num { display: block; font-size: 1.2rem; font-weight: 600; font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
+    .fame small { display: block; color: #9aa0a6; font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fame .pts { color: #ffd23f; font-weight: 600; }
     #lifetime { display: flex; justify-content: center; gap: 28px; margin: 0 0 1rem; }
     #lifetime b { display: block; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
     #lifetime small { color: #9aa0a6; }
@@ -393,6 +408,11 @@
   </div>
 
   <div id="view-history" hidden>
+    <section id="fame-box">
+      <h2>🏛 Hall of Fame <small class="muted" id="fame-count"></small></h2>
+      <div id="fame"></div>
+      <p id="fame-empty" class="muted">Roll Epic or better and it stays here for good, even after it leaves your history.</p>
+    </section>
     <div id="records">
       <button class="record" id="record-best"></button>
       <button class="record" id="record-worst"></button>
@@ -402,7 +422,7 @@
     <h2>Last <span id="history-size"></span> rolls</h2>
     <ul id="history"></ul>
     <p id="history-empty">No rolls yet. Your rolls will show up here.</p>
-    <button id="clear-history" title="Forget your history, records and lifetime totals in this browser">Reset history and records</button>
+    <button id="clear-history" title="Forget your history, records, Hall of Fame and lifetime totals in this browser">Reset history and records</button>
   </div>
 
   <div id="view-details" hidden>
@@ -548,14 +568,37 @@
   // Each saved roll keeps only its category ids, not the full categories; they are looked
   // up again from /api/categories when the roll is shown, which keeps the storage small.
   // Points are added up in hundredths, like the server does, so many decimals never drift.
+  // The Hall of Fame (fame) keeps every Epic-or-better roll, best first, after the roll
+  // itself has scrolled out of the last HISTORY_SIZE.
   const HISTORY_KEY = 'rarityRoller.history.v1';
   const HISTORY_SIZE = 100;
-  const emptyRecords = () => ({ rolls: [], best: null, worst: null, totals: { rolls: 0, hundredths: 0, tiers: {} } });
+  const FAME_SIZE = 50;            // Epic is 1 roll in 3,000, so this lasts a very long time
+  const FAME_TIER = 'Epic';
+  const emptyRecords = () => ({ rolls: [], best: null, worst: null, fame: [],
+                                totals: { rolls: 0, hundredths: 0, tiers: {} } });
+  const famous = saved => !saved.bad && TIERS.indexOf(saved.tier) >= TIERS.indexOf(FAME_TIER);
+
+  /** Puts a roll into the Hall of Fame if it qualifies; returns its place (1 = best) or 0. */
+  function enterFame(fame, saved) {
+    // Same moment and number = the same roll (isSame is defined further down, after loading runs).
+    if (!famous(saved) || fame.some(f => f.at === saved.at && f.display === saved.display)) return 0;
+    fame.push(saved);
+    // Most points first; a tie keeps the older roll ahead, like the personal best.
+    fame.sort((a, b) => b.points - a.points || a.at - b.at);
+    fame.length = Math.min(fame.length, FAME_SIZE);
+    return fame.indexOf(saved) + 1;
+  }
 
   function loadRecords() {
     try {
       const saved = JSON.parse(localStorage.getItem(HISTORY_KEY));
-      if (saved && Array.isArray(saved.rolls) && saved.totals) return saved;
+      if (saved && Array.isArray(saved.rolls) && saved.totals) {
+        if (!Array.isArray(saved.fame)) {   // saved before the Hall of Fame: fill it from what's left
+          saved.fame = [];
+          for (const r of [...saved.rolls, saved.best].filter(Boolean)) enterFame(saved.fame, r);
+        }
+        return saved;
+      }
     } catch (e) { /* unreadable data: start fresh */ }
     return emptyRecords();
   }
@@ -585,9 +628,10 @@
     const newWorst = !previousWorst || roll.points < previousWorst.points;
     if (newBest) records.best = saved;
     if (newWorst) records.worst = saved;
+    const fame = enterFame(records.fame, saved);
     saveRecords();
     const newRare = collectRare(roll, pvp);
-    return { newBest: newBest && !first, newWorst: newWorst && !first, previousBest, previousWorst, newRare };
+    return { newBest: newBest && !first, newWorst: newWorst && !first, previousBest, previousWorst, newRare, fame };
   }
 
   // ---------- Rare numbers ----------
@@ -1033,6 +1077,7 @@
         const result = remember(roll);
         celebrateRecord(roll, result);
         if (result.newRare || RARE_TIERS.includes(roll.tier)) showRareLine(roll, result.newRare);
+        if (result.fame) $('card-note').textContent = '🏛 Entered your Hall of Fame at #' + result.fame;
         updateTotals();
         renderCollection();
         if (!$('view-history').hidden) renderHistory();
@@ -1302,7 +1347,44 @@
 
   const isSame = (a, b) => a && b && a.at === b.at && a.display === b.display;
 
+  /** The Hall of Fame cards: rank, tier, number, rarest category, date and points. */
+  function renderFame() {
+    const fame = records.fame;
+    $('fame-empty').hidden = fame.length > 0;
+    $('fame-count').textContent = fame.length ? '· ' + fame.length + ' roll' + (fame.length === 1 ? '' : 's') : '';
+    $('fame').replaceChildren(...fame.map((saved, i) => {
+      const b = document.createElement('button');
+      b.className = 'fame';
+      const tierIndex = TIERS.indexOf(saved.tier);
+      b.style.setProperty('--tier', colorOf(saved.tier));
+      b.style.setProperty('--glow', (tierIndex - TIERS.indexOf(FAME_TIER)) * 2 + 'px');   // Epic 0px ... Mythic 16px
+      const rank = document.createElement('span');
+      rank.className = 'rank';
+      rank.textContent = '#' + (i + 1);
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = saved.tier;
+      const num = document.createElement('span');
+      num.className = 'num';
+      num.textContent = saved.display;
+      const top = categoryById.get(saved.ids[0]);
+      const what = document.createElement('small');
+      what.textContent = top ? '★ ' + top.name : '';
+      const pts = document.createElement('span');
+      pts.className = 'pts';
+      pts.textContent = fmtPoints(saved.points);
+      const meta = document.createElement('small');
+      const day = new Date(saved.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      meta.append(pts, ' · ' + (saved.pvp ? 'PvP · ' : '') + day);
+      b.title = 'Rolled ' + when(saved.at) + ' · click to see it';
+      b.append(rank, badge, num, what, meta);
+      b.addEventListener('click', () => showPast(saved));
+      return b;
+    }));
+  }
+
   function renderHistory() {
+    renderFame();
     fillRecord($('record-best'), 'Best roll', records.best);
     fillRecord($('record-worst'), 'Worst roll', records.worst);
 
@@ -1369,7 +1451,7 @@
     const button = $('clear-history');
     if (!button.classList.contains('armed')) {
       button.classList.add('armed');
-      button.textContent = 'Click again to forget ' + fmt(records.totals.rolls) + ' rolls and your records';
+      button.textContent = 'Click again to forget ' + fmt(records.totals.rolls) + ' rolls, your records and your Hall of Fame';
       clearTimer = setTimeout(disarmClear, 4000);
       return;
     }
