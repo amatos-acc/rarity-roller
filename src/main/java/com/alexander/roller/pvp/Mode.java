@@ -46,7 +46,7 @@ public enum Mode {
      * @param bounty the bounty category (only Category Bounty uses it)
      */
     public List<String> winners(Map<String, RollResponse> rolls, CategoryView bounty) {
-        // Points as whole ten-thousandths, so two equal totals always compare as exactly equal.
+        // Points as whole hundredths, so two equal totals always compare as exactly equal.
         ToLongFunction<String> points = id -> Math.round(rolls.get(id).points() * Points.SCALE);
         List<String> field = List.copyOf(rolls.keySet());
         if (this == BOUNTY) {

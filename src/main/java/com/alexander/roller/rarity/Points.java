@@ -29,19 +29,20 @@ public final class Points {
     static final String FORMULA = "diminishing-halves-v2-4dp";
 
     /**
-     * Roll points are counted in ten-thousandths (36.4123 points → 364,123), not the
-     * hundredths that each category's own points use. The halving makes fractions of a
-     * hundredth, and keeping four decimals keeps them: that took the leaderboard from 52,475
-     * different totals to 1,218,273, and two random rolls now tie 1 time in 153,502 instead
-     * of 1 in 1,657.
+     * Roll points are counted in hundredths (3,641.23 points → 364,123), while each
+     * category's own points are whole numbers. The halving makes fractions of a point, and
+     * keeping two decimals keeps them: that took the leaderboard from 52,475 different
+     * totals to 1,218,273, and two random rolls now tie 1 time in 153,502 instead of 1 in
+     * 1,657. (Points used to be 100 times smaller with four decimals; the stored numbers
+     * are the same.)
      */
-    public static final long SCALE = 10_000;
+    public static final long SCALE = 100;
 
     private Points() {}
 
     /**
-     * The combined points, in ten-thousandths ({@link #SCALE}), of categories worth
-     * {@code points[0..count)} hundredths each, in any order. The array's first
+     * The combined points, in hundredths ({@link #SCALE}), of categories worth
+     * {@code points[0..count)} whole points each, in any order. The array's first
      * {@code count} entries are sorted in place (callers pass a scratch array).
      */
     public static long combine(long[] points, int count) {
@@ -52,6 +53,6 @@ public final class Points {
             total += points[i] * weight;
             weight /= 2;                             // halves are exact in a double
         }
-        return Math.round(total * (SCALE / 100));   // hundredths → ten-thousandths
+        return Math.round(total * SCALE);            // whole points → hundredths
     }
 }

@@ -27,8 +27,8 @@ import com.alexander.roller.roll.Roll;
  * That gives a roll's honest "1 in X", and with each tier's roll target (the "even steps"
  * split in {@link Tier}) the fewest points needed for each tier.
  *
- * <p>All points here are in ten-thousandths of a point (36.4123 points → 364,123), like
- * {@link RarityResult#pointsTenThousandths()}.
+ * <p>All points here are in hundredths of a point (3,641.23 points → 364,123), like
+ * {@link RarityResult#pointsHundredths()}.
  */
 @Component
 public class Leaderboard {
@@ -161,7 +161,7 @@ public class Leaderboard {
      */
     static String fingerprint(List<Category> categories, Odds odds) {
         String all = Points.FORMULA + ";" + categories.stream()
-                .map(c -> c.id() + ":" + odds.pointsHundredths(c))
+                .map(c -> c.id() + ":" + odds.points(c))
                 .sorted()
                 .collect(Collectors.joining(","));
         return Integer.toHexString(all.hashCode());

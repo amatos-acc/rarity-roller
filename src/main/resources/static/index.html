@@ -503,13 +503,12 @@
   const fmt = n => n.toLocaleString('en-US');
   // Odds below 10 keep one decimal, so 1 in 1.11 shows as "1 in 1.1", not "1 in 1".
   const oneIn = x => '1 in ' + (x < 10 ? String(Math.round(x * 10) / 10) : Math.round(x).toLocaleString('en-US'));
-  // Points always show 2 decimals: 1.41, 10,586.62.
-  const fmtPoints = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // A category's points are a whole number: 141, 1,414,214.
+  const fmtPoints = n => n.toLocaleString('en-US', { maximumFractionDigits: 0 });
   const pointsText = n => '+' + fmtPoints(n) + ' points';
-  // A roll's own total keeps four decimals (the server counts it in ten-thousandths, see
-  // Points.java), so two rolls that look tied on the card really are tied: 16,690.9980.
-  // Each category's own points stay at two decimals.
-  const fmtRoll = n => n.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+  // A roll's total keeps two decimals (the server counts it in hundredths, see Points.java),
+  // so two rolls that look tied on the card really are tied: 1,669,099.80.
+  const fmtRoll = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const rollPointsText = n => '+' + fmtRoll(n) + ' points';
   // How rare a roll is overall: the share of all possible rolls that score at least as
   // many points. Common rolls read as a percentage, rarer ones as "1 in X".
@@ -686,7 +685,7 @@
 
   // ---------- Roll view ----------
   function updateTotals() {
-    $('total-points').textContent = fmtPoints(records.totals.hundredths / 100);
+    $('total-points').textContent = fmtRoll(records.totals.hundredths / 100);
     $('roll-count').textContent = fmt(records.totals.rolls);
     const best = records.best;
     if (!best) return $('best-line').replaceChildren();
@@ -705,10 +704,10 @@
   // Matches arrive rarest first, so match number i (0 = rarest) adds points / 2^i.
   const SHARES = ['full', '½', '¼', '⅛'];
   const shareOf = i => SHARES[i] || (i < 14 ? '1/' + fmt(2 ** i) : 'a tiny share');
-  /** What match number i adds: "+2,041.2400", or "+<0.0001" once halving has made it vanish. */
+  /** What match number i adds: "+204,124.00", or "+<0.01" once halving has made it vanish. */
   function addedText(c, i) {
     const added = c.points / 2 ** i;
-    return added < 0.00005 ? '+<0.0001' : '+' + fmtRoll(added);
+    return added < 0.005 ? '+<0.01' : '+' + fmtRoll(added);
   }
 
   function item(c, isNew, i) {
@@ -816,8 +815,8 @@
     }
     const i = tierInfo.findIndex(t => t.name === roll.tier);
     if (i < 0) return;
-    const here = Math.round(tierInfo[i].minPoints * 10000);   // all sums in ten-thousandths of a point
-    const points = Math.round(roll.points * 10000);
+    const here = Math.round(tierInfo[i].minPoints * 100);   // all sums in hundredths of a point
+    const points = Math.round(roll.points * 100);
     const next = tierInfo[i + 1];
     const fill = $('next-fill');
     if (!next) {
@@ -830,13 +829,13 @@
       box.style.setProperty('--next', colorOf(next.name));
       $('next-text').textContent = 'The lowest score possible. Any higher score is ' + next.name + '.';
     } else {
-      const goal = Math.round(next.minPoints * 10000);
-      // Rounded down, so a roll 0.0001 short never claims 100%.
+      const goal = Math.round(next.minPoints * 100);
+      // Rounded down, so a roll 0.01 short never claims 100%.
       const percent = Math.max(0, Math.min(99, Math.floor(100 * (points - here) / (goal - here))));
       fill.style.width = percent + '%';
       box.style.setProperty('--next', colorOf(next.name));
       $('next-text').textContent = percent + '% of the way to ' + next.name + ' · '
-          + fmtRoll((goal - points) / 10000) + ' points to go';
+          + fmtRoll((goal - points) / 100) + ' points to go';
       if (percent >= 90) {
         box.classList.add('close');
         $('next-text').textContent = 'So close! ' + $('next-text').textContent;
@@ -1418,8 +1417,8 @@
     const totals = records.totals;
     $('lifetime').replaceChildren(
         stat(fmt(totals.rolls), 'rolls'),
-        stat(fmtPoints(totals.hundredths / 100), 'points'),
-        stat(totals.rolls ? fmtPoints(totals.hundredths / 100 / totals.rolls) : '0.00', 'average'));
+        stat(fmtRoll(totals.hundredths / 100), 'points'),
+        stat(totals.rolls ? fmtRoll(totals.hundredths / 100 / totals.rolls) : '0.00', 'average'));
 
     // How many rolls landed in each tier, best first, then the bad tiers down to Oblivion.
     $('tier-counts').replaceChildren(...[...TIERS].reverse().concat(BAD_TIERS).map(tier => {
@@ -1845,8 +1844,9 @@
   // from those. Lifetime totals are adjusted for every roll still known; rolls that already
   // left the history keep the points they earned. If the server can't be reached, it tries
   // again on the next visit.
-  // 2: diminishing returns. 3: roll points keep four decimals.
-  const POINTS_VERSION = '3';
+  // 2: diminishing returns. 3: roll points keep four decimals. 4: every point is 100 times
+  // bigger (same precision, two decimals).
+  const POINTS_VERSION = '4';
   const POINTS_VERSION_KEY = 'rarityRoller.pointsVersion';
 
   async function rescoreSavedRolls() {
@@ -1874,9 +1874,13 @@
     }
 
     const totals = records.totals;
+    // Saves from before version 4 hold points 100 times smaller. Scale the lifetime total
+    // first, so rolls that left the history count at the new size too.
+    const oldScale = Number(localStorage.getItem(POINTS_VERSION_KEY) || 0) < 4 ? 100 : 1;
+    totals.hundredths = Math.round(totals.hundredths * oldScale);
     for (const r of known.values()) {
       const now = fresh.get(r.display);
-      totals.hundredths += Math.round(now.points * 100) - Math.round(r.points * 100);
+      totals.hundredths += Math.round(now.points * 100) - Math.round(r.points * oldScale * 100);
       if (totals.tiers[r.tier]) totals.tiers[r.tier] -= 1;
       totals.tiers[now.tier] = (totals.tiers[now.tier] || 0) + 1;
       // Update the object in place: history, best, worst and fame may all share it.

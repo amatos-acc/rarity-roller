@@ -8,9 +8,9 @@ import java.util.List;
  *
  * @param matches    every category the roll belongs to, rarest first
  * @param best       the rarest of them
- * @param pointsTenThousandths the matched categories' points combined with diminishing
+ * @param pointsHundredths the matched categories' points combined with diminishing
  *                   returns ({@link Points}: rarest in full, then 1/2, 1/4, ...), in
- *                   ten-thousandths of a point (36.4123 points → 364,123)
+ *                   hundredths of a point (3,641.23 points → 364,123)
  * @param tier       the roll's tier, from its points (the "even steps" in {@link Tier})
  * @param oneIn      how rare a roll this good is: 1 in this many rolls score at least
  *                   as many points
@@ -19,19 +19,15 @@ import java.util.List;
  * @param score      log10 of the best category's "1 in X" (1 in 1,000 → 3.0); higher is rarer
  * @param totalScore the scores of all matched categories added together; breaks ties
  */
-public record RarityResult(List<Match> matches, Match best, long pointsTenThousandths, Tier tier, double oneIn,
+public record RarityResult(List<Match> matches, Match best, long pointsHundredths, Tier tier, double oneIn,
                            double bottomOneIn, double score, double totalScore) {
 
-    /** One category a roll belongs to, with its odds, its own tier and its points (in hundredths). */
-    public record Match(Category category, double oneIn, Tier tier, long pointsHundredths) {
-        public double points() {
-            return pointsHundredths / 100.0;
-        }
-    }
+    /** One category a roll belongs to, with its odds, its own tier and its (whole) points. */
+    public record Match(Category category, double oneIn, Tier tier, long points) {}
 
-    /** The roll's points as a decimal number, for showing: 36.4123. */
+    /** The roll's points as a decimal number, for showing: 3,641.23. */
     public double points() {
-        return pointsTenThousandths / (double) Points.SCALE;
+        return pointsHundredths / (double) Points.SCALE;
     }
 
     /**

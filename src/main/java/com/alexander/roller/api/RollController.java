@@ -115,7 +115,7 @@ public class RollController {
         return Arrays.stream(all).map(t -> {
             long categories = rarity.categories().stream().filter(c -> rarity.odds().tier(c) == t).count();
             boolean top = t.ordinal() == all.length - 1;
-            // A tier ends one ten-thousandth of a point below where the next one starts.
+            // A tier ends one hundredth of a point below where the next one starts.
             Double maxPoints = top ? null : (leaderboard.minPoints(all[t.ordinal() + 1]) - 1) / (double) Points.SCALE;
             return new TierView(t.label(), t.isBad(), t.isBad() ? null : finite(t.maxOneIn()), categories,
                     finite(t.rollOneIn()), leaderboard.minPoints(t) / (double) Points.SCALE, maxPoints, leaderboard.rollsInTier(t));

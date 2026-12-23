@@ -8,7 +8,7 @@ class PointsTest {
 
     @Test
     void rarestCountsInFullThenEachHalvesTheLast() {
-        // Category points in hundredths (100.00, 40.00, 20.00) → 125.0000 points in ten-thousandths.
+        // Categories worth 10,000, 4,000 and 2,000 points → 12,500.00 points, in hundredths.
         assertEquals((10_000 + 2_000 + 500) * 100, Points.combine(new long[] {10_000, 4_000, 2_000}, 3));
     }
 
@@ -24,10 +24,10 @@ class PointsTest {
     }
 
     @Test
-    void keepsFourDecimalsAndRoundsTheRest() {
-        // 0.01 + 0.005 + 0.0025 = 0.0175 points: four decimals keep all of it (175 ten-thousandths).
+    void keepsTwoDecimalsAndRoundsTheRest() {
+        // 1 + 0.5 + 0.25 = 1.75 points: two decimals keep all of it (175 hundredths).
         assertEquals(175, Points.combine(new long[] {1, 1, 1}, 3));
-        // Twenty halvings later the shares are below 0.0001 and round away.
+        // Twenty halvings later the shares are below 0.01 and round away.
         assertEquals(200, Points.combine(new long[] {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, 20));
     }
 }
