@@ -53,6 +53,7 @@
     li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0;
          border-top: 1px solid #2c313a; }
     li small { display: block; color: #9aa0a6; }
+    #matches li.how { display: block; color: #9aa0a6; font-size: .8rem; font-style: italic; text-align: center; }
     li span:last-child { white-space: nowrap; text-align: right; }
     li .pts { color: #ffd23f; font-weight: 600; }
     .new { font-size: .7rem; font-weight: 700; color: #111418; background: #7fd17f;
@@ -694,7 +695,18 @@
     $('best-line').replaceChildren(link);
   }
 
-  function item(c, isNew) {
+  // ---------- What each match adds ----------
+  // A roll's points: its rarest match in full, the next half, the next a quarter ... (Points.java).
+  // Matches arrive rarest first, so match number i (0 = rarest) adds points / 2^i.
+  const SHARES = ['full', '½', '¼', '⅛'];
+  const shareOf = i => SHARES[i] || (i < 14 ? '1/' + fmt(2 ** i) : 'a tiny share');
+  /** What match number i adds: "+2,041.24", or "+<0.01" once halving has made it vanish. */
+  function addedText(c, i) {
+    const added = c.points / 2 ** i;
+    return added < 0.005 ? '+<0.01' : '+' + fmtPoints(added);
+  }
+
+  function item(c, isNew, i) {
     const li = document.createElement('li');
     const left = document.createElement('span');
     left.textContent = c.name;
@@ -712,9 +724,14 @@
     right.style.color = colors[c.tier];
     const o = document.createElement('small');
     o.textContent = oneIn(c.oneIn);
+    // What this match added to the roll, then its share of the category's own points.
     const p = document.createElement('small');
-    p.className = 'pts';
-    p.textContent = pointsText(c.points);
+    const added = document.createElement('span');
+    added.className = 'pts';
+    added.textContent = addedText(c, i);
+    p.append(added, ' · ' + shareOf(i) + ' of ' + fmtPoints(c.points));
+    p.title = 'This category is worth ' + fmtPoints(c.points) + ' points. It is match #' + (i + 1)
+            + ' by rarity, so it counts ' + shareOf(i) + '.';
     right.append(o, p);
     li.append(left, right);
     return li;
@@ -740,6 +757,7 @@
     // Light text on the two darkest badges.
     $('card-tier').style.color = roll.tier === 'Abyssal' || roll.tier === 'Oblivion' ? '#e8eaed' : '';
     $('card-points').textContent = '+' + fmtPoints(roll.points);
+    $('card-points').title = 'The rarest match counts in full, the next ½, the next ¼, and so on';
     $('number').textContent = roll.display;
     $('card-odds').textContent = oddsOf(roll);
     showNextTier(roll);
@@ -761,11 +779,14 @@
     const pts = document.createElement('span');
     pts.className = 'pts';
     pts.textContent = pointsText(best.points);
-    $('best-meta').replaceChildren(best.tier + ' · ' + oneIn(best.oneIn) + ' · ', pts);
+    $('best-meta').replaceChildren(best.tier + ' · ' + oneIn(best.oneIn) + ' · ', pts, ' (counts in full)');
 
     const others = roll.matches.slice(1);
     otherCount = others.length;
-    $('matches').replaceChildren(...others.map(c => item(c, newIds.includes(c.id))));
+    const how = document.createElement('li');
+    how.className = 'how';
+    how.textContent = 'Each match counts half as much as the one above it, so the rarest ones decide the points.';
+    $('matches').replaceChildren(how, ...others.map((c, k) => item(c, newIds.includes(c.id), k + 1)));
     updateMore();
 
     $('found-new').textContent = newIds.length === 0 ? ''
