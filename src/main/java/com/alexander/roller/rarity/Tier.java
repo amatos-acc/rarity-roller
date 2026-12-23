@@ -116,6 +116,27 @@ public enum Tier {
         return rollOneIn;
     }
 
+    /** Oblivion's real odds: 114 of the 200,000,001 possible rolls get the lowest score. */
+    static final double OBLIVION_ONE_IN = 200_000_001.0 / 114;
+
+    /**
+     * How long this tier's effect plays on the page, in milliseconds: 2 s for Notable (1 in 4)
+     * rising evenly with each doubling of rarity to 30 s for Mythic (1 in 50 million), rounded
+     * to a tenth of a second. Bad tiers use the same scale, and Oblivion uses its real odds,
+     * so it lasts 17.2 s. Common, Uncommon and Dull have no effect (0). The page's FX_MS table
+     * in effects.js holds the same numbers.
+     */
+    public long effectMillis() {
+        if (this == COMMON || this == UNCOMMON || this == DULL) return 0;
+        double oneIn = this == OBLIVION ? OBLIVION_ONE_IN : rollOneIn;
+        double t = (log2(oneIn) - 2) / (log2(MYTHIC.rollOneIn) - 2);   // Notable 0 ... Mythic 1
+        return Math.round(2000 * Math.pow(15, t) / 100) * 100;
+    }
+
+    private static double log2(double x) {
+        return Math.log(x) / Math.log(2);
+    }
+
     /** The tier of a category whose odds are 1 in {@code oneIn}. */
     public static Tier forOneIn(double oneIn) {
         for (Tier t : values()) {

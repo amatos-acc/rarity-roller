@@ -13,6 +13,7 @@ import java.util.random.RandomGenerator;
 
 import com.alexander.roller.api.RollController.CategoryView;
 import com.alexander.roller.api.RollController.RollResponse;
+import com.alexander.roller.rarity.Tier;
 
 /**
  * One PvP room: its players, settings and the match being played. This is where every
@@ -35,6 +36,7 @@ public class Room {
     static final long SPIN_MILLIS = 2_400;     // the shortest spin
     static final long SETTLE_MILLIS = 450;     // the last digit's bounce
     static final long FLIP_MILLIS = 1_000;     // between one card opening and the next
+    static final long EFFECT_BUFFER_MILLIS = 1_000;   // after the effect, before the next round
     static final long TIE_MILLIS = 3_000;      // time to read "exact tie" before the sudden death
     static final int NAME_LENGTH = 16;
 
@@ -330,18 +332,14 @@ public class Room {
         }).max().orElse(SPIN_MILLIS);
     }
 
-    /** Time for the winner's tier effect once their card opens (a tie gets its notice instead). */
+    /** Time for the winner's tier effect once their card opens (a tie gets its notice instead):
+        the effect's own length plus a second to take it in, and never less than 3 seconds. */
     static long effectMillis(RollResponse winner) {
         if (winner == null) return TIE_MILLIS;
-        return switch (winner.tier()) {
-            case "Mythic" -> 9_500;
-            case "Primordial", "Titanic" -> 8_000;
-            case "Legendary", "Oblivion" -> 6_500;
-            case "Exalted", "Relic", "Celestial", "Ethereal", "Abyssal", "Forsaken" -> 5_500;
-            case "Arcane", "Enchanted", "Fabled", "Cursed", "Haunted" -> 4_500;
-            case "Storied", "Heroic", "Epic", "Doomed" -> 4_000;
-            default -> 3_000;
-        };
+        for (Tier t : Tier.values()) {
+            if (t.label().equals(winner.tier())) return Math.max(TIE_MILLIS, t.effectMillis() + EFFECT_BUFFER_MILLIS);
+        }
+        return TIE_MILLIS;
     }
 
     /**

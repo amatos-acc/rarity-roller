@@ -266,8 +266,10 @@ class RoomTest {
         room.roll("s");
         room.roll("k");
         assertEquals(3_000, view().lastRound().spinMillis());
-        // Spin, bounce, two losing cards opening one by one, then Epic's effect.
-        assertEquals(now + 3_000 + Room.SETTLE_MILLIS + 2 * Room.FLIP_MILLIS + 4_000, view().nextAt());
+        // Spin, bounce, two losing cards opening one by one, then Epic's 6.3 s effect and a second more.
+        assertEquals(now + 3_000 + Room.SETTLE_MILLIS + 2 * Room.FLIP_MILLIS + 7_300, view().nextAt());
+        assertEquals(31_000, Room.effectMillis(roll(60_000, "Mythic")));
+        assertEquals(Room.TIE_MILLIS, Room.effectMillis(roll(50, "Uncommon")), "no effect: the usual pause");
     }
 
     @Test

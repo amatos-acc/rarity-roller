@@ -124,8 +124,6 @@
     #veil { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: #000; opacity: 0;
             transition: opacity .6s; }
     #veil.dim { opacity: .6; }
-    #veil.flash { animation: flash 1s ease-out forwards; }
-    @keyframes flash { from { opacity: .8; background: var(--flash); } to { opacity: 0; background: var(--flash); } }
     .banner { position: absolute; left: 50%; top: 45%; pointer-events: none; white-space: nowrap;
               font-size: clamp(2rem, 9vw, 3.4rem); font-weight: 900; letter-spacing: .12em; color: var(--tier);
               text-shadow: 0 0 6px #111418, 0 0 24px var(--tier); animation: banner 1.7s ease-out forwards; }
@@ -136,19 +134,11 @@
       70%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
       100% { opacity: 0; transform: translate(70%, -50%) skewX(-20deg); }
     }
-    /* Bad rolls: the card fades towards grey (--gloom from 1 = Dull to 9 = Oblivion), the number
-       sinks and tilts from Dud down, and Abyssal drains the whole page with a falling banner. */
+    /* Bad rolls: the card fades towards grey (--gloom from 1 = Dull to 9 = Oblivion), and the
+       banners the bad tiers' effects show fall down the card. */
     #result { transition: box-shadow .3s, border-color .3s, filter 1.2s; }
     #result.gloomy { filter: saturate(calc(1 - .09 * var(--gloom))) brightness(calc(1 - .035 * var(--gloom))); }
-    #number.sink { animation: sink 1.4s cubic-bezier(.5, 0, .75, 0) forwards; }
-    @keyframes sink { to { transform: translateY(var(--sink)) rotate(var(--tilt)); opacity: .8; } }
-    #veil.drain { animation: drain 3.4s ease-in-out forwards; }
-    @keyframes drain {
-      0%   { opacity: 0; background: #0b0614; }
-      35%  { opacity: .75; background: #0b0614; }
-      55%  { opacity: .75; background: #0b0614; }
-      100% { opacity: 0; background: #0b0614; }
-    }
+    #result.gloomy.void { filter: saturate(0) brightness(.75); }   /* Oblivion: all colour gone */
     .banner.gloom { color: #b9a6dd; text-shadow: 0 0 6px #111418, 0 0 22px #2a1840; letter-spacing: .25em;
                     animation: gloom-banner 3s ease-in forwards; }
     @keyframes gloom-banner {
@@ -157,25 +147,6 @@
       70%  { opacity: .9; transform: translate(-50%, -30%); }
       100% { opacity: 0; transform: translate(-50%, 60%); }
     }
-    /* Oblivion, the lowest score possible: the page blacks out, the card turns pure grey,
-       and the number crumbles down out of the card before fading back. */
-    #result.gloomy.void { filter: saturate(0) brightness(.75); }
-    #veil.blackout { animation: blackout 4.2s ease-in-out forwards; }
-    @keyframes blackout {
-      0%   { opacity: 0; background: #000; }
-      25%  { opacity: 1; background: #000; }
-      65%  { opacity: 1; background: #000; }
-      100% { opacity: 0; background: #000; }
-    }
-    .crumb { display: inline-block; animation: crumble 1.6s cubic-bezier(.55, 0, .9, .4) forwards;
-             animation-delay: var(--delay); }
-    @keyframes crumble {
-      30%  { transform: translateY(-4px) rotate(calc(var(--spin) * .1)); opacity: 1; }
-      100% { transform: translateY(var(--fall)) rotate(var(--spin)); opacity: 0; }
-    }
-    #number.return { animation: return 1.2s ease-out; }
-    @keyframes return { from { opacity: 0; } to { opacity: .8; } }
-    .banner.gloom.slow { color: #9a9aa2; text-shadow: 0 0 6px #000, 0 0 26px #000; animation-duration: 4.2s; }
     .spark { position: absolute; left: 50%; top: 45%; width: 8px; height: 8px; border-radius: 50%;
              pointer-events: none; animation: spark var(--life) ease-out forwards; }
     @keyframes spark {
@@ -314,7 +285,7 @@
 <div id="veil"></div>
 <div id="fx-back"></div>
 <div id="fx-front"></div>
-<button id="sound-toggle" aria-pressed="true" title="Sounds play for the rarest tiers: 1 in 5,000 rolls or rarer">🔊 Sound on</button>
+<button id="sound-toggle" aria-pressed="true" title="Every tier with an effect has a sound: from Notable up and from Bland down">🔊 Sound on</button>
 <main>
   <h1>Rarity Roller</h1>
   <nav>
@@ -929,9 +900,7 @@
     const total = perDigit * digitSpots.length;  // digit k locks in at (k + 1) x perDigit
 
     card.classList.remove('empty', 'gloomy', 'void');
-    $('number').classList.remove('sink', 'return');
-    $('veil').classList.remove('flash', 'drain', 'blackout');
-    clearTimeout(crumbleTimer);   // a finished effect would block the next dim
+    $('number').classList.remove('pop');
     clearFx();
     card.classList.add('spinning');
     card.style.setProperty('--tier', '#2c313a');
@@ -998,7 +967,7 @@
     frame = requestAnimationFrame(tick);
   }
 
-  /** The effects when the number lands. */
+  /** The effects when the number lands: a pop, then the tier's own effect and sound (effects.js). */
   function celebrate(roll, tierIndex) {
     if (roll.bad) return mourn(roll);
     const number = $('number');
@@ -1006,73 +975,17 @@
     void number.offsetWidth; // restart the animation even if the last roll used it
     number.classList.add('pop');
     playSound(roll.tier);
-    if (reducedMotion) return;
-    const mythic = roll.tier === 'Mythic';
-    if (atLeast(tierIndex, 'Epic')) {
-      const step = strength(roll.tier) - strength('Epic');   // Epic 0 ... Mythic 8
-      const sparks = Math.round(stepValue([24, 34, 46, 62, 82, 108, 140, 180, 240], step));
-      burst(colors[roll.tier], sparks, 1 + step * 0.15, mythic);
-    }
-    if (atLeast(tierIndex, 'Fabled')) banner(roll.tier, mythic, roll.tier === 'Fabled' ? 'storybook' : undefined);
-    if (atLeast(tierIndex, 'Legendary')) {
-      $('veil').style.setProperty('--flash', mythic ? '#ffffff' : colors[roll.tier]);
-      $('veil').classList.remove('flash');
-      void $('veil').offsetWidth;
-      $('veil').classList.add('flash');
-    }
-    tierEffect(roll);
+    if (!reducedMotion) tierEffect(roll);
   }
 
-  /** The effects for a bad roll: the worse the tier, the gloomier. */
+  /** A bad roll: the card fades towards grey (more for worse tiers), then the tier's own effect. */
   function mourn(roll) {
-    const level = strength(roll.tier);   // Dull 1, Drab 2, Dud 3 ... Abyssal 8, Oblivion 9
     const card = $('result');
-    card.style.setProperty('--gloom', level);
+    card.style.setProperty('--gloom', strength(roll.tier));   // Dull 1, Bland 1.5 ... Oblivion 9
     card.classList.add('gloomy');
     if (roll.tier === 'Oblivion') card.classList.add('void');   // all colour gone
     playSound(roll.tier);
-    if (reducedMotion) return;
-    tierEffect(roll);
-    if (roll.tier === 'Oblivion') return oblivion(roll);
-    if (level >= 3) {   // Dud and worse: the number sinks and tilts
-      const number = $('number');
-      number.style.setProperty('--sink', (0.9 * level) + 'px');   // at most about 7px, so the odds line stays readable
-      number.style.setProperty('--tilt', (0.6 * (level - 2)) + 'deg');
-      void number.offsetWidth;
-      number.classList.add('sink');
-    }
-    if (roll.tier === 'Abyssal' || roll.tier === 'Forsaken') {
-      $('veil').classList.remove('drain');
-      void $('veil').offsetWidth;
-      $('veil').classList.add('drain');
-      banner(roll.tier, false, 'gloom', roll.tier.toUpperCase() + '...');
-    }
-  }
-
-  /** Oblivion: blackout, the number crumbles out of the card, then it fades back. */
-  let crumbleTimer = null;
-  function oblivion(roll) {
-    $('veil').classList.remove('drain', 'blackout');
-    void $('veil').offsetWidth;
-    $('veil').classList.add('blackout');
-    banner('Oblivion', false, 'gloom slow', 'OBLIVION');
-
-    // Each character becomes a crumb that falls with its own delay, distance and spin.
-    const number = $('number');
-    number.replaceChildren(...[...roll.display].map(ch => {
-      const crumb = document.createElement('span');
-      crumb.className = 'crumb';
-      crumb.textContent = ch;
-      crumb.style.setProperty('--delay', (400 + Math.random() * 700) + 'ms');
-      crumb.style.setProperty('--fall', (140 + Math.random() * 120) + 'px');
-      crumb.style.setProperty('--spin', (Math.random() * 120 - 60) + 'deg');
-      return crumb;
-    }));
-    // Once every crumb has fallen (latest: 1.1 s delay + 1.6 s fall), the number fades back.
-    crumbleTimer = setTimeout(() => {
-      number.textContent = roll.display;
-      number.classList.add('return');
-    }, 2900);
+    if (!reducedMotion) tierEffect(roll);
   }
 
   /** Sparks flying out from the middle of the card; Mythic sparks are every colour. */
@@ -1148,11 +1061,8 @@
       badge.className = 'best';
       badge.textContent = '★ New personal best! Beats ' + old.display + ' (' + fmtRoll(old.points) + ' points)';
       if (reducedMotion) return;
-      // Wait for this roll's own banner: Fabled and up 1.7 s, Abyssal 3 s, Oblivion 4.2 s,
-      // and for the lightning and big bang of Mythic and Primordial.
-      const wait = roll.tier === 'Oblivion' ? 4300 : roll.tier === 'Abyssal' || roll.tier === 'Forsaken' ? 3100
-                 : roll.tier === 'Mythic' ? 6000 : roll.tier === 'Primordial' ? 3500
-                 : atLeast(TIERS.indexOf(roll.tier), 'Fabled') ? 1800 : 0;
+      // Wait until this roll's own effect has finished (fxLength in effects.js).
+      const wait = fxLength(roll.tier);
       recordTimer = setTimeout(() => banner(roll.tier, false, 'record', 'NEW BEST!'), wait);
     } else if (result.newWorst) {
       badge.className = 'worst';
@@ -1178,11 +1088,10 @@
   /** Stops every effect still playing on the card or the page: banners, sparks, gloom, shakes. */
   function clearEffects() {
     clearTimeout(recordTimer);
-    clearTimeout(crumbleTimer);
     clearFx();
     $('result').classList.remove('gloomy', 'void', 'shake');
-    $('number').classList.remove('sink', 'return', 'pop');
-    $('veil').classList.remove('flash', 'drain', 'blackout', 'dim');
+    $('number').classList.remove('pop');
+    $('veil').classList.remove('dim');
     for (const old of document.querySelectorAll('.banner, .spark')) old.remove();
   }
 
@@ -1803,7 +1712,8 @@
                   : name === 'Oblivion' ? 'only the lowest score'
                   : (t.bad ? 'bottom ' : 'top ') + oneIn(t.rollOneIn);
       const mine = records.totals.tiers[name] || 0;
-      const effect = (EFFECT_NOTES[name] || 'Just the spin') + (SOUNDS[name] ? ' · 🔊' : '');
+      const length = fxLength(name) ? ' · ' + (fxLength(name) / 1000).toFixed(1).replace(/\.0$/, '') + ' s' : '';
+      const effect = (EFFECT_NOTES[name] || 'Just the spin') + length + (SOUNDS[name] ? ' · 🔊' : '');
       const play = document.createElement('button');
       play.className = 'play';
       play.textContent = '▶';

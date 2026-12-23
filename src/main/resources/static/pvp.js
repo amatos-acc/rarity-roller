@@ -527,14 +527,7 @@
   function cheer(card, roll) {
     fxTarget = card;   // effects.js plays on this card until the next clearFx()
     playSound(roll.tier);
-    if (reducedMotion) return;
-    const tierIndex = TIERS.indexOf(roll.tier);
-    if (!roll.bad && tierIndex >= TIERS.indexOf('Epic')) {
-      const step = strength(roll.tier) - strength('Epic');   // Epic 0 ... Mythic 8
-      burst(colors[roll.tier], Math.round(stepValue([16, 22, 30, 40, 52, 68, 88, 110, 140], step)), 0.7 + step * 0.1, roll.tier === 'Mythic');
-    }
-    if (!roll.bad && tierIndex >= TIERS.indexOf('Fabled')) banner(roll.tier, roll.tier === 'Mythic');
-    tierEffect(roll);
+    if (!reducedMotion) tierEffect(roll);
   }
 
   // ---------- Reactions ----------
