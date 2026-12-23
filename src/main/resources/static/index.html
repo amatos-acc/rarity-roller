@@ -136,7 +136,7 @@
       70%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
       100% { opacity: 0; transform: translate(70%, -50%) skewX(-20deg); }
     }
-    /* Bad rolls: the card fades towards grey (--gloom from 1 = Dull to 5 = Abyssal), the number
+    /* Bad rolls: the card fades towards grey (--gloom from 1 = Dull to 9 = Oblivion), the number
        sinks and tilts from Dud down, and Abyssal drains the whole page with a falling banner. */
     #result { transition: box-shadow .3s, border-color .3s, filter 1.2s; }
     #result.gloomy { filter: saturate(calc(1 - .09 * var(--gloom))) brightness(calc(1 - .035 * var(--gloom))); }
@@ -519,18 +519,41 @@
   };
 
   // Tier order and placeholder colours (the order is used to list the Collection).
+  // Each tier is about twice as rare as the one before (see Tier.java). A tier added between
+  // two others gets the colour halfway between theirs.
   const colors = {
-    Common: '#9aa0a6', Uncommon: '#7fd17f', Unusual: '#4fc3a1', Scarce: '#4fb3e8', Rare: '#5c8dff',
-    Remarkable: '#7d86ff', Exceptional: '#9a7bff', Epic: '#b45cff', Heroic: '#cf5cf0', Fabled: '#e05cd0',
-    Arcane: '#f05ca8', Celestial: '#7fe3ff', Relic: '#ff6b8a', Legendary: '#ff9f43',
-    Primordial: '#ffd23f', Mythic: '#ffffff'
+    Common: '#9aa0a6', Uncommon: '#7fd17f', Notable: '#69ca91', Unusual: '#4fc3a1', Curious: '#4dbcc6',
+    Scarce: '#4fb3e8', Rare: '#5c8dff', Prized: '#6e8aff', Remarkable: '#7d86ff', Splendid: '#8c81ff',
+    Exceptional: '#9a7bff', Majestic: '#a86dff', Epic: '#b45cff', Heroic: '#cf5cf0', Storied: '#d75de0',
+    Fabled: '#e05cd0', Enchanted: '#e85dbc', Arcane: '#f05ca8', Ethereal: '#cda7d3', Celestial: '#7fe3ff',
+    Relic: '#ff6b8a', Exalted: '#ff876e', Legendary: '#ff9f43', Titanic: '#ffb942', Primordial: '#ffd23f',
+    Mythic: '#ffffff'
   };
   const TIERS = Object.keys(colors);
   // Bad tiers, for rolls only (no category is ever one), from least bad to worst.
-  const badColors = { Dull: '#80868e', Drab: '#8f8a7a', Dud: '#9c8b6e', Bleak: '#7a8691', Dismal: '#6c8094',
-                      Doomed: '#8a5a5a', Cursed: '#7f9a55', Abyssal: '#5b3f86', Oblivion: '#3a3a40' };
+  const badColors = { Dull: '#80868e', Bland: '#888884', Drab: '#8f8a7a', Flat: '#968b74', Dud: '#9c8b6e',
+                      Bleak: '#7a8691', Gloomy: '#738393', Dismal: '#6c8094', Grim: '#7e6e77', Doomed: '#8a5a5a',
+                      Haunted: '#877b59', Cursed: '#7f9a55', Abyssal: '#5b3f86', Forsaken: '#4a3e63', Oblivion: '#3a3a40' };
   const BAD_TIERS = Object.keys(badColors);
   const colorOf = tier => colors[tier] || badColors[tier];
+  // How strongly each tier spins, glows and shakes, on a scale from Common 0 to Mythic 15 (and
+  // Dull 1 to Oblivion 9 for the bad tiers). A tier added between two others sits halfway.
+  const STRENGTH = {
+    Common: 0, Uncommon: 1, Notable: 1.5, Unusual: 2, Curious: 2.5, Scarce: 3, Rare: 4, Prized: 4.5,
+    Remarkable: 5, Splendid: 5.5, Exceptional: 6, Majestic: 6.5, Epic: 7, Heroic: 8, Storied: 8.5, Fabled: 9,
+    Enchanted: 9.5, Arcane: 10, Ethereal: 10.5, Celestial: 11, Relic: 12, Exalted: 12.5, Legendary: 13,
+    Titanic: 13.5, Primordial: 14, Mythic: 15,
+    Dull: 1, Bland: 1.5, Drab: 2, Flat: 2.5, Dud: 3, Bleak: 4, Gloomy: 4.5, Dismal: 5, Grim: 5.5, Doomed: 6,
+    Haunted: 6.5, Cursed: 7, Abyssal: 8, Forsaken: 8.5, Oblivion: 9
+  };
+  const strength = tier => STRENGTH[tier] ?? 0;
+  /** A value from a list with one entry per whole step, read between entries for half steps. */
+  const stepValue = (list, step) => {
+    const i = Math.max(0, Math.min(list.length - 1, step)), lo = Math.floor(i), hi = Math.ceil(i);
+    return list[lo] + (list[hi] - list[lo]) * (i - lo);
+  };
+  // The three darkest badges get light text.
+  const darkBadge = tier => tier === 'Abyssal' || tier === 'Forsaken' || tier === 'Oblivion';
   // How bad a roll is, from the bottom: "Bottom 1 in 1,012 rolls" or "Bottom 10% of rolls".
   const bottomOdds = x => {
     if (x >= 100) return 'Bottom 1 in ' + fmt(Math.round(x)) + ' rolls';
@@ -641,11 +664,11 @@
   }
 
   // ---------- Rare numbers ----------
-  // Relic and up hold so few numbers (108, 32, 9 and 4) that each one can be collected by
+  // Relic and up hold so few numbers (95, 48, 24, 12, 7 and 4) that each one can be collected by
   // name. The page never learns which numbers they are: /api/tiers only says how many each
   // tier has, so the slots stay "???" until you roll one. Saved in this browser as
   //   { "-0.03": { tier: "Celestial", at: 1766... , pvp: true }, ... }
-  const RARE_TIERS = ['Mythic', 'Primordial', 'Legendary', 'Relic'];   // rarest first
+  const RARE_TIERS = ['Mythic', 'Primordial', 'Titanic', 'Legendary', 'Exalted', 'Relic'];   // rarest first
   const RARE_KEY = 'rarityRoller.rareNumbers.v1';
 
   function loadRareNumbers() {
@@ -754,12 +777,12 @@
     const tierIndex = TIERS.indexOf(roll.tier);
     card.classList.remove('empty');
     card.style.setProperty('--tier', colorOf(roll.tier));
-    // Common and the bad tiers have no glow; each rarer tier shines 3px further (Mythic: 51px).
-    card.style.setProperty('--glow', tierIndex <= 0 ? '0px' : (6 + tierIndex * 3) + 'px');
+    // Common and the bad tiers have no glow; each step of strength shines 3px further (Mythic: 51px).
+    card.style.setProperty('--glow', tierIndex <= 0 ? '0px' : (6 + strength(roll.tier) * 3) + 'px');
 
     $('card-tier').textContent = roll.tier;
     // Light text on the two darkest badges.
-    $('card-tier').style.color = roll.tier === 'Abyssal' || roll.tier === 'Oblivion' ? '#e8eaed' : '';
+    $('card-tier').style.color = darkBadge(roll.tier) ? '#e8eaed' : '';
     $('card-points').textContent = '+' + fmtRoll(roll.points);
     $('card-points').title = 'The rarest match counts in full, the next 1/2, the next 1/4, and so on';
     $('number').textContent = roll.display;
@@ -880,13 +903,14 @@
 
   // ---------- Reveal ----------
   // Every number spins before it lands. Its digits lock in one after another, and each takes
-  // the tier's time below (milliseconds per digit, Common to Mythic), so a Mythic roll with
+  // the time below for the tier's strength (milliseconds per digit), so a Mythic roll with
   // 8 digits spins for 8 x 3.8 = 30.4 seconds. Rarer tiers also
   // add effects: particles from Epic, a banner from Fabled, a shake from Relic, and a dimmed
-  // page that flashes the tier colour from Legendary. On top of those, every tier from Scarce
+  // page that flashes the tier colour from Legendary. On top of those, every tier from Notable
   // up and Dull down has its own themed effect (effects.js), and the rarest have sounds
   // (sound.js). Players who ask their system for reduced motion get half-length spins and
   // none of the moving effects.
+  // Milliseconds per digit at each step of strength (Common 0 ... Mythic 15).
   const REVEAL_MS = [500, 580, 660, 750, 850, 960, 1080, 1220, 1380, 1560, 1760, 2000, 2300, 2700, 3200, 3800];
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const atLeast = (tierIndex, name) => tierIndex >= TIERS.indexOf(name);
@@ -901,7 +925,7 @@
     // Only digits spin; the minus sign, commas and decimal point stay put.
     const digitSpots = chars.map((ch, i) => /\d/.test(ch) ? i : -1).filter(i => i >= 0);
     // Bad rolls spin at Common speed, so the bad news comes as a surprise.
-    const perDigit = (perDigitMs ?? REVEAL_MS[Math.max(tierIndex, 0)]) * (reducedMotion ? 0.5 : 1);
+    const perDigit = (perDigitMs ?? stepValue(REVEAL_MS, tierIndex < 0 ? 0 : strength(roll.tier))) * (reducedMotion ? 0.5 : 1);
     const total = perDigit * digitSpots.length;  // digit k locks in at (k + 1) x perDigit
 
     card.classList.remove('empty', 'gloomy', 'void');
@@ -914,7 +938,7 @@
     card.style.setProperty('--glow', '0px');
     $('card-odds').textContent = 'Rolling...';
     if (!reducedMotion && atLeast(tierIndex, 'Relic')) {
-      card.style.setProperty('--shake', (1.5 * (tierIndex - TIERS.indexOf('Celestial'))) + 'px');
+      card.style.setProperty('--shake', (1.5 * (strength(roll.tier) - strength('Celestial'))) + 'px');
       card.classList.add('shake');
     }
     if (!reducedMotion && atLeast(tierIndex, 'Legendary')) $('veil').classList.add('dim');
@@ -985,8 +1009,8 @@
     if (reducedMotion) return;
     const mythic = roll.tier === 'Mythic';
     if (atLeast(tierIndex, 'Epic')) {
-      const step = tierIndex - TIERS.indexOf('Epic');   // Epic 0 ... Mythic 8
-      const sparks = [24, 34, 46, 62, 82, 108, 140, 180, 240][step];
+      const step = strength(roll.tier) - strength('Epic');   // Epic 0 ... Mythic 8
+      const sparks = Math.round(stepValue([24, 34, 46, 62, 82, 108, 140, 180, 240], step));
       burst(colors[roll.tier], sparks, 1 + step * 0.15, mythic);
     }
     if (atLeast(tierIndex, 'Fabled')) banner(roll.tier, mythic, roll.tier === 'Fabled' ? 'storybook' : undefined);
@@ -1001,7 +1025,7 @@
 
   /** The effects for a bad roll: the worse the tier, the gloomier. */
   function mourn(roll) {
-    const level = BAD_TIERS.indexOf(roll.tier) + 1;   // Dull 1, Drab 2, Dud 3 ... Abyssal 8, Oblivion 9
+    const level = strength(roll.tier);   // Dull 1, Drab 2, Dud 3 ... Abyssal 8, Oblivion 9
     const card = $('result');
     card.style.setProperty('--gloom', level);
     card.classList.add('gloomy');
@@ -1017,11 +1041,11 @@
       void number.offsetWidth;
       number.classList.add('sink');
     }
-    if (roll.tier === 'Abyssal') {
+    if (roll.tier === 'Abyssal' || roll.tier === 'Forsaken') {
       $('veil').classList.remove('drain');
       void $('veil').offsetWidth;
       $('veil').classList.add('drain');
-      banner('Abyssal', false, 'gloom', 'ABYSSAL...');
+      banner(roll.tier, false, 'gloom', roll.tier.toUpperCase() + '...');
     }
   }
 
@@ -1126,7 +1150,7 @@
       if (reducedMotion) return;
       // Wait for this roll's own banner: Fabled and up 1.7 s, Abyssal 3 s, Oblivion 4.2 s,
       // and for the lightning and big bang of Mythic and Primordial.
-      const wait = roll.tier === 'Oblivion' ? 4300 : roll.tier === 'Abyssal' ? 3100
+      const wait = roll.tier === 'Oblivion' ? 4300 : roll.tier === 'Abyssal' || roll.tier === 'Forsaken' ? 3100
                  : roll.tier === 'Mythic' ? 6000 : roll.tier === 'Primordial' ? 3500
                  : atLeast(TIERS.indexOf(roll.tier), 'Fabled') ? 1800 : 0;
       recordTimer = setTimeout(() => banner(roll.tier, false, 'record', 'NEW BEST!'), wait);
@@ -1213,7 +1237,7 @@
     clearEffects();
     showCard(roll, []);
     if (roll.bad) {   // the same gloom as a bad roll, but standing still
-      $('result').style.setProperty('--gloom', BAD_TIERS.indexOf(roll.tier) + 1);
+      $('result').style.setProperty('--gloom', strength(roll.tier));
       $('result').classList.add('gloomy');
       if (roll.tier === 'Oblivion') $('result').classList.add('void');
     }
@@ -1381,9 +1405,8 @@
     $('fame').replaceChildren(...fame.map((saved, i) => {
       const b = document.createElement('button');
       b.className = 'fame';
-      const tierIndex = TIERS.indexOf(saved.tier);
       b.style.setProperty('--tier', colorOf(saved.tier));
-      b.style.setProperty('--glow', (tierIndex - TIERS.indexOf(FAME_TIER)) * 2 + 'px');   // Epic 0px ... Mythic 16px
+      b.style.setProperty('--glow', (strength(saved.tier) - strength(FAME_TIER)) * 2 + 'px');   // Epic 0px ... Mythic 16px
       const rank = document.createElement('span');
       rank.className = 'rank';
       rank.textContent = '#' + (i + 1);
@@ -1594,7 +1617,7 @@
         b.addEventListener('click', () => { show('check'); check(display); });
         slots.appendChild(b);
       }
-      // Up to 32 empty slots are drawn one by one; Relic's 108 would just be a wall of "???".
+      // Up to 32 empty slots are drawn one by one; Exalted's 48 and Relic's 95 would just be a wall of "???".
       const missing = size - mine.length;
       const hidden = text => {
         const el = document.createElement('span');
@@ -1753,7 +1776,7 @@
     b.className = 'badge';
     b.textContent = tier;
     b.style.background = colorOf(tier);
-    if (tier === 'Abyssal' || tier === 'Oblivion') b.style.color = '#e8eaed';
+    if (darkBadge(tier)) b.style.color = '#e8eaed';
     return b;
   }
   /** Small text with a class: grey notes, the player's own counts, or a dim zero. */
@@ -1799,7 +1822,7 @@
 
     // Category tiers, rarest first, with how many of each this browser has found.
     let previous = null;   // the tier below's limit
-    const rows = TIERS.map(name => {
+    const rows = TIERS.filter(name => byName.get(name).categoryTier).map(name => {
       const t = byName.get(name);
       const odds = previous === null ? oneIn(t.categoryMaxOneIn) + ' or more common'
                  : t.categoryMaxOneIn === null ? 'rarer than ' + oneIn(previous)
@@ -1846,7 +1869,7 @@
   // again on the next visit.
   // 2: diminishing returns. 3: roll points keep four decimals. 4: every point is 100 times
   // bigger (same precision, two decimals).
-  const POINTS_VERSION = '4';
+  const POINTS_VERSION = '5';   // 5: the 41 tiers
   const POINTS_VERSION_KEY = 'rarityRoller.pointsVersion';
 
   async function rescoreSavedRolls() {

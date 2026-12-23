@@ -43,8 +43,10 @@ public class RollController {
 
     /**
      * One tier for the Details tab, as both a category tier and a roll tier. A null number
-     * means "no limit": Mythic has no top, Oblivion no roll target, and bad tiers no categories.
+     * means "no limit" or "none": Mythic has no top, Oblivion no roll target, and bad tiers
+     * and roll-only tiers no categories.
      *
+     * @param categoryTier     whether categories can get this tier (16 tiers; the rest are roll-only)
      * @param categoryMaxOneIn the largest "1 in X" a category of this tier can have
      * @param categories       how many categories are this tier
      * @param rollOneIn        the roll target: at most 1 roll in X reaches this tier (for a
@@ -53,7 +55,7 @@ public class RollController {
      * @param maxPoints        the most points a roll of this tier can have
      * @param rolls            how many of the 200,000,001 possible rolls land in this tier
      */
-    public record TierView(String name, boolean bad, Double categoryMaxOneIn, long categories,
+    public record TierView(String name, boolean bad, boolean categoryTier, Double categoryMaxOneIn, long categories,
                            Double rollOneIn, double minPoints, Double maxPoints, long rolls) {}
 
     private final RollService rollService;
@@ -108,7 +110,7 @@ public class RollController {
                 .toList();
     }
 
-    /** GET /api/tiers → all 25 tiers, worst first, with their cutoffs and counts. */
+    /** GET /api/tiers → all 41 tiers, worst first, with their cutoffs and counts. */
     @GetMapping("/tiers")
     public List<TierView> tiers() {
         Tier[] all = Tier.values();
@@ -117,7 +119,7 @@ public class RollController {
             boolean top = t.ordinal() == all.length - 1;
             // A tier ends one hundredth of a point below where the next one starts.
             Double maxPoints = top ? null : (leaderboard.minPoints(all[t.ordinal() + 1]) - 1) / (double) Points.SCALE;
-            return new TierView(t.label(), t.isBad(), t.isBad() ? null : finite(t.maxOneIn()), categories,
+            return new TierView(t.label(), t.isBad(), t.isCategoryTier(), t.isCategoryTier() ? finite(t.maxOneIn()) : null, categories,
                     finite(t.rollOneIn()), leaderboard.minPoints(t) / (double) Points.SCALE, maxPoints, leaderboard.rollsInTier(t));
         }).toList();
     }

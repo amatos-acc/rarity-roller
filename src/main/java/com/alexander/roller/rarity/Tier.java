@@ -1,52 +1,71 @@
 package com.alexander.roller.rarity;
 
 /**
- * The 25 tiers, from worst to best: 9 "bad" tiers for unusually low-scoring rolls, then
- * Common, then 15 rarity tiers. They follow "even steps": each tier is about 3.4 times
- * harder to reach than the one before it (and each category tier about 3 times rarer),
- * so no jump is much bigger than another. They are used in three ways:
+ * The 41 tiers, from worst to best: 15 "bad" tiers for unusually low-scoring rolls, then
+ * Common, then 25 rarity tiers. They follow "even steps" of 2: each tier is about twice as
+ * hard to reach as the one before it, so no jump is much bigger than another. They are
+ * used in three ways:
  *
  * <ul>
  * <li><b>Categories</b> (never bad tiers) get a tier from their exact odds, written as
- *     "1 in X": the first tier whose category limit X is not exceeded.</li>
+ *     "1 in X": the first tier whose category limit X is not exceeded. Only 16 tiers are
+ *     category tiers (about 3 times apart); the others are for rolls only and have no
+ *     category limit.</li>
  * <li><b>Rolls</b> get a tier from their points: a roll reaches a tier when at most 1 roll
  *     in X (the roll target) scores as many points. Uncommon is the top half of all
- *     rolls, and each target after it is about 3.4 times the one before, up to Mythic
- *     at 1 in 50,000,000.</li>
+ *     rolls, and each target after it is twice the one before, up to Primordial at 1 in
+ *     16,777,216 (2<sup>24</sup>). Mythic, at 1 in 50,000,000, holds only the very top.</li>
  * <li><b>Bad rolls</b> get a bad tier when at most 1 roll in X (the bad tier's target)
- *     scores as few points or fewer, again about 3.4 times apart: Dull is the bottom 1 in
- *     11, Abyssal the bottom 1 in 57,000. Oblivion, the worst, holds only the lowest
- *     score possible.</li>
+ *     scores as few points or fewer, again twice apart: Dull is the bottom 1 in 11,
+ *     Forsaken the bottom 1 in 90,112. Oblivion, the worst, holds only the lowest score
+ *     possible.</li>
  * </ul>
  */
 public enum Tier {
     // Bad tiers, worst first:      label          bottom 1 in X
     OBLIVION("Oblivion", Double.POSITIVE_INFINITY),   // only the lowest score possible
-    ABYSSAL("Abyssal", 57_000),
-    CURSED("Cursed", 17_000),
-    DOOMED("Doomed", 5_000),
-    DISMAL("Dismal", 1_500),
-    BLEAK("Bleak", 440),
-    DUD("Dud", 130),
-    DRAB("Drab", 38),
+    FORSAKEN("Forsaken", 90_112),
+    ABYSSAL("Abyssal", 45_056),
+    CURSED("Cursed", 22_528),
+    HAUNTED("Haunted", 11_264),
+    DOOMED("Doomed", 5_632),
+    GRIM("Grim", 2_816),
+    DISMAL("Dismal", 1_408),
+    GLOOMY("Gloomy", 704),
+    BLEAK("Bleak", 352),
+    DUD("Dud", 176),
+    FLAT("Flat", 88),
+    DRAB("Drab", 44),
+    BLAND("Bland", 22),
     DULL("Dull", 11),
 
     //           label            category limit    roll target
+    // (a category limit of 0 means a roll-only tier: no category ever gets it)
     COMMON("Common", 10, 1),
     UNCOMMON("Uncommon", 30, 2),
-    UNUSUAL("Unusual", 100, 7),
-    SCARCE("Scarce", 300, 23),
-    RARE("Rare", 1_000, 77),
-    REMARKABLE("Remarkable", 2_500, 260),
-    EXCEPTIONAL("Exceptional", 7_500, 880),
-    EPIC("Epic", 25_000, 3_000),
-    HEROIC("Heroic", 75_000, 10_000),
-    FABLED("Fabled", 200_000, 34_000),
-    ARCANE("Arcane", 600_000, 115_000),
-    CELESTIAL("Celestial", 2_000_000, 390_000),
-    RELIC("Relic", 5_000_000, 1_300_000),
-    LEGENDARY("Legendary", 15_000_000, 4_400_000),
-    PRIMORDIAL("Primordial", 50_000_000, 15_000_000),
+    NOTABLE("Notable", 0, 4),
+    UNUSUAL("Unusual", 100, 8),
+    CURIOUS("Curious", 0, 16),
+    SCARCE("Scarce", 300, 32),
+    RARE("Rare", 1_000, 64),
+    PRIZED("Prized", 0, 128),
+    REMARKABLE("Remarkable", 2_500, 256),
+    SPLENDID("Splendid", 0, 512),
+    EXCEPTIONAL("Exceptional", 7_500, 1_024),
+    MAJESTIC("Majestic", 0, 2_048),
+    EPIC("Epic", 25_000, 4_096),
+    HEROIC("Heroic", 75_000, 8_192),
+    STORIED("Storied", 0, 16_384),
+    FABLED("Fabled", 200_000, 32_768),
+    ENCHANTED("Enchanted", 0, 65_536),
+    ARCANE("Arcane", 600_000, 131_072),
+    ETHEREAL("Ethereal", 0, 262_144),
+    CELESTIAL("Celestial", 2_000_000, 524_288),
+    RELIC("Relic", 5_000_000, 1_048_576),
+    EXALTED("Exalted", 0, 2_097_152),
+    LEGENDARY("Legendary", 15_000_000, 4_194_304),
+    TITANIC("Titanic", 0, 8_388_608),
+    PRIMORDIAL("Primordial", 50_000_000, 16_777_216),
     MYTHIC("Mythic", Double.POSITIVE_INFINITY, 50_000_000);
 
     private final String label;
@@ -78,7 +97,12 @@ public enum Tier {
         return label;
     }
 
-    /** The largest "1 in X" that still belongs to this tier. */
+    /** Whether categories can get this tier (16 tiers can; the rest are for rolls only). */
+    public boolean isCategoryTier() {
+        return !bad && maxOneIn > 0;
+    }
+
+    /** The largest "1 in X" that still belongs to this tier (0 for a roll-only tier). */
     public double maxOneIn() {
         return maxOneIn;
     }
@@ -95,7 +119,7 @@ public enum Tier {
     /** The tier of a category whose odds are 1 in {@code oneIn}. */
     public static Tier forOneIn(double oneIn) {
         for (Tier t : values()) {
-            if (!t.bad && oneIn <= t.maxOneIn) return t;
+            if (t.isCategoryTier() && oneIn <= t.maxOneIn) return t;
         }
         return MYTHIC;
     }

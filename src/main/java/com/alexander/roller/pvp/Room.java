@@ -313,13 +313,19 @@ public class Room {
         return rolls.stream().mapToLong(r -> switch (r.tier()) {
             case "Mythic" -> 9_000;
             case "Primordial" -> 8_000;
+            case "Titanic" -> 7_500;
             case "Legendary", "Oblivion" -> 7_000;
+            case "Exalted", "Forsaken" -> 6_500;
             case "Relic", "Abyssal" -> 6_000;
             case "Celestial" -> 5_200;
+            case "Ethereal" -> 4_900;
             case "Arcane", "Cursed" -> 4_600;
+            case "Enchanted", "Haunted" -> 4_300;
             case "Fabled", "Doomed" -> 4_000;
+            case "Storied" -> 3_750;
             case "Heroic" -> 3_500;
             case "Epic" -> 3_000;
+            case "Majestic" -> 2_700;
             default -> SPIN_MILLIS;
         }).max().orElse(SPIN_MILLIS);
     }
@@ -329,11 +335,11 @@ public class Room {
         if (winner == null) return TIE_MILLIS;
         return switch (winner.tier()) {
             case "Mythic" -> 9_500;
-            case "Primordial" -> 8_000;
+            case "Primordial", "Titanic" -> 8_000;
             case "Legendary", "Oblivion" -> 6_500;
-            case "Relic", "Celestial", "Abyssal" -> 5_500;
-            case "Arcane", "Fabled", "Cursed" -> 4_500;
-            case "Heroic", "Epic", "Doomed" -> 4_000;
+            case "Exalted", "Relic", "Celestial", "Ethereal", "Abyssal", "Forsaken" -> 5_500;
+            case "Arcane", "Enchanted", "Fabled", "Cursed", "Haunted" -> 4_500;
+            case "Storied", "Heroic", "Epic", "Doomed" -> 4_000;
             default -> 3_000;
         };
     }

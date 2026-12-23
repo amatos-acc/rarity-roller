@@ -22,13 +22,14 @@ class RollControllerTest {
     private final RollController controller = new RollController(new RollService(), ENGINE, BOARD, new RollViews(ENGINE));
 
     @Test
-    void tiersListAll25WorstFirst() {
+    void tiersListAll41WorstFirst() {
         List<TierView> tiers = controller.tiers();
-        assertEquals(25, tiers.size());
+        assertEquals(41, tiers.size());
         assertEquals("Oblivion", tiers.get(0).name());
-        assertEquals("Common", tiers.get(9).name());
-        assertEquals("Mythic", tiers.get(24).name());
-        assertEquals(9, tiers.stream().filter(TierView::bad).count());
+        assertEquals("Common", tiers.get(15).name());
+        assertEquals("Mythic", tiers.get(40).name());
+        assertEquals(15, tiers.stream().filter(TierView::bad).count());
+        assertEquals(16, tiers.stream().filter(TierView::categoryTier).count());
     }
 
     @Test
@@ -41,14 +42,21 @@ class RollControllerTest {
     @Test
     void tierCutoffsMatchTheLeaderboard() {
         List<TierView> tiers = controller.tiers();
-        TierView uncommon = tiers.get(10);
+        TierView uncommon = tiers.get(16);
         assertEquals("Uncommon", uncommon.name());
         assertEquals(1_108.18, uncommon.minPoints());
         assertEquals(30.0, uncommon.categoryMaxOneIn());
         assertEquals(2.0, uncommon.rollOneIn());
-        assertEquals(628.48, tiers.get(8).maxPoints());  // Dull ends just below Common's 628.49
+        assertEquals(628.48, tiers.get(14).maxPoints());  // Dull ends just below Common's 628.49
 
-        TierView mythic = tiers.get(24);
+        TierView notable = tiers.get(17);                  // a roll-only tier: no categories
+        assertEquals("Notable", notable.name());
+        assertFalse(notable.categoryTier());
+        assertNull(notable.categoryMaxOneIn());
+        assertEquals(0, notable.categories());
+        assertEquals(4.0, notable.rollOneIn());
+
+        TierView mythic = tiers.get(40);
         assertEquals(1_519_337.27, mythic.minPoints());
         assertNull(mythic.maxPoints());          // no top
         assertNull(mythic.categoryMaxOneIn());   // no limit

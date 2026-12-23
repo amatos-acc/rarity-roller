@@ -1,4 +1,4 @@
-/* Tier effects: every tier from Scarce up and from Dull down has its own effect, themed on
+/* Tier effects: every tier from Notable up and from Dull down has its own effect, themed on
    the tier's name. They start slight for the common tiers and grow huge for the rarest.
    #fx-back sits above the dimming veil but below the card; #fx-front sits above everything.
    Every effect element has the class fx, so clearFx() can sweep them all away. */
@@ -19,6 +19,28 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 #sound-toggle[aria-pressed="true"] { color: #e8eaed; }
 
 /* ---------- Good tiers ---------- */
+
+/* Notable: a highlighter swipe under the number. */
+.highlight { border-radius: 4px; background: rgba(255, 232, 90, .3); transform-origin: left; transform: scaleX(0);
+             animation: highlight 2.4s ease-out .1s forwards; }
+@keyframes highlight { 22% { transform: scaleX(1); } 80% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+
+/* Unusual: the card tilts its head, and a "!?" pops up. */
+.fx-card.tilt { animation: tilt 1.1s ease-in-out; }
+@keyframes tilt { 30%, 60% { transform: rotate(-2.2deg) translateY(-3px); } }
+.huh { color: #4fc3a1; font: 900 1.6rem/1 system-ui, sans-serif; text-shadow: 0 0 10px rgba(79, 195, 161, .6); opacity: 0;
+       transform: scale(0); animation: huh 1.8s cubic-bezier(.2, 1.6, .4, 1) .15s forwards; }
+@keyframes huh { 20% { opacity: 1; transform: scale(1.2) rotate(-8deg); } 30%, 80% { opacity: 1; transform: scale(1) rotate(6deg); } 100% { opacity: 0; transform: translateY(-10px); } }
+
+/* Curious: a magnifying glass drifts over the digits. */
+.lens { left: var(--from); width: 80px; height: 80px; border-radius: 50%; border: 5px solid #d9dde3; opacity: 0;
+        background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, .35), rgba(160, 220, 255, .12) 60%);
+        box-shadow: 0 4px 14px #0008, inset 0 0 10px rgba(255, 255, 255, .3); animation: lens 2.6s ease-in-out .1s forwards; }
+.lens::after { content: ''; position: absolute; left: 66px; top: 66px; width: 12px; height: 46px; border-radius: 6px;
+               background: linear-gradient(90deg, #6b4a2a, #8a6238); transform: rotate(-45deg); transform-origin: top; }
+@keyframes lens { 12% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; left: var(--to); } }
+.fx-number.peer { animation: peer 2.6s ease-in-out; }
+@keyframes peer { 30%, 70% { transform: scale(1.05); letter-spacing: .02em; } }
 
 /* Scarce: something gave the card a scare. The lights flicker, it jumps, and eyes blink at
    you from the corners. */
@@ -54,6 +76,18 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
   100% { transform: translate(-50%, -50%) scale(0) rotate(180deg); opacity: 0; }
 }
 
+/* Prized: a ribbon rosette pinned to the corner. */
+.rosette { right: -14px; top: -22px; width: 54px; filter: drop-shadow(0 4px 6px #0009); opacity: 0;
+           transform-origin: 50% 30%; animation: rosette 3.2s ease-out .15s forwards; }
+.rosette svg { display: block; width: 100%; }
+@keyframes rosette {
+  0%   { opacity: 0; transform: scale(2.2) rotate(-30deg); }
+  14%  { opacity: 1; transform: scale(.92) rotate(8deg); }
+  22%  { transform: scale(1) rotate(-3deg); }
+  30%, 85% { opacity: 1; transform: scale(1) rotate(0); }
+  100% { opacity: 0; transform: scale(1) rotate(0); }
+}
+
 /* Remarkable: bystanders remark on it in little speech bubbles. */
 .remark { padding: 6px 14px; border-radius: 14px; background: #e8eaed; color: #111418; font-weight: 800;
           font-size: 1rem; white-space: nowrap; box-shadow: 0 0 0 2px var(--tier), 0 4px 14px #0007; opacity: 0;
@@ -68,6 +102,18 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
   25%  { transform: scale(1); }
   80%  { opacity: 1; transform: translateY(-10px); }
   100% { opacity: 0; transform: translateY(-18px); }
+}
+
+/* Splendid: a fan of light opens above the card. */
+.fan { width: 1100px; height: 1100px; border-radius: 50%; clip-path: inset(0 0 50% 0);
+       background: repeating-conic-gradient(from -90deg, rgba(190, 180, 255, .42) 0deg 5deg, transparent 5deg 14deg);
+       -webkit-mask: radial-gradient(circle, #000 8%, transparent 55%); mask: radial-gradient(circle, #000 8%, transparent 55%);
+       animation: fan 3s ease-out forwards; }
+@keyframes fan {
+  0%   { opacity: 0; transform: translate(-50%, -50%) rotate(-90deg) scale(.4); }
+  30%  { opacity: 1; transform: translate(-50%, -50%) rotate(0) scale(1); }
+  75%  { opacity: .9; }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(6deg) scale(1.05); }
 }
 
 /* Exceptional: the program throws an exception, because this roll is one. */
@@ -98,6 +144,20 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
   50% { transform: none; border-color: #ff2a6d; }
   75% { transform: translateX(-3px); }
 }
+
+/* Majestic: a velvet banner with a gold fleur-de-lis unrolls above the card. */
+.drape { left: 50%; top: 0; width: 120px; height: 96px; display: flex; align-items: center; justify-content: center;
+         font-size: 2.6rem; color: #ffd23f; text-shadow: 0 0 10px #ff9f43; border: 3px solid #e0b04a; border-bottom: 0;
+         background: linear-gradient(90deg, #3a0d5e, #6a2a9e 50%, #3a0d5e);
+         clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); transform-origin: top; opacity: 0;
+         transform: translate(-50%, -100%) scaleY(0); animation: drape 3.4s ease-out .1s forwards; }
+@keyframes drape {
+  0%   { opacity: 1; transform: translate(-50%, -100%) scaleY(0); }
+  20%  { opacity: 1; transform: translate(-50%, -100%) scaleY(1.06); }
+  28%, 85% { opacity: 1; transform: translate(-50%, -100%) scaleY(1); }
+  100% { opacity: 0; transform: translate(-50%, -100%) scaleY(1); }
+}
+.grit.gold { background: #ffd86b; box-shadow: 0 0 5px #ffb000; border-radius: 50%; }
 
 /* Epic: it turns into an epic film, with black widescreen bars and a subtitle. */
 .letterbox { left: 0; right: 0; height: min(15vh, 130px); background: #000; display: flex; align-items: center;
@@ -167,6 +227,17 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
   100% { opacity: 0; transform: translateY(-60%) rotate(-3deg); }
 }
 
+/* Storied: pages from an old book flutter across the page. */
+.leaf { width: 44px; height: 58px; border-radius: 2px 6px 6px 2px; opacity: 0; box-shadow: 0 3px 8px #0007;
+        background: repeating-linear-gradient(#f1e7cc 0 7px, #c9bc98 7px 8px) padding-box, #f1e7cc;
+        border: 4px solid #f1e7cc; animation: leaf var(--life) ease-in-out var(--delay) forwards; }
+@keyframes leaf {
+  0%   { opacity: 0; transform: translate(0, 0) rotate(0) rotateY(0); }
+  12%  { opacity: .95; }
+  88%  { opacity: .95; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--spin)) rotateY(540deg); }
+}
+
 /* Fabled: a storybook opens. Fairy dust drifts up and the story begins. */
 .dust { width: 6px; height: 6px; border-radius: 50%; background: #ffe9a8; box-shadow: 0 0 6px #ffd23f, 0 0 12px #ff9fe0;
         opacity: 0; animation: drift var(--life) ease-out var(--delay) forwards; }
@@ -185,6 +256,17 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 .tale.divine { color: #fff6d0; font-size: 1.5rem; text-shadow: 0 0 14px #ffd23f, 0 0 3px #111418; }
 .banner.storybook { font-family: Georgia, 'Times New Roman', serif; font-style: italic; letter-spacing: .04em; }
 
+/* Enchanted: glowing vines grow around the card and flowers bloom on them. */
+.vines { inset: 0; width: 100%; height: 100%; overflow: visible; }
+.vines path { fill: none; stroke: #8ee69a; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1;
+              filter: drop-shadow(0 0 3px #5cff9d) drop-shadow(0 0 8px #e85dbc);
+              animation: draw 1.5s ease-out var(--delay) forwards, fade 1s ease-in 3.8s forwards; }
+.bloom { color: #ffb8ea; font-size: 20px; line-height: 1; text-shadow: 0 0 8px #e85dbc, 0 0 14px #ff9fe0; opacity: 0;
+         transform: translate(-50%, -50%) scale(0); animation: bloom 4.6s ease-out var(--delay) forwards; }
+@keyframes bloom { 12% { opacity: 1; transform: translate(-50%, -50%) scale(1.2) rotate(40deg); }
+                   20%, 80% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(60deg); } 100% { opacity: 0; } }
+.dust.pink { background: #ffd1f0; box-shadow: 0 0 6px #e85dbc, 0 0 12px #ff9fe0; }
+
 /* Arcane: a spinning magic circle of runes behind the card, and runes rising off it. */
 .magic { width: var(--size); height: var(--size); color: var(--c); filter: drop-shadow(0 0 6px var(--c));
          animation: magic var(--life, 3.6s) ease-in-out forwards; }
@@ -199,6 +281,16 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
   100% { opacity: 0; transform: translate(-50%, -50%) scale(1.15) rotate(20deg); }
 }
 @keyframes turn { to { transform: rotate(360deg); } }
+
+/* Ethereal: mist drifts across the page and the card floats, half see-through. */
+.mist { width: var(--w); height: calc(var(--w) * .4); border-radius: 50%; opacity: 0;
+        background: radial-gradient(ellipse, var(--c, rgba(225, 215, 255, .2)), transparent 70%);
+        animation: mist var(--life) ease-in-out var(--delay) forwards; }
+.mist.grey { --c: rgba(165, 175, 188, .32); }
+@keyframes mist { 0% { opacity: 0; transform: translateX(0); } 30%, 70% { opacity: 1; } 100% { opacity: 0; transform: translateX(var(--dx)); } }
+.fx-card.ethereal { animation: ethereal 4.4s ease-in-out; }
+@keyframes ethereal { 25%, 72% { opacity: .5; transform: translateY(-14px); box-shadow: 0 0 40px 6px rgba(230, 215, 255, .5); } }
+.dust.pale { background: #f4efff; box-shadow: 0 0 6px #cda7d3, 0 0 12px #e8dcff; }
 
 /* Celestial: night falls over the page, stars come out, and shooting stars streak past. */
 .sky { inset: 0; opacity: 0; animation: sky var(--life, 4.8s) ease-in-out forwards;
@@ -243,6 +335,15 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--spin)); }
 }
 
+/* Exalted: a pillar of light rises from the bottom of the page and lifts the card. */
+.pillar { top: 0; bottom: 0; transform: translateX(-50%) scaleY(0); transform-origin: bottom; opacity: 0;
+          background: linear-gradient(to top, rgba(255, 205, 160, .9), rgba(255, 170, 120, .35) 55%, transparent);
+          box-shadow: 0 0 60px 20px rgba(255, 160, 110, .25); animation: pillar 4.4s ease-out forwards; }
+@keyframes pillar { 0% { opacity: 0; } 22% { opacity: 1; transform: translateX(-50%) scaleY(1); }
+                    75% { opacity: .85; transform: translateX(-50%) scaleY(1); } 100% { opacity: 0; transform: translateX(-50%) scaleY(1); } }
+.fx-card.exalt { animation: exalt 3.8s ease-in-out; }
+@keyframes exalt { 30%, 70% { transform: translateY(-26px) scale(1.05); } }
+
 /* Legendary: crowned in a blaze. Flames rise up the page and a crown drops onto the card. */
 .flame { bottom: -60px; width: var(--w); height: calc(var(--w) * 2.3); border-radius: 50% 50% 50% 50% / 75% 75% 25% 25%;
          background: radial-gradient(ellipse 50% 60% at 50% 72%, #fff6c0, #ffb53b 30%, #ff5e1a 60%, transparent 75%);
@@ -269,6 +370,25 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 @keyframes firewall { 12% { opacity: 1; } 25% { opacity: .75; } 38% { opacity: 1; } 52% { opacity: .8; } 66% { opacity: 1; } 100% { opacity: 0; } }
 .ember { width: 4px; height: 4px; border-radius: 50%; background: #ffe08a; box-shadow: 0 0 6px #ff7a1a, 0 0 12px #ff5e1a;
          opacity: 0; animation: drift var(--life) ease-out var(--delay) forwards; }
+
+/* Titanic: a colossal stone tablet slams down behind the card. */
+.slab { border-radius: 22px 22px 8px 8px; opacity: 0;
+        background: linear-gradient(160deg, #948a76, #6a614f 55%, #4d463a);
+        box-shadow: inset 0 0 0 8px rgba(0, 0, 0, .2), inset 0 0 0 12px rgba(255, 255, 255, .06), inset 0 0 60px rgba(0, 0, 0, .55), 0 40px 80px #000c;
+        animation: slab 5s forwards; }
+@keyframes slab {
+  0%   { opacity: 1; transform: translate(-50%, -260%); animation-timing-function: cubic-bezier(.55, 0, 1, .45); }
+  10.4% { transform: translate(-50%, -50%); animation-timing-function: ease-out; }
+  12%  { transform: translate(-50%, -48.5%); }
+  14%, 82% { opacity: 1; transform: translate(-50%, -50%); }
+  100% { opacity: 0; transform: translate(-50%, -50%); }
+}
+.shockwave.dusty { border-color: #b9a98a; box-shadow: 0 0 30px #6d6250; }
+.grit.stone { background: #7d7362; border-radius: 3px; }
+.fissure { inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fissure path { fill: none; stroke: #1a140c; stroke-width: 4; stroke-dasharray: 1; stroke-dashoffset: 1;
+                filter: drop-shadow(0 0 3px #ffb35c);
+                animation: draw .6s ease-out var(--delay) forwards, fade 1.2s ease-in 4.2s forwards; }
 
 /* Primordial: the dawn of time. Darkness, a big bang, the ground cracks open with lava,
    primordial ooze bubbles up, and the card trembles. */
@@ -336,10 +456,19 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 .fx-card.droop { animation: droop 2.6s ease-in-out; }
 @keyframes droop { 35%, 70% { transform: translateY(6px) rotate(1deg); opacity: .8; } }
 
+/* Bland: the digits print plain for a moment, like a receipt. */
+.fx-number.bland { animation: bland 2.8s steps(1); }
+@keyframes bland { 6%, 80% { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 400; color: #a7a9ac;
+                             text-shadow: none; letter-spacing: 0; } }
+
 /* Drab: a dreary beige-grey wash slides down over the card. */
 .wash { left: 0; right: 0; top: 0; height: 60%; background: linear-gradient(transparent, rgba(150, 142, 120, .55), transparent);
         transform: translateY(-100%); animation: wash 1.6s ease-in-out 2 forwards; }
 @keyframes wash { to { transform: translateY(240%); } }
+
+/* Flat: the number deflates and lies flat. */
+.fx-number.deflate { transform-origin: 50% 90%; animation: deflate 3s ease-in-out; }
+@keyframes deflate { 12% { transform: scale(1.04, .92); } 35%, 75% { transform: scale(1.14, .42) translateY(8px); } }
 
 /* Dud: a firework goes up... and fizzles with a puff of smoke. */
 .rocket { bottom: 14px; width: 4px; height: 16px; background: #c9a36b; border-radius: 2px; animation: rocket .8s cubic-bezier(.2, .6, .4, 1) forwards; }
@@ -393,6 +522,17 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
         animation: drop var(--life) linear var(--delay) both; }
 @keyframes drop { from { transform: translateY(0); } to { transform: translateY(var(--fall)); opacity: .3; } }
 
+/* Grim: the shadow of a scythe sweeps across the card. */
+.scythe { width: 260px; height: 390px; color: rgba(0, 0, 0, .82); transform-origin: 50% 100%; opacity: 0;
+          animation: scythe 2.3s ease-in-out .2s forwards; }
+.scythe svg { display: block; width: 100%; height: 100%; }
+@keyframes scythe {
+  0%   { opacity: 0; transform: translate(-50%, -100%) rotate(-80deg); }
+  15%, 80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -100%) rotate(75deg); }
+}
+.tale.whisper.grim { color: #c8c8cc; text-shadow: 0 0 8px #000; }
+
 /* Doomed: the page throbs blood-red like a heartbeat, and the card cracks. */
 .vignette { inset: 0; opacity: 0; animation: heartbeat 3.6s ease-in-out forwards;
             background: radial-gradient(ellipse at center, transparent 30%, rgba(140, 0, 0, .9) 100%); }
@@ -413,6 +553,18 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
              filter: drop-shadow(0 0 3px #ff2a2a) drop-shadow(0 0 8px #8a0000);
              animation: draw .7s ease-out var(--delay) forwards, fade 1s ease-in 3.4s forwards; }
 .flake.ash { width: var(--s); height: var(--s); border-radius: 50%; background: #6d6262; }
+
+/* Haunted: a ghost peeks out from behind the card. */
+.ghost { width: 70px; opacity: 0; filter: drop-shadow(0 0 10px rgba(190, 215, 255, .7)); animation: ghost 3s ease-in-out .2s forwards; }
+.ghost svg { display: block; width: 100%; }
+@keyframes ghost {
+  0%   { opacity: 0; transform: translate(-50%, -50%); }
+  20%  { opacity: .9; transform: translate(calc(-50% + var(--dx)), -50%) rotate(-6deg); }
+  35%  { transform: translate(calc(-50% + var(--dx)), -56%) rotate(6deg); }
+  55%  { opacity: .9; transform: translate(calc(-50% + var(--dx)), -50%) rotate(-4deg); }
+  75%, 100% { opacity: 0; transform: translate(-50%, -50%); }
+}
+.tale.whisper.ghostly { color: #d8e6ff; text-shadow: 0 0 10px #6a9cff; }
 
 /* Cursed: a sickly green hex circle, ghostly wisps rising, and a card that won't sit still. */
 .fx-card.possessed { animation: possessed 2.4s steps(1); }
@@ -438,6 +590,14 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 /* Abyssal: the card sinks with the page (plus the existing drain and falling banner). */
 .fx-card.sinking { animation: sinking 3.6s ease-in-out; }
 @keyframes sinking { 40%, 65% { transform: translateY(18px) rotate(-.6deg); } }
+
+/* Forsaken: the card is left alone in a faint pool of light, drifting away. */
+.spot { width: 720px; height: 720px; border-radius: 50%; opacity: 0; transform: translate(-50%, -50%);
+        background: radial-gradient(circle, rgba(150, 150, 195, .22), transparent 60%); animation: spot 4.6s ease-in-out forwards; }
+@keyframes spot { 20%, 75% { opacity: 1; } 100% { opacity: 0; } }
+.fx-card.adrift { animation: adrift 4.6s ease-in-out; }
+@keyframes adrift { 40%, 70% { transform: translate(-10px, 12px) scale(.92) rotate(-1.5deg); opacity: .8; } }
+.dust.grey { background: #b8b6c4; box-shadow: 0 0 4px #77758a; }
 
 /* Oblivion: a vortex swallows everything in the dark (with the existing blackout and crumble). */
 .vortex { width: 1300px; height: 1300px;
@@ -470,5 +630,6 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 
 @media (prefers-reduced-motion: reduce) {
   .fx-card.startle, .fx-card.land, .fx-card.possessed, .fx-card.flicker, .fx-card.droop, .fx-card.shiver,
-  .fx-card.thump, .fx-card.sinking, .fx-card.shrink, .fx-card.pushin, .fx-card.glitchcard, .rumble { animation: none; }
+  .fx-card.thump, .fx-card.sinking, .fx-card.shrink, .fx-card.pushin, .fx-card.glitchcard, .rumble,
+  .fx-card.tilt, .fx-card.ethereal, .fx-card.exalt, .fx-card.adrift, .fx-number.deflate, .fx-number.peer { animation: none; }
 }

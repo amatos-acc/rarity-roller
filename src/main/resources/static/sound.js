@@ -173,6 +173,12 @@ const SOUNDS = {
     brass(76, 0.32, 0.7);
     noise({ at: 0.32, gain: 0.18, attack: 0.005, release: 0.6, type: 'highpass', freq: 5000 });
   },
+  // Pages riffling, then a gentle lute-like phrase, like the start of a tale.
+  Storied() {
+    for (let i = 0; i < 9; i++) noise({ at: i * 0.045, gain: 0.07, attack: 0.004, release: 0.05, type: 'bandpass', freq: 3200, q: 1.5 });
+    [64, 67, 72, 71, 67].forEach((n, i) =>
+      tone({ at: 0.45 + i * 0.2, freq: note(n), type: 'triangle', gain: 0.1, attack: 0.005, release: 0.8 }));
+  },
   // A storybook harp sweep up a five-note scale.
   Fabled() {
     [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28].forEach((step, i) =>
@@ -186,6 +192,11 @@ const SOUNDS = {
       tone({ at: 0.15 + i * 0.09, freq: note(n) * 1.005, gain: 0.05, attack: 0.4, hold: 1.1, release: 1.5 });
     });
   },
+  // A spell being cast: a wind-chime glissando, then a soft shimmering chord.
+  Enchanted() {
+    [79, 81, 84, 86, 88, 91, 93, 96].forEach((n, i) => bell(note(n), i * 0.08, 0.05, 1.8));
+    [72, 76, 79, 83].forEach(n => tone({ at: 0.6, freq: note(n), gain: 0.04, attack: 0.5, hold: 0.8, release: 1.4, vibrato: 3 }));
+  },
   // Twinkling chimes, high and scattered like stars.
   Celestial() {
     const scale = [0, 2, 4, 7, 9];
@@ -194,12 +205,27 @@ const SOUNDS = {
       bell(note(n), i * 0.17 + Math.random() * 0.08, 0.07, 2.4);
     }
   },
+  // Not of this world: a breathy wind and a slow, floating, wavering chord.
+  Ethereal() {
+    noise({ gain: 0.06, attack: 1, hold: 1.2, release: 1.6, type: 'highpass', freq: 2500 });
+    [67, 74, 79, 83, 86].forEach((n, i) =>
+      tone({ at: i * 0.25, freq: note(n), gain: 0.045, attack: 1, hold: 1.2, release: 2, vibrato: 2.5 }));
+  },
   // Stone grinding open, then an ancient gong.
   Relic() {
     noise({ gain: 0.4, attack: 0.15, hold: 0.5, release: 0.8, type: 'lowpass', freq: 160 });
     noise({ gain: 0.08, attack: 0.1, hold: 0.4, release: 0.5, type: 'bandpass', freq: 900, q: 2 });
     bell(note(40), 0.55, 0.3, 4.5);
     bell(note(52), 0.57, 0.12, 3);
+  },
+  // Raised on high: a chord that rises up, a choir answers, and a bright bell rings.
+  Exalted() {
+    for (const [from, to] of [[48, 60], [55, 67], [60, 72]]) {
+      tone({ freq: note(from), to: note(to), type: 'sawtooth', gain: 0.06, attack: 0.3, hold: 0.9, release: 0.6, filter: 1400 });
+    }
+    [60, 64, 67, 72].forEach(n => voice(n, 1.1, 0.045));
+    bell(note(84), 1.2, 0.08, 2.5);
+    timpani(1.1, 0.4);
   },
   // A royal fanfare: "ta-ta-ta TAAA!", then a full held chord over timpani.
   Legendary() {
@@ -212,6 +238,15 @@ const SOUNDS = {
     timpani(1.05, 0.6);
     timpani(1.25, 0.4);
     noise({ at: 1.05, gain: 0.15, attack: 0.005, release: 1.5, type: 'highpass', freq: 5000 });
+  },
+  // A falling giant: a deepening whoosh, then a colossal stone impact and a long rumble.
+  Titanic() {
+    noise({ gain: 0.2, attack: 0.4, release: 0.15, type: 'bandpass', freq: 400, to: 140, q: 2 });
+    tone({ at: 0.5, freq: 80, to: 22, gain: 0.85, attack: 0.005, release: 2 });
+    noise({ at: 0.5, gain: 0.7, attack: 0.003, release: 0.4, type: 'lowpass', freq: 2500, to: 300 });
+    noise({ at: 0.55, gain: 0.4, attack: 0.1, hold: 1, release: 1.8, type: 'lowpass', freq: 140 });
+    for (let i = 0; i < 6; i++) noise({ at: 0.7 + i * 0.13 + Math.random() * 0.08, gain: 0.12, attack: 0.003, release: 0.12, type: 'bandpass', freq: 900, q: 3 });
+    timpani(0.5, 0.7);
   },
   // The dawn of time: a huge boom, a long earthquake rumble, and a rising primeval drone.
   Primordial() {
@@ -236,6 +271,12 @@ const SOUNDS = {
     bell(note(43), 1.6, 0.26, 3.5);
     tone({ freq: note(31), gain: 0.12, attack: 0.5, hold: 2, release: 1.5 });
   },
+  // A ghost's wail: a wavering "oooOOooo" that rises and falls, and a cold draught.
+  Haunted() {
+    tone({ freq: 520, to: 880, gain: 0.08, attack: 0.4, hold: 0.3, release: 0.6, vibrato: 18 });
+    tone({ at: 1, freq: 880, to: 430, gain: 0.08, attack: 0.1, hold: 0.4, release: 1.2, vibrato: 18 });
+    noise({ gain: 0.06, attack: 0.8, hold: 1, release: 1.2, type: 'bandpass', freq: 600, to: 1400, q: 5 });
+  },
   // A sour, wavering, sinking drone and a ghostly whisper.
   Cursed() {
     tone({ freq: 233, to: 175, gain: 0.08, attack: 0.4, hold: 1.4, release: 1.2, vibrato: 14 });
@@ -250,6 +291,11 @@ const SOUNDS = {
       tone({ at, freq: 1180, gain: 0.1, attack: 0.005, release: 1 });
       tone({ at: at + 0.4, freq: 1180, gain: 0.04, attack: 0.005, release: 1 });
     }
+  },
+  // Abandoned: a lone, distant bell tolls once over an empty wind.
+  Forsaken() {
+    noise({ gain: 0.08, attack: 1, hold: 1.5, release: 2, type: 'bandpass', freq: 500, to: 300, q: 3 });
+    bell(note(38), 0.4, 0.16, 5);
   },
   // Everything falls away: one long tone sinking into nothing.
   Oblivion() {

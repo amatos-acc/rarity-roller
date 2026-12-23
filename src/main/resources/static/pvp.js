@@ -400,10 +400,10 @@
     const roll = view.roll;
     const tierIndex = TIERS.indexOf(roll.tier);
     card.style.setProperty('--tier', colorOf(roll.tier));
-    card.style.setProperty('--glow', tierIndex <= 0 ? '0px' : (4 + tierIndex * 2) + 'px');
+    card.style.setProperty('--glow', tierIndex <= 0 ? '0px' : (4 + strength(roll.tier) * 2) + 'px');
     const badge = card.querySelector('.fx-badge');
     badge.textContent = roll.tier;
-    badge.style.color = roll.tier === 'Abyssal' || roll.tier === 'Oblivion' ? '#e8eaed' : '';
+    badge.style.color = darkBadge(roll.tier) ? '#e8eaed' : '';
     card.querySelector('.fx-number').textContent = roll.display;
     card.querySelector('.pts').textContent = rollPointsText(roll.points);
     const best = roll.matches[0];
@@ -530,8 +530,8 @@
     if (reducedMotion) return;
     const tierIndex = TIERS.indexOf(roll.tier);
     if (!roll.bad && tierIndex >= TIERS.indexOf('Epic')) {
-      const step = tierIndex - TIERS.indexOf('Epic');
-      burst(colors[roll.tier], [16, 22, 30, 40, 52, 68, 88, 110, 140][step], 0.7 + step * 0.1, roll.tier === 'Mythic');
+      const step = strength(roll.tier) - strength('Epic');   // Epic 0 ... Mythic 8
+      burst(colors[roll.tier], Math.round(stepValue([16, 22, 30, 40, 52, 68, 88, 110, 140], step)), 0.7 + step * 0.1, roll.tier === 'Mythic');
     }
     if (!roll.bad && tierIndex >= TIERS.indexOf('Fabled')) banner(roll.tier, roll.tier === 'Mythic');
     tierEffect(roll);
