@@ -3,7 +3,7 @@
 //
 // The guiding rule: each tier is twice as rare as the one before it, so its effect should feel
 // about twice as good. Every step up therefore:
-//   - lasts about 12.5% longer (FX_MS: 2 s for Notable, rising with rarity to 30 s for Mythic),
+//   - lasts about 12.5% longer (4 s for Notable, rising with rarity to 60 s for Mythic),
 //   - reaches further: the card, then the space around it, then the whole page,
 //   - adds a layer: more particles, a backdrop, a bigger sound, then a second, third... act.
 // Ten steps up, a two-second flourish has become a full show; the last few are small films.
@@ -12,7 +12,18 @@
 // This file runs after the main script and sound.js, so it can use $, colors, burst, banner,
 // stopSound and so on. Pressing Escape skips the effect that is playing.
 
-/** How long each tier's effect lasts, in milliseconds (Tier.effectMillis() on the server matches). */
+/**
+ * How slowly every effect plays: 2 means each one takes twice as long as its script below says.
+ * All the timing goes through a few tools (later, run, ms, move, appear and the stylesheet
+ * stretch below), and sound.js uses it too, so this one number slows everything together.
+ */
+const FX_SLOW = 2;
+
+/**
+ * Each effect's length as its script is written, in milliseconds (2 s for Notable up to 30 s
+ * for Mythic). It really plays for FX_SLOW times this: fxLength gives that, and the server's
+ * Tier.effectMillis() matches it.
+ */
 const FX_MS = {
   Notable: 2000, Unusual: 2200, Curious: 2500, Scarce: 2800, Rare: 3200, Prized: 3600, Remarkable: 4000,
   Splendid: 4500, Exceptional: 5000, Majestic: 5600, Epic: 6300, Heroic: 7100, Storied: 7900, Fabled: 8900,
@@ -21,7 +32,7 @@ const FX_MS = {
   Bland: 2700, Drab: 3000, Flat: 3300, Dud: 3700, Bleak: 4200, Gloomy: 4700, Dismal: 5300, Grim: 5900,
   Doomed: 6600, Haunted: 7500, Cursed: 8400, Abyssal: 9400, Forsaken: 10500, Oblivion: 17200,
 };
-const fxLength = tier => FX_MS[tier] || 0;
+const fxLength = tier => (FX_MS[tier] || 0) * FX_SLOW;   // how long it really plays
 
 // ---------- Tools ----------
 
@@ -29,9 +40,9 @@ let fxTimers = [];
 let fxGen = 0;          // goes up on every clearFx(), so running animations know to stop
 let fxPlaying = false;  // an effect is still on screen (Escape can skip it)
 
-/** Runs fn after ms, unless clearFx() runs first. */
+/** Runs fn after ms (script time, slowed by FX_SLOW), unless clearFx() runs first. */
 function later(ms, fn) {
-  fxTimers.push(setTimeout(fn, ms));
+  fxTimers.push(setTimeout(fn, ms * FX_SLOW));
 }
 
 /** Calls fn(t) every frame for dur ms, from start, with t going from 0 to 1. */
@@ -40,7 +51,7 @@ function run(start, dur, fn) {
     const gen = fxGen, t0 = performance.now();
     const step = now => {
       if (gen !== fxGen) return;
-      const t = Math.min(1, (now - t0) / dur);
+      const t = Math.min(1, (now - t0) / (dur * FX_SLOW));
       fn(t);
       if (t < 1) requestAnimationFrame(step);
     };
@@ -62,7 +73,7 @@ const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 const pick = list => list[Math.floor(Math.random() * list.length)];
 const shuffle = list => [...list].sort(() => Math.random() - 0.5);
 const px = n => n + 'px';
-const ms = n => Math.round(n) + 'ms';
+const ms = n => Math.round(n * FX_SLOW) + 'ms';   // a script time as CSS, slowed by FX_SLOW
 const hue = () => 'hsl(' + Math.round(rand(0, 360)) + ' 95% 65%)';
 
 // The card effects play on: the solo result card, or in PvP the round winner's card (pvp.js
@@ -91,19 +102,76 @@ function at(el, x, y) {
 function move(animation, el = resultCard()) {
   el.style.animation = 'none';
   void el.offsetWidth;
-  el.style.animation = animation;
+  el.style.animation = slowAnimation(animation);
 }
+
+/**
+ * Stretches the times in a CSS animation or transition value by FX_SLOW, so
+ * 'gleam 1.6s ease-out .35s' becomes 'gleam 3.2s ease-out .7s'. Two kinds stay at their own
+ * speed: endless loops (a flickering flame) and quick repeats such as 'shiver .07s linear 22',
+ * which play more times instead, so a shiver stays a shiver rather than turning into a sway.
+ */
+function slowAnimation(value) {
+  return splitTop(value, ',').map(part => {
+    const tokens = splitTop(part.trim(), ' ');
+    if (tokens.includes('infinite')) return part;
+    const isTime = t => /^\d*\.?\d+m?s$/.test(t), isCount = t => /^\d*\.?\d+$/.test(t);
+    const seconds = t => parseFloat(t) / (t.endsWith('ms') ? 1000 : 1);
+    const first = tokens.find(isTime), count = tokens.find(isCount);
+    const quick = first && seconds(first) < 0.25 && count && parseFloat(count) > 1;
+    let times = 0;
+    return tokens.map(t => {
+      if (isTime(t)) return quick && times++ === 0 ? t : Math.round(seconds(t) * FX_SLOW * 1000) + 'ms';
+      if (isCount(t) && quick) return String(parseFloat(t) * FX_SLOW);
+      return t;
+    }).join(' ');
+  }).join(', ');
+}
+/** Splits text on sep, but not inside brackets (so cubic-bezier(.3, .7, .4, 1) stays whole). */
+function splitTop(text, sep) {
+  const parts = [];
+  let depth = 0, start = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '(') depth++;
+    else if (text[i] === ')') depth--;
+    else if (text[i] === sep && depth === 0) { parts.push(text.slice(start, i)); start = i + 1; }
+  }
+  parts.push(text.slice(start));
+  return parts.filter(p => p.trim() !== '');
+}
+
+/** Stretches every animation and transition written in effects.css, once, when the page loads. */
+(function slowStylesheet() {
+  const sheet = [...document.styleSheets].find(s => s.href && s.href.endsWith('effects.css'));
+  if (!sheet) return;
+  const walk = rules => {
+    for (const rule of rules) {
+      if (rule instanceof CSSKeyframesRule) continue;
+      if (rule.cssRules) walk(rule.cssRules);
+      if (!rule.style || /preview/.test(rule.selectorText || '')) continue;   // the preview panel's own buttons keep their speed
+      for (const prop of ['animation', 'transition']) {
+        const value = rule.style.getPropertyValue(prop);
+        if (value) rule.style.setProperty(prop, slowAnimation(value), rule.style.getPropertyPriority(prop));
+        else for (const part of ['-duration', '-delay']) {   // written as separate properties instead
+          const v = rule.style.getPropertyValue(prop + part);
+          if (v) rule.style.setProperty(prop + part, slowAnimation(v));
+        }
+      }
+    }
+  };
+  walk(sheet.cssRules);
+})();
 
 /** Fades an element in at start, holds it, then fades it out. */
 function appear(el, start, fadeIn, hold, fadeOut, peak = 1) {
   el.style.opacity = 0;
   later(start, () => {
     void el.offsetWidth;
-    el.style.transition = 'opacity ' + fadeIn + 'ms ease-out';
+    el.style.transition = 'opacity ' + ms(fadeIn) + ' ease-out';
     el.style.opacity = peak;
   });
   later(start + fadeIn + hold, () => {
-    el.style.transition = 'opacity ' + fadeOut + 'ms ease-in';
+    el.style.transition = 'opacity ' + ms(fadeOut) + ' ease-in';
     el.style.opacity = 0;
   });
   return el;
@@ -261,7 +329,7 @@ function cracks(layer, cls, x, y, n, reach, startMs = 0, spread = 600) {
 /** A circle of runes behind the card: magic circles, hexes and the zodiac. */
 function runeCircle(color, size, glyphs, peak = 0.9, life = 3.6, delay = 0) {
   const c = cardCenter();
-  const el = at(fx(back(), 'magic', { '--c': color, '--size': px(size), '--peak': peak, '--life': life + 's',
+  const el = at(fx(back(), 'magic', { '--c': color, '--size': px(size), '--peak': peak, '--life': ms(life * 1000),
                                       '--delay': ms(delay) }), c.x, c.y);
   const ring = [...glyphs].map((g, i, all) =>
     '<text transform="rotate(' + (i * 360 / all.length) + ') translate(0 -86.5)">' + g + '\uFE0E</text>').join('');
@@ -332,7 +400,7 @@ const MYTHIC_STRIKES = [200, 900, 1500, 2300, 3000, 3700, 4700];
 // ---------- Good tiers ----------
 
 const TIER_FX = {
-  // Notable (2 s): worth a note. A highlighter swipes under the number and a pen ticks it off.
+  // Notable (4 s): worth a note. A highlighter swipes under the number and a pen ticks it off.
   Notable() {
     const b = numberBox();
     const mark = fx(resultCard(), 'highlight');
@@ -342,7 +410,7 @@ const TIER_FX = {
     move('nudge .5s ease-out');
   },
 
-  // Unusual (2.2 s): huh, that's odd. The card tilts its head, "!?" pops up, and the digits wobble.
+  // Unusual (4.4 s): huh, that's odd. The card tilts its head, "!?" pops up, and the digits wobble.
   Unusual() {
     move('tilt 1.3s ease-in-out');
     const badge = fxPart('badge');
@@ -350,7 +418,7 @@ const TIER_FX = {
     digits().forEach((d, i) => move('bob .9s ease-in-out ' + (250 + i * 70) + 'ms', d));
   },
 
-  // Curious (2.5 s): a closer look. A magnifying glass drifts across, each digit swells as it
+  // Curious (5 s): a closer look. A magnifying glass drifts across, each digit swells as it
   // passes, and question marks float up.
   Curious() {
     const b = numberBox(), left = resultCard().getBoundingClientRect().left;
@@ -364,7 +432,7 @@ const TIER_FX = {
                                    dy: -50, dx: rand(-20, 20), life: 1300, delay: 300 + i * 380, g: 8 }), '?');
   },
 
-  // Scarce (2.8 s): a scare. The lights cut out, the card jumps, and eyes blink from the dark.
+  // Scarce (5.6 s): a scare. The lights cut out, the card jumps, and eyes blink from the dark.
   Scarce() {
     move('flicker .5s steps(1), startle .7s ease-out .5s');
     backdrop('#000', 0, 80, 1600, 700, 0.8);
@@ -373,11 +441,11 @@ const TIER_FX = {
       eyes.append(document.createElement('i'), document.createElement('i'));
     }
     const c = cardCenter();
-    const lurker = at(fx(back(), 'eyes page', { '--delay': '600ms' }), c.x + pick([-1, 1]) * (c.width / 2 + 60), c.bottom + 30);
+    const lurker = at(fx(back(), 'eyes page', { '--delay': ms(600) }), c.x + pick([-1, 1]) * (c.width / 2 + 60), c.bottom + 30);
     lurker.append(document.createElement('i'), document.createElement('i'));
   },
 
-  // Rare (3.2 s): a gem. It rises out of the card and splits light into a rainbow fan, the card
+  // Rare (6.4 s): a gem. It rises out of the card and splits light into a rainbow fan, the card
   // catches the light, and stars twinkle.
   Rare() {
     move('gleam 1.6s ease-out');
@@ -390,7 +458,7 @@ const TIER_FX = {
                                    life: 1100, spin: 180, g: 10, cls: 'pop' }), '✦');
   },
 
-  // Prized (3.6 s): a prize. A gold rosette swings onto the corner, confetti pops out of it, and
+  // Prized (7.2 s): a prize. A gold rosette swings onto the corner, confetti pops out of it, and
   // a shine runs across the card.
   Prized() {
     move('gleam 1.8s ease-out .35s');
@@ -402,7 +470,7 @@ const TIER_FX = {
     later(900, () => fx(resultCard(), 'fx-clip shine'));
   },
 
-  // Remarkable (4 s): everyone remarks on it. Bystanders chime in, cameras flash from the crowd,
+  // Remarkable (8 s): everyone remarks on it. Bystanders chime in, cameras flash from the crowd,
   // and the card nods along.
   Remarkable() {
     move('nod .6s ease-out, nod .6s ease-out 1.6s');
@@ -418,7 +486,7 @@ const TIER_FX = {
     }
   },
 
-  // Splendid (4.5 s): a splendid sight. A fan of light opens behind the card, a ring of sparkles
+  // Splendid (9 s): a splendid sight. A fan of light opens behind the card, a ring of sparkles
   // circles it, and it glows twice.
   Splendid() {
     const c = cardCenter();
@@ -435,7 +503,7 @@ const TIER_FX = {
                               delay: 400 + i * 240, life: 1100, spin: 180, g: 12, cls: 'pop' }), '✦');
   },
 
-  // Exceptional (5 s): the program can't cope. An exception is thrown, the screen glitches,
+  // Exceptional (10 s): the program can't cope. An exception is thrown, the screen glitches,
   // error toasts pile up, and finally it's handled.
   Exceptional(roll) {
     const box = fx(resultCard(), 'exception', {}, '⚠ Uncaught ExceptionalRollException');
@@ -456,7 +524,7 @@ const TIER_FX = {
     later(3300, () => fx(resultCard(), 'handled', {}, '✓ Exception handled: it was just that good'));
   },
 
-  // Majestic (5.6 s): a royal unveiling. Velvet curtains open on the card, the page glows royal
+  // Majestic (11.2 s): a royal unveiling. Velvet curtains open on the card, the page glows royal
   // purple, a banner with a gold fleur-de-lis unrolls, and gold glitter falls.
   Majestic() {
     backdrop('radial-gradient(ellipse at 50% 40%, #3a1060, #12041f 70%)', 0, 500, 4300, 800, 0.7);
@@ -468,7 +536,7 @@ const TIER_FX = {
                                delay: rand(900, 2600), fall: true, g: 6, s0: 1 }));
   },
 
-  // Epic (6.3 s): an epic film. Widescreen bars, lens flares, a huge movie-title "EPIC" with a
+  // Epic (12.6 s): an epic film. Widescreen bars, lens flares, a huge movie-title "EPIC" with a
   // subtitle, light drifting in the air, a burst of sparks, and the camera pushes in.
   Epic() {
     const c = cardCenter();
@@ -492,7 +560,7 @@ const TIER_FX = {
     move('pushin 5.8s ease-in-out');
   },
 
-  // Heroic (7.1 s): a comic-book hero. The page turns into a comic panel, the card lands with a
+  // Heroic (14.2 s): a comic-book hero. The page turns into a comic panel, the card lands with a
   // shake, and three huge sound effects go off: KA-POW!, WHAM!, BOOM!
   Heroic() {
     const c = cardCenter();
@@ -520,7 +588,7 @@ const TIER_FX = {
     later(5000, () => at(fx(front(), 'comic bottom', {}, 'TO BE CONTINUED...!'), c.x, innerHeight - 70));
   },
 
-  // Storied (7.9 s): the stuff of legend. A great book opens behind the card, pages flutter,
+  // Storied (15.8 s): the stuff of legend. A great book opens behind the card, pages flutter,
   // the legend writes itself above the card, and a quill signs underneath.
   Storied(roll) {
     const c = cardCenter();
@@ -543,7 +611,7 @@ const TIER_FX = {
     later(5600, () => banner('Storied', false, 'storybook', 'STORIED!'));
   },
 
-  // Fabled (8.9 s): a fairy tale. Night falls over a storybook castle, stars come out, a fairy
+  // Fabled (17.8 s): a fairy tale. Night falls over a storybook castle, stars come out, a fairy
   // loops around the card leaving a trail of dust, and the tale begins and ends.
   Fabled() {
     const c = cardCenter(), T = FX_MS.Fabled;
@@ -571,7 +639,7 @@ const TIER_FX = {
                                 dy: -rand(120, 340), s: 5, c: '#ffe9a8', life: rand(2000, 3400), delay: rand(600, T - 3400), g: 10 }));
   },
 
-  // Enchanted (10 s): under a spell, in two acts. Act 1: dusk in a glowing forest, fireflies
+  // Enchanted (20 s): under a spell, in two acts. Act 1: dusk in a glowing forest, fireflies
   // wander, and vines grow around the card and burst into flower. Act 2: a circle of light
   // glows under the card, petals rain down, and the spell goes off in a shower of sparkles.
   Enchanted() {
@@ -617,7 +685,7 @@ const TIER_FX = {
     });
   },
 
-  // Arcane (11.2 s): high magic, in three acts. Act 1: the page goes violet and three rune circles
+  // Arcane (22.4 s): high magic, in three acts. Act 1: the page goes violet and three rune circles
   // draw themselves. Act 2: magic gathers from every edge into the card, which lifts into the
   // air. Act 3: it all goes off: a blinding flash, shockwaves and a storm of runes.
   Arcane() {
@@ -650,7 +718,7 @@ const TIER_FX = {
     });
   },
 
-  // Ethereal (12.6 s): not of this world, in three acts. Act 1: the world fades to a pale dusk
+  // Ethereal (25.2 s): not of this world, in three acts. Act 1: the world fades to a pale dusk
   // and mist rolls through. Act 2: the card turns half see-through and floats, and ghostly
   // copies of it drift away. Act 3: pale ribbons of light wave across the sky.
   Ethereal(roll) {
@@ -679,7 +747,7 @@ const TIER_FX = {
     });
   },
 
-  // Celestial (14.1 s): the heavens, in three acts. Act 1: night falls, hundreds of stars come
+  // Celestial (28.2 s): the heavens, in three acts. Act 1: night falls, hundreds of stars come
   // out and the Milky Way appears. Act 2: a constellation is drawn around the card, planets
   // circle it and the moon rises. Act 3: a meteor shower, then a star goes supernova.
   Celestial() {
@@ -725,7 +793,7 @@ const TIER_FX = {
     });
   },
 
-  // Relic (15.8 s): an ancient relic unearthed, in three acts. Act 1: the ground shakes, sand
+  // Relic (31.6 s): an ancient relic unearthed, in three acts. Act 1: the ground shakes, sand
   // pours down, and the card turns to old stone. Act 2: great stone doors grind open behind it,
   // golden light blazes out, and an ancient frame of glyphs draws itself. Act 3: a storm of gold
   // dust, the card gleams back to life, and "UNEARTHED".
@@ -768,7 +836,7 @@ const TIER_FX = {
     });
   },
 
-  // Exalted (17.7 s): raised on high, in three acts. Act 1: darkness, then a shaft of light comes
+  // Exalted (35.4 s): raised on high, in three acts. Act 1: darkness, then a shaft of light comes
   // down onto the card. Act 2: light rises from below too, the card is lifted, angel wings
   // unfold behind it and feathers drift down. Act 3: a choir, a halo, "ALL RISE", and golden
   // light streams up the whole page.
@@ -803,7 +871,7 @@ const TIER_FX = {
     });
   },
 
-  // Legendary (19.9 s): the stuff of legends, in four acts. Act 1: rumbling, embers rise.
+  // Legendary (39.8 s): the stuff of legends, in four acts. Act 1: rumbling, embers rise.
   // Act 2: a wall of fire climbs the page. Act 3: a dragon flies across the sky breathing fire.
   // Act 4: a crown drops onto the card, gold flashes, fireworks, and "LEGENDARY" in flames.
   Legendary() {
@@ -851,7 +919,7 @@ const TIER_FX = {
     });
   },
 
-  // Titanic (22.3 s): a giant's work, in four acts. Act 1: giant footsteps shake the page, each
+  // Titanic (44.6 s): a giant's work, in four acts. Act 1: giant footsteps shake the page, each
   // closer, as a vast shadow falls over it. Act 2: a colossal stone tablet slams down behind the
   // card: rubble, rings of dust, the ground cracks. Act 3: two great columns rise and lightning
   // strikes between them. Act 4: "TITANIC" in stone, and the last, biggest quake.
@@ -908,7 +976,7 @@ const TIER_FX = {
     });
   },
 
-  // Primordial (25 s): the dawn of time, in five acts. Act 1: total darkness and a single point
+  // Primordial (50 s): the dawn of time, in five acts. Act 1: total darkness and a single point
   // of light. Act 2: the big bang. Act 3: nebulas bloom and the first stars ignite. Act 4: a
   // molten world forms behind the card under a hail of meteors, and the ground splits with lava.
   // Act 5: primordial ooze bubbles up, the first life glows, and "PRIMORDIAL".
@@ -965,7 +1033,7 @@ const TIER_FX = {
     });
   },
 
-  // Mythic (30 s): the gods themselves, in six acts.
+  // Mythic (60 s): the gods themselves, in six acts.
   //   1. The storm: black sky, driving rain, seven lightning strikes on the card.
   //   2. Heaven breaks: a beam of light, a halo, a rainbow aurora and a choir.
   //   3. The pantheon: the zodiac turns, and a light for every tier below spirals into the card.
@@ -1034,7 +1102,7 @@ const TIER_FX = {
 // ---------- Bad tiers ----------
 
 Object.assign(TIER_FX, {
-  // Bland (2.7 s): no flavour at all. The digits lose their style and print plain like a receipt,
+  // Bland (5.4 s): no flavour at all. The digits lose their style and print plain like a receipt,
   // the card's colour washes out, and: meh.
   Bland() {
     move('bland 2.5s steps(1)', fxPart('number'));
@@ -1042,7 +1110,7 @@ Object.assign(TIER_FX, {
     at(fx(resultCard(), 'pfft', {}, 'meh.'), '80%', '30%');
   },
 
-  // Drab (3 s): dreary. A beige-grey wash slides down the card twice, dust settles, it sags.
+  // Drab (6 s): dreary. A beige-grey wash slides down the card twice, dust settles, it sags.
   Drab() {
     fx(fx(resultCard(), 'fx-clip'), 'wash');
     later(200, () => move('droop 2.6s ease-in-out'));
@@ -1050,7 +1118,7 @@ Object.assign(TIER_FX, {
                                      c: '#a69f8a', life: rand(1800, 2600), delay: rand(200, 900), g: 0, fall: true }));
   },
 
-  // Flat (3.3 s): all the air goes out of it. The number deflates and lies flat with a hiss,
+  // Flat (6.6 s): all the air goes out of it. The number deflates and lies flat with a hiss,
   // little puffs of air escape, and the card sags.
   Flat() {
     move('deflate 3s ease-in-out', fxPart('number'));
@@ -1061,7 +1129,7 @@ Object.assign(TIER_FX, {
                                    s: rand(8, 14), c: 'rgba(200, 200, 200, .4)', life: 900, delay: 300 + i * 160, g: 0 }));
   },
 
-  // Dud (3.7 s): a firework launches from the bottom of the page, wobbles up past the card...
+  // Dud (7.4 s): a firework launches from the bottom of the page, wobbles up past the card...
   // and gives up: a sad sputter of sparks, a puff of smoke, "pfft.", and the card sags.
   Dud() {
     const c = cardCenter();
@@ -1077,7 +1145,7 @@ Object.assign(TIER_FX, {
     later(2600, () => bit(front(), x + 10, peak + 10, { s: 4, c: '#d9b26b', dy: 40, life: 800, fall: true, g: 4 }));
   },
 
-  // Bleak (4.2 s): a bleak winter. Frost creeps over the card, it shivers, its breath fogs, and
+  // Bleak (8.4 s): a bleak winter. Frost creeps over the card, it shivers, its breath fogs, and
   // snow falls over the whole page.
   Bleak() {
     backdrop('#0d1622', 0, 500, 2800, 800, 0.35);
@@ -1095,7 +1163,7 @@ Object.assign(TIER_FX, {
     }
   },
 
-  // Gloomy (4.7 s): the gloom rolls in. The lights dim to grey, banks of fog drift past, the card
+  // Gloomy (9.4 s): the gloom rolls in. The lights dim to grey, banks of fog drift past, the card
   // droops, and: sigh...
   Gloomy() {
     backdrop('#23272d', 0, 600, 3200, 900, 0.55);
@@ -1109,7 +1177,7 @@ Object.assign(TIER_FX, {
     caption('sigh...', 'whisper grey', 1200, 3000);
   },
 
-  // Dismal (5.3 s): a dismal day. A storm cloud parks over the card, the page goes grey, rain pours
+  // Dismal (10.6 s): a dismal day. A storm cloud parks over the card, the page goes grey, rain pours
   // everywhere, puddles ripple, and thunder rumbles far away.
   Dismal() {
     backdrop('#1b1f26', 0, 500, 3900, 900, 0.55);
@@ -1125,7 +1193,7 @@ Object.assign(TIER_FX, {
     for (const when of [2400, 3800]) later(when, () => tint(front(), '#cfe0ff', 'pulse', 0.12, 400));
   },
 
-  // Grim (5.9 s): the Grim Reaper passes by. The page darkens, a scythe's shadow sweeps across
+  // Grim (11.8 s): the Grim Reaper passes by. The page darkens, a scythe's shadow sweeps across
   // the card twice, an hourglass runs out on it, and a cold voice speaks.
   Grim() {
     const c = cardCenter();
@@ -1139,7 +1207,7 @@ Object.assign(TIER_FX, {
     caption(pick(['not today...', 'your time will come...', 'the reaper takes note.']), 'whisper grey', 3500, 2300);
   },
 
-  // Doomed (6.6 s): doom, in two acts. Act 1: the page throbs blood-red like a heartbeat, the card
+  // Doomed (13.2 s): doom, in two acts. Act 1: the page throbs blood-red like a heartbeat, the card
   // thumps and splits, and cracks run out across the page. Act 2: the sky turns red, a funeral
   // bell tolls, ash falls, and "DOOMED".
   Doomed() {
@@ -1166,7 +1234,7 @@ Object.assign(TIER_FX, {
                                life: rand(3000, 4200), delay: rand(0, 2400), g: 0, fall: true, s0: 1 }));
   },
 
-  // Haunted (7.5 s): something lives here, in two acts. Act 1: the page flickers a cold blue and
+  // Haunted (15 s): something lives here, in two acts. Act 1: the page flickers a cold blue and
   // ghosts peek out from behind the card. Act 2: a great ghost sweeps across the screen with a
   // wail, ectoplasm drips from the card, and: boo.
   Haunted() {
@@ -1192,7 +1260,7 @@ Object.assign(TIER_FX, {
     });
   },
 
-  // Cursed (8.4 s): a curse, in two acts. Act 1: a sickly green hex circle, the page flickers green,
+  // Cursed (16.8 s): a curse, in two acts. Act 1: a sickly green hex circle, the page flickers green,
   // the card is possessed and ghostly wisps rise. Act 2: six candles light around the card,
   // whispers come from nowhere... then every candle blows out at once.
   Cursed() {
@@ -1225,7 +1293,7 @@ Object.assign(TIER_FX, {
     });
   },
 
-  // Abyssal (9.4 s): the deep, in two acts. Act 1: the page fills with dark water from the top,
+  // Abyssal (18.8 s): the deep, in two acts. Act 1: the page fills with dark water from the top,
   // light rays fade, bubbles stream up and the card sinks. Act 2: in the black, a glowing lure
   // bobs... and a giant eye opens behind the card, looks around, and closes.
   Abyssal() {
@@ -1248,7 +1316,7 @@ Object.assign(TIER_FX, {
     });
   },
 
-  // Forsaken (10.5 s): abandoned, in two acts. Act 1: everything fades to black but the card,
+  // Forsaken (21 s): abandoned, in two acts. Act 1: everything fades to black but the card,
   // alone in a faint cold light, drifting away as the last specks leave it. Act 2: grey ash falls,
   // a lone bell tolls, and "FORSAKEN...".
   Forsaken() {
@@ -1269,7 +1337,7 @@ Object.assign(TIER_FX, {
     });
   },
 
-  // Oblivion (17.2 s): nothing, in five acts. Act 1: blackout. Act 2: a vortex opens behind the
+  // Oblivion (34.4 s): nothing, in five acts. Act 1: blackout. Act 2: a vortex opens behind the
   // card and pulls in everything around it. Act 3: the number crumbles into it, the card shrinks,
   // and the void takes the screen. Act 4: total darkness and silence: "OBLIVION". Act 5: very
   // slowly, the world comes back.
@@ -1310,7 +1378,7 @@ function tierEffect(roll) {
   if (!effect) return;
   effect(roll);
   fxPlaying = true;
-  later(fxLength(roll.tier), () => {   // every part has faded by now: sweep them all away
+  later(FX_MS[roll.tier], () => {   // every part has faded by now: sweep them all away
     fxPlaying = false;
     for (const el of document.querySelectorAll('.fx')) el.remove();
   });

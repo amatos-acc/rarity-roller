@@ -13,17 +13,17 @@ import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 
-/** Effect lengths: 2 s to 30 s by rarity, and the page's table agrees with the server's. */
+/** Effect lengths: 4 s to 60 s by rarity, and the page's table agrees with the server's. */
 class TierEffectTest {
 
     @Test
-    void effectsRunFromTwoToThirtySeconds() {
-        assertEquals(2_000, Tier.NOTABLE.effectMillis());
-        assertEquals(5_000, Tier.EXCEPTIONAL.effectMillis());
-        assertEquals(10_000, Tier.ENCHANTED.effectMillis());
-        assertEquals(30_000, Tier.MYTHIC.effectMillis());
-        assertEquals(2_700, Tier.BLAND.effectMillis());
-        assertEquals(17_200, Tier.OBLIVION.effectMillis());   // from its real odds, about 1 in 1.75 million
+    void effectsRunFromFourToSixtySeconds() {
+        assertEquals(4_000, Tier.NOTABLE.effectMillis());
+        assertEquals(10_000, Tier.EXCEPTIONAL.effectMillis());
+        assertEquals(20_000, Tier.ENCHANTED.effectMillis());
+        assertEquals(60_000, Tier.MYTHIC.effectMillis());
+        assertEquals(5_400, Tier.BLAND.effectMillis());
+        assertEquals(34_400, Tier.OBLIVION.effectMillis());   // from its real odds, about 1 in 1.75 million
     }
 
     @Test
@@ -50,7 +50,7 @@ class TierEffectTest {
         }
     }
 
-    /** effects.js keeps its own copy (FX_MS) so the page knows without asking; both must match. */
+    /** effects.js keeps its own copy (FX_MS, slowed by FX_SLOW) so the page knows without asking; both must match. */
     @Test
     void pageTableMatchesTheServer() throws IOException {
         String js;
@@ -62,8 +62,11 @@ class TierEffectTest {
         Matcher m = Pattern.compile("(\\w+): (\\d+)").matcher(table);
         while (m.find()) page.put(m.group(1), Long.parseLong(m.group(2)));
 
+        Matcher slow = Pattern.compile("const FX_SLOW = (\\d+);").matcher(js);
+        assertTrue(slow.find(), "effects.js sets FX_SLOW");
+        long fxSlow = Long.parseLong(slow.group(1));
         for (Tier t : Tier.values()) {
-            assertEquals(t.effectMillis(), page.getOrDefault(t.label(), 0L), t.label());
+            assertEquals(t.effectMillis(), page.getOrDefault(t.label(), 0L) * fxSlow, t.label());
         }
         assertEquals(38, page.size());
     }

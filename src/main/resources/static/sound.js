@@ -57,6 +57,15 @@ function stopSound() {
 
 const out = () => bus || master;
 
+/**
+ * Slows a sound's timing to match the effects (FX_SLOW in effects.js): when it starts, how long
+ * it holds and how long it fades. A quick attack stays quick, so drums and clicks stay crisp;
+ * only slow swells (over 0.1 s) are stretched. Pitch never changes.
+ */
+function slowed(at, attack, hold, release) {
+  return [at * FX_SLOW, attack > 0.1 ? attack * FX_SLOW : attack, hold * FX_SLOW, release * FX_SLOW];
+}
+
 // MIDI note number to frequency: 69 is A4 = 440 Hz, and each step is a semitone.
 const note = n => 440 * Math.pow(2, (n - 69) / 12);
 
@@ -73,6 +82,7 @@ function envelope(gainNode, t0, peak, attack, hold, release) {
 /** One note. `at` is seconds from now; `to` slides the pitch; `filter` softens bright waves. */
 function tone({ at = 0, freq, to, type = 'sine', gain = 0.2, attack = 0.01, hold = 0, release = 0.5,
                 filter, vibrato = 0, rate = 5.5 }) {
+  [at, attack, hold, release] = slowed(at, attack, hold, release);
   const t0 = audio.currentTime + at;
   const end = t0 + attack + hold + release;
   const osc = audio.createOscillator();
@@ -107,6 +117,7 @@ function tone({ at = 0, freq, to, type = 'sine', gain = 0.2, attack = 0.01, hold
 /** Filtered white noise: rumbles, whooshes, rain, thunder and cracks. */
 function noise({ at = 0, gain = 0.2, attack = 0.01, hold = 0, release = 0.5,
                  type = 'lowpass', freq = 1000, to, q = 1 }) {
+  [at, attack, hold, release] = slowed(at, attack, hold, release);
   if (!noiseBuffer) {
     noiseBuffer = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
     const data = noiseBuffer.getChannelData(0);
@@ -143,8 +154,10 @@ const pluck = (n, at, gain = 0.1, release = 1.2) => tone({ at, freq: note(n), ty
 
 /** A choir voice singing "aah": a buzzy wave through the two resonances of that vowel. */
 function voice(n, at, gain = 0.05, hold = 2.2) {
+  let attack, release;
+  [at, attack, hold, release] = slowed(at, 0.9, hold, 1.8);
   const t0 = audio.currentTime + at;
-  const end = t0 + 0.9 + hold + 1.8;   // attack + hold + release, as below
+  const end = t0 + attack + hold + release;
   const osc = audio.createOscillator();
   osc.type = 'sawtooth';
   osc.frequency.value = note(n);
@@ -164,7 +177,7 @@ function voice(n, at, gain = 0.05, hold = 2.2) {
     formant.connect(amp);
   }
   amp.connect(out());
-  envelope(amp, t0, gain, 0.9, hold, 1.8);
+  envelope(amp, t0, gain, attack, hold, release);
   for (const node of [osc, lfo]) { node.start(t0); node.stop(end + 0.05); }
 }
 /** A whole choir chord. */
