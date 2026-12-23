@@ -15,6 +15,7 @@ import java.util.function.Predicate;
  *                   get the same answer, which lets the odds calculator check each
  *                   size once instead of twice
  * @param rule       the test itself
+ * @param explainer  writes the steps that show why a roll fits (or doesn't); see {@link Why}
  */
 public record Category(
         String id,
@@ -23,10 +24,21 @@ public record Category(
         String description,
         String example,
         boolean signAware,
-        Predicate<RollFacts> rule) {
+        Predicate<RollFacts> rule,
+        Explainer explainer) {
 
     public boolean matches(RollFacts facts) {
         return rule.test(facts);
+    }
+
+    /**
+     * Why this roll does or doesn't belong, step by step. The explainer writes the steps;
+     * the verdict always comes from {@link #matches}, the same rule that scores the roll.
+     */
+    public Explanation explain(RollFacts facts) {
+        Explainer.Steps steps = new Explainer.Steps();
+        explainer.explain(facts, steps);
+        return new Explanation(matches(facts), steps.lines(), steps.marked(), description);
     }
 
     /** The example as hundredths: "-1,234.56" → -123456. */

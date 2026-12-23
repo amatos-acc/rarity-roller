@@ -1,0 +1,17 @@
+package com.alexander.roller.rarity;
+
+import java.util.List;
+
+/**
+ * Why a roll does (or doesn't) belong to one category, in steps a player can follow:
+ * "1,001 = 7 × 11 × 13", "three different primes", then the verdict.
+ *
+ * @param matches whether the roll belongs. This always comes from the category's own rule,
+ *                never from the steps, so the two can't disagree.
+ * @param steps   what to look at, one line each, in order
+ * @param marked  which digits to highlight on the number, as positions in the roll's
+ *                digits (whole part then the two decimals, no sign, commas or point:
+ *                1,234.56 → 1 2 3 4 5 6, so position 0 is the 1)
+ * @param rule    what the category needs (its description), shown with ✓ or ✗
+ */
+public record Explanation(boolean matches, List<String> steps, List<Integer> marked, String rule) {}

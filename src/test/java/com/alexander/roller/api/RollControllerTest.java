@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.alexander.roller.api.RollController.ExplainResponse;
 import com.alexander.roller.api.RollController.TierView;
 import com.alexander.roller.rarity.Leaderboard;
 import com.alexander.roller.rarity.Odds;
@@ -69,5 +70,23 @@ class RollControllerTest {
         assertEquals(114, oblivion.rolls());
         assertEquals(284.34, oblivion.minPoints());
         assertEquals(284.34, oblivion.maxPoints());
+    }
+
+    @Test
+    void explainSaysWhyAndWhyNot() {
+        ExplainResponse yes = controller.explain("1001", "three-way-split");
+        assertEquals("1,001.00", yes.display());
+        assertTrue(yes.matches());
+        assertFalse(yes.steps().isEmpty());
+        assertEquals("Three-way split", yes.name());
+
+        ExplainResponse no = controller.explain("60", "three-way-split");   // 60 = 2 × 2 × 3 × 5
+        assertFalse(no.matches());
+    }
+
+    @Test
+    void explainRejectsUnknownCategoriesAndBadNumbers() {
+        assertThrows(IllegalArgumentException.class, () -> controller.explain("60", "no-such-category"));
+        assertThrows(IllegalArgumentException.class, () -> controller.explain("lots", "three-way-split"));
     }
 }

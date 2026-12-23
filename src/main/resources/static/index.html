@@ -54,6 +54,30 @@
          border-top: 1px solid #2c313a; }
     li small { display: block; color: #9aa0a6; }
     #matches li.how { display: block; color: #9aa0a6; font-size: .8rem; font-style: italic; text-align: center; }
+    /* "Why?": a step-by-step proof that a roll fits a category (or, on the Check tab, why not). */
+    #matches li { flex-wrap: wrap; }
+    button.why-btn { font-size: .72rem; font-weight: 600; padding: 2px 9px; margin-left: 8px; vertical-align: 1px;
+                     background: #2c313a; color: #c9cdd2; border-radius: 999px; }
+    button.why-btn:hover, button.why-btn[aria-expanded="true"] { background: #3a404b; color: #fff; }
+    .why { flex-basis: 100%; margin-top: 8px; padding: 10px 12px; text-align: left; font-size: .9rem;
+           background: #14171c; border: 1px solid #2c313a; border-radius: 10px; }
+    .why[hidden] { display: none; }
+    .why-number { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-bottom: 6px; }
+    .why-number mark { background: rgba(255, 210, 63, .18); color: #ffd23f; border-radius: 3px; padding: 0 1px; }
+    .why ol { margin: 0 0 8px; padding-left: 1.3em; }
+    .why ol li { display: list-item; border: 0; padding: 2px 0; color: #e8eaed; }
+    .why .verdict { font-weight: 600; }
+    .why .verdict.yes { color: #7fd17f; }
+    .why .verdict.no { color: #ff8a80; }
+    .why .loading { color: #9aa0a6; font-style: italic; }
+    #whynot-form { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; margin-top: 1rem; }
+    #whynot-form[hidden] { display: none; }
+    #whynot-form label { width: 100%; color: #9aa0a6; font-size: .9rem; }
+    #whynot-input { font: inherit; font-size: 1rem; padding: .5rem 1rem; border-radius: 999px; width: min(22rem, 80vw);
+                    background: #1c2027; color: #e8eaed; border: 1px solid #2c313a; }
+    #whynot-input:focus { outline: 2px solid #7c5cff; outline-offset: 1px; }
+    #whynot-form button { font-size: 1rem; padding: .5rem 1.3rem; }
+    #whynot { max-width: 34rem; margin: 10px auto 0; }
     li span:last-child { white-space: nowrap; text-align: right; }
     li .pts { color: #ffd23f; font-weight: 600; }
     .new { font-size: .7rem; font-weight: 700; color: #111418; background: #7fd17f;
@@ -319,6 +343,7 @@
         <div id="best-name"></div>
         <div id="best-desc"></div>
         <div id="best-meta"></div>
+        <div id="best-why" class="why" hidden></div>
       </div>
       <button id="more"></button>
       <ul id="matches" hidden></ul>
@@ -342,6 +367,14 @@
     </form>
     <p id="check-error" role="alert"></p>
     <div id="check-slot"></div>
+    <form id="whynot-form" hidden>
+      <label for="whynot-input">Why does or doesn't this number fit a category?</label>
+      <input id="whynot-input" list="category-names" placeholder="Pick any category, like Three-way split"
+             autocomplete="off" aria-label="Category to explain">
+      <button type="submit">Explain</button>
+    </form>
+    <div id="whynot" class="why" hidden></div>
+    <datalist id="category-names"></datalist>
     <div id="recent" hidden>
       <h2>Recent checks</h2>
       <div id="recent-checks"></div>
@@ -704,6 +737,80 @@
     return added < 0.005 ? '+<0.01' : '+' + fmtRoll(added);
   }
 
+  // ---------- "Why?" ----------
+  // Each explanation is asked for once per number and category, then kept.
+  const whyCache = new Map();
+  function fetchWhy(display, id) {
+    const key = display + '|' + id;
+    if (!whyCache.has(key)) {
+      const ask = fetch('/api/explain?number=' + encodeURIComponent(display) + '&category=' + encodeURIComponent(id))
+          .then(r => r.json().then(body => r.ok ? body : Promise.reject(body)));
+      ask.catch(() => whyCache.delete(key));   // try again next time if it failed
+      whyCache.set(key, ask);
+    }
+    return whyCache.get(key);
+  }
+
+  /** Fills a panel with the number (its key digits highlighted), the steps, then ✓ or ✗ and the rule. */
+  function drawWhy(panel, why) {
+    const number = document.createElement('div');
+    number.className = 'why-number';
+    let digit = 0;   // digits are counted without the sign, commas and point, as the server counts them
+    for (const ch of why.display) {
+      if (ch >= '0' && ch <= '9') {
+        if (why.marked.includes(digit)) {
+          const mark = document.createElement('mark');
+          mark.textContent = ch;
+          number.appendChild(mark);
+        } else number.append(ch);
+        digit++;
+      } else number.append(ch);
+    }
+    const steps = document.createElement('ol');
+    for (const text of why.steps) {
+      const li = document.createElement('li');
+      li.textContent = text;
+      steps.appendChild(li);
+    }
+    const verdict = document.createElement('div');
+    verdict.className = 'verdict ' + (why.matches ? 'yes' : 'no');
+    verdict.textContent = (why.matches ? '✓ ' : '✗ Needs: ') + why.rule;
+    panel.replaceChildren(number, steps, verdict);
+  }
+
+  /** Opens a panel and loads the explanation of one category for one number. */
+  async function showWhy(panel, display, id) {
+    panel.hidden = false;
+    const wait = document.createElement('div');
+    wait.className = 'loading';
+    wait.textContent = 'Working it out…';
+    panel.replaceChildren(wait);
+    try {
+      drawWhy(panel, await fetchWhy(display, id));
+    } catch (e) {
+      wait.textContent = (e && e.error) || 'Couldn\'t reach the server. Is it still running?';
+    }
+  }
+
+  /** A "Why?" button that opens and closes the given panel for category c of the roll on the card. */
+  function whyButton(c, panel) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'why-btn';
+    button.textContent = 'Why?';
+    button.title = 'See why ' + (rollShown ? rollShown.display : 'this number') + ' is ' + c.name;
+    button.setAttribute('aria-expanded', 'false');
+    button.addEventListener('click', event => {
+      event.stopPropagation();   // a click on the card can also finish a reveal; this one is only for the panel
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', String(open));
+      button.textContent = open ? 'Hide' : 'Why?';
+      if (open && rollShown) showWhy(panel, rollShown.display, c.id);
+      else panel.hidden = true;
+    });
+    return button;
+  }
+
   function item(c, isNew, i) {
     const li = document.createElement('li');
     const left = document.createElement('span');
@@ -731,7 +838,11 @@
     p.title = 'This category is worth ' + fmtPoints(c.points) + ' points. It is match #' + (i + 1)
             + ' by rarity, so it counts ' + shareOf(i) + '.';
     right.append(o, p);
-    li.append(left, right);
+    const panel = document.createElement('div');
+    panel.className = 'why';
+    panel.hidden = true;
+    left.insertBefore(whyButton(c, panel), desc);
+    li.append(left, right, panel);
     return li;
   }
 
@@ -778,6 +889,8 @@
     pts.className = 'pts';
     pts.textContent = pointsText(best.points);
     $('best-meta').replaceChildren(best.tier + ' · ' + oneIn(best.oneIn) + ' · ', pts, ' (counts in full)');
+    $('best-why').hidden = true;
+    $('best-name').appendChild(whyButton(best, $('best-why')));
 
     const others = roll.matches.slice(1);
     otherCount = others.length;
@@ -1180,6 +1293,8 @@
       }
       lastCheck = body;
       $('check-input').value = body.display;
+      $('whynot-form').hidden = false;
+      $('whynot').hidden = true;
       if (cardIn === 'check') showChecked(body, true);
       rememberCheck(body);
     } catch (e) {
@@ -1234,6 +1349,8 @@
     recentChecks = [];
     localStorage.removeItem(CHECKS_KEY);
     lastCheck = null;
+    $('whynot-form').hidden = true;
+    $('whynot').hidden = true;
     $('check-input').value = '';
     $('check-error').textContent = '';
     if (cardIn === 'check') { clearEffects(); emptyCard('Type a number above to see how rare it is'); }
@@ -1263,6 +1380,22 @@
     do pick = SURPRISES[Math.floor(Math.random() * SURPRISES.length)];
     while (lastCheck && pick === lastCheck.display);
     check(pick);
+  });
+
+  // "Why does or doesn't it fit?": any category, for the number on the Check tab.
+  $('whynot-form').addEventListener('submit', event => {
+    event.preventDefault();
+    if (!lastCheck) return;
+    const wanted = $('whynot-input').value.trim().toLowerCase();
+    const c = allCategories.find(c => c.name.toLowerCase() === wanted)
+           || allCategories.find(c => c.name.toLowerCase().startsWith(wanted) && wanted);
+    if (!c) {
+      $('whynot').hidden = false;
+      $('whynot').textContent = 'Pick a category from the list, like Three-way split.';
+      return;
+    }
+    $('whynot-input').value = c.name;
+    showWhy($('whynot'), lastCheck.display, c.id);
   });
 
   // ---------- History view ----------
@@ -1870,6 +2003,12 @@
       .then(list => {
         allCategories = list;
         for (const c of list) categoryById.set(c.id, c);
+        // Every category name, for the Check tab's "why does or doesn't it fit" search.
+        $('category-names').replaceChildren(...[...list].sort((a, b) => a.name.localeCompare(b.name)).map(c => {
+          const option = document.createElement('option');
+          option.value = c.name;
+          return option;
+        }));
         // Fill the theme menu from the themes that exist.
         for (const theme of [...new Set(list.map(c => c.theme))].sort()) {
           const option = document.createElement('option');

@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.alexander.roller.rarity.Category;
+import com.alexander.roller.rarity.Explanation;
 import com.alexander.roller.rarity.Leaderboard;
 import com.alexander.roller.rarity.Points;
 import com.alexander.roller.rarity.RarityEngine;
@@ -99,6 +101,29 @@ public class RollController {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse badNumber(IllegalArgumentException e) {
         return new ErrorResponse(e.getMessage());
+    }
+
+    /**
+     * Why a number does or doesn't belong to one category, for the card's "Why?" and the Check
+     * tab's "why not".
+     *
+     * @param display  the number as the card shows it
+     * @param matches  whether it belongs (from the category's own rule)
+     * @param steps    what to look at, in order
+     * @param marked   which digits to highlight (positions in the digits, sign/commas/point left out)
+     * @param rule     what the category needs, shown with ✓ or ✗
+     */
+    public record ExplainResponse(String id, String name, String display, boolean matches, List<String> steps,
+                                  List<Integer> marked, String rule) {}
+
+    /** GET /api/explain?number=1,001.00&category=three-way-split → the steps, and ✓ or ✗. */
+    @GetMapping("/explain")
+    public ExplainResponse explain(@RequestParam String number, @RequestParam String category) {
+        Roll roll = Roll.parse(number);
+        Category c = rarity.category(category)
+                .orElseThrow(() -> new IllegalArgumentException("There is no category called \"" + category + "\"."));
+        Explanation why = rarity.explain(roll, c);
+        return new ExplainResponse(c.id(), c.name(), roll.display(), why.matches(), why.steps(), why.marked(), why.rule());
     }
 
     /** GET /api/categories → every category with its exact odds, most common first. */

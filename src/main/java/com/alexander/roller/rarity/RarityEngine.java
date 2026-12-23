@@ -3,6 +3,10 @@ package com.alexander.roller.rarity;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -17,6 +21,7 @@ import com.alexander.roller.roll.Roll;
 public class RarityEngine {
 
     private final List<Category> categories;
+    private final Map<String, Category> byId;
     private final Odds odds;
     private final Leaderboard leaderboard;
 
@@ -27,6 +32,7 @@ public class RarityEngine {
 
     RarityEngine(List<Category> categories, Odds odds, Leaderboard leaderboard) {
         this.categories = categories;
+        this.byId = categories.stream().collect(Collectors.toMap(Category::id, Function.identity()));
         this.odds = odds;
         this.leaderboard = leaderboard;
         NumberSets.warmUp(); // build the big prime table now, not on the first roll
@@ -59,6 +65,16 @@ public class RarityEngine {
 
     public List<Category> categories() {
         return categories;
+    }
+
+    /** The category with this id ("three-way-split"), if there is one. */
+    public Optional<Category> category(String id) {
+        return Optional.ofNullable(byId.get(id));
+    }
+
+    /** Why this roll does or doesn't belong to the category, step by step. */
+    public Explanation explain(Roll roll, Category category) {
+        return category.explain(RollFacts.of(roll));
     }
 
     public Odds odds() {
