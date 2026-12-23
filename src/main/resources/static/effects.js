@@ -126,11 +126,12 @@ const flash = (color, peak = 0.8, life = 600) => tint(front(), color, 'pulse', p
     Options: s size, c colour, life, delay, dx, dy, spin, s0/s1 start and end scale, op peak
     opacity, g glow, fall (falls like it has weight), cls (extra classes for its shape). */
 function bit(layer, x, y, o = {}, text = '') {
-  const el = fx(layer, 'bit' + (text ? ' t' : '') + (o.fall ? ' fall' : '') + (o.cls ? ' ' + o.cls : ''), {
+  const el = fx(layer, 'bit' + (text ? ' t' : '') + (o.shape ? ' shape' : '') + (o.fall ? ' fall' : '') + (o.cls ? ' ' + o.cls : ''), {
     '--s': px(o.s ?? 6), '--c': o.c ?? '#fff', '--life': ms(o.life ?? 1600), '--delay': ms(o.delay ?? 0),
     '--dx': px(o.dx ?? 0), '--dy': px(o.dy ?? 0), '--spin': (o.spin ?? 0) + 'deg',
     '--s0': o.s0 ?? 0.6, '--s1': o.s1 ?? 1, '--op': o.op ?? 1, '--g': px(o.g ?? 6),
   }, text);
+  if (o.shape) el.innerHTML = SHAPES[o.shape];   // a little picture from art.js instead of a dot
   return at(el, x, y);
 }
 /** n particles: make(i) returns { x, y, ...bit options }; text may be a string or a function of i. */
@@ -305,95 +306,20 @@ function strike(huge = false) {
 }
 
 /** Two angel wings behind the card, unfolding. */
-function wings(cls, life, tintColor) {
-  const c = cardCenter(), w = Math.min(c.width * 1.0, innerWidth * 0.5);
+function wings(cls, life, tintColor = '#e9d3a4') {
+  const c = cardCenter(), W = ART.WING, w = Math.min(c.width * 1.25, innerWidth * 0.5), h = w * W.h / W.w;
+  const rootX = w * W.x / W.w, rootY = h * W.y / W.h;   // where the wing joins the back, in pixels
   for (const side of ['l', 'r']) {
     const wing = fx(back(), 'wing ' + cls + ' ' + side, { '--life': ms(life) });
-    wing.innerHTML = wingSvg(tintColor);
-    Object.assign(wing.style, { width: px(w), height: px(w * 220 / 210), top: px(c.top - c.height * 0.3),
-                                left: px(side === 'l' ? c.x - w + 10 : c.x - 10) });
+    wing.innerHTML = ART.wing(tintColor);
+    Object.assign(wing.style, { width: px(w), height: px(h), top: px(c.top + c.height * 0.15 - rootY),
+                                left: px(side === 'l' ? c.x - rootX + 6 : c.x - (w - rootX) - 6) });
   }
 }
 
 // ---------- Pictures ----------
 
-const GEM_SVG = '<svg viewBox="0 0 60 52"><polygon points="12,2 48,2 60,18 30,52 0,18" fill="#5c8dff"/>'
-  + '<polygon points="12,2 22,18 0,18" fill="#9ab8ff"/><polygon points="48,2 38,18 60,18" fill="#3e6be0"/>'
-  + '<polygon points="22,18 38,18 30,52" fill="#7aa2ff"/><polygon points="12,2 48,2 38,18 22,18" fill="#c7d8ff"/>'
-  + '<polygon points="0,18 22,18 30,52" fill="#4a78f0"/><polygon points="60,18 38,18 30,52" fill="#2f58c8"/></svg>';
-
-const ROSETTE_SVG = '<svg viewBox="0 0 60 92"><path d="M18 40 L8 90 L20 80 L28 92 L32 46 Z" fill="#c23b5a"/>'
-  + '<path d="M42 40 L52 90 L40 80 L32 92 L28 46 Z" fill="#a52f4b"/>'
-  + Array.from({ length: 12 }, (_, i) => {
-      const a = (i / 12) * 2 * Math.PI;
-      return '<circle cx="' + (30 + Math.cos(a) * 19).toFixed(1) + '" cy="' + (30 + Math.sin(a) * 19).toFixed(1) + '" r="9" fill="#e0a92e"/>';
-    }).join('')
-  + '<circle cx="30" cy="30" r="19" fill="#ffd23f" stroke="#fff6c8" stroke-width="2"/>'
-  + '<text x="30" y="36" font-size="15" font-weight="900" text-anchor="middle" fill="#7a4b00">1st</text></svg>';
-
-const CASTLE_SVG = '<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMax meet"><g fill="#120a1c">'
-  + '<rect x="60" y="120" width="280" height="80"/><rect x="40" y="70" width="50" height="130"/>'
-  + '<rect x="310" y="70" width="50" height="130"/><rect x="160" y="40" width="80" height="160"/>'
-  + '<polygon points="34,72 65,14 96,72"/><polygon points="304,72 335,14 366,72"/><polygon points="154,42 200,-4 246,42"/>'
-  + Array.from({ length: 13 }, (_, i) => '<rect x="' + (62 + i * 21) + '" y="110" width="12" height="12"/>').join('')
-  + '</g><g fill="#ffd27a">'
-  + '<rect x="58" y="100" width="12" height="18" rx="6"/><rect x="328" y="100" width="12" height="18" rx="6"/>'
-  + '<rect x="190" y="70" width="20" height="30" rx="10"/><rect x="120" y="150" width="10" height="16" rx="5"/>'
-  + '<rect x="270" y="150" width="10" height="16" rx="5"/></g>'
-  + '<path d="M184 200 L184 172 A16 16 0 0 1 216 172 L216 200 Z" fill="#3a2410"/></svg>';
-
-const TREE_SVG = '<svg viewBox="0 0 200 420" preserveAspectRatio="xMidYMax meet"><g fill="#08140e">'
-  + '<path d="M88 420 L92 230 L70 180 L96 200 L100 150 L106 205 L132 170 L110 236 L114 420 Z"/>'
-  + '<circle cx="100" cy="120" r="70"/><circle cx="50" cy="170" r="48"/><circle cx="150" cy="165" r="52"/>'
-  + '<circle cx="70" cy="70" r="46"/><circle cx="135" cy="80" r="50"/><circle cx="100" cy="40" r="40"/></g></svg>';
-
-/** An angel's wing reaching out to the left and down from its root on the right, in layers of feathers. */
-function wingSvg(tintColor = '#fff2d6') {
-  let feathers = '';
-  for (const [layer, scale, ry, color] of [[0, 1, 8, tintColor], [1, 0.62, 10, '#fff9ee'], [2, 0.34, 12, '#ffffff']]) {
-    for (let i = 0; i < 11 - layer * 2; i++) {
-      const angle = 188 - i * 7 - layer * 3, len = (170 - i * 7) * scale, rad = angle * Math.PI / 180;
-      const cx = 196 + Math.cos(rad) * len / 2, cy = 40 + Math.sin(rad) * len / 2;
-      feathers += '<ellipse cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" rx="' + (len / 2).toFixed(1) + '" ry="' + ry
-               + '" fill="' + color + '" stroke="rgba(160,130,80,.35)" stroke-width="1" transform="rotate('
-               + angle + ' ' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ')"/>';
-    }
-  }
-  return '<svg viewBox="0 0 210 220">' + feathers + '</svg>';
-}
-
-const DRAGON_SVG = '<svg viewBox="0 0 300 170"><g fill="#160704">'
-  + '<path class="dwing far" d="M125 86 L100 14 L132 46 L150 6 L158 52 L176 30 L170 88 Z" fill="#2a0c06"/>'
-  + '<path d="M60 92 C90 72 150 72 190 86 C222 96 252 112 296 98 C258 120 222 114 190 106 C150 100 102 106 70 106 Z"/>'
-  + '<path d="M62 92 L30 84 L14 90 L30 97 L64 106 Z"/><path d="M40 86 L48 70 L52 88 Z"/>'
-  + '<path d="M110 104 L104 124 L112 124 L118 106 Z"/><path d="M160 104 L158 126 L166 126 L170 106 Z"/>'
-  + '<path class="dwing" d="M118 84 L150 4 L162 38 L190 14 L186 52 L214 40 L176 90 Z"/></g>'
-  + '<circle cx="34" cy="88" r="2.4" fill="#ffb03b"/></svg>';
-
-const CROWN_SVG = '<svg viewBox="0 0 64 42"><path d="M4 38 L7 12 L20 25 L32 4 L44 25 L57 12 L60 38 Z" '
-  + 'fill="currentColor" stroke="#a8641a" stroke-width="2" stroke-linejoin="round"/>'
-  + '<rect x="4" y="33" width="56" height="6" fill="#ffb53b"/>'
-  + '<circle cx="32" cy="22" r="3.5" fill="#ff5c8a"/><circle cx="18" cy="30" r="2.5" fill="#5c8dff"/>'
-  + '<circle cx="46" cy="30" r="2.5" fill="#5cff9d"/></svg>';
-
-const GHOST_SVG = '<svg viewBox="0 0 80 100"><path d="M8 100 L8 40 A32 32 0 0 1 72 40 L72 100 L62 90 L52 100 L40 90 L28 100 L18 90 Z" fill="#eef3ff"/>'
-  + '<ellipse cx="29" cy="40" rx="6" ry="9" fill="#14171c"/><ellipse cx="51" cy="40" rx="6" ry="9" fill="#14171c"/>'
-  + '<ellipse cx="40" cy="64" rx="7" ry="9" fill="#14171c"/></svg>';
-
-const HOURGLASS_SVG = '<svg viewBox="0 0 60 90"><rect x="4" y="2" width="52" height="6" rx="2" fill="#6b5a44"/>'
-  + '<rect x="4" y="82" width="52" height="6" rx="2" fill="#6b5a44"/>'
-  + '<path d="M10 8 L50 8 L32 45 L50 82 L10 82 L28 45 Z" fill="rgba(200,220,255,.12)" stroke="#c9d3e0" stroke-width="1.5"/>'
-  + '<polygon class="sand-top" points="14,12 46,12 30,43" fill="#d8c08a"/>'
-  + '<line class="sand-fall" x1="30" y1="44" x2="30" y2="80" stroke="#d8c08a" stroke-width="1.6" stroke-dasharray="2 3"/>'
-  + '<polygon class="sand-bottom" points="12,80 48,80 30,62" fill="#d8c08a"/></svg>';
-
-const SCYTHE_SVG = '<svg viewBox="0 0 200 300"><path d="M104 300 L112 24" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>'
-  + '<path d="M112 22 C70 -4 18 18 0 74 C36 42 78 38 114 52 Z" fill="currentColor"/></svg>';
-
-const EYE_SVG = '<svg viewBox="0 0 200 100"><defs><radialGradient id="fx-iris"><stop offset="0" stop-color="#fff3a0"/>'
-  + '<stop offset=".5" stop-color="#ffb000"/><stop offset="1" stop-color="#7a3a00"/></radialGradient></defs>'
-  + '<path d="M5 50 Q100 -22 195 50 Q100 122 5 50 Z" fill="#140b04" stroke="#3a2008" stroke-width="2"/>'
-  + '<g class="iris"><circle cx="100" cy="50" r="30" fill="url(#fx-iris)"/><ellipse cx="100" cy="50" rx="5" ry="26" fill="#000"/></g></svg>';
+// The pictures themselves (ART and SHAPES) are drawn in art.js.
 
 const REMARKS = ['Whoa!', 'Nice!', 'Look at that!', 'Remarkable!', 'Wow!', 'Oh!', 'Did you see that?', 'Not bad!', 'Huh!'];
 const SUBTITLES = ['It was a roll for the ages.', 'Somewhere, a crowd gasps.', 'And so it began...',
@@ -457,7 +383,7 @@ const TIER_FX = {
     move('gleam 1.6s ease-out');
     fx(resultCard(), 'fx-clip glint');
     const c = cardCenter();
-    at(fx(resultCard(), 'gem'), '50%', '0%').innerHTML = GEM_SVG;
+    at(fx(resultCard(), 'gem'), '50%', '0%').innerHTML = ART.gem();
     ['#ff5c5c', '#ffb347', '#ffe85a', '#5cff9d', '#5cc8ff', '#8c7bff', '#ff6bd6'].forEach((col, i) =>
       at(fx(back(), 'prism', { '--c': col, '--a': (-54 + i * 18) + 'deg', '--delay': ms(450 + i * 50) }), c.x, c.top - 20));
     spray(resultCard(), 9, i => ({ x: rand(5, 95) + '%', y: rand(10, 90) + '%', c: '#9ab8ff', s: 22, delay: 300 + i * 220,
@@ -468,7 +394,7 @@ const TIER_FX = {
   // a shine runs across the card.
   Prized() {
     move('gleam 1.8s ease-out .35s');
-    fx(resultCard(), 'rosette').innerHTML = ROSETTE_SVG;
+    fx(resultCard(), 'rosette').innerHTML = ART.rosette();
     const w = resultCard().offsetWidth;
     later(450, () => spray(resultCard(), 46, () => ({
       x: w - 10, y: 10, dx: rand(-260, 40), dy: rand(-60, 220), c: pick(['#ffd23f', '#5c8dff', '#ff5c8a', '#fff', '#5cff9d']),
@@ -536,7 +462,7 @@ const TIER_FX = {
     backdrop('radial-gradient(ellipse at 50% 40%, #3a1060, #12041f 70%)', 0, 500, 4300, 800, 0.7);
     fx(front(), 'curtain l');
     fx(front(), 'curtain r');
-    later(1100, () => { fx(resultCard(), 'drape', {}, '⚜'); move('gleam 1.6s ease-out'); });
+    later(1100, () => { fx(resultCard(), 'drape').innerHTML = ART.fleur(); move('gleam 1.6s ease-out'); });
     spray(back(), 90, () => ({ x: rand(0, innerWidth), y: -10, dy: rand(innerHeight * 0.6, innerHeight), dx: rand(-40, 40),
                                s: rand(2, 5), c: pick(['#ffd86b', '#fff2b0', '#ffb000']), life: rand(2200, 3400),
                                delay: rand(900, 2600), fall: true, g: 6, s0: 1 }));
@@ -599,8 +525,9 @@ const TIER_FX = {
   Storied(roll) {
     const c = cardCenter();
     backdrop('radial-gradient(ellipse at 50% 45%, #3b2a14, #120b04 72%)', 0, 600, 6600, 700, 0.8);
-    const book = at(fx(back(), 'book'), c.x, c.y);
-    Object.assign(book.style, { width: px(Math.min(innerWidth * 0.98, c.width * 2)), height: px(c.height * 1.5) });
+    const book = at(fx(back(), 'book'), c.x, c.y), bw = Math.min(innerWidth * 0.98, c.width * 2), bh = c.height * 1.5;
+    Object.assign(book.style, { width: px(bw), height: px(bh) });
+    book.innerHTML = ART.book(bw, bh);
     spray(back(), 32, () => ({ x: -60, y: rand(innerHeight * 0.1, innerHeight * 0.85), dx: innerWidth + 140,
                                dy: rand(-200, 200), spin: rand(200, 720), life: rand(2200, 3400), delay: rand(400, 4200),
                                s: 46, s0: 1, g: 0, cls: 'leaf' }));
@@ -611,7 +538,7 @@ const TIER_FX = {
       const ink = screenSvg(front(), 'ink');
       ink.appendChild(svg('path', { pathLength: 1, d: 'M' + (c.left + 20) + ' ' + (c.bottom + 26) + ' C' + (c.x - 60) + ' '
         + (c.bottom + 4) + ' ' + (c.x + 60) + ' ' + (c.bottom + 50) + ' ' + (c.right - 20) + ' ' + (c.bottom + 22) }));
-      at(fx(front(), 'quill', { '--dx': px(c.width - 40) }, '✒'), c.left + 20, c.bottom + 26);
+      at(fx(front(), 'quill', { '--dx': px(c.width - 40) }), c.left + 20, c.bottom + 26).innerHTML = ART.quill();
     });
     later(5600, () => banner('Storied', false, 'storybook', 'STORIED!'));
   },
@@ -624,10 +551,11 @@ const TIER_FX = {
     spray(back(), 50, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight * 0.7), s: rand(1.5, 3.5), c: '#fff6d8',
                                life: T - 600, delay: rand(200, 1800), op: rand(0.5, 1), g: 6, cls: 'starry' }));
     const castle = fx(back(), 'castle');
-    castle.innerHTML = CASTLE_SVG;
+    castle.innerHTML = ART.castle();
     appear(castle, 500, 1500, T - 3000, 800);
     glow(back(), innerWidth * 0.82, innerHeight * 0.16, { c: '#fff3c8', s: 160, life: T - 400, peak: 0.8 });
     const fairy = fx(front(), 'fairy');
+    fairy.innerHTML = ART.fairy();
     run(900, 5600, t => {
       const a = t * 4 * Math.PI - Math.PI / 2;
       const x = c.x + Math.cos(a) * (c.width / 2 + 50), y = c.y + Math.sin(2 * a) * (c.height / 2 + 30);
@@ -649,7 +577,7 @@ const TIER_FX = {
   Enchanted() {
     const c = cardCenter(), T = FX_MS.Enchanted;
     backdrop('radial-gradient(ellipse at 50% 55%, #2b0f2a, #050a07 75%)', 0, 700, T - 1700, 1000, 0.9);
-    for (const side of ['l', 'r']) appear(fx(back(), 'trees ' + side), 0, 1200, T - 2400, 1000).innerHTML = TREE_SVG + TREE_SVG;
+    for (const side of ['l', 'r']) appear(fx(back(), 'trees ' + side), 0, 1200, T - 2400, 1000).innerHTML = ART.tree() + ART.tree();
     spray(back(), 70, () => ({ x: rand(0, innerWidth), y: rand(innerHeight * 0.2, innerHeight), dx: rand(-90, 90), dy: rand(-90, 60),
                                s: rand(3, 6), c: '#d8ff7a', life: rand(3000, 5000), delay: rand(200, T - 5000), g: 12, cls: 'firefly' }));
     // Vines along every edge of the card, with flowers blooming on them.
@@ -666,7 +594,7 @@ const TIER_FX = {
         if (Math.random() < 0.5) {
           const delay = 600 + e * 250 + t1 * 1200;
           bit(resultCard(), x1 + (x2 - x1) * t1, y1 + (y2 - y1) * t1, { s: 20, c: pick(['#ffb8ea', '#fff0a8', '#c9a8ff']),
-              delay, life: T - 1500 - delay, spin: 120, g: 10, cls: 'bloom' }, pick(['✿', '❀', '✾']));
+              delay, life: T - 1500 - delay, spin: 120, g: 6, cls: 'bloom', shape: 'flower' });
         }
       }
       vines.appendChild(svg('path', { d, pathLength: 1, style: '--delay:' + ms(e * 250) }));
@@ -780,7 +708,7 @@ const TIER_FX = {
       const orbit = at(fx(back(), 'porbit', { '--r': px(r), '--speed': speed + 's', '--delay': ms(delay), '--life': ms(T - delay - 800) }), c.x, c.y);
       fx(orbit, 'planet', { '--s': px(size), '--c': color });
     }
-    appear(at(fx(back(), 'moon'), innerWidth * 0.15, innerHeight * 0.25), 5000, 2000, T - 8200, 1000);
+    appear(at(fx(back(), 'moon'), innerWidth * 0.15, innerHeight * 0.25), 5000, 2000, T - 8200, 1000).innerHTML = ART.moon();
     // Act 3: meteors, then a supernova.
     for (let i = 0; i < 24; i++) {
       at(fx(back(), 'shooting big', { '--angle': rand(-40, -25) + 'deg', '--delay': ms(9300 + i * 120 + rand(0, 200)) }),
@@ -813,7 +741,7 @@ const TIER_FX = {
                                      c: '#c8a96a', life: rand(1000, 1800), delay: rand(0, 4000), fall: true, g: 0, s0: 1, cls: 'grain' }));
     // Act 2.
     later(4800, () => {
-      for (const side of ['l', 'r']) fx(back(), 'door ' + side, { '--life': ms(T - 5600) });
+      for (const side of ['l', 'r']) fx(back(), 'door ' + side, { '--life': ms(T - 5600) }).innerHTML = ART.door(innerWidth / 2, innerHeight, side === 'r');
       glow(back(), c.x, c.y, { c: '#ffd88a', s: 1100, life: T - 5800, peak: 0.9, delay: 400 });
       rays(back(), c.x, c.y, { c: 'rgba(255, 210, 120, .5)', life: T - 5400, delay: 500, spin: 40 });
       rays(back(), c.x, c.y, { c: 'rgba(255, 240, 190, .35)', size: 2400, life: T - 5600, delay: 700, spin: -30, ray: 3, gap: 11 });
@@ -861,7 +789,7 @@ const TIER_FX = {
       wings('', T - 7300);
       spray(back(), 80, () => ({ x: rand(0, innerWidth), y: -20, dx: rand(-120, 120), dy: innerHeight + 40, s: rand(14, 22),
                                  c: '#fff6e6', spin: rand(-300, 300), life: rand(4000, 6000), delay: rand(400, T - 13000),
-                                 g: 4, s0: 1, cls: 'feather' }));
+                                 g: 4, s0: 1, cls: 'feather', shape: 'feather' }));
     });
     // Act 3.
     later(11000, () => {
@@ -895,16 +823,16 @@ const TIER_FX = {
       }
     });
     // Act 3: the dragon crosses from right to left, breathing fire down towards the card.
-    const D = 4600, dw = Math.min(innerWidth * 0.55, 520);
+    const D = 4600, dw = Math.min(innerWidth * 0.6, 620);
     later(8800, () => {
       const dragon = fx(front(), 'dragon');
-      dragon.innerHTML = DRAGON_SVG;
+      dragon.innerHTML = ART.dragon();
       dragon.style.width = px(dw);
       run(0, D, t => {
         const x = innerWidth + dw * 0.2 - t * (innerWidth + dw * 1.4), y = innerHeight * 0.06 + Math.sin(t * Math.PI * 3) * 24;
         at(dragon, x, y);
         if (t > 0.12 && t < 0.78 && Math.random() < 0.85) {   // fire from the mouth, at the left of the picture
-          const mx = x + dw * 0.05, my = y + dw * 0.3;
+          const mx = x + dw * 0.035, my = y + dw * 0.45;
           bit(front(), mx, my, { s: rand(14, 30), c: pick(['#ffb53b', '#ff5e1a', '#ffe08a']), dx: rand(-140, -40) + (c.x - mx) * 0.3,
                                  dy: (c.top - my) * rand(0.6, 1), life: rand(700, 1100), g: 18, s0: 0.4, s1: 1.8 });
         }
@@ -914,7 +842,7 @@ const TIER_FX = {
     later(10200, () => { quake(9, 1200); flash('#ff7a1a', 0.35, 600); });
     // Act 4: the crown and the fireworks.
     later(13600, () => {
-      fx(resultCard(), 'crown', { '--life': ms(T - 14000) }).innerHTML = CROWN_SVG;
+      fx(resultCard(), 'crown', { '--life': ms(T - 14000) }).innerHTML = ART.crown();
       flash('#ffd23f', 0.6, 800);
       move('gleam 2s ease-out .6s');
       title('LEGENDARY', 'flaming', 1200, 4800);
@@ -941,6 +869,7 @@ const TIER_FX = {
     later(5900, () => {
       const slab = at(fx(back(), 'slab', { '--life': ms(T - 6700) }), c.x, c.y);
       Object.assign(slab.style, { width: px(sw), height: px(sh) });
+      slab.innerHTML = ART.slab(sw, sh);
       later(450, () => {
         quake(16, 1400);
         flash('#fff1cc', 0.6, 500);
@@ -962,6 +891,7 @@ const TIER_FX = {
       for (const side of [-1, 1]) {
         const col = fx(back(), 'column', { '--life': ms(T - 11800) });
         Object.assign(col.style, { width: px(w), left: px(c.x + side * (sw / 2 + w / 2 + 6) - w / 2) });
+        col.innerHTML = ART.column();
       }
       quake(6, 2200);
     });
@@ -1013,6 +943,7 @@ const TIER_FX = {
     later(11800, () => {
       const world = at(fx(back(), 'world', { '--life': ms(T - 12600) }), c.x, c.y + c.height * 0.25);
       world.style.setProperty('--s', px(Math.min(innerWidth, innerHeight) * 0.95));
+      world.innerHTML = ART.world();
       for (let i = 0; i < 12; i++) {
         const delay = 800 + i * 420 + rand(0, 200);
         at(fx(back(), 'meteor', { '--angle': rand(-40, -25) + 'deg', '--delay': ms(delay) }),
@@ -1154,9 +1085,9 @@ Object.assign(TIER_FX, {
     const clip = fx(resultCard(), 'fx-clip');
     fx(clip, 'fx-clip frost');
     spray(clip, 32, () => ({ x: rand(2, 96) + '%', y: '-4%', dx: rand(-30, 30), dy: resultCard().offsetHeight + 30, s: rand(10, 20),
-                             c: '#dbeeff', life: rand(2600, 3800), delay: rand(0, 1800), spin: 180, g: 4, s0: 1 }), '❄');
+                             c: '#dbeeff', life: rand(2600, 3800), delay: rand(0, 1800), spin: 180, g: 4, s0: 1, shape: 'snowflake' }));
     spray(back(), 70, () => ({ x: rand(0, innerWidth), y: -14, dx: rand(-40, 40), dy: innerHeight + 40, s: rand(8, 16),
-                               c: '#dbeeff', life: rand(3200, 4200), delay: rand(0, 1600), spin: 180, g: 4, s0: 1 }), '❄');
+                               c: '#dbeeff', life: rand(3200, 4200), delay: rand(0, 1600), spin: 180, g: 4, s0: 1, shape: 'snowflake' }));
     const c = cardCenter();
     for (const when of [600, 1700, 2800]) {
       later(when, () => bit(front(), c.x + rand(-40, 40), c.bottom - 10, { s: 40, c: 'rgba(220, 235, 255, .35)', dx: rand(-30, 30),
@@ -1182,7 +1113,7 @@ Object.assign(TIER_FX, {
   // everywhere, puddles ripple, and thunder rumbles far away.
   Dismal() {
     backdrop('#1b1f26', 0, 500, 3900, 900, 0.55);
-    fx(resultCard(), 'cloud');
+    fx(resultCard(), 'cloud').innerHTML = ART.cloud();
     const clip = fx(resultCard(), 'fx-clip'), fall = resultCard().offsetHeight + 40;
     spray(clip, 120, () => ({ x: rand(15, 85) + '%', y: '-6%', dy: fall, s: 2, c: '#a9c6e8', life: rand(450, 750),
                               delay: rand(300, 4200), g: 0, s0: 1, cls: 'rain' }));
@@ -1199,11 +1130,12 @@ Object.assign(TIER_FX, {
   Grim() {
     const c = cardCenter();
     backdrop('#0b0b0d', 0, 400, 4600, 900, 0.7);
+    at(fx(back(), 'reaper'), c.x, c.y).innerHTML = ART.reaper();   // looming behind the card
     [[200, 'scythe'], [2700, 'scythe back']].forEach(([when, cls]) => later(when, () => {
-      at(fx(front(), cls), c.x + c.width * 0.15, c.y + c.height * 0.4).innerHTML = SCYTHE_SVG;
+      at(fx(front(), cls), c.x + c.width * 0.15, c.y + c.height * 0.4).innerHTML = ART.scythe();
       later(700, () => move('shiver .07s linear 10'));
     }));
-    fx(resultCard(), 'hourglass').innerHTML = HOURGLASS_SVG;
+    fx(resultCard(), 'hourglass').innerHTML = ART.hourglass();
     caption(pick(['not today...', 'your time will come...', 'the reaper takes note.']), 'whisper grey', 3500, 2300);
   },
 
@@ -1243,12 +1175,12 @@ Object.assign(TIER_FX, {
     tint(front(), '#9fc4ff', 'flick', 0.2, 2600);
     move('shiver .07s linear 16');
     [[-1, 200], [1, 1500]].forEach(([side, when]) => later(when, () => {
-      at(fx(back(), 'ghost peek', { '--dx': px(side * 70) }), c.x + side * (c.width / 2 - 40), c.y - 30).innerHTML = GHOST_SVG;
+      at(fx(back(), 'ghost peek', { '--dx': px(side * 70) }), c.x + side * (c.width / 2 - 40), c.y - 30).innerHTML = ART.ghost();
     }));
     // Act 2.
     later(3500, () => {
       const ghost = fx(front(), 'ghost fly');
-      ghost.innerHTML = GHOST_SVG;
+      ghost.innerHTML = ART.ghost();
       run(0, 2600, t => {
         at(ghost, -120 + t * (innerWidth + 240), c.y - 40 + Math.sin(t * Math.PI * 4) * 50);
         if (t === 1) ghost.remove();
@@ -1276,7 +1208,9 @@ Object.assign(TIER_FX, {
     later(3600, () => {
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * 2 * Math.PI + Math.PI / 6;
-        candles.push(at(fx(back(), 'candle', { '--delay': ms(i * 180) }), c.x + Math.cos(a) * (c.width / 2 + 50), c.y + Math.sin(a) * (c.height / 2 + 40)));
+        const candle = at(fx(back(), 'candle', { '--delay': ms(i * 180) }), c.x + Math.cos(a) * (c.width / 2 + 50), c.y + Math.sin(a) * (c.height / 2 + 40));
+        candle.innerHTML = ART.candle();
+        candles.push(candle);
       }
     });
     ["you shouldn't have rolled that...", 'the numbers are watching...', 'it follows you now...'].forEach((text, i) =>
@@ -1304,12 +1238,12 @@ Object.assign(TIER_FX, {
     // Act 2.
     later(4000, () => {
       backdrop('#010208', 0, 1200, 3600, 1000, 0.9);
-      at(fx(back(), 'lure'), c.x + c.width * 0.62, c.top - 20);
+      at(fx(back(), 'angler'), c.x + c.width * 0.62, c.top - 20).innerHTML = ART.angler();   // its lure sits on this point
       banner('Abyssal', false, 'gloom', 'ABYSSAL...');
     });
     later(5600, () => {
       const eye = at(fx(back(), 'eye'), c.x, c.y);
-      eye.innerHTML = EYE_SVG;
+      eye.innerHTML = ART.eye();
       eye.style.width = px(Math.min(innerWidth * 1.1, c.width * 1.8));
     });
   },
@@ -1465,11 +1399,11 @@ const EFFECT_NOTES = {
   Bleak: 'Frost, snow, a shiver',
   Gloomy: 'Grey fog and a sigh',
   Dismal: 'A rain cloud, pouring rain, distant thunder',
-  Grim: "The reaper's scythe and an hourglass",
+  Grim: "The reaper looms, its scythe swings, and an hourglass runs out",
   Doomed: 'Red heartbeat, cracks, a funeral bell',
   Haunted: 'Ghosts peek out, then one flies past',
   Cursed: 'A hex, possession, candles that blow out',
-  Abyssal: 'Sinks into the deep... a giant eye opens',
+  Abyssal: 'Sinks into the deep... an anglerfish passes, and a giant eye opens',
   Forsaken: 'Alone in the dark, drifting away',
   Oblivion: 'A vortex swallows the number, then the void',
 };

@@ -1,0 +1,567 @@
+// Art for the tier effects: every picture the effects show (the dragon, the angel wings, the
+// castle, the ghost...) drawn as SVG with gradients for shading, highlights for shine and a
+// few layers for depth. effects.js puts these on the page.
+//
+// Each picture is a function that returns SVG text. A function, not a fixed string, because
+// gradients are looked up by id: every copy gets fresh ids (uid) so two dragons or a pair of
+// wings never fight over the same gradient, and the trees and castles come out a little
+// different each time.
+
+let artCount = 0;
+const uid = name => 'art-' + name + '-' + (++artCount);
+const r1 = n => Math.round(n * 10) / 10;
+const between = (lo, hi) => lo + Math.random() * (hi - lo);
+
+/** A linear gradient: stops is a list of [offset, colour], (x1, y1) to (x2, y2) in 0-1 units. */
+function linear(id, stops, x1 = 0, y1 = 0, x2 = 0, y2 = 1) {
+  return '<linearGradient id="' + id + '" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '">'
+       + stops.map(([o, c]) => '<stop offset="' + o + '" stop-color="' + c + '"/>').join('') + '</linearGradient>';
+}
+/** A radial gradient centred at (cx, cy) in 0-1 units. */
+function radial(id, stops, cx = 0.5, cy = 0.5, r = 0.5) {
+  return '<radialGradient id="' + id + '" cx="' + cx + '" cy="' + cy + '" r="' + r + '">'
+       + stops.map(([o, c]) => '<stop offset="' + o + '" stop-color="' + c + '"/>').join('') + '</radialGradient>';
+}
+/** A soft glow filter: blurs the shape and lays the sharp shape back on top. */
+const glowFilter = (id, blur = 2) => '<filter id="' + id + '" x="-100%" y="-100%" width="300%" height="300%">'
+  + '<feGaussianBlur stdDeviation="' + blur + '" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+
+const ART = {
+  // ---------- Good tiers ----------
+
+  /** Rare: a brilliant-cut sapphire, with light and dark facets and a glint. */
+  gem() {
+    const a = uid('gem'), shine = uid('shine');
+    const facets = [
+      ['12,2 48,2 38,16 22,16', '#dbe7ff'], ['12,2 22,16 0,18', '#a8c2ff'], ['48,2 60,18 38,16', '#5f86f0'],
+      ['0,18 22,16 30,52', '#4a74ee'], ['22,16 38,16 30,52', '#86a8ff'], ['38,16 60,18 30,52', '#2e55c4'],
+      ['22,16 30,26 38,16', '#c3d6ff'], ['0,18 14,22 30,52', '#3d66dc'], ['60,18 46,22 30,52', '#2648ae'],
+    ];
+    return '<svg viewBox="0 0 60 54"><defs>' + linear(a, [[0, '#9bb8ff'], [1, '#1c3c9a']]) + radial(shine, [[0, '#fff'], [1, 'rgba(255,255,255,0)']]) + '</defs>'
+      + '<polygon points="12,2 48,2 60,18 30,52 0,18" fill="url(#' + a + ')"/>'
+      + facets.map(([p, c]) => '<polygon points="' + p + '" fill="' + c + '" stroke="rgba(255,255,255,.35)" stroke-width=".5"/>').join('')
+      + '<polygon points="12,2 48,2 60,18 30,52 0,18" fill="none" stroke="#e6eeff" stroke-width="1.2"/>'
+      + '<ellipse cx="22" cy="8" rx="7" ry="3" fill="url(#' + shine + ')" opacity=".9"/>'
+      + '<path d="M44 5 L45 8 L48 9 L45 10 L44 13 L43 10 L40 9 L43 8 Z" fill="#fff"/></svg>';
+  },
+
+  /** Prized: a first-place rosette: a pleated gold ring, a medal and two notched ribbons. */
+  rosette() {
+    const gold = uid('gold'), medal = uid('medal'), rib = uid('rib'), rib2 = uid('rib');
+    let pleats = '';
+    for (let i = 0; i < 28; i++) {
+      const a = (i / 28) * 2 * Math.PI, b = ((i + 0.5) / 28) * 2 * Math.PI, c = ((i + 1) / 28) * 2 * Math.PI;
+      pleats += '<polygon points="' + r1(30 + Math.cos(a) * 18) + ',' + r1(30 + Math.sin(a) * 18) + ' '
+        + r1(30 + Math.cos(b) * 29) + ',' + r1(30 + Math.sin(b) * 29) + ' ' + r1(30 + Math.cos(c) * 18) + ',' + r1(30 + Math.sin(c) * 18)
+        + '" fill="' + (i % 2 ? '#c98a12' : '#f2c040') + '"/>';
+    }
+    return '<svg viewBox="0 0 60 96"><defs>'
+      + linear(gold, [[0, '#fff3b0'], [0.5, '#ffcf3f'], [1, '#b37400']], 0, 0, 1, 1)
+      + radial(medal, [[0, '#fff8d0'], [0.6, '#ffd23f'], [1, '#c98a12']], 0.35, 0.3, 0.7)
+      + linear(rib, [[0, '#e0466a'], [0.5, '#b02848'], [1, '#7a1530']], 0, 0, 1, 0)
+      + linear(rib2, [[0, '#7a1530'], [0.5, '#b02848'], [1, '#e0466a']], 0, 0, 1, 0) + '</defs>'
+      + '<path d="M18 42 L6 94 L16 86 L26 96 L34 48 Z" fill="url(#' + rib + ')"/>'
+      + '<path d="M42 42 L54 94 L44 86 L34 96 L26 48 Z" fill="url(#' + rib2 + ')"/>'
+      + '<path d="M14 62 L28 64 M12 74 L26 76" stroke="rgba(255,255,255,.25)" stroke-width="1"/>'
+      + pleats
+      + '<circle cx="30" cy="30" r="18" fill="url(#' + medal + ')" stroke="#8a5a00" stroke-width="1"/>'
+      + '<circle cx="30" cy="30" r="14" fill="none" stroke="#fff6c8" stroke-width=".8" stroke-dasharray="2 1.5"/>'
+      + '<text x="30" y="35.5" font-size="14" font-weight="900" text-anchor="middle" fill="#7a4b00" font-family="Georgia, serif">1st</text>'
+      + '<path d="M18 22 Q24 14 34 15" stroke="rgba(255,255,255,.8)" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>';
+  },
+
+  /** Majestic: a gold fleur-de-lis. */
+  fleur() {
+    const g = uid('fleur');
+    return '<svg viewBox="0 0 100 92"><defs>' + linear(g, [[0, '#fff3b0'], [0.45, '#ffd23f'], [1, '#a8640a']], 0, 0, 1, 1) + '</defs>'
+      + '<path d="M50 4 C38 20 36 38 45 52 L40 52 C30 38 12 38 8 52 C6 64 18 70 26 62 C22 72 32 76 40 70 L44 70 L44 77 L32 77 L32 85 L68 85 L68 77 L56 77 L56 70 L60 70 C68 76 78 72 74 62 C82 70 94 64 92 52 C88 38 70 38 60 52 L55 52 C64 38 62 20 50 4 Z" '
+      + 'fill="url(#' + g + ')" stroke="#7a4a08" stroke-width="2" stroke-linejoin="round"/>'
+      + '<path d="M50 12 C44 24 43 38 48 50" stroke="rgba(255,255,255,.7)" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+  },
+
+  /** Fabled: a storybook castle on a hill: towers with pointed roofs, battlements, flags, a
+      gate, and windows lit warm from inside (some flicker). */
+  castle() {
+    const stone = uid('stone'), roof = uid('roof'), win = uid('win'), hill = uid('hill'), glow = uid('glow');
+    const base = 300;
+    let back = '', front = '';
+    const merlons = (x, w, y) => {
+      let s = '';
+      for (let mx = x + 2; mx < x + w - 6; mx += 12) s += '<rect x="' + mx + '" y="' + (y - 8) + '" width="7" height="9" fill="url(#' + stone + ')"/>';
+      return s;
+    };
+    const windows = (x, w, top, bottom, step) => {
+      let s = '';
+      for (let y = top + 22; y < bottom - 26; y += step) {
+        const cols = w > 60 ? [x + w * 0.25, x + w * 0.5, x + w * 0.75] : [x + w / 2];
+        for (const cx of cols) {
+          const lit = Math.random() < 0.7;
+          s += '<path class="' + (lit && Math.random() < 0.35 ? 'lit' : '') + '" d="M' + r1(cx - 4) + ' ' + (y + 13) + ' L' + r1(cx - 4) + ' ' + (y + 4)
+            + ' A4 4 0 0 1 ' + r1(cx + 4) + ' ' + (y + 4) + ' L' + r1(cx + 4) + ' ' + (y + 13) + ' Z" fill="' + (lit ? 'url(#' + win + ')' : '#07030c') + '"'
+            + (lit ? ' filter="url(#' + glow + ')"' : '') + '/>';
+        }
+      }
+      return s;
+    };
+    const tower = (x, w, top, roofH, flag) => {
+      let s = '<rect x="' + x + '" y="' + top + '" width="' + w + '" height="' + (base - top) + '" fill="url(#' + stone + ')"/>'
+        + '<rect x="' + x + '" y="' + top + '" width="2" height="' + (base - top) + '" fill="rgba(200,180,255,.18)"/>'
+        + '<rect x="' + (x - 3) + '" y="' + (top - 4) + '" width="' + (w + 6) + '" height="5" fill="#1a1030"/>'
+        + '<path d="M' + (x - 5) + ' ' + top + ' L' + (x + w / 2) + ' ' + (top - roofH) + ' L' + (x + w + 5) + ' ' + top + ' Z" fill="url(#' + roof + ')"/>'
+        + '<path d="M' + (x + w / 2) + ' ' + (top - roofH) + ' L' + (x - 5) + ' ' + top + '" stroke="rgba(210,190,255,.3)" stroke-width="1.2"/>'
+        + windows(x, w, top, base, 30);
+      if (flag) {
+        const fx = x + w / 2, fy = top - roofH;
+        s += '<line x1="' + fx + '" y1="' + fy + '" x2="' + fx + '" y2="' + (fy - 20) + '" stroke="#2a1a3a" stroke-width="1.5"/>'
+          + '<path class="flag" d="M' + fx + ' ' + (fy - 20) + ' q8 -3 16 0 t16 0 l0 9 q-8 3 -16 0 t-16 0 Z" fill="' + flag + '"/>';
+      }
+      return s;
+    };
+    back += tower(140, 26, 128, 46, '#5c8dff') + tower(434, 26, 118, 50, '#5c8dff');
+    front += '<rect x="90" y="206" width="420" height="' + (base - 206) + '" fill="url(#' + stone + ')"/>' + merlons(90, 420, 206)
+      + windows(100, 120, 206, base, 40) + windows(380, 120, 206, base, 40);
+    front += tower(80, 40, 150, 64, '#c23b5a') + tower(480, 40, 150, 64, '#c23b5a');
+    front += '<rect x="220" y="140" width="160" height="' + (base - 140) + '" fill="url(#' + stone + ')"/>' + merlons(220, 160, 140)
+      + windows(220, 160, 140, base - 40, 34);
+    front += tower(198, 34, 112, 58, '#ffd23f') + tower(368, 34, 112, 58, '#ffd23f') + tower(275, 50, 78, 72, '#ffd23f');
+    front += '<path d="M280 ' + base + ' L280 268 A20 20 0 0 1 320 268 L320 ' + base + ' Z" fill="#2a1608" stroke="#120a1c" stroke-width="3"/>'
+      + [286, 293, 300, 307, 314].map(x => '<line x1="' + x + '" y1="252" x2="' + x + '" y2="' + base + '" stroke="#5a3a1a" stroke-width="1.5"/>').join('')
+      + '<line x1="282" y1="272" x2="318" y2="272" stroke="#5a3a1a" stroke-width="1.5"/><line x1="282" y1="286" x2="318" y2="286" stroke="#5a3a1a" stroke-width="1.5"/>';
+    const hillPath = '<path d="M-1400 340 L-1400 306 Q-700 296 0 304 Q80 290 160 298 Q240 286 300 296 Q380 284 450 298 Q530 288 600 302 Q1300 296 2000 306 L2000 340 Z" fill="url(#' + hill + ')"/>'
+      + '<path d="M286 300 Q300 320 280 340 L320 340 Q300 320 314 300 Z" fill="#2a1a12"/>';
+    return '<svg viewBox="0 0 600 340" preserveAspectRatio="xMidYMax meet" overflow="visible"><defs>'
+      + linear(stone, [[0, '#33224f'], [0.4, '#1d1235'], [1, '#0d0718']], 0, 0, 1, 0)
+      + linear(roof, [[0, '#4a2a6e'], [1, '#160c26']], 0, 0, 1, 1)
+      + radial(win, [[0, '#fff6c0'], [0.5, '#ffc04a'], [1, '#c2641a']], 0.5, 0.6, 0.7)
+      + '<linearGradient id="' + hill + '" gradientUnits="userSpaceOnUse" x1="0" y1="290" x2="0" y2="340"><stop offset="0" stop-color="#140c22"/><stop offset="1" stop-color="#05030a"/></linearGradient>' + glowFilter(glow, 2.5) + '</defs>'
+      + '<g opacity=".75">' + back + '</g>' + front + hillPath + '</svg>';
+  },
+
+  /** Enchanted: a forest tree: roots, a twisting trunk, branches, a deep layered canopy, hanging
+      vines with glowing beads, and glowing mushrooms at its foot. */
+  tree() {
+    const bark = uid('bark'), leaf = uid('leaf'), cap = uid('cap'), glow = uid('glow');
+    let canopy = '', light = '', vines = '', shrooms = '';
+    for (let i = 0; i < 40; i++) {
+      const a = Math.random() * 2 * Math.PI, d = Math.sqrt(Math.random());
+      canopy += '<circle cx="' + r1(110 + Math.cos(a) * d * 96) + '" cy="' + r1(150 + Math.sin(a) * d * 110) + '" r="' + r1(between(30, 54)) + '"/>';
+    }
+    for (let i = 0; i < 16; i++) {
+      light += '<circle cx="' + r1(between(30, 160)) + '" cy="' + r1(between(50, 170)) + '" r="' + r1(between(14, 26)) + '"/>';
+    }
+    for (let i = 0; i < 5; i++) {
+      const x = between(40, 180), y = between(170, 220), len = between(60, 130);
+      vines += '<path d="M' + r1(x) + ' ' + r1(y) + ' q' + r1(between(-10, 10)) + ' ' + r1(len / 2) + ' ' + r1(between(-6, 6)) + ' ' + r1(len) + '" stroke="#0e2a1a" stroke-width="2" fill="none"/>';
+      for (let b = 1; b <= 3; b++) vines += '<circle cx="' + r1(x + between(-4, 4)) + '" cy="' + r1(y + (len * b) / 3.3) + '" r="2.2" fill="#ff9fe0" filter="url(#' + glow + ')"/>';
+    }
+    for (const [x, s] of [[70, 1], [84, 0.7], [150, 0.9], [164, 0.6], [40, 0.55]]) {
+      const y = 436;
+      shrooms += '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')">'
+        + '<path d="M-3 0 Q-4 -12 -2 -18 L2 -18 Q4 -12 3 0 Z" fill="#e8d8f0"/>'
+        + '<path d="M-14 -16 Q0 -34 14 -16 Z" fill="url(#' + cap + ')" filter="url(#' + glow + ')"/>'
+        + '<circle cx="-5" cy="-21" r="1.6" fill="#fff"/><circle cx="4" cy="-24" r="1.2" fill="#fff"/></g>';
+    }
+    return '<svg viewBox="0 0 220 440" preserveAspectRatio="xMidYMax meet"><defs>'
+      + linear(bark, [[0, '#0a1a12'], [0.5, '#13281c'], [1, '#050c08']], 0, 0, 1, 0)
+      + radial(leaf, [[0, '#123522'], [1, '#06130c']], 0.35, 0.3, 0.8)
+      + radial(cap, [[0, '#ffd6f2'], [0.6, '#ff6bd6'], [1, '#a0207a']], 0.4, 0.3, 0.8) + glowFilter(glow, 2) + '</defs>'
+      + '<path d="M94 440 C98 400 90 360 98 318 C102 288 92 258 100 226 L120 226 C126 258 116 290 122 320 C128 362 124 402 128 440 Z" fill="url(#' + bark + ')"/>'
+      + '<path d="M94 440 C78 430 60 434 42 440 Z M128 440 C146 428 164 432 182 440 Z" fill="#06100a"/>'
+      + '<path d="M104 246 C80 226 58 226 36 206 M116 262 C142 240 164 238 186 216 M108 230 C100 206 88 194 76 176 M114 232 C124 204 140 192 150 172" '
+      + 'stroke="#0a1a12" stroke-width="8" stroke-linecap="round" fill="none"/>'
+      + '<g fill="url(#' + leaf + ')">' + canopy + '</g><g fill="#1a4a30" opacity=".35">' + light + '</g>'
+      + vines + shrooms + '</svg>';
+  },
+
+  /** Exalted and Mythic: an angel's wing, root on the right, made of three rows of shaded
+      feathers (long flight feathers, then coverts, then small coverts) under a curved arm. */
+  wing(tip = '#e9d3a4') {
+    const g = uid('feather'), g2 = uid('covert');
+    const at = t => [(1 - t) ** 2 * 330 + 2 * (1 - t) * t * 240 + t * t * 150, (1 - t) ** 2 * 70 + t * t * 20];
+    const feather = (t, len, w, ang, fill) => {
+      const [x, y] = at(t);
+      return '<g transform="translate(' + r1(x) + ' ' + r1(y) + ') rotate(' + r1(ang) + ')">'
+        + '<path d="M0 0 C' + r1(len * 0.3) + ' ' + -w + ' ' + r1(len * 0.8) + ' ' + r1(-w * 0.55) + ' ' + len + ' 0 C' + r1(len * 0.8) + ' ' + r1(w * 0.55) + ' '
+        + r1(len * 0.3) + ' ' + w + ' 0 0 Z" fill="url(#' + fill + ')" stroke="rgba(150,110,60,.45)" stroke-width=".8"/>'
+        + '<path d="M2 0 L' + r1(len * 0.93) + ' 0" stroke="rgba(170,130,80,.5)" stroke-width=".8"/></g>';
+    };
+    let s = '';
+    for (let i = 15; i >= 0; i--) { const t = i / 15; s += feather(t, r1(95 + 55 * t), 11, 90 + 55 * t, g); }
+    for (let i = 12; i >= 0; i--) { const t = (i / 12) * 0.97; s += feather(t, r1(55 + 22 * t), 10, 92 + 50 * t, g2); }
+    for (let i = 10; i >= 0; i--) { const t = (i / 10) * 0.95; s += feather(t, 26, 9, 95 + 45 * t, g2); }
+    return '<svg viewBox="0 0 345 180"><defs>'
+      + linear(g, [[0, '#ffffff'], [0.55, '#fff4e0'], [1, tip]], 0, 0, 1, 0)
+      + linear(g2, [[0, '#fffdf8'], [1, '#f3e4c6']], 0, 0, 1, 0) + '</defs>' + s
+      + '<path d="M330 70 Q240 0 150 20" fill="none" stroke="#fffaf0" stroke-width="7" stroke-linecap="round"/>'
+      + '<path d="M330 66 Q240 -4 152 16" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2" stroke-linecap="round"/></svg>';
+  },
+  /** Where a wing's root sits in its picture, and the picture's size, for lining up wings. */
+  WING: { w: 345, h: 180, x: 330, y: 70 },
+
+  /** Legendary: a dragon in flight, facing left: scaled body lit from below by its own fire,
+      a pale ridged belly, horns, a glowing eye, spines down its back, a barbed tail, and two
+      membrane wings with finger bones (they flap: class dwing). The mouth is at (14, 120); the picture starts at y = -60. */
+  dragon() {
+    const body = uid('body'), belly = uid('belly'), wing = uid('wing'), wingFar = uid('wing'), scales = uid('scales'), glow = uid('glow'), horn = uid('horn');
+    const wingPath = 'M168 112 L198 40 L148 -2 Q184 26 214 -14 Q236 28 276 0 Q286 42 320 42 Q284 72 262 114 Z';
+    const bones = 'M168 112 L198 40 M198 40 L148 -2 M198 40 L214 -14 M198 40 L276 0 M198 40 L320 42';
+    const spines = [[70, 95], [86, 95], [100, 99], [126, 103], [150, 99], [174, 97], [198, 97], [222, 99], [244, 104], [268, 114], [296, 120], [324, 128], [352, 131]]
+      .map(([x, y], i) => { const h = i < 3 ? 7 : r1(13 - i * 0.6); return '<path d="M' + (x - 5) + ' ' + (y + 3) + ' L' + (x + 4) + ' ' + r1(y - h) + ' L' + (x + 6) + ' ' + (y + 3) + ' Z"/>'; }).join('');
+    const bodyPath = 'M110 112 C140 95 210 92 255 108 C275 116 285 130 280 142 C260 156 200 160 150 152 C125 148 110 138 104 126 Z';
+    const neck = 'M118 116 C100 100 80 92 62 96 L58 118 C76 116 92 124 108 138 Z';
+    const head = 'M62 92 C52 88 40 92 30 100 L12 112 C8 116 10 120 16 121 L34 122 C40 128 52 128 62 120 Z';
+    const tail = 'M270 120 C310 110 330 140 360 132 C380 126 388 110 394 104 L392 116 C384 134 360 150 330 150 C305 150 290 140 276 140 Z';
+    const wingSvg = (fill, cls, k) => '<g transform="translate(168 112) scale(' + k + ') translate(-168 -112)"><g class="' + cls + '"><path d="' + wingPath + '" fill="url(#' + fill + ')" stroke="#ff7a3a" stroke-opacity=".35" stroke-width="1"/>'
+      + '<path d="' + bones + '" stroke="#2a0804" stroke-width="3.5" stroke-linecap="round"/><path d="' + bones + '" stroke="rgba(255,150,90,.35)" stroke-width="1"/>'
+      + '<path d="M198 40 L190 28 L202 35 Z" fill="#e8d8c0"/></g></g>';
+    return '<svg viewBox="0 -60 400 300"><defs>'
+      + linear(body, [[0, '#6a1e0c'], [0.55, '#3a0c05'], [1, '#c2481a']])
+      + linear(belly, [[0, '#e0a060'], [1, '#8a3a14']])
+      + radial(wing, [[0, '#b8341a'], [0.6, '#5a1208'], [1, '#2a0604']], 0.3, 0.9, 1)
+      + radial(wingFar, [[0, '#5a1208'], [1, '#160302']], 0.3, 0.9, 1)
+      + linear(horn, [[0, '#f0e2c8'], [1, '#6a5a44']], 0, 0, 1, 0)
+      + '<pattern id="' + scales + '" width="9" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 Q4.5 0 9 6" fill="none" stroke="rgba(255,150,90,.22)" stroke-width="1"/></pattern>'
+      + glowFilter(glow, 2.5) + '</defs>'
+      + '<g transform="translate(-16 8)">' + wingSvg(wingFar, 'dwing far', 1.25) + '</g>'
+      + '<path d="M392 98 L402 88 L400 112 L386 114 Z" fill="#3a0c05" stroke="#ff7a3a" stroke-opacity=".5"/>'
+      + '<path d="' + tail + '" fill="url(#' + body + ')"/><path d="' + tail + '" fill="url(#' + scales + ')"/>'
+      + '<path d="M222 140 C232 160 228 176 238 190 L252 192 L246 186 L254 186 L248 180 C240 168 246 152 252 140 Z" fill="#2a0804"/>'
+      + '<g fill="#3a0c05" stroke="#ff7a3a" stroke-opacity=".4" stroke-width=".8">' + spines + '</g>'
+      + '<path d="' + bodyPath + '" fill="url(#' + body + ')" stroke="#ff7a3a" stroke-opacity=".55" stroke-width="1.2"/><path d="' + bodyPath + '" fill="url(#' + scales + ')"/>'
+      + '<path d="M112 132 C140 150 210 156 272 144 C256 152 200 160 150 153 C128 149 114 141 112 132 Z" fill="url(#' + belly + ')"/>'
+      + [130, 150, 170, 190, 210, 230, 250].map(x => '<path d="M' + x + ' ' + (x < 200 ? 146 : 152) + ' l2 8" stroke="#6a2a10" stroke-width="1"/>').join('')
+      + '<path d="M140 146 C138 162 130 172 136 186 L150 188 L146 182 L154 182 L148 176 C144 164 152 156 158 148 Z" fill="#3a0c05" stroke="#ff7a3a" stroke-opacity=".4"/>'
+      + '<path d="' + neck + '" fill="url(#' + body + ')" stroke="#ff7a3a" stroke-opacity=".55" stroke-width="1.2"/><path d="' + neck + '" fill="url(#' + scales + ')"/>'
+      + '<path d="M52 92 C60 74 76 66 96 64 C80 74 70 84 64 98 Z M42 93 C46 80 56 72 70 70 C60 78 54 86 52 97 Z" fill="url(#' + horn + ')"/>'
+      + '<path d="' + head + '" fill="url(#' + body + ')" stroke="#ff7a3a" stroke-opacity=".6" stroke-width="1.2"/><path d="' + head + '" fill="url(#' + scales + ')"/>'
+      + '<path d="M16 122 L36 124 C44 130 54 130 60 124 L58 133 C46 139 30 135 18 129 Z" fill="#2a0804" stroke="#ff7a3a" stroke-opacity=".5"/>'
+      + '<path d="M18 121 l2 4 l2 -4 l2 4 l2 -4 l2 4 l2 -4 l2 4 l2 -4" stroke="#f0e2c8" stroke-width="1.2" fill="none"/>'
+      + '<path d="M24 102 C30 98 40 98 48 102" stroke="#1a0402" stroke-width="2" fill="none"/>'
+      + '<ellipse cx="44" cy="106" rx="4.5" ry="2.6" fill="#ffcf3b" filter="url(#' + glow + ')"/><ellipse cx="44" cy="106" rx="1" ry="2.3" fill="#3a0c05"/>'
+      + '<circle cx="18" cy="113" r="1.6" fill="#1a0402"/>'
+      + wingSvg(wing, 'dwing', 1.4) + '</svg>';
+  },
+
+  /** Legendary: a jewelled crown over a red velvet cap: five points, pearls and three stones. */
+  crown() {
+    const gold = uid('gold'), velvet = uid('velvet'), ruby = uid('ruby');
+    let pearls = '';
+    for (let x = 12; x <= 108; x += 8) pearls += '<circle cx="' + x + '" cy="63" r="2" fill="#fff8e8" stroke="#c9b48a" stroke-width=".4"/>';
+    return '<svg viewBox="0 0 120 90"><defs>'
+      + linear(gold, [[0, '#fff3b0'], [0.3, '#ffd23f'], [0.7, '#e09a1a'], [1, '#8a5a0a']])
+      + linear(velvet, [[0, '#c01a3a'], [1, '#4a0414']]) + radial(ruby, [[0, '#ffb0c0'], [0.5, '#e01a4a'], [1, '#6a0018']], 0.35, 0.3, 0.7) + '</defs>'
+      + '<path d="M22 64 C24 32 96 32 98 64 Z" fill="url(#' + velvet + ')"/>'
+      + '<path d="M8 76 L12 30 L30 56 L37 18 L52 54 L60 6 L68 54 L83 18 L90 56 L108 30 L112 76 Z" fill="url(#' + gold + ')" stroke="#7a4a08" stroke-width="1.5" stroke-linejoin="round"/>'
+      + '<path d="M12 32 L14 70 M37 20 L40 60 M60 9 L60 58" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/>'
+      + [[12, 28], [37, 16], [83, 16], [108, 28]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="4.5" fill="url(#' + gold + ')" stroke="#7a4a08"/><circle cx="' + (x - 1.5) + '" cy="' + (y - 1.5) + '" r="1.3" fill="#fff"/>').join('')
+      + '<path d="M60 -2 L60 12 M54 4 L66 4" stroke="#ffd23f" stroke-width="3" stroke-linecap="round"/>'
+      + '<rect x="6" y="64" width="108" height="16" rx="3" fill="url(#' + gold + ')" stroke="#7a4a08" stroke-width="1.5"/>' + pearls
+      + '<ellipse cx="60" cy="72" rx="7" ry="5" fill="url(#' + ruby + ')" stroke="#7a4a08"/>'
+      + '<rect x="27" y="68" width="9" height="8" rx="1.5" fill="#3a6aff" stroke="#7a4a08" transform="rotate(45 31.5 72)"/>'
+      + '<rect x="84" y="68" width="9" height="8" rx="1.5" fill="#2fc46a" stroke="#7a4a08" transform="rotate(45 88.5 72)"/>'
+      + '<circle cx="57.5" cy="70" r="1.5" fill="#fff" opacity=".8"/></svg>';
+  },
+
+  /** Titanic: one Ionic column: a capital with scrolled volutes, a fluted shaft (CSS), a base. */
+  column() {
+    const stone = uid('stone');
+    const volute = x => '<circle cx="' + x + '" cy="30" r="14" fill="url(#' + stone + ')" stroke="#3a3328" stroke-width="2"/>'
+      + '<circle cx="' + x + '" cy="30" r="9" fill="none" stroke="#3a3328" stroke-width="1.6"/><circle cx="' + x + '" cy="30" r="4" fill="none" stroke="#3a3328" stroke-width="1.4"/>'
+      + '<circle cx="' + x + '" cy="30" r="1.5" fill="#3a3328"/>';
+    return '<svg class="cap" viewBox="0 0 140 50" preserveAspectRatio="none"><defs>' + linear(stone, [[0, '#d8ccb0'], [0.5, '#a89c86'], [1, '#6e6555']], 0, 0, 1, 0) + '</defs>'
+      + '<rect x="2" y="2" width="136" height="12" fill="url(#' + stone + ')" stroke="#3a3328" stroke-width="1.5"/>'
+      + '<path d="M18 14 L122 14 Q120 34 70 40 Q20 34 18 14 Z" fill="url(#' + stone + ')" stroke="#3a3328" stroke-width="1.5"/>'
+      + '<path d="M40 20 Q70 34 100 20" fill="none" stroke="#5a5144" stroke-width="1.2" stroke-dasharray="4 3"/>'
+      + volute(20) + volute(120) + '<rect x="24" y="42" width="92" height="8" fill="url(#' + stone + ')" stroke="#3a3328" stroke-width="1.2"/></svg>'
+      + '<div class="shaft"></div>'
+      + '<svg class="foot" viewBox="0 0 140 34" preserveAspectRatio="none"><defs>' + linear(stone + 'f', [[0, '#d8ccb0'], [0.5, '#a89c86'], [1, '#6e6555']], 0, 0, 1, 0) + '</defs>'
+      + '<rect x="22" y="0" width="96" height="8" rx="4" fill="url(#' + stone + 'f)" stroke="#3a3328"/><rect x="14" y="8" width="112" height="10" rx="5" fill="url(#' + stone + 'f)" stroke="#3a3328"/>'
+      + '<rect x="6" y="18" width="128" height="16" fill="url(#' + stone + 'f)" stroke="#3a3328"/></svg>';
+  },
+
+  /** Titanic: the colossal stone tablet, w by h pixels: a chiselled border, inscriptions in
+      Greek along the top and bottom, cracks and weathering. */
+  slab(w, h) {
+    const face = uid('face'), cut = uid('cut');
+    let spots = '', cracks = '';
+    for (let i = 0; i < 26; i++) spots += '<circle cx="' + r1(between(0, w)) + '" cy="' + r1(between(0, h)) + '" r="' + r1(between(6, 30)) + '" fill="rgba(30,26,20,' + r1(between(0.08, 0.2)) + ')"/>';
+    for (let i = 0; i < 5; i++) {
+      const x = between(w * 0.1, w * 0.9), y = i % 2 ? 0 : h;
+      cracks += '<path d="' + jagged(x, y, x + between(-80, 80), y + (y ? -1 : 1) * between(h * 0.15, h * 0.35), 7, 14).d + '" stroke="#2a241c" stroke-width="2" fill="none"/>';
+    }
+    const line = 'ΚΡΟΝΟΣ · ΑΤΛΑΣ · ΥΠΕΡΙΩΝ · ΩΚΕΑΝΟΣ · ΘΕΙΑ · ΡΕΑ · ΜΝΗΜΟΣΥΝΗ';
+    // textLength squeezes or stretches the line to fit exactly between the borders.
+    const text = (y, fill) => '<text x="' + (w / 2) + '" y="' + y + '" text-anchor="middle" font-family="Georgia, serif" font-size="' + r1(Math.min(24, w / 30))
+      + '" textLength="' + r1(w - 90) + '" lengthAdjust="spacingAndGlyphs" fill="' + fill + '">' + line + '</text>';
+    const inscribe = y => text(y + 1.5, 'rgba(255,240,210,.18)') + text(y, '#2e281f');
+    return '<svg viewBox="0 0 ' + r1(w) + ' ' + r1(h) + '" width="100%" height="100%"><defs>'
+      + radial(face, [[0, '#9a907e'], [0.7, '#6a6152'], [1, '#4a4236']], 0.4, 0.3, 0.9)
+      + filterNoise(cut) + '</defs>'
+      + '<rect x="0" y="0" width="' + r1(w) + '" height="' + r1(h) + '" rx="14" fill="url(#' + face + ')"/>'
+      + '<rect x="0" y="0" width="' + r1(w) + '" height="' + r1(h) + '" rx="14" filter="url(#' + cut + ')" opacity=".35"/>'
+      + spots
+      + '<rect x="16" y="16" width="' + r1(w - 32) + '" height="' + r1(h - 32) + '" rx="8" fill="none" stroke="#2e281f" stroke-width="4"/>'
+      + '<rect x="19" y="19" width="' + r1(w - 32) + '" height="' + r1(h - 32) + '" rx="8" fill="none" stroke="rgba(255,240,210,.15)" stroke-width="2"/>'
+      + inscribe(58) + inscribe(h - 40) + cracks + '</svg>';
+  },
+
+  /** Storied: an open book, w by h pixels: a leather cover with gold corners, stacked page
+      edges, two pages shaded towards the spine, lines of writing and an illuminated letter. */
+  book(w, h) {
+    const leather = uid('leather'), pageL = uid('page'), pageR = uid('page');
+    const pw = (w - 40) / 2, top = 18, ph = h - 36;
+    let lines = '';
+    for (const left of [true, false]) {
+      const x0 = left ? 20 + pw * 0.12 : w / 2 + pw * 0.1;
+      for (let y = top + 34; y < top + ph - 24; y += 13) {
+        const indent = left && y < top + 80 ? 46 : 0;
+        lines += '<rect x="' + r1(x0 + indent) + '" y="' + y + '" width="' + r1(pw * between(0.62, 0.78) - indent) + '" height="3" rx="1.5" fill="rgba(70,45,20,.32)"/>';
+      }
+    }
+    const corner = (x, y, sx, sy) => '<path transform="translate(' + x + ' ' + y + ') scale(' + sx + ' ' + sy + ')" d="M0 0 L34 0 Q22 6 18 18 Q6 22 0 34 Z" fill="#e0b84a" stroke="#7a5a10"/>';
+    return '<svg viewBox="0 0 ' + r1(w) + ' ' + r1(h) + '" width="100%" height="100%"><defs>'
+      + linear(leather, [[0, '#6a3a1a'], [1, '#2e1608']])
+      + linear(pageL, [[0, '#efe2c0'], [0.8, '#f8eed6'], [1, '#c8b488']], 0, 0, 1, 0)
+      + linear(pageR, [[0, '#c8b488'], [0.2, '#f8eed6'], [1, '#efe2c0']], 0, 0, 1, 0) + '</defs>'
+      + '<rect x="0" y="0" width="' + r1(w) + '" height="' + r1(h) + '" rx="14" fill="url(#' + leather + ')" stroke="#1a0c04" stroke-width="2"/>'
+      + corner(4, 4, 1, 1) + corner(w - 4, 4, -1, 1) + corner(4, h - 4, 1, -1) + corner(w - 4, h - 4, -1, -1)
+      + [0, 3, 6].map(o => '<rect x="' + (14 + o) + '" y="' + (top - 4 + o / 2) + '" width="' + r1(w - 28 - o * 2) + '" height="' + r1(ph + 8 - o) + '" rx="4" fill="#d8c8a0" stroke="#a8946a" stroke-width=".8"/>').join('')
+      + '<rect x="20" y="' + top + '" width="' + r1(pw) + '" height="' + r1(ph) + '" fill="url(#' + pageL + ')"/>'
+      + '<rect x="' + r1(w / 2) + '" y="' + top + '" width="' + r1(pw) + '" height="' + r1(ph) + '" fill="url(#' + pageR + ')"/>'
+      + '<rect x="' + r1(20 + pw * 0.12) + '" y="' + (top + 30) + '" width="38" height="44" rx="3" fill="#8a1530" stroke="#e0b84a" stroke-width="2"/>'
+      + '<text x="' + r1(20 + pw * 0.12 + 19) + '" y="' + (top + 64) + '" text-anchor="middle" font-family="Georgia, serif" font-size="34" font-weight="700" fill="#ffd86b">O</text>'
+      + lines + '<line x1="' + r1(w / 2) + '" y1="' + top + '" x2="' + r1(w / 2) + '" y2="' + r1(top + ph) + '" stroke="rgba(80,50,20,.5)" stroke-width="2"/></svg>';
+  },
+
+  /** Storied: a quill pen. */
+  quill() {
+    const g = uid('quill');
+    return '<svg viewBox="0 0 40 40"><defs>' + linear(g, [[0, '#ffffff'], [1, '#d8c8a8']], 0, 0, 1, 1) + '</defs>'
+      + '<path d="M38 2 C26 4 14 14 8 28 L12 30 C20 18 30 10 38 2 Z" fill="url(#' + g + ')" stroke="#8a7a5a" stroke-width=".8"/>'
+      + '<path d="M36 4 L10 29" stroke="#8a7a5a" stroke-width=".8"/>'
+      + '<path d="M8 28 L4 37 L12 30 Z" fill="#2a1a08"/></svg>';
+  },
+
+  /** Fabled: a tiny fairy: a glowing figure with four see-through wings that flutter. */
+  fairy() {
+    const body = uid('fairy'), glow = uid('glow');
+    return '<svg viewBox="-20 -20 40 40"><defs>' + radial(body, [[0, '#ffffff'], [0.5, '#fff3c8'], [1, 'rgba(255,200,240,0)']]) + glowFilter(glow, 1.5) + '</defs>'
+      + '<circle r="16" fill="url(#' + body + ')" opacity=".7"/>'
+      + '<g class="fwings"><ellipse cx="-8" cy="-6" rx="8" ry="5" fill="rgba(210,235,255,.6)" stroke="rgba(255,255,255,.8)" stroke-width=".5" transform="rotate(-30 -8 -6)"/>'
+      + '<ellipse cx="8" cy="-6" rx="8" ry="5" fill="rgba(210,235,255,.6)" stroke="rgba(255,255,255,.8)" stroke-width=".5" transform="rotate(30 8 -6)"/>'
+      + '<ellipse cx="-6" cy="3" rx="5" ry="3" fill="rgba(255,210,240,.55)" transform="rotate(25 -6 3)"/><ellipse cx="6" cy="3" rx="5" ry="3" fill="rgba(255,210,240,.55)" transform="rotate(-25 6 3)"/></g>'
+      + '<g filter="url(#' + glow + ')" fill="#fff"><circle cx="0" cy="-6" r="2.4"/><path d="M-2 -3 L2 -3 L4 7 L-4 7 Z"/></g></svg>';
+  },
+
+  /** Celestial: a full moon with craters, seas and a soft shadow on one side. */
+  moon() {
+    const g = uid('moon'), shade = uid('shade');
+    const craters = [[38, 34, 9], [62, 52, 6], [44, 66, 7], [66, 30, 4], [30, 54, 4], [56, 74, 3.5], [72, 64, 3]]
+      .map(([x, y, r]) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="rgba(140,130,110,.35)" stroke="rgba(255,250,235,.35)" stroke-width=".8"/>').join('');
+    return '<svg viewBox="0 0 100 100"><defs>' + radial(g, [[0, '#fffdf0'], [0.7, '#e2dcc6'], [1, '#a8a088']], 0.38, 0.35, 0.7)
+      + radial(shade, [[0.6, 'rgba(0,0,20,0)'], [1, 'rgba(0,0,20,.28)']], 0.32, 0.3, 0.9) + '</defs>'
+      + '<circle cx="50" cy="50" r="46" fill="url(#' + g + ')"/>'
+      + '<path d="M24 40 Q34 28 48 36 Q52 48 40 50 Q28 52 24 40 Z M54 58 Q66 50 74 60 Q70 72 58 70 Z" fill="rgba(150,140,118,.3)"/>'
+      + craters + '<circle cx="50" cy="50" r="46" fill="url(#' + shade + ')"/></svg>';
+  },
+
+  /** Relic: one of the stone tomb doors, w by h pixels: stone blocks, a carved frame and
+      columns of hieroglyphs with traces of gold. */
+  door(w, h, flip) {
+    const stone = uid('stone');
+    const glyphs = [
+      'M10 2 C6 2 6 8 10 9 C14 8 14 2 10 2 Z M4 10 L16 10 M10 9 L10 19',
+      'M2 9 Q10 3 18 9 Q10 13 2 9 Z M8 9 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0 M8 12 L7 18 M12 12 Q16 16 18 14',
+      'M6 8 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M3 15 Q10 11 17 15',
+      'M2 8 l3 -3 l3 3 l3 -3 l3 3 l3 -3 M2 14 l3 -3 l3 3 l3 -3 l3 3 l3 -3',
+      'M3 14 Q8 6 13 9 L18 7 L15 11 Q12 16 6 16 Z M8 16 L8 19 M11 16 L11 19',
+      'M10 4 a5 6 0 1 0 0.1 0 M4 8 L1 6 M4 12 L1 14 M16 8 L19 6 M16 12 L19 14 M10 4 L10 16',
+    ];
+    let carvings = '', blocks = '';
+    for (let y = 0; y < h; y += 64) blocks += '<line x1="0" y1="' + y + '" x2="' + r1(w) + '" y2="' + y + '" stroke="#241a0c" stroke-width="3"/>';
+    const cols = Math.max(2, Math.floor((w - 80) / 46));
+    for (let c = 0; c < cols; c++) {
+      const x = 44 + c * ((w - 88) / Math.max(1, cols - 1)) - 14;
+      for (let y = 50, i = 0; y < h - 60; y += 40, i++) {
+        const d = glyphs[(c * 3 + i) % glyphs.length];
+        carvings += '<g transform="translate(' + r1(x) + ' ' + y + ') scale(1.4)"><path d="' + d + '" fill="none" stroke="rgba(255,220,150,.22)" stroke-width="1.6" transform="translate(.7 .7)"/>'
+          + '<path d="' + d + '" fill="none" stroke="#1e160a" stroke-width="1.6"/></g>';
+      }
+    }
+    return '<svg viewBox="0 0 ' + r1(w) + ' ' + r1(h) + '" width="100%" height="100%" preserveAspectRatio="none"' + (flip ? ' style="transform:scaleX(-1)"' : '') + '><defs>'
+      + linear(stone, [[0, '#6a5532'], [0.6, '#4a3a22'], [1, '#2e2414']], 0, 0, 1, 0) + '</defs>'
+      + '<rect width="' + r1(w) + '" height="' + r1(h) + '" fill="url(#' + stone + ')"/>' + blocks
+      + '<rect x="18" y="18" width="' + r1(w - 36) + '" height="' + r1(h - 36) + '" fill="none" stroke="#1e160a" stroke-width="5"/>'
+      + '<rect x="21" y="21" width="' + r1(w - 36) + '" height="' + r1(h - 36) + '" fill="none" stroke="rgba(255,220,150,.18)" stroke-width="2"/>'
+      + carvings + '<circle cx="' + r1(w - 40) + '" cy="' + r1(h / 2) + '" r="14" fill="#8a6a2a" stroke="#1e160a" stroke-width="3"/></svg>';
+  },
+
+  /** Primordial: the molten young world's surface: dark crust drifting on glowing cracks. */
+  world() {
+    const clip = uid('clip'), glow = uid('glow');
+    let crust = '', cracks = '';
+    for (let i = 0; i < 14; i++) {
+      const x = between(5, 95), y = between(5, 95), s = between(6, 16);
+      let d = '';
+      for (let k = 0; k < 7; k++) {
+        const a = (k / 7) * 2 * Math.PI, r = s * between(0.6, 1);
+        d += (k ? ' L' : 'M') + r1(x + Math.cos(a) * r) + ' ' + r1(y + Math.sin(a) * r);
+      }
+      crust += '<path d="' + d + ' Z" fill="rgba(40,10,2,.78)"/>';
+    }
+    for (let i = 0; i < 9; i++) cracks += '<path d="' + jagged(between(0, 100), between(0, 100), between(0, 100), between(0, 100), 6, 8).d + '" stroke="#ffcf6b" stroke-width=".9" fill="none" filter="url(#' + glow + ')"/>';
+    return '<svg viewBox="0 0 100 100"><defs><clipPath id="' + clip + '"><circle cx="50" cy="50" r="50"/></clipPath>' + glowFilter(glow, 1) + '</defs>'
+      + '<g clip-path="url(#' + clip + ')"><g class="spin">' + crust + cracks + '</g></g></svg>';
+  },
+
+  // ---------- Bad tiers ----------
+
+  /** Dud: a little firework rocket: striped tube, cone and stick. */
+  rocket() {
+    return '<svg viewBox="0 0 12 44"><line x1="6" y1="22" x2="6" y2="44" stroke="#8a6a3a" stroke-width="1.5"/>'
+      + '<rect x="2" y="8" width="8" height="16" rx="1" fill="#d84a3a"/><rect x="2" y="12" width="8" height="2" fill="#fff"/><rect x="2" y="18" width="8" height="2" fill="#fff"/>'
+      + '<path d="M2 8 L6 0 L10 8 Z" fill="#ffd23f"/></svg>';
+  },
+
+  /** Dismal: a heavy storm cloud: puffs lit from above, dark underneath. */
+  cloud() {
+    const g = uid('cloud'), under = uid('under');
+    const puffs = [[60, 62, 32], [104, 46, 40], [152, 50, 36], [192, 66, 26], [36, 74, 22], [130, 70, 30], [84, 74, 28]];
+    return '<svg viewBox="0 0 230 100"><defs>' + linear(g, [[0, '#8a93a2'], [0.6, '#4a525e'], [1, '#2a3038']]) + linear(under, [[0, 'rgba(20,24,30,0)'], [1, 'rgba(20,24,30,.8)']]) + '</defs>'
+      + '<g fill="url(#' + g + ')">' + puffs.map(([x, y, r]) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '"/>').join('') + '</g>'
+      + '<rect x="10" y="66" width="210" height="34" rx="17" fill="url(#' + under + ')"/>'
+      + '<path d="M80 22 Q104 6 128 16" stroke="rgba(255,255,255,.25)" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+  },
+
+  /** Grim: a scythe: a curved wooden handle with two grips and a steel blade with a bright edge. */
+  scythe() {
+    const wood = uid('wood'), steel = uid('steel');
+    return '<svg viewBox="0 -10 200 310"><defs>' + linear(wood, [[0, '#7a5a34'], [0.5, '#4a3218'], [1, '#2a1a0a']], 0, 0, 1, 0)
+      + linear(steel, [[0, '#f0f4f8'], [0.35, '#9aa4b0'], [1, '#2a3038']], 0, 0, 0, 1) + '</defs>'
+      + '<path d="M106 300 C108 220 104 120 112 24" stroke="url(#' + wood + ')" stroke-width="9" fill="none" stroke-linecap="round"/>'
+      + '<path d="M106 200 L82 194 M108 116 L86 108" stroke="url(#' + wood + ')" stroke-width="7" stroke-linecap="round"/>'
+      + '<path d="M112 20 C76 -6 24 10 0 70 C30 40 74 34 116 48 Z" fill="url(#' + steel + ')" stroke="#1a1e24" stroke-width="1"/>'
+      + '<path d="M3 66 C30 34 74 30 114 44" stroke="rgba(255,255,255,.85)" stroke-width="1.4" fill="none"/>'
+      + '<rect x="104" y="16" width="16" height="12" rx="2" fill="#5a606a" stroke="#1a1e24"/></svg>';
+  },
+
+  /** Grim: the reaper, a hooded figure in a tattered robe with pale eyes in the dark of its hood. */
+  reaper() {
+    const robe = uid('robe'), glow = uid('glow');
+    return '<svg viewBox="0 0 200 320"><defs>' + linear(robe, [[0, '#24242c'], [0.6, '#0c0c10'], [1, 'rgba(5,5,7,0)']]) + glowFilter(glow, 2.5) + '</defs>'
+      + '<path d="M100 20 C70 20 52 48 50 84 C48 110 40 150 30 200 C22 240 14 280 8 320 L30 306 L48 320 L66 304 L86 320 L104 306 L122 320 L140 304 L160 320 L176 306 L192 320 C186 280 178 240 170 200 C160 150 152 110 150 84 C148 48 130 20 100 20 Z" fill="url(#' + robe + ')"/>'
+      + '<path d="M70 60 C80 40 120 40 130 60" stroke="rgba(160,170,190,.25)" stroke-width="2" fill="none"/>'
+      + '<path d="M100 44 C80 44 70 64 72 88 C76 104 88 112 100 112 C112 112 124 104 128 88 C130 64 120 44 100 44 Z" fill="#000"/>'
+      + '<g filter="url(#' + glow + ')" fill="#cfe8ff"><ellipse cx="90" cy="82" rx="3.5" ry="2.2"/><ellipse cx="110" cy="82" rx="3.5" ry="2.2"/></g>'
+      + '<path d="M140 110 C160 128 172 150 176 168 L160 176 C152 158 140 142 128 132 Z" fill="#14141a"/>'
+      + '<path d="M164 170 l-4 8 M169 169 l-3 9 M174 168 l-2 9" stroke="#d8d4c8" stroke-width="2" stroke-linecap="round"/></svg>';
+  },
+
+  /** Grim: an hourglass with a turned wooden frame. Its sand classes (sand-top, sand-fall,
+      sand-bottom) are animated by effects.css. */
+  hourglass() {
+    const wood = uid('wood'), glass = uid('glass');
+    return '<svg viewBox="0 0 60 90"><defs>' + linear(wood, [[0, '#8a6a3a'], [1, '#3a2a14']]) + linear(glass, [[0, 'rgba(255,255,255,.35)'], [1, 'rgba(255,255,255,0)']], 0, 0, 1, 0) + '</defs>'
+      + '<path d="M10 8 L50 8 L32 45 L50 82 L10 82 L28 45 Z" fill="rgba(200,220,255,.1)"/>'
+      + '<polygon class="sand-top" points="14,12 46,12 30,43" fill="#e0c88e"/>'
+      + '<line class="sand-fall" x1="30" y1="44" x2="30" y2="80" stroke="#e0c88e" stroke-width="1.6" stroke-dasharray="2 3"/>'
+      + '<polygon class="sand-bottom" points="12,80 48,80 30,62" fill="#e0c88e"/>'
+      + '<path d="M10 8 L50 8 L32 45 L50 82 L10 82 L28 45 Z" fill="none" stroke="#d8e2ee" stroke-width="1.4"/>'
+      + '<path d="M14 12 L27 40 M14 78 L26 54" stroke="url(#' + glass + ')" stroke-width="2"/>'
+      + '<rect x="2" y="1" width="56" height="7" rx="2" fill="url(#' + wood + ')"/><rect x="2" y="82" width="56" height="7" rx="2" fill="url(#' + wood + ')"/>'
+      + [5, 52].map(x => '<path d="M' + x + ' 8 q3 10 0 18 q-3 10 0 19 q3 10 0 19 q-3 9 0 18" stroke="url(#' + wood + ')" stroke-width="3" fill="none"/>').join('') + '</svg>';
+  },
+
+  /** Haunted: a see-through ghost with wispy tails, little arms and hollow, glowing eyes. */
+  ghost() {
+    const g = uid('ghost'), inner = uid('inner'), glow = uid('glow');
+    return '<svg viewBox="-14 0 148 162"><defs>' + linear(g, [[0, 'rgba(246,250,255,.97)'], [0.6, 'rgba(214,228,255,.8)'], [1, 'rgba(190,210,255,0)']])
+      + radial(inner, [[0, 'rgba(160,190,255,0)'], [1, 'rgba(120,150,220,.35)']]) + glowFilter(glow, 2) + '</defs>'
+      + '<path d="M16 70 C2 76 -10 92 -6 102 C4 94 12 88 22 86 Z M104 70 C118 76 130 92 126 102 C116 94 108 88 98 86 Z" fill="url(#' + g + ')"/>'
+      + '<path d="M60 8 C28 8 14 34 14 64 L14 120 C14 132 8 142 2 150 C14 150 24 144 30 136 C34 146 42 156 50 158 C54 150 58 142 60 136 C64 146 72 156 82 156 C84 146 88 138 92 132 C100 140 110 146 118 146 C110 136 106 126 106 114 L106 64 C106 34 92 8 60 8 Z" fill="url(#' + g + ')"/>'
+      + '<path d="M60 8 C28 8 14 34 14 64 L14 120 L106 120 L106 64 C106 34 92 8 60 8 Z" fill="url(#' + inner + ')"/>'
+      + '<path d="M30 30 Q40 16 56 14" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>'
+      + '<ellipse cx="44" cy="58" rx="9" ry="13" fill="#0a0d16"/><ellipse cx="76" cy="58" rx="9" ry="13" fill="#0a0d16"/>'
+      + '<g filter="url(#' + glow + ')" fill="#8fc4ff"><circle cx="45" cy="61" r="2.6"/><circle cx="77" cy="61" r="2.6"/></g>'
+      + '<ellipse cx="60" cy="90" rx="8" ry="11" fill="#0a0d16"/></svg>';
+  },
+
+  /** Cursed: a wax candle with drips (its green flame is drawn by CSS). */
+  candle() {
+    const wax = uid('wax');
+    return '<svg viewBox="0 0 14 40"><defs>' + linear(wax, [[0, '#b8b09a'], [0.4, '#f6f0dc'], [1, '#a8a088']], 0, 0, 1, 0) + '</defs>'
+      + '<path d="M2 6 Q2 4 4 4 L10 4 Q12 4 12 6 L12 40 L2 40 Z" fill="url(#' + wax + ')"/>'
+      + '<path d="M3 5 Q2.6 12 4 15 Q5.4 12 5 6 Z M9 5 Q9 17 10.6 19 Q12 16 11.2 6 Z" fill="#f6f0dc"/>'
+      + '<ellipse cx="7" cy="5" rx="5" ry="1.6" fill="#e8e0c8"/><line x1="7" y1="5" x2="7" y2="1" stroke="#222" stroke-width="1"/></svg>';
+  },
+
+  /** Abyssal: an anglerfish, lit only by its own lure: huge jaws full of needle teeth, a small
+      dead eye and ragged fins. The lure's light is at (40, 20). */
+  angler() {
+    const lit = uid('lit'), glow = uid('glow');
+    let teeth = '';
+    for (let i = 0; i < 9; i++) {
+      const t = i / 8;
+      const ux = 110 - t * 46, uy = 84 + t * 36;   // along the upper jaw
+      teeth += '<path d="M' + r1(ux) + ' ' + r1(uy) + ' l' + r1(-2 + t * 3) + ' ' + r1(12 + 4 * Math.sin(i)) + ' l4 -11 Z"/>';
+      const lx = 64 + t * 52, ly = 150 + t * 10;   // along the lower jaw
+      teeth += '<path d="M' + r1(lx) + ' ' + r1(ly) + ' l2 ' + r1(-12 - 4 * Math.cos(i)) + ' l4 12 Z"/>';
+    }
+    return '<svg viewBox="0 0 300 220"><defs>' + radial(lit, [[0, '#2a4048'], [0.35, '#0c161c'], [1, '#020406']], 0.13, 0.09, 0.9) + glowFilter(glow, 3) + '</defs>'
+      + '<g class="abody">'
+      + '<path d="M150 58 L160 30 L172 56 L186 34 L194 62 L210 44 L214 72 Z" fill="url(#' + lit + ')"/>'
+      + '<path d="M110 80 C150 50 220 60 260 100 C276 116 286 128 300 118 L296 164 C286 154 276 152 262 162 C220 196 150 196 118 170 C100 176 78 172 60 150 L70 146 C86 158 102 160 116 154 L66 120 Z" fill="url(#' + lit + ')" stroke="rgba(120,200,210,.25)" stroke-width="1"/>'
+      + '<path d="M66 120 L118 170" stroke="#000" stroke-width="3"/>'
+      + '<path d="M190 150 C200 170 220 176 236 172 C226 160 214 152 200 146 Z" fill="#0a1418"/>'
+      + '<g fill="#d8d6c4" opacity=".9">' + teeth + '</g>'
+      + '<circle cx="142" cy="94" r="7" fill="#101a18" stroke="rgba(150,220,210,.4)"/><circle cx="140" cy="92" r="1.8" fill="#9fffe8"/></g>'
+      + '<path d="M118 82 C100 40 70 14 40 20" stroke="#1a2a2e" stroke-width="2.5" fill="none"/>'
+      + '<circle cx="40" cy="20" r="14" fill="rgba(120,255,220,.25)" filter="url(#' + glow + ')"/>'
+      + '<circle cx="40" cy="20" r="6" fill="#e8fff8" filter="url(#' + glow + ')"/></svg>';
+  },
+
+  /** Abyssal: the giant eye: a wet dark eyeball with veins, a striped amber iris with a slit
+      pupil and highlights (the iris group looks around), and heavy lids. */
+  eye() {
+    const sclera = uid('sclera'), iris = uid('iris'), clip = uid('clip'), glow = uid('glow');
+    const shape = 'M10 75 Q150 -25 290 75 Q150 175 10 75 Z';
+    let stripes = '', veins = '';
+    for (let i = 0; i < 64; i++) {
+      const a = (i / 64) * 2 * Math.PI;
+      stripes += '<line x1="' + r1(150 + Math.cos(a) * 12) + '" y1="' + r1(75 + Math.sin(a) * 12) + '" x2="' + r1(150 + Math.cos(a) * 42) + '" y2="' + r1(75 + Math.sin(a) * 42)
+        + '" stroke="' + (i % 2 ? 'rgba(90,30,0,.45)' : 'rgba(255,240,170,.3)') + '" stroke-width="' + (i % 3 ? 1 : 1.8) + '"/>';
+    }
+    for (let i = 0; i < 12; i++) {
+      const left = i % 2 === 0, x = left ? 14 : 286, y = between(55, 95);
+      veins += '<path d="' + jagged(x, y, left ? between(70, 100) : between(200, 230), y + between(-25, 25), 6, 6).d + '" stroke="rgba(255,70,30,.4)" stroke-width="' + r1(between(0.6, 1.6)) + '" fill="none"/>';
+    }
+    return '<svg viewBox="0 0 300 150"><defs>' + radial(sclera, [[0, '#4a2410'], [0.7, '#1e0a04'], [1, '#080200']])
+      + radial(iris, [[0, '#fff6b0'], [0.3, '#ffcc33'], [0.7, '#e07a00'], [1, '#5a2000']]) + '<clipPath id="' + clip + '"><path d="' + shape + '"/></clipPath>' + glowFilter(glow, 3) + '</defs>'
+      + '<path d="' + shape + '" fill="url(#' + sclera + ')"/>'
+      + '<g clip-path="url(#' + clip + ')">' + veins
+      + '<g class="iris"><circle cx="150" cy="75" r="46" fill="#ffb000" opacity=".35" filter="url(#' + glow + ')"/>'
+      + '<circle cx="150" cy="75" r="44" fill="url(#' + iris + ')"/>' + stripes
+      + '<circle cx="150" cy="75" r="44" fill="none" stroke="#2a0a00" stroke-width="4"/>'
+      + '<ellipse cx="150" cy="75" rx="7" ry="38" fill="#000"/>'
+      + '<ellipse cx="132" cy="55" rx="10" ry="6" fill="rgba(255,255,255,.75)" transform="rotate(-25 132 55)"/><circle cx="168" cy="94" r="3" fill="rgba(255,255,255,.4)"/></g></g>'
+      + '<path d="M4 72 Q150 -42 296 72" stroke="#2a1206" stroke-width="6" fill="none"/><path d="M18 58 Q150 -50 282 58" stroke="rgba(90,50,20,.6)" stroke-width="2" fill="none"/>'
+      + '<path d="M8 78 Q150 184 292 78" stroke="#2a1206" stroke-width="5" fill="none"/><path d="M26 92 Q150 186 274 92" stroke="rgba(90,50,20,.5)" stroke-width="2" fill="none"/></svg>';
+  },
+};
+
+// Little shapes for particles (fill and stroke take the particle's colour).
+const SHAPES = {
+  petal: '<svg viewBox="0 0 20 20"><path d="M10 1 C16 6 16 14 10 19 C4 14 4 6 10 1 Z" fill="currentColor"/><path d="M10 4 L10 16" stroke="rgba(255,255,255,.5)" stroke-width=".8"/></svg>',
+  flower: '<svg viewBox="-10 -10 20 20">' + [0, 72, 144, 216, 288].map(a => '<ellipse cx="0" cy="-5" rx="3.4" ry="5" fill="currentColor" transform="rotate(' + a + ')"/>').join('')
+        + '<circle r="2.6" fill="#ffe27a"/><circle r="1" cx="-.6" cy="-.6" fill="#fff"/></svg>',
+  snowflake: '<svg viewBox="-10 -10 20 20"><g stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none">'
+        + [0, 60, 120, 180, 240, 300].map(a => '<g transform="rotate(' + a + ')"><path d="M0 0 L0 -9 M0 -5 L-2.5 -7.5 M0 -5 L2.5 -7.5"/></g>').join('') + '</g></svg>',
+  feather: '<svg viewBox="0 0 40 14"><path d="M1 7 C10 0 30 1 39 7 C30 13 10 14 1 7 Z" fill="currentColor"/><path d="M1 7 L37 7" stroke="rgba(150,120,80,.6)" stroke-width=".8"/>'
+        + '<path d="M10 7 l3 -4 M16 7 l3 -4 M22 7 l3 -4 M10 7 l3 4 M16 7 l3 4 M22 7 l3 4" stroke="rgba(150,120,80,.3)" stroke-width=".5"/></svg>',
+};
+
+/** Fine grain for stone, as an SVG filter. */
+function filterNoise(id) {
+  return '<filter id="' + id + '"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" result="n"/>'
+       + '<feColorMatrix in="n" type="matrix" values="0 0 0 0 .2  0 0 0 0 .18  0 0 0 0 .14  0 0 0 -.9 1.1"/></filter>';
+}
