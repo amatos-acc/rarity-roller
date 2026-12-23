@@ -42,7 +42,7 @@
     #more:hover { color: #e8eaed; }
     #found-new { color: #7fd17f; font-weight: 600; text-align: center; padding-top: 6px; }
     #found-new:empty { display: none; }
-    #result.empty .top, #result.empty .featured, #result.empty #more { display: none; }
+    #result.empty .top, #result.empty .featured, #result.empty #more, #result.empty #next-tier { display: none; }
     #result.empty #number { color: #5f6670; margin: 1.5rem 0 .25rem; }
     #total { color: #9aa0a6; margin-top: 1rem; }
     #total b { color: #e8eaed; font-variant-numeric: tabular-nums; }
@@ -96,7 +96,7 @@
     #roll { position: relative; z-index: 2; }  /* stays clickable (as Skip) above the dimmed page */
     #result.spinning { cursor: pointer; }
     #result.spinning .top, #result.spinning .featured, #result.spinning #more,
-    #result.spinning #matches, #result.spinning #found-new { visibility: hidden; }
+    #result.spinning #matches, #result.spinning #found-new, #result.spinning #next-tier { visibility: hidden; }
     #result.spinning #number { color: #c4c7cc; }
     #result.shake { animation: shake .09s linear infinite; }
     @keyframes shake {
@@ -182,6 +182,15 @@
       to   { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.2); opacity: 0; }
     }
     /* Records: new personal best / worst, and the line under the total */
+    /* "Next tier" bar: how far the roll got from its tier's start toward the next tier. */
+    #next-tier { margin: .5rem auto .25rem; max-width: 26rem; }
+    #next-tier .bar { height: 8px; border-radius: 4px; background: #2c313a; overflow: hidden;
+                      border-right: 3px solid var(--next, #2c313a); }
+    #next-fill { display: block; height: 100%; width: 0; background: var(--tier); border-radius: 4px 0 0 4px;
+                 transition: width .6s ease-out; }
+    #next-text { text-align: center; color: #9aa0a6; font-size: .8rem; margin-top: .3rem; }
+    #next-tier.close #next-text { color: #e8eaed; font-weight: 600; }
+    @media (prefers-reduced-motion: reduce) { #next-fill { transition: none; } }
     #card-note { text-align: center; color: #9aa0a6; font-size: .85rem; font-style: italic; }
     #card-note:empty, #record-badge:empty { display: none; }
     #record-badge { text-align: center; font-weight: 700; padding-top: 6px; }
@@ -293,6 +302,10 @@
       </div>
       <div id="number" class="fx-number">?</div>
       <div id="card-odds">Press Roll to start</div>
+      <div id="next-tier" hidden>
+        <div class="bar"><span id="next-fill"></span></div>
+        <div id="next-text"></div>
+      </div>
       <div id="card-note"></div>
       <div class="featured">
         <div class="label">Rarest match</div>
@@ -601,8 +614,11 @@
   let otherCount = 0;
 
   /** Fills the card with one roll. Matches arrive rarest first, so matches[0] is the featured one. */
+  let rollShown = null;  // the roll on the card now, so a late tier list draws the right bar
+
   function showCard(roll, newIds) {
     const card = $('result');
+    rollShown = roll;
     const tierIndex = TIERS.indexOf(roll.tier);
     card.classList.remove('empty');
     card.style.setProperty('--tier', colorOf(roll.tier));
@@ -615,6 +631,7 @@
     $('card-points').textContent = '+' + fmtPoints(roll.points);
     $('number').textContent = roll.display;
     $('card-odds').textContent = oddsOf(roll);
+    showNextTier(roll);
 
     const best = roll.matches[0];
     const star = document.createElement('span');
@@ -642,6 +659,52 @@
     $('found-new').textContent = newIds.length === 0 ? ''
         : newIds.length === 1 ? '1 new category for your collection!'
         : newIds.length + ' new categories for your collection!';
+  }
+
+  /**
+   * The "next tier" bar under the odds. A tier covers a range of points, from its own
+   * minimum up to where the next tier starts; the bar shows how far into that range this
+   * roll got, and the text says how many more points the next tier needs. Mythic has no
+   * next tier, so its bar is simply full. Bad tiers work the same way: "next" is the
+   * tier one step less bad, so Bleak's bar fills toward Dud.
+   */
+  function showNextTier(roll) {
+    const box = $('next-tier');
+    box.hidden = true;
+    box.classList.remove('close');
+    if (!tierInfo) {               // the cutoffs haven't arrived yet: draw the bar once they do
+      loadTiers().then(() => { if (tierInfo && rollShown === roll) showNextTier(roll); });
+      return;
+    }
+    const i = tierInfo.findIndex(t => t.name === roll.tier);
+    if (i < 0) return;
+    const here = Math.round(tierInfo[i].minPoints * 100);   // all sums in hundredths of a point
+    const points = Math.round(roll.points * 100);
+    const next = tierInfo[i + 1];
+    const fill = $('next-fill');
+    if (!next) {
+      fill.style.width = '100%';
+      box.style.setProperty('--next', colorOf(roll.tier));
+      $('next-text').textContent = roll.tier + ' is the top tier. Nothing beats this.';
+    } else if (tierInfo[i].maxPoints === tierInfo[i].minPoints) {
+      // Oblivion is one exact score (the lowest possible), so there is no range to fill.
+      fill.style.width = '0%';
+      box.style.setProperty('--next', colorOf(next.name));
+      $('next-text').textContent = 'The lowest score possible. Any higher score is ' + next.name + '.';
+    } else {
+      const goal = Math.round(next.minPoints * 100);
+      // Rounded down, so a roll 0.01 short never claims 100%.
+      const percent = Math.max(0, Math.min(99, Math.floor(100 * (points - here) / (goal - here))));
+      fill.style.width = percent + '%';
+      box.style.setProperty('--next', colorOf(next.name));
+      $('next-text').textContent = percent + '% of the way to ' + next.name + ' · '
+          + fmtPoints((goal - points) / 100) + ' points to go';
+      if (percent >= 90) {
+        box.classList.add('close');
+        $('next-text').textContent = 'So close! ' + $('next-text').textContent;
+      }
+    }
+    box.hidden = false;
   }
 
   function updateMore() {
@@ -1417,6 +1480,16 @@
   // ---------- Details view ----------
   // Every roll tier and category tier, with the cutoffs from /api/tiers (loaded once).
   let tierInfo = null;
+  let tiersLoading = null;
+  /** Fetches the tier cutoffs once; the Details tab and the "next tier" bar share them. */
+  function loadTiers() {
+    if (!tiersLoading) {
+      tiersLoading = fetch('/api/tiers').then(r => r.json())
+          .then(list => { tierInfo = list; })
+          .catch(() => { tiersLoading = null; });   // the server isn't reachable; try again later
+    }
+    return tiersLoading;
+  }
   const OUTCOMES = 200000001;   // every possible roll, from -1,000,000.00 to 1,000,000.00
   const fmt2 = x => x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -1444,13 +1517,8 @@
   }
 
   async function renderDetails() {
-    if (!tierInfo) {
-      try {
-        tierInfo = await (await fetch('/api/tiers')).json();
-      } catch (e) {
-        return;   // the server isn't reachable; try again next time the tab opens
-      }
-    }
+    await loadTiers();
+    if (!tierInfo) return;   // the server isn't reachable; try again next time the tab opens
     const byName = new Map(tierInfo.map(t => [t.name, t]));
 
     // Roll tiers, best first like the History tab: Mythic down to Common, then Dull down to Oblivion.
@@ -1522,6 +1590,7 @@
   renderRecentChecks();
 
   // Load every category once, for the Collection.
+  loadTiers();
   fetch('/api/categories')
       .then(r => r.json())
       .then(list => {
