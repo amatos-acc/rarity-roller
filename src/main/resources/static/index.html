@@ -702,8 +702,8 @@
   // ---------- What each match adds ----------
   // A roll's points: its rarest match in full, the next half, the next a quarter ... (Points.java).
   // Matches arrive rarest first, so match number i (0 = rarest) adds points / 2^i.
-  const SHARES = ['full', '½', '¼', '⅛'];
-  const shareOf = i => SHARES[i] || (i < 14 ? '1/' + fmt(2 ** i) : 'a tiny share');
+  // Written 1/2, 1/4, 1/8 ... like the smaller shares (1/16, 1/32), never ½ or ¼.
+  const shareOf = i => i === 0 ? 'full' : i < 14 ? '1/' + fmt(2 ** i) : 'a tiny share';
   /** What match number i adds: "+204,124.00", or "+<0.01" once halving has made it vanish. */
   function addedText(c, i) {
     const added = c.points / 2 ** i;
@@ -761,7 +761,7 @@
     // Light text on the two darkest badges.
     $('card-tier').style.color = roll.tier === 'Abyssal' || roll.tier === 'Oblivion' ? '#e8eaed' : '';
     $('card-points').textContent = '+' + fmtRoll(roll.points);
-    $('card-points').title = 'The rarest match counts in full, the next ½, the next ¼, and so on';
+    $('card-points').title = 'The rarest match counts in full, the next 1/2, the next 1/4, and so on';
     $('number').textContent = roll.display;
     $('card-odds').textContent = oddsOf(roll);
     showNextTier(roll);
