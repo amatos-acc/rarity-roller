@@ -405,7 +405,7 @@
     badge.textContent = roll.tier;
     badge.style.color = roll.tier === 'Abyssal' || roll.tier === 'Oblivion' ? '#e8eaed' : '';
     card.querySelector('.fx-number').textContent = roll.display;
-    card.querySelector('.pts').textContent = '+' + fmtPoints(roll.points) + ' points';
+    card.querySelector('.pts').textContent = rollPointsText(roll.points);
     const best = roll.matches[0];
     card.querySelector('.best').textContent = best ? '★ ' + best.name : '';
     card.querySelector('.best').title = best ? best.description : '';

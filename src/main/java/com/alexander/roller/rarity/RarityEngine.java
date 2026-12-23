@@ -52,7 +52,7 @@ public class RarityEngine {
             total += Math.log10(m.oneIn());
             each[i] = m.pointsHundredths();
         }
-        long points = Points.combine(each, each.length); // rarest in full, then halves
+        long points = Points.combine(each, each.length); // ten-thousandths: rarest in full, then halves
         return new RarityResult(List.copyOf(matches), best, points, leaderboard.tier(points),
                 leaderboard.oneIn(points), leaderboard.bottomOneIn(points), Math.log10(best.oneIn()), total);
     }

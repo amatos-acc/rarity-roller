@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.NavigableMap;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import java.util.zip.GZIPInputStream;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -20,14 +21,14 @@ import com.alexander.roller.roll.Roll;
 
 /**
  * Every possible roll ranked by its points, read from
- * leaderboard.csv, which LeaderboardCalculator writes.
+ * leaderboard.csv.gz (a gzipped CSV), which LeaderboardCalculator writes.
  *
  * <p>It answers "how many of the 200,000,001 rolls score at least this many points?".
  * That gives a roll's honest "1 in X", and with each tier's roll target (the "even steps"
  * split in {@link Tier}) the fewest points needed for each tier.
  *
- * <p>All points here are in hundredths of a point (36.41 points → 3641), like
- * {@link RarityResult#pointsHundredths()}.
+ * <p>All points here are in ten-thousandths of a point (36.4123 points → 364,123), like
+ * {@link RarityResult#pointsTenThousandths()}.
  */
 @Component
 public class Leaderboard {
@@ -42,7 +43,7 @@ public class Leaderboard {
     private final Map<Tier, Long> minPoints = new EnumMap<>(Tier.class);
 
     /**
-     * Loads leaderboard.csv. The app refuses to start if the file was made with
+     * Loads leaderboard.csv.gz. The app refuses to start if the file was made with
      * different categories or points, so tiers can never be based on stale counts.
      */
     @Autowired
@@ -169,9 +170,10 @@ public class Leaderboard {
     private static NavigableMap<Long, Long> load(String expectedFingerprint) {
         NavigableMap<Long, Long> rows = new TreeMap<>();
         String fingerprint = null;
-        try (InputStream in = Leaderboard.class.getResourceAsStream("/leaderboard.csv")) {
-            if (in == null) throw new IllegalStateException("leaderboard.csv is missing. Run LeaderboardCalculator.");
-            BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+        try (InputStream in = Leaderboard.class.getResourceAsStream("/leaderboard.csv.gz")) {
+            if (in == null) throw new IllegalStateException("leaderboard.csv.gz is missing. Run LeaderboardCalculator.");
+            // 1.2 million rows: gzipped it is a few megabytes instead of about twenty.
+            BufferedReader reader = new BufferedReader(new InputStreamReader(new GZIPInputStream(in), StandardCharsets.UTF_8));
             String line;
             while ((line = reader.readLine()) != null) {
                 if (line.startsWith(FINGERPRINT_PREFIX)) fingerprint = line.substring(FINGERPRINT_PREFIX.length()).trim();
@@ -183,7 +185,7 @@ public class Leaderboard {
             throw new UncheckedIOException(e);
         }
         if (!expectedFingerprint.equals(fingerprint)) {
-            throw new IllegalStateException("leaderboard.csv is out of date (categories or points changed)."
+            throw new IllegalStateException("leaderboard.csv.gz is out of date (categories or points changed)."
                     + " Run LeaderboardCalculator.");
         }
         return rows;

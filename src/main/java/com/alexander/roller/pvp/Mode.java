@@ -7,6 +7,7 @@ import java.util.function.ToLongFunction;
 
 import com.alexander.roller.api.RollController.CategoryView;
 import com.alexander.roller.api.RollController.RollResponse;
+import com.alexander.roller.rarity.Points;
 
 /**
  * The PvP game modes. Every mode plays the same way (everyone rolls, the cards reveal
@@ -45,8 +46,8 @@ public enum Mode {
      * @param bounty the bounty category (only Category Bounty uses it)
      */
     public List<String> winners(Map<String, RollResponse> rolls, CategoryView bounty) {
-        // Points as whole hundredths, so two equal totals always compare as exactly equal.
-        ToLongFunction<String> points = id -> Math.round(rolls.get(id).points() * 100);
+        // Points as whole ten-thousandths, so two equal totals always compare as exactly equal.
+        ToLongFunction<String> points = id -> Math.round(rolls.get(id).points() * Points.SCALE);
         List<String> field = List.copyOf(rolls.keySet());
         if (this == BOUNTY) {
             List<String> hunters = field.stream().filter(id -> hits(rolls.get(id), bounty)).toList();
@@ -64,7 +65,7 @@ public enum Mode {
      * end up together at the end.
      */
     public List<String> revealOrder(Map<String, RollResponse> rolls, CategoryView bounty) {
-        Comparator<String> byPoints = Comparator.comparingLong(id -> Math.round(rolls.get(id).points() * 100));
+        Comparator<String> byPoints = Comparator.comparingLong(id -> Math.round(rolls.get(id).points() * Points.SCALE));
         Comparator<String> worstFirst = this == LIMBO ? byPoints.reversed() : byPoints;
         if (this == BOUNTY) {
             // Bounty hunters beat everyone else, so they open after everyone else.

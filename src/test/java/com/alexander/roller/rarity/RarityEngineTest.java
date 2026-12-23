@@ -108,19 +108,20 @@ class RarityEngineTest {
             for (int i = 0; i < r.matches().size(); i++) {
                 expected += r.matches().get(i).pointsHundredths() / Math.pow(2, i);
             }
-            assertEquals(Math.round(expected), r.pointsHundredths(), v);
+            // Category points are hundredths; the roll keeps four decimals (ten-thousandths).
+            assertEquals(Math.round(expected * 100), r.pointsTenThousandths(), v);
             // Never more than twice the rarest match, however many categories pile up.
-            assertTrue(r.pointsHundredths() < 2 * r.best().pointsHundredths(), v);
+            assertTrue(r.pointsTenThousandths() < 2 * 100 * r.best().pointsHundredths(), v);
         }
     }
 
     @Test
     void rollTierComesFromPoints() {
-        // ...but the roll 3.14 is Legendary: 12,586.52 points from 59 matches, led by Pi,
+        // ...but the roll 3.14 is Legendary: 12,586.5242 points from 59 matches, led by Pi,
         // and only 29 other rolls score at least as much.
         RarityResult pi = roll("3.14");
-        assertEquals(1_258_652, pi.pointsHundredths());
-        assertEquals(12_586.52, pi.points());
+        assertEquals(125_865_242, pi.pointsTenThousandths());
+        assertEquals(12_586.5242, pi.points());
         assertEquals(Tier.LEGENDARY, pi.tier());
 
         // The four Mythic rolls: 0.00, -40.00 (where Celsius meets Fahrenheit) and the two ends.
@@ -135,8 +136,8 @@ class RarityEngineTest {
         // A roll's tier and odds always agree with the leaderboard.
         for (String v : new String[] {"482,019.55", "-995,377.77", "12,321.00", "777,777.77"}) {
             RarityResult r = roll(v);
-            assertEquals(leaderboard.tier(r.pointsHundredths()), r.tier(), v);
-            assertEquals(leaderboard.oneIn(r.pointsHundredths()), r.oneIn(), v);
+            assertEquals(leaderboard.tier(r.pointsTenThousandths()), r.tier(), v);
+            assertEquals(leaderboard.oneIn(r.pointsTenThousandths()), r.oneIn(), v);
         }
     }
 

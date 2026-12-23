@@ -26,14 +26,23 @@ public final class Points {
      * formula, change the name, and the app refuses to start until the leaderboard is
      * counted again.
      */
-    static final String FORMULA = "diminishing-halves-v1";
+    static final String FORMULA = "diminishing-halves-v2-4dp";
+
+    /**
+     * Roll points are counted in ten-thousandths (36.4123 points → 364,123), not the
+     * hundredths that each category's own points use. The halving makes fractions of a
+     * hundredth, and keeping four decimals keeps them: that took the leaderboard from 52,475
+     * different totals to 1,218,273, and two random rolls now tie 1 time in 153,502 instead
+     * of 1 in 1,657.
+     */
+    public static final long SCALE = 10_000;
 
     private Points() {}
 
     /**
-     * The combined points, in hundredths, of categories worth {@code points[0..count)}
-     * hundredths each, in any order. The array's first {@code count} entries are sorted
-     * in place (callers pass a scratch array).
+     * The combined points, in ten-thousandths ({@link #SCALE}), of categories worth
+     * {@code points[0..count)} hundredths each, in any order. The array's first
+     * {@code count} entries are sorted in place (callers pass a scratch array).
      */
     public static long combine(long[] points, int count) {
         Arrays.sort(points, 0, count);              // smallest first, so the rarest is last
@@ -43,6 +52,6 @@ public final class Points {
             total += points[i] * weight;
             weight /= 2;                             // halves are exact in a double
         }
-        return Math.round(total);
+        return Math.round(total * (SCALE / 100));   // hundredths → ten-thousandths
     }
 }

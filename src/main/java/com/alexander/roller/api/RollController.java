@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.alexander.roller.rarity.Leaderboard;
+import com.alexander.roller.rarity.Points;
 import com.alexander.roller.rarity.RarityEngine;
 import com.alexander.roller.rarity.Tier;
 import com.alexander.roller.roll.Roll;
@@ -114,10 +115,10 @@ public class RollController {
         return Arrays.stream(all).map(t -> {
             long categories = rarity.categories().stream().filter(c -> rarity.odds().tier(c) == t).count();
             boolean top = t.ordinal() == all.length - 1;
-            // A tier ends one hundredth of a point below where the next one starts.
-            Double maxPoints = top ? null : (leaderboard.minPoints(all[t.ordinal() + 1]) - 1) / 100.0;
+            // A tier ends one ten-thousandth of a point below where the next one starts.
+            Double maxPoints = top ? null : (leaderboard.minPoints(all[t.ordinal() + 1]) - 1) / (double) Points.SCALE;
             return new TierView(t.label(), t.isBad(), t.isBad() ? null : finite(t.maxOneIn()), categories,
-                    finite(t.rollOneIn()), leaderboard.minPoints(t) / 100.0, maxPoints, leaderboard.rollsInTier(t));
+                    finite(t.rollOneIn()), leaderboard.minPoints(t) / (double) Points.SCALE, maxPoints, leaderboard.rollsInTier(t));
         }).toList();
     }
 

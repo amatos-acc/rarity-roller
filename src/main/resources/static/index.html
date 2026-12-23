@@ -506,6 +506,11 @@
   // Points always show 2 decimals: 1.41, 10,586.62.
   const fmtPoints = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const pointsText = n => '+' + fmtPoints(n) + ' points';
+  // A roll's own total keeps four decimals (the server counts it in ten-thousandths, see
+  // Points.java), so two rolls that look tied on the card really are tied: 16,690.9980.
+  // Each category's own points stay at two decimals.
+  const fmtRoll = n => n.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+  const rollPointsText = n => '+' + fmtRoll(n) + ' points';
   // How rare a roll is overall: the share of all possible rolls that score at least as
   // many points. Common rolls read as a percentage, rarer ones as "1 in X".
   const rollOdds = x => {
@@ -690,7 +695,7 @@
     link.title = 'Show this roll';
     const number = document.createElement('b');
     number.textContent = best.display;
-    link.append('Personal best: ', number, ' · ' + best.tier + ' · ' + fmtPoints(best.points) + ' points');
+    link.append('Personal best: ', number, ' · ' + best.tier + ' · ' + fmtRoll(best.points) + ' points');
     link.addEventListener('click', () => showPast(best));
     $('best-line').replaceChildren(link);
   }
@@ -700,10 +705,10 @@
   // Matches arrive rarest first, so match number i (0 = rarest) adds points / 2^i.
   const SHARES = ['full', '½', '¼', '⅛'];
   const shareOf = i => SHARES[i] || (i < 14 ? '1/' + fmt(2 ** i) : 'a tiny share');
-  /** What match number i adds: "+2,041.24", or "+<0.01" once halving has made it vanish. */
+  /** What match number i adds: "+2,041.2400", or "+<0.0001" once halving has made it vanish. */
   function addedText(c, i) {
     const added = c.points / 2 ** i;
-    return added < 0.005 ? '+<0.01' : '+' + fmtPoints(added);
+    return added < 0.00005 ? '+<0.0001' : '+' + fmtRoll(added);
   }
 
   function item(c, isNew, i) {
@@ -756,7 +761,7 @@
     $('card-tier').textContent = roll.tier;
     // Light text on the two darkest badges.
     $('card-tier').style.color = roll.tier === 'Abyssal' || roll.tier === 'Oblivion' ? '#e8eaed' : '';
-    $('card-points').textContent = '+' + fmtPoints(roll.points);
+    $('card-points').textContent = '+' + fmtRoll(roll.points);
     $('card-points').title = 'The rarest match counts in full, the next ½, the next ¼, and so on';
     $('number').textContent = roll.display;
     $('card-odds').textContent = oddsOf(roll);
@@ -811,8 +816,8 @@
     }
     const i = tierInfo.findIndex(t => t.name === roll.tier);
     if (i < 0) return;
-    const here = Math.round(tierInfo[i].minPoints * 100);   // all sums in hundredths of a point
-    const points = Math.round(roll.points * 100);
+    const here = Math.round(tierInfo[i].minPoints * 10000);   // all sums in ten-thousandths of a point
+    const points = Math.round(roll.points * 10000);
     const next = tierInfo[i + 1];
     const fill = $('next-fill');
     if (!next) {
@@ -825,13 +830,13 @@
       box.style.setProperty('--next', colorOf(next.name));
       $('next-text').textContent = 'The lowest score possible. Any higher score is ' + next.name + '.';
     } else {
-      const goal = Math.round(next.minPoints * 100);
-      // Rounded down, so a roll 0.01 short never claims 100%.
+      const goal = Math.round(next.minPoints * 10000);
+      // Rounded down, so a roll 0.0001 short never claims 100%.
       const percent = Math.max(0, Math.min(99, Math.floor(100 * (points - here) / (goal - here))));
       fill.style.width = percent + '%';
       box.style.setProperty('--next', colorOf(next.name));
       $('next-text').textContent = percent + '% of the way to ' + next.name + ' · '
-          + fmtPoints((goal - points) / 100) + ' points to go';
+          + fmtRoll((goal - points) / 10000) + ' points to go';
       if (percent >= 90) {
         box.classList.add('close');
         $('next-text').textContent = 'So close! ' + $('next-text').textContent;
@@ -1118,7 +1123,7 @@
     if (result.newBest) {
       const old = result.previousBest;
       badge.className = 'best';
-      badge.textContent = '★ New personal best! Beats ' + old.display + ' (' + fmtPoints(old.points) + ' points)';
+      badge.textContent = '★ New personal best! Beats ' + old.display + ' (' + fmtRoll(old.points) + ' points)';
       if (reducedMotion) return;
       // Wait for this roll's own banner: Fabled and up 1.7 s, Abyssal 3 s, Oblivion 4.2 s,
       // and for the lightning and big bang of Mythic and Primordial.
@@ -1129,7 +1134,7 @@
     } else if (result.newWorst) {
       badge.className = 'worst';
       badge.textContent = 'New personal worst... below ' + result.previousWorst.display
-                        + ' (' + fmtPoints(result.previousWorst.points) + ' points)';
+                        + ' (' + fmtRoll(result.previousWorst.points) + ' points)';
     }
   }
 
@@ -1349,7 +1354,7 @@
     tier.style.color = colorOf(saved.tier);
     const pts = document.createElement('span');
     pts.className = 'pts';
-    pts.textContent = fmtPoints(saved.points) + ' points';
+    pts.textContent = fmtRoll(saved.points) + ' points';
     line.append(tier, ' · ', pts);
     const odds = document.createElement('small');
     odds.textContent = oddsOf(saved) + ' · ' + when(saved.at);
@@ -1394,7 +1399,7 @@
       what.textContent = top ? '★ ' + top.name : '';
       const pts = document.createElement('span');
       pts.className = 'pts';
-      pts.textContent = fmtPoints(saved.points);
+      pts.textContent = fmtRoll(saved.points);
       const meta = document.createElement('small');
       const day = new Date(saved.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       meta.append(pts, ' · ' + (saved.pvp ? 'PvP · ' : '') + day);
@@ -1456,7 +1461,7 @@
       right.style.color = colorOf(saved.tier);
       const pts = document.createElement('small');
       pts.className = 'pts';
-      pts.textContent = pointsText(saved.points);
+      pts.textContent = rollPointsText(saved.points);
       right.appendChild(pts);
       li.append(left, right);
       li.addEventListener('click', () => showPast(saved));
@@ -1736,7 +1741,6 @@
     return tiersLoading;
   }
   const OUTCOMES = 200000001;   // every possible roll, from -1,000,000.00 to 1,000,000.00
-  const fmt2 = x => x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   /** A table cell holding text and/or elements. */
   function cell(...parts) {
@@ -1770,9 +1774,9 @@
     const rollOrder = [...TIERS].reverse().concat(BAD_TIERS);
     $('roll-tiers').tBodies[0].replaceChildren(...rollOrder.map(name => {
       const t = byName.get(name);
-      const points = t.maxPoints === null ? fmt2(t.minPoints) + ' or more'
-                   : t.minPoints === t.maxPoints ? 'exactly ' + fmt2(t.minPoints)
-                   : fmt2(t.minPoints) + ' to ' + fmt2(t.maxPoints);
+      const points = t.maxPoints === null ? fmtRoll(t.minPoints) + ' or more'
+                   : t.minPoints === t.maxPoints ? 'exactly ' + fmtRoll(t.minPoints)
+                   : fmtRoll(t.minPoints) + ' to ' + fmtRoll(t.maxPoints);
       const reach = name === 'Common' ? 'everything in between'
                   : name === 'Oblivion' ? 'only the lowest score'
                   : (t.bad ? 'bottom ' : 'top ') + oneIn(t.rollOneIn);
@@ -1841,7 +1845,8 @@
   // from those. Lifetime totals are adjusted for every roll still known; rolls that already
   // left the history keep the points they earned. If the server can't be reached, it tries
   // again on the next visit.
-  const POINTS_VERSION = '2';
+  // 2: diminishing returns. 3: roll points keep four decimals.
+  const POINTS_VERSION = '3';
   const POINTS_VERSION_KEY = 'rarityRoller.pointsVersion';
 
   async function rescoreSavedRolls() {
