@@ -159,7 +159,18 @@
     .strip.lock { transition: transform .45s cubic-bezier(.3, 1.8, .55, 1); }
     /* Suspense: the reel that decides something rare slows down, glows and makes you wait. */
     .reel.tease { border-radius: 6px; animation: tease 0.55s ease-in-out infinite alternate; }
+    /* The build-up has three phases: the blur slows (.tease), the reel ticks digit by digit
+       (.ticking), then crawls one slow step at a time in silence (.crawl) before it lands. */
     .reel.tease .strip.spin { animation-duration: 1.1s; }
+    .reel.tease.ticking .strip.spin { animation-duration: 2.6s; animation-timing-function: steps(10); filter: none; }
+    .reel.tease.ticking { animation-duration: 0.3s; }
+    .reel.tease.crawl .strip.spin { animation-duration: 6s; }
+    .reel.tease.crawl { animation: none; box-shadow: 0 0 0 3px var(--stake), 0 0 30px var(--stake); }
+    .reel.tease.held { animation: none; box-shadow: 0 0 0 3px var(--stake), 0 0 40px var(--stake); }   /* a fake-out stop */
+    /* While a moment builds up, the rest of the number fades and only the deciding reel stays bright. */
+    #result.spinning #number { --fade: 1; --fade-time: .6s; transition: color var(--fade-time) linear; }
+    #result.spinning #number.focus { color: rgba(196, 199, 204, var(--fade)); }
+    #number.focus .reel.tease, #number .reel.hit, #number .reel.miss { color: #e8eaed; }
     @keyframes tease { from { box-shadow: 0 0 0 2px var(--stake), 0 0 4px var(--stake); }
                        to { box-shadow: 0 0 0 2px var(--stake), 0 0 22px var(--stake); } }
     .reel.hit, .reel.miss { border-radius: 6px; animation: settle 1.2s ease-out; }
@@ -1094,6 +1105,60 @@
   const atLeast = (tierIndex, name) => tierIndex >= TIERS.indexOf(name);
   let reveal = null; // the reveal playing now, as { finish }, or null
 
+  // ---------- Suspense: how hard to build up a moment ----------
+  // The rarer the category at stake, the more agonizing the wait. Level 0 is Rare (the
+  // commonest category tier that can be at stake) and each category tier above adds one.
+  const STAKE_TIERS = ['Rare', 'Remarkable', 'Exceptional', 'Epic', 'Heroic', 'Fabled', 'Arcane',
+                       'Celestial', 'Relic', 'Legendary', 'Primordial', 'Mythic'];
+
+  /**
+   * The build-up for a category at stake: hold (extra milliseconds before the reel lands),
+   * fakeOuts (times the reel stops on the needed digit and starts again), crawl (ms of the
+   * final crawl, the most agonizing part, so it grows too), dark (how dark the page gets,
+   * 0 to 1) and fade (how bright the rest of the number stays, 1 = fully).
+   */
+  function stakeOf(category) {
+    const level = Math.max(0, STAKE_TIERS.indexOf(category.tier));
+    return {
+      level,
+      hold: reducedMotion ? Math.min(5000, 2000 + 300 * level) : Math.min(12000, 4500 + 700 * level),
+      fakeOuts: reducedMotion ? 0 : level < 2 ? 0 : level < 4 ? 1 : level < 7 ? 2 : 3,
+      crawl: Math.min(3000, 1300 + 150 * level),
+      dark: Math.min(0.92, 0.25 + 0.06 * level),
+      fade: Math.max(0.3, 1 - 0.06 * level)
+    };
+  }
+
+  const FAKE_STOP_MS = 1000;   // a fake-out holds still this long (in silence) before it restarts
+  const FAKE_SPIN_MS = 800;    // and spins this long before the next phase
+
+  /**
+   * The build-up's timeline, as phases with start and end times in ms from its start:
+   * blur (the reel slowing) → ticking (digit by digit) → [stop → restart] for each fake-out →
+   * ticking → crawl, until length, when the reel really lands. Sound (buildUp in sound.js)
+   * follows the same timeline, so picture and sound change together.
+   */
+  function buildUpPlan(length, { fakeOuts, crawl }) {
+    const phases = [];
+    const add = (kind, ms) => {
+      const from = phases.length ? phases[phases.length - 1].to : 0;
+      phases.push({ kind, from, to: from + ms });
+    };
+    if (reducedMotion) { add('blur', length); return phases; }
+    // The crawl and the fake-outs take their time first; blur and ticking share what is left.
+    const free = Math.max(length * 0.2, length - fakeOuts * (FAKE_STOP_MS + FAKE_SPIN_MS) - crawl);
+    const ticking = free * 0.6 / (fakeOuts + 1);   // shared out before each stop and the crawl
+    add('blur', free * 0.4);
+    for (let i = 0; i < fakeOuts; i++) {
+      add('ticking', ticking);
+      add('stop', FAKE_STOP_MS);
+      add('restart', FAKE_SPIN_MS);
+    }
+    add('ticking', ticking);
+    add('crawl', Math.max(0, length - phases[phases.length - 1].to));
+    return phases;
+  }
+
   /** Spins the roll's digits, locking them in from left to right, then shows the card.
       perDigitMs replaces the tier's spin speed (the effects preview uses it for short spins). */
   function startReveal(roll, newIds, done, perDigitMs) {
@@ -1105,12 +1170,17 @@
     // Bad rolls spin at Common speed, so the bad news comes as a surprise.
     const perDigit = (perDigitMs ?? stepValue(REVEAL_MS, tierIndex < 0 ? 0 : strength(roll.tier))) * (reducedMotion ? 0.5 : 1);
     // Suspense: if one digit decides something rare (the server picks at most one), its reel
-    // slows and waits TEASE_MS longer before locking, and every reel after it waits too.
-    // Effect previews (perDigitMs given) never build up.
+    // locks last. Every other reel stops first, left to right, so the whole number shows,
+    // one digit short of the category; then the deciding reel slows and waits TEASE_MS
+    // longer before it lands. Effect previews (perDigitMs given) never build up.
     const moment = perDigitMs == null && roll.suspense && roll.suspense.position < digitSpots.length ? roll.suspense : null;
-    const TEASE_MS = moment ? (reducedMotion ? 1200 : 2400) : 0;
-    const lockAt = k => (k + 1) * perDigit + (moment && k >= moment.position ? TEASE_MS : 0);
-    const total = lockAt(digitSpots.length - 1);
+    const stake = moment ? stakeOf(moment.category) : null;   // how hard to build it up
+    const TEASE_MS = stake ? stake.hold : 0;
+    const order = digitSpots.map((_, k) => k);      // which reel locks 1st, 2nd, ...
+    if (moment) order.push(...order.splice(moment.position, 1));
+    const last = order.length - 1;
+    const lockAt = n => (n + 1) * perDigit + (moment && n === last ? TEASE_MS : 0);   // the n-th lock
+    const total = lockAt(last);
 
     card.classList.remove('empty', 'gloomy', 'void');
     $('number').classList.remove('pop');
@@ -1158,15 +1228,17 @@
     const SETTLE_MS = 450;   // time for the last digit's bounce before the card fills in
     const start = performance.now();
     let locked = 0;
-    let teasing = false, decided = false;
+    let teasing = false, decided = false, teaseStart = 0;
+    let plan = [], step = 0;   // the build-up's timeline, and how far it has played
     let frame;
     function tick(now) {
       const t = now - start;
-      // The build-up starts as the digit before the deciding one locks in.
-      if (moment && !teasing && locked === moment.position && t >= moment.position * perDigit) tease();
-      while (locked < strips.length && t >= lockAt(locked)) {
-        lock(strips[locked]);
-        if (moment && locked === moment.position) decide();
+      // The build-up starts once every other reel has stopped, then plays its timeline.
+      if (moment && !teasing && locked === last && t >= last * perDigit) tease(t);
+      while (teasing && !decided && step < plan.length && t - teaseStart >= plan[step].from) play(plan[step++]);
+      while (locked < order.length && t >= lockAt(locked)) {
+        lock(strips[order[locked]]);
+        if (moment && locked === last) decide();
         locked++;
       }
       if (t >= total + SETTLE_MS) return finish();
@@ -1174,8 +1246,9 @@
     }
 
     /** "Could it be Jackpot…?": the deciding reel glows in the category's colour and slows down. */
-    function tease() {
+    function tease(t) {
       teasing = true;
+      teaseStart = t;
       const c = moment.category;
       const reel = strips[moment.position].reel;
       reel.style.setProperty('--stake', colors[c.tier]);
@@ -1185,7 +1258,44 @@
       name.style.color = colors[c.tier];
       name.textContent = c.name;
       $('card-odds').replaceChildren('Could it be ', name, '…?');
-      try { heartbeat(TEASE_MS + perDigit); } catch (e) { /* a sound must never stop the spin */ }
+      const length = lockAt(last) - t;
+      plan = buildUpPlan(length, stake);
+      // The world closes in: the page darkens and the rest of the number fades over the first
+      // 60% of the wait, as far as the stake says. (A Legendary roll's own dimming stays.)
+      const veil = $('veil');
+      veil.style.transition = 'opacity ' + Math.round(length * 0.6) + 'ms linear';
+      veil.style.opacity = Math.max(stake.dark, veil.classList.contains('dim') ? 0.6 : 0);
+      $('number').style.setProperty('--fade-time', Math.round(length * 0.6) + 'ms');
+      $('number').style.setProperty('--fade', stake.fade);
+      $('number').classList.add('focus');
+      try { buildUp(plan, length); } catch (e) { /* a sound must never stop the spin */ }
+    }
+
+    /** One step of the build-up's timeline, on the deciding reel. */
+    function play(phase) {
+      const reel = strips[moment.position].reel;
+      const strip = strips[moment.position].strip;
+      if (phase.kind === 'ticking') reel.classList.add('ticking');
+      if (phase.kind === 'crawl') reel.classList.add('crawl');
+      if (phase.kind === 'stop') {
+        // A fake-out: stop dead on the very digit the category needs, as if it made it...
+        lock({ strip, digit: moment.digit });
+        reel.classList.add('held');
+      }
+      if (phase.kind === 'restart') {
+        // ...then jolt back into spinning.
+        strip.classList.remove('lock');
+        strip.style.transform = '';
+        strip.classList.add('spin');
+        reel.classList.remove('held');
+      }
+    }
+
+    /** The world comes back when the reel lands, or when the spin is skipped. */
+    function undim() {
+      $('veil').style.transition = '';
+      $('veil').style.opacity = '';
+      $('number').classList.remove('focus');
     }
 
     /** The deciding reel has locked: did it make it? */
@@ -1193,8 +1303,9 @@
       decided = true;
       const c = moment.category;
       const reel = strips[moment.position].reel;
-      reel.classList.remove('tease');
+      reel.classList.remove('tease', 'held');
       reel.classList.add(moment.hit ? 'hit' : 'miss');
+      undim();
       const verdict = document.createElement('span');
       verdict.className = moment.hit ? 'stake-hit' : 'stake-miss';
       verdict.textContent = moment.hit ? '✓ ' + c.name + '!' : '✗ So close: no ' + c.name;
@@ -1204,7 +1315,7 @@
 
     function finish() {
       cancelAnimationFrame(frame);
-      if (teasing && !decided) stopSound();   // the heartbeat, if the spin is skipped mid build-up
+      if (teasing && !decided) { stopSound(); undim(); }   // skipped in the middle of a build-up
       reveal = null;
       card.classList.remove('spinning', 'shake');
       $('veil').classList.remove('dim');

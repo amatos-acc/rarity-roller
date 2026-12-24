@@ -41,7 +41,7 @@ public class RollViews {
                 .map(n -> new NearMissView(view(n.category()), n.roll().display(), n.position(), n.digit()))
                 .toList();
         SuspenseView suspense = nearMisses.suspense(roll, result, misses)
-                .map(s -> new SuspenseView(view(s.category()), s.position(), s.hit()))
+                .map(s -> new SuspenseView(view(s.category()), s.position(), s.digit(), s.hit()))
                 .orElse(null);
         return new RollResponse(roll.hundredths(), roll.display(), result.tier().label(), result.tier().isBad(),
                 result.oneIn(), result.bottomOneIn(), result.points(), result.score(), result.totalScore(), matches, near, suspense);

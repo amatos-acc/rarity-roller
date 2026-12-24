@@ -49,9 +49,10 @@ public class RollController {
      *
      * @param category the category at stake
      * @param position which digit decides it (digits counted without sign, commas or point)
+     * @param digit    the digit the category needs there (for a hit, the one that lands)
      * @param hit      whether that digit completes the category (true) or misses it (false)
      */
-    public record SuspenseView(CategoryView category, int position, boolean hit) {}
+    public record SuspenseView(CategoryView category, int position, int digit, boolean hit) {}
 
     /**
      * A rare category the roll missed by one digit.

@@ -93,8 +93,10 @@ public class NearMisses {
     /**
      * The moment during the spin when something rare is decided: the reel at position
      * locks in and either completes the category (hit) or misses it by that one digit.
+     * digit is the one the category needs there: for a hit, the digit that lands; for a
+     * miss, the one it would have had to be. The build-up teases with it.
      */
-    public record Suspense(Category category, int position, boolean hit) {}
+    public record Suspense(Category category, int position, int digit, boolean hit) {}
 
     /**
      * How rare a category must be (1 in this many rolls) for its moment to be built up.
@@ -116,12 +118,15 @@ public class NearMisses {
         RarityResult.Match best = result.best();
         if (best.oneIn() >= SUSPENSE_HIT_ONE_IN && !HIDDEN.contains(best.category().theme())) {
             int position = lastDigitNeeded(roll, best.category());
-            if (position >= 0) return Optional.of(new Suspense(best.category(), position, true));
+            if (position >= 0) {
+                int digit = RollFacts.of(roll).digit(position);
+                return Optional.of(new Suspense(best.category(), position, digit, true));
+            }
         }
         return misses.stream()
                 .filter(n -> odds.oneIn(n.category()) >= SUSPENSE_MISS_ONE_IN)
                 .findFirst()   // misses come rarest first
-                .map(n -> new Suspense(n.category(), n.position(), false));
+                .map(n -> new Suspense(n.category(), n.position(), n.digit(), false));
     }
 
     /**

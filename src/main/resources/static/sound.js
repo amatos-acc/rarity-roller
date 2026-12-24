@@ -642,16 +642,42 @@ const SOUNDS = {
 // (stopSound) cuts them.
 const real = seconds => seconds / FX_SLOW;
 
-/** A heartbeat for ms milliseconds, lub-dub, speeding up as the reel slows. */
-function heartbeat(ms) {
+/**
+ * The build-up's sound, following the same timeline as the reel (buildUpPlan in index.html,
+ * phases with from/to in ms): a heartbeat that keeps speeding up while the reel spins (blur,
+ * ticking, restart), a click for each digit ticking past, a heavy thud and silence at each
+ * fake-out stop, and in the crawl nothing but one slow click per step. With reduced motion
+ * the plan is one long blur: the heartbeat stops at 75% and the rest is silence.
+ */
+function buildUp(plan, ms) {
   if (!soundOn || !audio) return;
   stopSound();
   bus = audio.createGain();
   bus.connect(master);
   const thump = (at, gain) => tone({ at: real(at), freq: 75, to: 42, gain, attack: 0.005, release: real(0.2) });
-  for (let t = 0, gap = 0.85; t < ms / 1000 - 0.3; t += gap, gap = Math.max(0.42, gap * 0.82)) {
-    thump(t, 0.5);
-    thump(t + 0.17, 0.32);
+  let gap = 0.9;            // seconds between heartbeats; shrinks as the wait goes on
+  let nextBeat = 0;
+  const beatsUntil = (from, to) => {
+    for (nextBeat = Math.max(nextBeat, from); nextBeat < to - 0.15; nextBeat += gap, gap = Math.max(0.34, gap * 0.86)) {
+      thump(nextBeat, 0.5);
+      thump(nextBeat + 0.16, 0.32);
+    }
+  };
+  const plain = plan.length === 1;
+  for (const phase of plan) {
+    const from = phase.from / 1000, to = phase.to / 1000;
+    if (phase.kind === 'blur') beatsUntil(from, plain ? from + (to - from) * 0.75 : to);
+    if (phase.kind === 'ticking' || phase.kind === 'restart') {
+      beatsUntil(from, to);
+      for (let t = from; t < to; t += 0.26) click(real(t), 0.07, 2400);   // one per digit ticking past
+    }
+    if (phase.kind === 'stop') {
+      tone({ at: real(from + 0.05), freq: 60, to: 35, gain: 0.7, attack: 0.004, release: real(0.35) });   // the thud
+      nextBeat = to;                                                                                     // then silence
+    }
+    if (phase.kind === 'crawl') {
+      for (let t = from + 0.05; t < to - 0.1; t += 0.6) click(real(t), 0.09, 1700);   // one slow step at a time
+    }
   }
 }
 

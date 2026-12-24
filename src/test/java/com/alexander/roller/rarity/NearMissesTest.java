@@ -77,6 +77,9 @@ class NearMissesTest {
             NearMisses.Suspense s = moment.get();
             Category c = s.category();
             assertEquals(s.hit(), c.matches(RollFacts.of(roll)), c.id());
+            int landing = RollFacts.of(roll).digit(s.position());
+            if (s.hit()) assertEquals(landing, s.digit(), "a hit needs the digit that lands");
+            else assertNotEquals(landing, s.digit(), "a miss needed a different digit");
             if (s.hit()) {
                 hits++;
                 assertEquals(result.best().category(), c, "a hit is the roll's best match");
@@ -90,7 +93,7 @@ class NearMissesTest {
             } else {
                 misses++;
                 assertTrue(ODDS.oneIn(c) >= NearMisses.SUSPENSE_MISS_ONE_IN);
-                assertTrue(found.stream().anyMatch(n -> n.category() == c && n.position() == s.position()));
+                assertTrue(found.stream().anyMatch(n -> n.category() == c && n.position() == s.position() && n.digit() == s.digit()));
             }
         }
         // About one roll in nine gets a build-up, and about a third of those hit.
