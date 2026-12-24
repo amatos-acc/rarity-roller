@@ -635,6 +635,40 @@ const SOUNDS = {
   },
 };
 
+// ---------- Suspense during the spin ----------
+// Not tier sounds, so they keep real time: tone() stretches timings by FX_SLOW, and real()
+// divides by it first. (FX_SLOW lives in effects.js, which loads after this file, so it is
+// read when a sound plays, not here.) They play on their own bus, so skipping the spin
+// (stopSound) cuts them.
+const real = seconds => seconds / FX_SLOW;
+
+/** A heartbeat for ms milliseconds, lub-dub, speeding up as the reel slows. */
+function heartbeat(ms) {
+  if (!soundOn || !audio) return;
+  stopSound();
+  bus = audio.createGain();
+  bus.connect(master);
+  const thump = (at, gain) => tone({ at: real(at), freq: 75, to: 42, gain, attack: 0.005, release: real(0.2) });
+  for (let t = 0, gap = 0.85; t < ms / 1000 - 0.3; t += gap, gap = Math.max(0.42, gap * 0.82)) {
+    thump(t, 0.5);
+    thump(t + 0.17, 0.32);
+  }
+}
+
+/** How the moment ends: a bright two-note chime for a hit, a falling "wah" for a miss. */
+function suspenseSound(hit) {
+  if (!soundOn || !audio) return;
+  stopSound();
+  bus = audio.createGain();
+  bus.connect(master);
+  if (hit) {
+    tone({ freq: note(84), type: 'triangle', gain: 0.12, release: real(0.5) });
+    tone({ at: real(0.09), freq: note(91), type: 'triangle', gain: 0.12, release: real(0.7) });
+  } else {
+    tone({ freq: note(62), to: note(55), type: 'triangle', gain: 0.1, hold: real(0.15), release: real(0.45) });
+  }
+}
+
 // The sound switch in the corner of the page, remembered in this browser.
 function updateSoundButton() {
   const button = $('sound-toggle');

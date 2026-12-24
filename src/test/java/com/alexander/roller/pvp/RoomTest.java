@@ -29,7 +29,7 @@ class RoomTest {
 
     /** A roll worth this many points, matching the given categories. */
     private static RollResponse roll(double points, String tier, CategoryView... matches) {
-        return new RollResponse(0, "0.00", tier, false, 2, 2, points, 0, 0, Arrays.asList(matches), List.of());
+        return new RollResponse(0, "0.00", tier, false, 2, 2, points, 0, 0, Arrays.asList(matches), List.of(), null);
     }
 
     private void load(RollResponse... rolls) {

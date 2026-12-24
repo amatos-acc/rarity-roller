@@ -42,7 +42,16 @@ public class RollController {
     public record RollResponse(long hundredths, String display, String tier, boolean bad, double oneIn,
                                double bottomOneIn, double points,
                                double score, double totalScore, List<CategoryView> matches,
-                               List<NearMissView> nearMisses) {}
+                               List<NearMissView> nearMisses, SuspenseView suspense) {}
+
+    /**
+     * The moment during the spin when something rare is decided, or null for none.
+     *
+     * @param category the category at stake
+     * @param position which digit decides it (digits counted without sign, commas or point)
+     * @param hit      whether that digit completes the category (true) or misses it (false)
+     */
+    public record SuspenseView(CategoryView category, int position, boolean hit) {}
 
     /**
      * A rare category the roll missed by one digit.

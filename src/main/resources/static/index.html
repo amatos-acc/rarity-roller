@@ -157,9 +157,22 @@
     @keyframes reel { from { transform: translateY(-11.5em); } to { transform: translateY(0); } }
     /* Locking in: slide to the digit with an overshoot curve, which gives the bounce. */
     .strip.lock { transition: transform .45s cubic-bezier(.3, 1.8, .55, 1); }
+    /* Suspense: the reel that decides something rare slows down, glows and makes you wait. */
+    .reel.tease { border-radius: 6px; animation: tease 0.55s ease-in-out infinite alternate; }
+    .reel.tease .strip.spin { animation-duration: 1.1s; }
+    @keyframes tease { from { box-shadow: 0 0 0 2px var(--stake), 0 0 4px var(--stake); }
+                       to { box-shadow: 0 0 0 2px var(--stake), 0 0 22px var(--stake); } }
+    .reel.hit, .reel.miss { border-radius: 6px; animation: settle 1.2s ease-out; }
+    .reel.hit { --settle: rgba(127, 209, 127, .55); }
+    .reel.miss { --settle: rgba(255, 138, 128, .45); }
+    @keyframes settle { from { background: var(--settle); } to { background: transparent; } }
+    #card-odds .stake { font-weight: 700; }
+    #card-odds .stake-hit { color: #7fd17f; font-weight: 700; }
+    #card-odds .stake-miss { color: #ff8a80; font-weight: 700; }
     @media (prefers-reduced-motion: reduce) {
       .strip.spin { animation-duration: 1.2s; animation-timing-function: steps(10); filter: none; }
       .strip.lock { transition: none; }
+      .reel.tease { animation: none; box-shadow: 0 0 0 2px var(--stake); }
     }
     @keyframes pop { from { transform: scale(1.25); } to { transform: scale(1); } }
     #veil { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: #000; opacity: 0;
@@ -1091,7 +1104,13 @@
     const digitSpots = chars.map((ch, i) => /\d/.test(ch) ? i : -1).filter(i => i >= 0);
     // Bad rolls spin at Common speed, so the bad news comes as a surprise.
     const perDigit = (perDigitMs ?? stepValue(REVEAL_MS, tierIndex < 0 ? 0 : strength(roll.tier))) * (reducedMotion ? 0.5 : 1);
-    const total = perDigit * digitSpots.length;  // digit k locks in at (k + 1) x perDigit
+    // Suspense: if one digit decides something rare (the server picks at most one), its reel
+    // slows and waits TEASE_MS longer before locking, and every reel after it waits too.
+    // Effect previews (perDigitMs given) never build up.
+    const moment = perDigitMs == null && roll.suspense && roll.suspense.position < digitSpots.length ? roll.suspense : null;
+    const TEASE_MS = moment ? (reducedMotion ? 1200 : 2400) : 0;
+    const lockAt = k => (k + 1) * perDigit + (moment && k >= moment.position ? TEASE_MS : 0);
+    const total = lockAt(digitSpots.length - 1);
 
     card.classList.remove('empty', 'gloomy', 'void');
     $('number').classList.remove('pop');
@@ -1121,7 +1140,7 @@
       }
       // A random head start so the reels don't all scroll in step.
       strip.style.animationDelay = (-Math.random() * 0.32) + 's';
-      strips.push({ strip, digit: Number(ch) });
+      strips.push({ strip, reel, digit: Number(ch) });
       reel.appendChild(strip);
       return reel;
     }));
@@ -1139,15 +1158,53 @@
     const SETTLE_MS = 450;   // time for the last digit's bounce before the card fills in
     const start = performance.now();
     let locked = 0;
+    let teasing = false, decided = false;
     let frame;
     function tick(now) {
       const t = now - start;
-      while (locked < strips.length && t >= (locked + 1) * perDigit) lock(strips[locked++]);
+      // The build-up starts as the digit before the deciding one locks in.
+      if (moment && !teasing && locked === moment.position && t >= moment.position * perDigit) tease();
+      while (locked < strips.length && t >= lockAt(locked)) {
+        lock(strips[locked]);
+        if (moment && locked === moment.position) decide();
+        locked++;
+      }
       if (t >= total + SETTLE_MS) return finish();
       frame = requestAnimationFrame(tick);
     }
+
+    /** "Could it be Jackpot…?": the deciding reel glows in the category's colour and slows down. */
+    function tease() {
+      teasing = true;
+      const c = moment.category;
+      const reel = strips[moment.position].reel;
+      reel.style.setProperty('--stake', colors[c.tier]);
+      reel.classList.add('tease');
+      const name = document.createElement('span');
+      name.className = 'stake';
+      name.style.color = colors[c.tier];
+      name.textContent = c.name;
+      $('card-odds').replaceChildren('Could it be ', name, '…?');
+      try { heartbeat(TEASE_MS + perDigit); } catch (e) { /* a sound must never stop the spin */ }
+    }
+
+    /** The deciding reel has locked: did it make it? */
+    function decide() {
+      decided = true;
+      const c = moment.category;
+      const reel = strips[moment.position].reel;
+      reel.classList.remove('tease');
+      reel.classList.add(moment.hit ? 'hit' : 'miss');
+      const verdict = document.createElement('span');
+      verdict.className = moment.hit ? 'stake-hit' : 'stake-miss';
+      verdict.textContent = moment.hit ? '✓ ' + c.name + '!' : '✗ So close: no ' + c.name;
+      $('card-odds').replaceChildren(verdict);
+      try { suspenseSound(moment.hit); } catch (e) { /* a sound must never stop the spin */ }
+    }
+
     function finish() {
       cancelAnimationFrame(frame);
+      if (teasing && !decided) stopSound();   // the heartbeat, if the spin is skipped mid build-up
       reveal = null;
       card.classList.remove('spinning', 'shake');
       $('veil').classList.remove('dim');

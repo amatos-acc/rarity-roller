@@ -65,6 +65,41 @@ class NearMissesTest {
     }
 
     @Test
+    void suspenseIsAboutARealMoment() {
+        Random random = new Random(5);
+        int hits = 0, misses = 0, rolls = 3000;
+        for (int i = 0; i < rolls; i++) {
+            Roll roll = new Roll(random.nextLong(Roll.MIN, Roll.MAX + 1));
+            RarityResult result = ENGINE.evaluate(roll);
+            List<NearMisses.NearMiss> found = nearMisses.find(roll, result, 3);
+            var moment = nearMisses.suspense(roll, result, found);
+            if (moment.isEmpty()) continue;
+            NearMisses.Suspense s = moment.get();
+            Category c = s.category();
+            assertEquals(s.hit(), c.matches(RollFacts.of(roll)), c.id());
+            if (s.hit()) {
+                hits++;
+                assertEquals(result.best().category(), c, "a hit is the roll's best match");
+                assertTrue(ODDS.oneIn(c) >= NearMisses.SUSPENSE_HIT_ONE_IN);
+                // Changing the decisive digit can break the match.
+                boolean[] breaks = {false};
+                NearMisses.forEachNeighbour(roll, (n, position, digit, facts) -> {
+                    if (position == s.position() && !c.matches(facts)) breaks[0] = true;
+                });
+                assertTrue(breaks[0], c.id() + " doesn't depend on digit " + s.position());
+            } else {
+                misses++;
+                assertTrue(ODDS.oneIn(c) >= NearMisses.SUSPENSE_MISS_ONE_IN);
+                assertTrue(found.stream().anyMatch(n -> n.category() == c && n.position() == s.position()));
+            }
+        }
+        // About one roll in nine gets a build-up, and about a third of those hit.
+        double share = (hits + misses) / (double) rolls;
+        assertTrue(share > 0.05 && share < 0.2, "build-ups on " + share + " of rolls");
+        assertTrue(hits > misses / 4, hits + " hits, " + misses + " misses");
+    }
+
+    @Test
     void neighboursNeverLeaveTheRange() {
         // 1,000,000.00 is the top: no digit of it can go up without passing the limit.
         NearMisses.forEachNeighbour(new Roll(Roll.MAX), (n, position, digit, facts) ->

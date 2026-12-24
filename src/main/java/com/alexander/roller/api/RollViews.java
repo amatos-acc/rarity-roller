@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 
 import com.alexander.roller.api.RollController.CategoryView;
 import com.alexander.roller.api.RollController.NearMissView;
+import com.alexander.roller.api.RollController.SuspenseView;
 import com.alexander.roller.api.RollController.RollResponse;
 import com.alexander.roller.rarity.Category;
 import com.alexander.roller.rarity.NearMisses;
@@ -35,11 +36,15 @@ public class RollViews {
     public RollResponse describe(Roll roll) {
         RarityResult result = rarity.evaluate(roll);
         List<CategoryView> matches = result.matches().stream().map(m -> view(m.category())).toList();
-        List<NearMissView> near = nearMisses.find(roll, result, NEAR_MISSES).stream()
+        List<NearMisses.NearMiss> misses = nearMisses.find(roll, result, NEAR_MISSES);
+        List<NearMissView> near = misses.stream()
                 .map(n -> new NearMissView(view(n.category()), n.roll().display(), n.position(), n.digit()))
                 .toList();
+        SuspenseView suspense = nearMisses.suspense(roll, result, misses)
+                .map(s -> new SuspenseView(view(s.category()), s.position(), s.hit()))
+                .orElse(null);
         return new RollResponse(roll.hundredths(), roll.display(), result.tier().label(), result.tier().isBad(),
-                result.oneIn(), result.bottomOneIn(), result.points(), result.score(), result.totalScore(), matches, near);
+                result.oneIn(), result.bottomOneIn(), result.points(), result.score(), result.totalScore(), matches, near, suspense);
     }
 
     /** One category with its exact odds, tier and points. */

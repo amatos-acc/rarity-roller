@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import org.springframework.stereotype.Service;
@@ -87,6 +88,54 @@ public class NearMisses {
                 .filter(n -> used.add(n.roll()))
                 .limit(limit)
                 .toList();
+    }
+
+    /**
+     * The moment during the spin when something rare is decided: the reel at position
+     * locks in and either completes the category (hit) or misses it by that one digit.
+     */
+    public record Suspense(Category category, int position, boolean hit) {}
+
+    /**
+     * How rare a category must be (1 in this many rolls) for its moment to be built up.
+     * A miss needs a much rarer category than a hit, so that about one roll in nine gets a
+     * build-up and about a third of those pay off. If almost every build-up missed, players
+     * would learn to ignore them.
+     */
+    static final double SUSPENSE_HIT_ONE_IN = 300;
+    static final double SUSPENSE_MISS_ONE_IN = 2_500;
+
+    /**
+     * The one moment worth building up during this roll's spin, if any. A rare match comes
+     * first: the moment is the last digit it depends on, since the match is only settled
+     * when that digit lands. Without one, the rarest near miss: the moment is the digit
+     * that would have had to be different. Near misses are always rarer than the roll's best
+     * match, so ranking purely by rarity would make every build-up a miss.
+     */
+    public Optional<Suspense> suspense(Roll roll, RarityResult result, List<NearMiss> misses) {
+        RarityResult.Match best = result.best();
+        if (best.oneIn() >= SUSPENSE_HIT_ONE_IN && !HIDDEN.contains(best.category().theme())) {
+            int position = lastDigitNeeded(roll, best.category());
+            if (position >= 0) return Optional.of(new Suspense(best.category(), position, true));
+        }
+        return misses.stream()
+                .filter(n -> odds.oneIn(n.category()) >= SUSPENSE_MISS_ONE_IN)
+                .findFirst()   // misses come rarest first
+                .map(n -> new Suspense(n.category(), n.position(), false));
+    }
+
+    /**
+     * The last digit a match depends on: the furthest-right digit that its Why? highlights
+     * and that would break the match if it were any different. -1 if there is none.
+     */
+    static int lastDigitNeeded(Roll roll, Category c) {
+        Explanation why = c.explain(RollFacts.of(roll));
+        int[] last = {-1};
+        forEachNeighbour(roll, (neighbour, position, digit, facts) -> {
+            boolean shown = why.marked().contains(position) || why.other().contains(position);
+            if (shown && position > last[0] && !c.matches(facts)) last[0] = position;
+        });
+        return last[0];
     }
 
     /**
