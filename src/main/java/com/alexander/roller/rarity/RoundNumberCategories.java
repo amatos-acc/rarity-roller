@@ -188,7 +188,7 @@ final class RoundNumberCategories {
 
     private static void addThemeGaps(CategoryList list) {
         list.add(ROUND_NUMBERS, "ten-mark", "Ten mark", "The whole part ends in 0 (10 or more), any decimals", "4,180.37",
-                f -> f.whole() >= 10 && f.whole() % 10 == 0).explain(Why.wholePart());
+                f -> f.whole() >= 10 && f.whole() % 10 == 0).explain(Why.wholeEnding(1));
         list.add(ROUND_NUMBERS, "ten-thousand-mark", "Ten-thousand mark",
                 "The whole part is a multiple of 10,000, any decimals", "340,000.57",
                 f -> f.whole() >= 10_000 && f.whole() % 10_000 == 0).explain(Why.divides(Why.Source.WHOLE_PART, 10_000));

@@ -29,9 +29,9 @@ class ExplainTest {
             assertTrue(why.matches(), c.id() + " should match its own example " + c.example());
             assertFalse(why.steps().isEmpty(), c.id() + " has no steps");
             assertEquals(c.description(), why.rule(), c.id());
-            for (int i : why.marked()) {
-                assertTrue(i >= 0 && i < RollFacts.of(Roll.parse(c.example())).len(), c.id() + " marks digit " + i);
-            }
+            int len = RollFacts.of(Roll.parse(c.example())).len();
+            for (int i : why.marked()) assertTrue(i >= 0 && i < len, c.id() + " marks digit " + i);
+            for (int i : why.other()) assertTrue(i >= 0 && i < len, c.id() + " marks digit " + i + " (second colour)");
         }
     }
 
@@ -63,6 +63,21 @@ class ExplainTest {
         assertEquals(List.of("Ignoring the sign, the number is exactly 3.14."), explain(byId("pi"), "-3.14").steps());
         Explanation whole = explain(byId("three-way-split"), "1,001.00");   // a whole(...) category
         assertEquals(List.of(0, 1, 2, 3), whole.marked());                  // the digits 1 0 0 1, not the .00
+    }
+
+    @Test
+    void highlightsPointAtSomething() {
+        // Lucky ticket: the two halves it compares, one colour each.
+        Explanation ticket = explain(byId("lucky-ticket"), "208,535.52");
+        assertEquals(List.of(0, 1, 2, 3), ticket.marked());
+        assertEquals(List.of(4, 5, 6, 7), ticket.other());
+        // Point bridge: only the two digits beside the point.
+        Explanation bridge = explain(byId("point-bridge"), "-318,909.99");
+        assertEquals(List.of(5), bridge.marked());
+        assertEquals(List.of(6), bridge.other());
+        // Seven days reads every digit at once, so nothing is highlighted.
+        Explanation seven = explain(byId("divisible-by-7"), "-318,909.99");
+        assertTrue(seven.marked().isEmpty() && seven.other().isEmpty());
     }
 
     /** Every category has its own explainer: a new category without one fails here. */

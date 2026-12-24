@@ -188,9 +188,25 @@ final class Why {
             out.line("It has " + (parts.size() == 1 ? parts.get(0)
                     : String.join(", ", parts.subList(0, parts.size() - 1)) + " and " + parts.get(parts.size() - 1)) + ".");
             out.line("That's " + word(present.size()) + " different digit" + (present.size() == 1 ? "" : "s") + ".");
-            int top = present.get(0);
-            for (int i = 0; i < f.len(); i++) if (f.digit(i) == top) out.mark(i);
         };
+    }
+
+    /**
+     * The tally, highlighting the digits whose count passes the test: tally(c -> c >= 4)
+     * for "four of the same digit anywhere". When exactly two digits pass ("two different
+     * digits each appear three times"), the second one gets the other colour.
+     */
+    static Explainer tally(IntPredicate countTest) {
+        return tally().then((f, out) -> {
+            List<Integer> hits = new ArrayList<>();
+            for (int k = 0; k < 10; k++) if (countTest.test(f.count(k))) hits.add(k);
+            for (int i = 0; i < f.len(); i++) {
+                int at = hits.indexOf(f.digit(i));
+                if (at < 0) continue;
+                if (at == 1 && hits.size() == 2) out.markOther(i, i + 1);
+                else out.mark(i);
+            }
+        });
     }
 
     /** Checks the digits one by one against a test, naming any that fail. */
@@ -286,8 +302,9 @@ final class Why {
             for (int start = 0, i = 1; i <= f.len(); i++) {
                 if (i == f.len() || f.digit(i) != f.digit(start)) {
                     if (i - start >= 2) {
+                        // Neighbouring runs alternate colours, so 333 and 44 read as two runs.
+                        if (found.size() % 2 == 0) out.markRange(start, i); else out.markOther(start, i);
                         found.add(f.digits().substring(start, i));
-                        out.markRange(start, i);
                     }
                     start = i;
                 }
@@ -369,7 +386,7 @@ final class Why {
         return (f, out) -> {
             showDigits(f, out);
             int to = Math.min(k, f.len()), from = Math.max(0, f.len() - k);
-            out.markRange(0, to).markRange(from, f.len());
+            out.markRange(0, to).markOther(from, f.len());
             out.line(k == 1 ? "It starts with " + f.first() + " and ends with " + f.last() + "."
                     : "It starts " + spaced(f, 0, to) + " and ends " + spaced(f, from, f.len()) + ".");
         };
@@ -385,7 +402,7 @@ final class Why {
             }
             int h = f.len() / 2, first = 0, second = 0;
             for (int i = 0; i < h; i++) { first += f.digit(i); second += f.digit(i + h); }
-            out.markRange(0, h);
+            out.markRange(0, h).markOther(h, f.len());
             out.line("First half: " + spaced(f, 0, h) + " (adds up to " + first + ").");
             out.line("Second half: " + spaced(f, h, f.len()) + " (adds up to " + second + ").");
         };
@@ -444,7 +461,9 @@ final class Why {
     static Explainer groups() {
         return (f, out) -> {
             String[] parts = n(f.whole()).split(",");
-            out.markRange(0, wholeDigits(f));
+            int w = wholeDigits(f);
+            if (parts.length == 1) out.markRange(0, w);
+            else out.markRange(0, w - 3).markOther(w - 3, w);   // one comma group each colour
             out.line(parts.length == 1
                     ? "The whole part, " + n(f.whole()) + ", is a single comma group (it is under 1,000)."
                     : "The whole part, " + n(f.whole()) + ", has the comma groups " + String.join(" and ", parts) + ".");
@@ -632,6 +651,17 @@ final class Why {
         };
 
         abstract long intro(RollFacts f, Explainer.Steps out);
+
+        /**
+         * The same first line, without highlighting. Divisibility reads every digit of the
+         * number at once, so no digit deserves a highlight more than another.
+         */
+        long read(RollFacts f, Explainer.Steps out) {
+            Explainer.Steps plain = new Explainer.Steps();
+            long v = intro(f, plain);
+            plain.lines().forEach(out::line);
+            return v;
+        }
     }
 
     // ---------- Maths helpers ----------
@@ -841,7 +871,7 @@ final class Why {
     /** Divides the number by d and shows the remainder. */
     static Explainer divides(Source source, long d) {
         return (f, out) -> {
-            long v = source.intro(f, out);
+            long v = source.read(f, out);
             out.line(n(v) + " ÷ " + n(d) + " = " + n(v / d) + (v % d == 0 ? " exactly, with nothing left over."
                     : ", remainder " + n(v % d) + "."));
         };
@@ -850,7 +880,7 @@ final class Why {
     /** The remainders after dividing by each number. */
     static Explainer remainders(Source source, long... ds) {
         return (f, out) -> {
-            long v = source.intro(f, out);
+            long v = source.read(f, out);
             StringJoiner j = new StringJoiner("; ");
             for (long d : ds) j.add(n(v) + " ÷ " + d + " leaves " + v % d);
             out.line(j + ".");
@@ -860,7 +890,7 @@ final class Why {
     /** Divides the number by each of its own digits. */
     static Explainer byEachDigit(Source source) {
         return (f, out) -> {
-            long v = source.intro(f, out);
+            long v = source.read(f, out);
             StringJoiner j = new StringJoiner("; ");
             for (long d : new TreeSet<>(Long.toString(v).chars().mapToObj(c -> (long) (c - '0')).toList())) {
                 if (d != 0) j.add("÷ " + d + (v % d == 0 ? " ✓" : " leaves " + v % d));
@@ -872,7 +902,7 @@ final class Why {
     /** Zuckerman: divides by its digits multiplied together. */
     static Explainer byDigitProduct(Source source) {
         return (f, out) -> {
-            long v = source.intro(f, out);
+            long v = source.read(f, out);
             long product = 1;
             StringJoiner j = new StringJoiner(" × ");
             for (char c : Long.toString(v).toCharArray()) { product *= c - '0'; j.add(String.valueOf(c)); }
@@ -885,7 +915,7 @@ final class Why {
     /** Reverse multiple: the number backwards, then the number divided by that. */
     static Explainer byReverse(Source source) {
         return (f, out) -> {
-            long v = source.intro(f, out);
+            long v = source.read(f, out);
             long r = NumberSets.reverse(v);
             out.line("Backwards it is " + n(r) + ".");
             if (r == v || r == 0) out.line(r == 0 ? "That is 0, which nothing divides by." : "That's the same number, which doesn't count.");
@@ -896,7 +926,7 @@ final class Why {
     /** Harshad: divides by its own digit sum. */
     static Explainer byDigitSum(Source source) {
         return (f, out) -> {
-            long v = source.intro(f, out);
+            long v = source.read(f, out);
             int sum = NumberSets.digitSum(v);
             out.line("Its digits add up to " + sum + ".");
             if (sum > 0) out.line(n(v) + " ÷ " + sum + " = " + n(v / sum) + (v % sum == 0 ? " exactly." : ", remainder " + n(v % sum) + "."));
@@ -1009,9 +1039,76 @@ final class Why {
     /** The whole part and the decimals side by side, as two numbers. */
     static Explainer wholeAndDecimals() {
         return (f, out) -> {
-            out.markRange(0, f.len());
+            out.markRange(0, f.len() - 2).markOther(f.len() - 2, f.len());
             out.line(String.format(Locale.US, "The whole part is %s and the decimals are .%02d (%d as a number).",
                     n(f.whole()), f.dec(), f.dec()));
+        };
+    }
+
+    /**
+     * The whole part's last two digits against the decimals, for rules like "the decimals
+     * repeat the whole part's last two digits".
+     */
+    static Explainer lastTwoAndDecimals() {
+        return (f, out) -> {
+            int w = wholeDigits(f);
+            out.markRange(Math.max(0, w - 2), w).markOther(w, f.len());
+            out.line(String.format(Locale.US, "The whole part ends in %s and the decimals are .%02d.",
+                    f.digits().substring(Math.max(0, w - 2), w), f.dec()));
+        };
+    }
+
+    /** The first digit against the decimals, for "the decimals are the first digit twice". */
+    static Explainer firstAndDecimals() {
+        return (f, out) -> {
+            out.mark(0).markOther(f.len() - 2, f.len());
+            out.line(String.format(Locale.US, "The first digit is %d and the decimals are .%02d.", f.first(), f.dec()));
+        };
+    }
+
+    /** Adds the decimals in the second colour, for rules that test the decimals too. */
+    static Explainer andTheDecimals() {
+        return (f, out) -> out.markOther(f.len() - 2, f.len());
+    }
+
+    /** The whole part, highlighting only its last k digits: "ends in 999". */
+    static Explainer wholeEnding(int k) {
+        return (f, out) -> {
+            int w = wholeDigits(f);
+            out.markRange(Math.max(0, w - k), w);
+            out.line("The whole part is " + n(f.whole()) + ", ending in " + f.digits().substring(Math.max(0, w - k), w) + ".");
+        };
+    }
+
+    /** The whole part cut into two equal blocks, one colour each: 845 | 845. */
+    static Explainer wholeHalves() {
+        return (f, out) -> {
+            int w = wholeDigits(f);
+            if (w % 2 != 0) {
+                out.markRange(0, w);
+                out.line("The whole part, " + n(f.whole()) + ", has " + word(w) + " digits, which can't split into two equal blocks.");
+                return;
+            }
+            out.markRange(0, w / 2).markOther(w / 2, w);
+            out.line("The whole part's digits in two blocks: " + spaced(f, 0, w / 2) + " | " + spaced(f, w / 2, w) + ".");
+        };
+    }
+
+    /** The end digits in one colour, everything between them in the other: 7 | 9 9 9 9 | 7. */
+    static Explainer frame() {
+        return (f, out) -> {
+            out.mark(0).mark(f.len() - 1).markOther(1, f.len() - 1);
+            out.line("The ends are " + f.first() + " and " + f.last() + "; in between: " + spaced(f, 1, f.len() - 1) + ".");
+        };
+    }
+
+    /** The two digits beside the decimal point: the last whole digit and the first decimal. */
+    static Explainer besidePoint() {
+        return (f, out) -> {
+            int last = f.len() - 3;
+            out.mark(last).markOther(last + 1, last + 2);
+            out.line("The last digit before the point is " + f.digit(last)
+                    + ", and the first digit after it is " + f.digit(last + 1) + ".");
         };
     }
 

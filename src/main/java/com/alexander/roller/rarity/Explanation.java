@@ -12,6 +12,8 @@ import java.util.List;
  * @param marked  which digits to highlight on the number, as positions in the roll's
  *                digits (whole part then the two decimals, no sign, commas or point:
  *                1,234.56 → 1 2 3 4 5 6, so position 0 is the 1)
+ * @param other   digits to highlight in a second colour, when the rule compares two parts
+ *                (the first half in one colour, the second half in the other)
  * @param rule    what the category needs (its description), shown with ✓ or ✗
  */
-public record Explanation(boolean matches, List<String> steps, List<Integer> marked, String rule) {}
+public record Explanation(boolean matches, List<String> steps, List<Integer> marked, List<Integer> other, String rule) {}

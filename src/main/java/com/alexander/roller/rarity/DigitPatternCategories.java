@@ -275,7 +275,7 @@ final class DigitPatternCategories {
                 "732,617.03", f -> f.first() + f.last() == 10).explain(Why.ends(1));
         list.add(DIGIT_PATTERNS, "picture-frame", "Picture frame",
                 "The same digit at both ends, with a different digit repeated in between, like 7,999.97", "7,999.97",
-                f -> f.len() >= 5 && f.first() == f.last() && allSame(f, 1, f.len() - 1) && f.digit(1) != f.first()).explain(Why.ends(1).then(Why.runs()));
+                f -> f.len() >= 5 && f.first() == f.last() && allSame(f, 1, f.len() - 1) && f.digit(1) != f.first()).explain(Why.frame());
         list.add(DIGIT_PATTERNS, "half-and-half", "Half and half",
                 "The first half is all one digit, the second half all another, like 666,655.55", "666,655.55",
                 f -> f.len() >= 6 && f.len() % 2 == 0 && allSame(f, 0, f.len() / 2)
@@ -493,7 +493,7 @@ final class DigitPatternCategories {
         list.add(DIGIT_PATTERNS, "round-trip", "Round trip", "Ends with its first three digits again (six digits or more)",
                 "351,083.51", f -> f.len() >= 6 && f.digits().substring(0, 3).equals(f.digits().substring(f.len() - 3))).explain(Why.ends(3));
         list.add(DIGIT_PATTERNS, "six-of-a-kind", "Six of a kind", "At least six of the same digit anywhere", "262,223.22",
-                f -> { for (int k = 0; k < 10; k++) if (f.count(k) >= 6) return true; return false; }).explain(Why.tally());
+                f -> { for (int k = 0; k < 10; k++) if (f.count(k) >= 6) return true; return false; }).explain(Why.tally(c -> c >= 6));
         list.add(DIGIT_PATTERNS, "repdigit-floor", "Repdigit floor", "The whole part is all one digit (two digits or more), any decimals",
                 "8,888.91", f -> f.whole() >= 10 && Long.toString(f.whole()).chars().distinct().count() == 1).explain(Why.wholePart());
         list.add(DIGIT_PATTERNS, "repeat-floor", "Repeat floor",
@@ -502,7 +502,7 @@ final class DigitPatternCategories {
                     String w = Long.toString(f.whole());
                     int h = w.length() / 2;
                     return w.length() >= 4 && w.length() % 2 == 0 && w.substring(0, h).equals(w.substring(h));
-                }).explain(Why.wholePart());
+                }).explain(Why.wholeHalves());
     }
 
     // ---------------------------------------------------------------- even-step fillers (added 2026-12-19)
@@ -594,10 +594,10 @@ final class DigitPatternCategories {
                 }).explain(Why.wholePart());
         list.add(DIGIT_PATTERNS, "nines-tail", "Nines tail",
                 "The whole part ends in 999, just short of a round thousand, like 45,999", "45,999.20",
-                f -> f.whole() >= 1000 && f.whole() % 1000 == 999).explain(Why.wholePart());
+                f -> f.whole() >= 1000 && f.whole() % 1000 == 999).explain(Why.wholeEnding(3));
         list.add(DIGIT_PATTERNS, "ones-tail", "Zero-zero-one tail",
                 "The whole part ends in 001, just past a round thousand, like 312,001", "312,001.47",
-                f -> f.whole() >= 1000 && f.whole() % 1000 == 1).explain(Why.wholePart());
+                f -> f.whole() >= 1000 && f.whole() % 1000 == 1).explain(Why.wholeEnding(3));
         list.add(DIGIT_PATTERNS, "zero-gap", "Zero gap",
                 "Only zeros between the whole part's first and last digit, like 70,004", "70,004.66",
                 f -> {
@@ -612,7 +612,7 @@ final class DigitPatternCategories {
                     if (f.len() < 4 || f.distinct() != 2) return false;
                     for (int k = 0; k < 10; k++) if (f.count(k) == f.len() - 1) return true;
                     return false;
-                }).explain(Why.tally());
+                }).explain(Why.tally(c -> c == 1));
         list.add(DIGIT_PATTERNS, "picket-fence", "Picket fence",
                 "Seven digits or more, and every other digit is the same, like 717,273.74", "717,273.74",
                 f -> {

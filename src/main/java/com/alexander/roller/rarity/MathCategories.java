@@ -241,12 +241,12 @@ final class MathCategories {
                         : Why.n(f.whole()) + " ÷ " + f.dec() + " = " + Why.n(f.whole() / f.dec())
                         + (f.whole() % f.dec() == 0 ? " exactly." : ", remainder " + f.whole() % f.dec() + "."))));
         list.add(MATH, "prime-couple", "Prime couple", "The whole part and the decimals are both prime", "7,919.13",
-                f -> prime(f.whole()) && prime(f.dec())).explain(Why.factors(Why.Source.WHOLE_PART).then(Why.say(f -> "The decimals, " + f.dec() + ", are " + Why.primeOrNot(f.dec()) + ".")));
+                f -> prime(f.whole()) && prime(f.dec())).explain(Why.andTheDecimals().then(Why.factors(Why.Source.WHOLE_PART).then(Why.say(f -> "The decimals, " + f.dec() + ", are " + Why.primeOrNot(f.dec()) + "."))));
         list.add(MATH, "square-ending", "Square ending",
                 "The decimals are the last two digits of the whole part squared, like 12.44 (12² = 144)", "12.44",
-                f -> f.whole() >= 10 && f.dec() == f.whole() * f.whole() % 100).explain(Why.decimals());
+                f -> f.whole() >= 10 && f.dec() == f.whole() * f.whole() % 100).explain(Why.wholeAndDecimals().then(Why.say(f -> Why.n(f.whole()) + "² = " + Why.n(f.whole() * f.whole()) + ", which ends in " + String.format("%02d", f.whole() * f.whole() % 100) + ".")));
         list.add(MATH, "square-couple", "Square couple", "The whole part and the decimals are both perfect squares",
-                "1,024.49", f -> f.dec() >= 1 && NumberSets.isSquare(f.dec()) && NumberSets.isSquare(f.whole())).explain(Why.root(Why.Source.WHOLE_PART, 2).then(Why.say(f -> "The decimals, " + f.dec() + (NumberSets.isSquare(f.dec()) ? ", are" : ", aren't") + " a perfect square.")));
+                "1,024.49", f -> f.dec() >= 1 && NumberSets.isSquare(f.dec()) && NumberSets.isSquare(f.whole())).explain(Why.andTheDecimals().then(Why.root(Why.Source.WHOLE_PART, 2).then(Why.say(f -> "The decimals, " + f.dec() + (NumberSets.isSquare(f.dec()) ? ", are" : ", aren't") + " a perfect square."))));
         list.add(MATH, "pythagorean", "Pythagorean", "Whole² + decimals² is a perfect square: 12² + 5² = 13²", "12.05",
                 f -> f.whole() >= 1 && f.dec() >= 1
                         && NumberSets.isSquare(f.whole() * f.whole() + (long) f.dec() * f.dec())).explain(Why.wholeAndDecimals().then(Why.say(f -> { long w = f.whole(), d = f.dec(), s = w * w + d * d, r = (long) Math.sqrt(s); return Why.n(w) + "² + " + d + "² = " + Why.n(s) + (r * r == s ? ", which is " + Why.n(r) + "²." : ", which isn't a perfect square (it falls between " + Why.n(r) + "² and " + Why.n(r + 1) + "²)."); })));

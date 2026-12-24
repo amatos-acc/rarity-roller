@@ -33,6 +33,7 @@ public interface Explainer {
     final class Steps {
         private final List<String> lines = new ArrayList<>();
         private final TreeSet<Integer> marked = new TreeSet<>();   // sorted, no repeats
+        private final TreeSet<Integer> other = new TreeSet<>();    // the second colour
 
         /**
          * Adds one step. Returns this, so calls can be chained: out.line(...).mark(3).
@@ -56,12 +57,31 @@ public interface Explainer {
             return this;
         }
 
+        /**
+         * Highlights digits from (included) to to (not included) in the second colour, for
+         * rules that compare two parts: the first half against the second, the whole part
+         * against the decimals.
+         */
+        public Steps markOther(int from, int to) {
+            for (int i = from; i < to; i++) other.add(i);
+            return this;
+        }
+
         List<String> lines() {
             return List.copyOf(lines);
         }
 
-        List<Integer> marked() {
+        /**
+         * The highlighted digits. If every digit is highlighted in one colour, none are:
+         * lighting up the whole number points at nothing.
+         */
+        List<Integer> marked(int digitCount) {
+            if (other.isEmpty() && marked.size() >= digitCount) return List.of();
             return List.copyOf(marked);
+        }
+
+        List<Integer> other() {
+            return List.copyOf(other);
         }
     }
 }

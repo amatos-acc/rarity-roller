@@ -34,9 +34,9 @@ final class DecimalCategories {
         list.add(DECIMALS, "step-down", "Step down", "Decimals count down by one, like .54", "9,031.54",
                 f -> f.hundredthsDigit() == f.tenths() - 1).explain(Why.decimals());
         list.add(DECIMALS, "decimal-echo", "Decimal echo", "Decimals repeat the whole part's last two digits", "4,512.12",
-                f -> f.whole() >= 10 && f.dec() == f.whole() % 100).explain(Why.wholeAndDecimals().then(Why.say(f -> "The whole part's last two digits: " + String.format("%02d", f.whole() % 100) + ".")));
+                f -> f.whole() >= 10 && f.dec() == f.whole() % 100).explain(Why.lastTwoAndDecimals().then(Why.say(f -> "The whole part's last two digits: " + String.format("%02d", f.whole() % 100) + ".")));
         list.add(DECIMALS, "mirror-decimal", "Mirror decimal", "Decimals reverse the whole part's last two digits", "512.21",
-                f -> f.whole() >= 10 && f.dec() == reverse2(f.whole() % 100)).explain(Why.wholeAndDecimals().then(Why.say(f -> "The whole part's last two digits, reversed: " + new StringBuilder(String.format("%02d", f.whole() % 100)).reverse() + ".")));
+                f -> f.whole() >= 10 && f.dec() == reverse2(f.whole() % 100)).explain(Why.lastTwoAndDecimals().then(Why.say(f -> "The whole part's last two digits, reversed: " + new StringBuilder(String.format("%02d", f.whole() % 100)).reverse() + ".")));
         list.add(DECIMALS, "self-aware", "Self-aware", "Decimals equal the sum of all the digits", "4,050.17",
                 f -> f.dec() == f.sum()).explain(Why.wholeAndDecimals().then(Why.digitSum()));
         list.add(DECIMALS, "self-made", "Self-made", "The whole part equals the sum of all the digits", "12.45",
@@ -49,18 +49,18 @@ final class DecimalCategories {
                 f -> f.whole() == (long) f.dec() * f.dec()).explain(Why.wholeAndDecimals().then(Why.say(f -> "The decimals squared: " + f.dec() + "² = " + Why.n((long) f.dec() * f.dec()) + ".")));
         BitSet fib = NumberSets.recurrence(0, 1);
         list.add(DECIMALS, "fibonacci-pair", "Fibonacci pair", "Both the whole part and the decimals are Fibonacci numbers",
-                "6,765.34", f -> fib.get((int) f.whole()) && fib.get(f.dec())).explain(Why.inSet(Why.Source.WHOLE_PART, NumberSets.recurrence(0, 1)).then(Why.say(f -> "The decimals, " + f.dec() + (NumberSets.recurrence(0, 1).get(f.dec()) ? ", are" : ", aren't") + " a Fibonacci number (0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89).")));
+                "6,765.34", f -> fib.get((int) f.whole()) && fib.get(f.dec())).explain(Why.andTheDecimals().then(Why.inSet(Why.Source.WHOLE_PART, NumberSets.recurrence(0, 1)).then(Why.say(f -> "The decimals, " + f.dec() + (NumberSets.recurrence(0, 1).get(f.dec()) ? ", are" : ", aren't") + " a Fibonacci number (0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89)."))));
         BitSet pow2 = NumberSets.powersOf(2);
         list.add(DECIMALS, "power-couple", "Power couple", "Both the whole part and the decimals are powers of 2",
-                "65,536.16", f -> pow2.get((int) f.whole()) && pow2.get(f.dec())).explain(Why.powerOf(Why.Source.WHOLE_PART, 2).then(Why.say(f -> "The decimals, " + f.dec() + (f.dec() > 0 && Integer.bitCount(f.dec()) == 1 ? ", are" : ", aren't") + " a power of 2 (1, 2, 4, 8, 16, 32 or 64).")));
+                "65,536.16", f -> pow2.get((int) f.whole()) && pow2.get(f.dec())).explain(Why.andTheDecimals().then(Why.powerOf(Why.Source.WHOLE_PART, 2).then(Why.say(f -> "The decimals, " + f.dec() + (f.dec() > 0 && Integer.bitCount(f.dec()) == 1 ? ", are" : ", aren't") + " a power of 2 (1, 2, 4, 8, 16, 32 or 64)."))));
         list.add(DECIMALS, "cube-root", "Cube root", "The whole part is the decimals cubed, like 1,728.12 (12³)", "1,728.12",
                 f -> f.whole() == (long) f.dec() * f.dec() * f.dec()).explain(Why.wholeAndDecimals().then(Why.say(f -> "The decimals cubed: " + f.dec() + "³ = " + Why.n((long) f.dec() * f.dec() * f.dec()) + ".")));
         list.add(DECIMALS, "times-table", "Times table", "The whole part is the two decimal digits multiplied, like 56.78 (7 × 8)",
                 "56.78", f -> f.hundredthsDigit() > 0 && f.tenths() > 0
-                        && f.whole() == (long) f.tenths() * f.hundredthsDigit()).explain(Why.wholePart());
+                        && f.whole() == (long) f.tenths() * f.hundredthsDigit()).explain(Why.wholeAndDecimals().then(Why.say(f -> f.tenths() + " × " + f.hundredthsDigit() + " = " + f.tenths() * f.hundredthsDigit() + ".")));
         list.add(DECIMALS, "power-play", "Power play",
                 "The whole part is the first decimal digit to the power of the second, like 81.34 (3⁴)", "81.34",
-                f -> f.hundredthsDigit() > 0 && f.tenths() > 0 && f.whole() == power(f.tenths(), f.hundredthsDigit())).explain(Why.wholePart());
+                f -> f.hundredthsDigit() > 0 && f.tenths() > 0 && f.whole() == power(f.tenths(), f.hundredthsDigit())).explain(Why.wholeAndDecimals().then(Why.say(f -> f.tenths() + " to the power of " + f.hundredthsDigit() + " is " + Why.n((long) Math.pow(f.tenths(), f.hundredthsDigit())) + ".")));
         list.add(DECIMALS, "sum-squared", "Sum squared", "The whole part is the sum of all the digits, squared, like 324.18",
                 "324.18", f -> f.whole() > 0 && f.whole() == (long) f.sum() * f.sum()).explain(Why.wholePart());
 
@@ -123,17 +123,17 @@ final class DecimalCategories {
         list.add(DECIMALS, "checksum", "Checksum", "The decimals equal the whole part's digit sum: 4+1+9+0+1+4 = 19",
                 "419,014.19", f -> f.whole() > 0 && f.dec() == NumberSets.digitSum(f.whole())).explain(Why.wholeAndDecimals().then(Why.say(f -> "The whole part's digits add up to " + NumberSets.digitSum(f.whole()) + ".")));
         list.add(DECIMALS, "echo-start", "Echo start", "The decimals are the first digit twice, like 3,215.33", "3,215.33",
-                f -> f.whole() >= 10 && f.tenths() == f.first() && f.hundredthsDigit() == f.first()).explain(Why.wholeAndDecimals().then(Why.say(f -> "The first digit is " + f.first() + ", so twice it would be ." + f.first() + f.first() + ".")));
+                f -> f.whole() >= 10 && f.tenths() == f.first() && f.hundredthsDigit() == f.first()).explain(Why.firstAndDecimals().then(Why.say(f -> "The first digit is " + f.first() + ", so twice it would be ." + f.first() + f.first() + ".")));
         list.add(DECIMALS, "one-cent-more", "One cent more", "The decimals are the whole part's last two digits plus 1",
-                "4,537.38", f -> f.whole() >= 10 && f.dec() == f.whole() % 100 + 1).explain(Why.wholeAndDecimals().then(Why.say(f -> "The whole part's last two digits plus 1: " + f.whole() % 100 + " + 1 = " + (f.whole() % 100 + 1) + ".")));
+                "4,537.38", f -> f.whole() >= 10 && f.dec() == f.whole() % 100 + 1).explain(Why.lastTwoAndDecimals().then(Why.say(f -> "The whole part's last two digits plus 1: " + f.whole() % 100 + " + 1 = " + (f.whole() % 100 + 1) + ".")));
         list.add(DECIMALS, "one-cent-less", "One cent less", "The decimals are the whole part's last two digits minus 1",
-                "4,537.36", f -> f.whole() >= 10 && f.dec() == f.whole() % 100 - 1).explain(Why.wholeAndDecimals().then(Why.say(f -> "The whole part's last two digits minus 1: " + f.whole() % 100 + " − 1 = " + (f.whole() % 100 - 1) + ".")));
+                "4,537.36", f -> f.whole() >= 10 && f.dec() == f.whole() % 100 - 1).explain(Why.lastTwoAndDecimals().then(Why.say(f -> "The whole part's last two digits minus 1: " + f.whole() % 100 + " − 1 = " + (f.whole() % 100 - 1) + ".")));
         list.add(DECIMALS, "change-due", "Change due", "The whole part's last two digits plus the decimals make 100",
-                "4,563.37", f -> f.whole() >= 100 && f.dec() > 0 && f.whole() % 100 + f.dec() == 100).explain(Why.wholeAndDecimals().then(Why.say(f -> "The whole part's last two digits make " + f.whole() % 100 + ", and " + f.whole() % 100 + " + " + f.dec() + " = " + (f.whole() % 100 + f.dec()) + ".")));
+                "4,563.37", f -> f.whole() >= 100 && f.dec() > 0 && f.whole() % 100 + f.dec() == 100).explain(Why.lastTwoAndDecimals().then(Why.say(f -> "The whole part's last two digits make " + f.whole() % 100 + ", and " + f.whole() % 100 + " + " + f.dec() + " = " + (f.whole() % 100 + f.dec()) + ".")));
         list.add(DECIMALS, "double-up", "Double up", "The decimals are double the whole part's last two digits",
-                "1,234.68", f -> f.whole() >= 10 && f.dec() > 0 && f.dec() == 2 * (f.whole() % 100)).explain(Why.wholeAndDecimals().then(Why.say(f -> "Double the whole part's last two digits: 2 × " + f.whole() % 100 + " = " + 2 * (f.whole() % 100) + ".")));
+                "1,234.68", f -> f.whole() >= 10 && f.dec() > 0 && f.dec() == 2 * (f.whole() % 100)).explain(Why.lastTwoAndDecimals().then(Why.say(f -> "Double the whole part's last two digits: 2 × " + f.whole() % 100 + " = " + 2 * (f.whole() % 100) + ".")));
         list.add(DECIMALS, "half-off", "Half off", "The decimals are half the whole part's last two digits", "1,286.43",
-                f -> f.whole() >= 10 && f.whole() % 100 > 0 && f.whole() % 2 == 0 && f.dec() == f.whole() % 100 / 2).explain(Why.wholeAndDecimals().then(Why.say(f -> "Half the whole part's last two digits: " + f.whole() % 100 + " ÷ 2 = " + (f.whole() % 100) / 2 + (f.whole() % 2 == 1 ? ".5" : "") + ".")));
+                f -> f.whole() >= 10 && f.whole() % 100 > 0 && f.whole() % 2 == 0 && f.dec() == f.whole() % 100 / 2).explain(Why.lastTwoAndDecimals().then(Why.say(f -> "Half the whole part's last two digits: " + f.whole() % 100 + " ÷ 2 = " + (f.whole() % 100) / 2 + (f.whole() % 2 == 1 ? ".5" : "") + ".")));
         list.add(DECIMALS, "matching-sums", "Matching sums", "The decimal digits add up to the same as the whole part's",
                 "9,011.29", f -> f.whole() > 0 && f.tenths() + f.hundredthsDigit() == NumberSets.digitSum(f.whole())).explain(Why.wholeAndDecimals().then(Why.say(f -> "The whole part's digits add up to " + NumberSets.digitSum(f.whole()) + "; the decimal digits add up to " + (f.tenths() + f.hundredthsDigit()) + ".")));
         list.add(DECIMALS, "digit-product", "Digit product", "The decimals are the whole part's digits multiplied: 1·1·2·2·4·3 = 48",
@@ -173,10 +173,10 @@ final class DecimalCategories {
                 "1,969.07", f -> f.whole() >= 1_900 && f.whole() <= 2_099 && f.dec() >= 1 && f.dec() <= 12).explain(Why.wholeAndDecimals());
         list.add(DECIMALS, "holiday", "Holiday",
                 "New Year's, Valentine's, Pi Day, St. Patrick's, July 4th, Halloween, Christmas or New Year's Eve, like 314 = Mar 14",
-                "314.15", f -> holidays.contains(f.whole())).explain(Why.wholeAndDecimals());
+                "314.15", f -> holidays.contains(f.whole())).explain(Why.wholePart());
         list.add(DECIMALS, "clock-time", "Clock time", "1 to 12 o'clock with valid minutes, like 12.45 = 12:45", "12.45",
                 f -> f.whole() >= 1 && f.whole() <= 12 && f.dec() < 60).explain(Why.wholeAndDecimals());
-        list.add(DECIMALS, "leap-day", "Leap day", "229 = Feb 29, any decimals", "229.24", f -> f.whole() == 229).explain(Why.wholeAndDecimals());
+        list.add(DECIMALS, "leap-day", "Leap day", "229 = Feb 29, any decimals", "229.24", f -> f.whole() == 229).explain(Why.wholePart());
     }
 
     /** The whole part is worked out from the decimals: about 99 possible numbers each. */
@@ -252,6 +252,6 @@ final class DecimalCategories {
 
     private static void addThemeGaps(CategoryList list) {
         list.add(DECIMALS, "point-bridge", "Point bridge", "The same digit on both sides of the decimal point, like 4,512.29",
-                "4,512.29", f -> f.whole() % 10 == f.tenths()).explain(Why.wholeAndDecimals());
+                "4,512.29", f -> f.whole() % 10 == f.tenths()).explain(Why.besidePoint());
     }
 }

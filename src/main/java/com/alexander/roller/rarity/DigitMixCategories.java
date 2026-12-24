@@ -42,7 +42,7 @@ final class DigitMixCategories {
                 f -> f.allDigits(x -> x == 2 || x == 3 || x == 5 || x == 7)).explain(Why.everyDigit("2, 3, 5 or 7", x -> x == 2 || x == 3 || x == 5 || x == 7));
         list.add(DIGIT_MIX, "binary", "Binary", "Only 0s and 1s", "101,101.10", f -> f.allDigits(x -> x <= 1)).explain(Why.everyDigit("a 0 or a 1", x -> x <= 1));
         list.add(DIGIT_MIX, "trinary", "Trinary", "Only 0s, 1s and 2s", "120,211.02", f -> f.allDigits(x -> x <= 2)).explain(Why.everyDigit("0, 1 or 2", x -> x <= 2));
-        list.add(DIGIT_MIX, "two-tone", "Two-tone", "Uses exactly two different digits", "1,211.21", f -> f.distinct() == 2).explain(Why.tally());
+        list.add(DIGIT_MIX, "two-tone", "Two-tone", "Uses exactly two different digits", "1,211.21", f -> f.distinct() == 2).explain(Why.tally(c -> c >= 1));
         list.add(DIGIT_MIX, "three-tone", "Three-tone", "Uses exactly three different digits", "455,454.35", f -> f.distinct() == 3).explain(Why.tally());
 
         list.add(DIGIT_MIX, "easy-as-123", "Easy as 1-2-3", "Has 123 in it", "41,239.05", f -> f.contains("123")).explain(Why.contains("123"));
@@ -85,15 +85,15 @@ final class DigitMixCategories {
         list.add(DIGIT_MIX, "thirty", "Thirty", "Digits add up to exactly 30", "9,966.00", f -> f.sum() == 30).explain(Why.digitSum());
         list.add(DIGIT_MIX, "odd-but-one", "Odd but one", "Six digits or more, all odd except one", "7,953.18",
                 f -> f.len() >= 6 && f.len() - oddDigits(f) == 1).explain(Why.parity());
-        list.add(DIGIT_MIX, "four-alike", "Four alike", "At least four of the same digit anywhere", "5,152.55", f -> mostOfOneDigit(f) >= 4).explain(Why.tally());
-        list.add(DIGIT_MIX, "five-alike", "Five alike", "At least five of the same digit anywhere", "22,322.12", f -> mostOfOneDigit(f) >= 5).explain(Why.tally());
+        list.add(DIGIT_MIX, "four-alike", "Four alike", "At least four of the same digit anywhere", "5,152.55", f -> mostOfOneDigit(f) >= 4).explain(Why.tally(c -> c >= 4));
+        list.add(DIGIT_MIX, "five-alike", "Five alike", "At least five of the same digit anywhere", "22,322.12", f -> mostOfOneDigit(f) >= 5).explain(Why.tally(c -> c >= 5));
         list.add(DIGIT_MIX, "three-zeros", "Three zeros", "Exactly three 0s", "40,201.07", f -> f.count(0) == 3).explain(Why.count(0));
         list.add(DIGIT_MIX, "scattered-triples", "Scattered triples", "Two different digits each appear at least three times, anywhere", "313,737.17",
                 f -> {
                     int triples = 0;
                     for (int k = 0; k < 10; k++) if (f.count(k) >= 3) triples++;
                     return triples >= 2;
-                }).explain(Why.tally());
+                }).explain(Why.tally(c -> c >= 3));
     }
 
     private static int oddDigits(RollFacts f) {
@@ -119,7 +119,7 @@ final class DigitMixCategories {
                     int pairs = 0;
                     for (int k = 0; k < 10; k++) if (f.count(k) == 2) pairs++;
                     return pairs >= 3;
-                }).explain(Why.tally());
+                }).explain(Why.tally(c -> c == 2));
         list.add(DIGIT_MIX, "four-flavors", "Four flavors", "Exactly four different digits", "1,212.34", f -> differentDigits(f) == 4).explain(Why.tally());
         list.add(DIGIT_MIX, "sudoku-row", "Sudoku row", "Eight digits, all different, and no 0s", "918,273.64",
                 f -> f.len() == 8 && f.count(0) == 0 && differentDigits(f) == 8).explain(Why.sorted());
@@ -134,7 +134,7 @@ final class DigitMixCategories {
                     int quads = 0;
                     for (int k = 0; k < 10; k++) if (f.count(k) >= 4) quads++;
                     return quads >= 2;
-                }).explain(Why.tally());
+                }).explain(Why.tally(c -> c >= 4));
     }
 
     private static int differentDigits(RollFacts f) {

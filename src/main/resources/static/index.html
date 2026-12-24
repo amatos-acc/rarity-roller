@@ -67,6 +67,7 @@
     .why[hidden] { display: none; }
     .why-number { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-bottom: 6px; }
     .why-number mark { background: rgba(255, 210, 63, .18); color: #ffd23f; border-radius: 3px; padding: 0 1px; }
+    .why-number mark.other { background: rgba(110, 200, 255, .18); color: #6ec8ff; }   /* the other side of a comparison */
     .why ol { margin: 0 0 8px; padding-left: 1.3em; }
     .why ol li { display: list-item; border: 0; padding: 2px 0; color: #e8eaed; }
     .why .verdict { font-weight: 600; }
@@ -761,8 +762,10 @@
     let digit = 0;   // digits are counted without the sign, commas and point, as the server counts them
     for (const ch of why.display) {
       if (ch >= '0' && ch <= '9') {
-        if (why.marked.includes(digit)) {
+        const other = why.other.includes(digit);
+        if (other || why.marked.includes(digit)) {
           const mark = document.createElement('mark');
+          if (other) mark.className = 'other';
           mark.textContent = ch;
           number.appendChild(mark);
         } else number.append(ch);
