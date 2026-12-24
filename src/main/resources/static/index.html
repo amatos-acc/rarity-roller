@@ -56,6 +56,9 @@
     #matches li.how { display: block; color: #9aa0a6; font-size: .8rem; font-style: italic; text-align: center; }
     /* "Why?": a step-by-step proof that a roll fits a category (or, on the Check tab, why not). */
     #matches li { flex-wrap: wrap; }
+    /* Only the Why? panel may wrap: the text shrinks, the tier column stays on the right. */
+    #matches li > span:first-child { flex: 1 1 0; min-width: 0; }
+    #matches li > span:nth-child(2) { flex: none; white-space: nowrap; text-align: right; }
     button.why-btn { font-size: .72rem; font-weight: 600; padding: 2px 9px; margin-left: 8px; vertical-align: 1px;
                      background: #2c313a; color: #c9cdd2; border-radius: 999px; }
     button.why-btn:hover, button.why-btn[aria-expanded="true"] { background: #3a404b; color: #fff; }
