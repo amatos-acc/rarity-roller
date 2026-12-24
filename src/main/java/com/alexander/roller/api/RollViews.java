@@ -5,8 +5,10 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 
 import com.alexander.roller.api.RollController.CategoryView;
+import com.alexander.roller.api.RollController.NearMissView;
 import com.alexander.roller.api.RollController.RollResponse;
 import com.alexander.roller.rarity.Category;
+import com.alexander.roller.rarity.NearMisses;
 import com.alexander.roller.rarity.RarityEngine;
 import com.alexander.roller.rarity.RarityResult;
 import com.alexander.roller.roll.Roll;
@@ -18,18 +20,26 @@ import com.alexander.roller.roll.Roll;
 @Component
 public class RollViews {
 
-    private final RarityEngine rarity;
+    /** How many near misses a card shows at most. */
+    static final int NEAR_MISSES = 3;
 
-    public RollViews(RarityEngine rarity) {
+    private final RarityEngine rarity;
+    private final NearMisses nearMisses;
+
+    public RollViews(RarityEngine rarity, NearMisses nearMisses) {
         this.rarity = rarity;
+        this.nearMisses = nearMisses;
     }
 
     /** A roll with its tier, points and every category it matches, rarest first. */
     public RollResponse describe(Roll roll) {
         RarityResult result = rarity.evaluate(roll);
         List<CategoryView> matches = result.matches().stream().map(m -> view(m.category())).toList();
+        List<NearMissView> near = nearMisses.find(roll, result, NEAR_MISSES).stream()
+                .map(n -> new NearMissView(view(n.category()), n.roll().display(), n.position(), n.digit()))
+                .toList();
         return new RollResponse(roll.hundredths(), roll.display(), result.tier().label(), result.tier().isBad(),
-                result.oneIn(), result.bottomOneIn(), result.points(), result.score(), result.totalScore(), matches);
+                result.oneIn(), result.bottomOneIn(), result.points(), result.score(), result.totalScore(), matches, near);
     }
 
     /** One category with its exact odds, tier and points. */

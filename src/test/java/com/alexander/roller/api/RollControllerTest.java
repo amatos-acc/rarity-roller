@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import com.alexander.roller.api.RollController.ExplainResponse;
 import com.alexander.roller.api.RollController.TierView;
 import com.alexander.roller.rarity.Leaderboard;
+import com.alexander.roller.rarity.NearMisses;
 import com.alexander.roller.rarity.Odds;
 import com.alexander.roller.rarity.RarityEngine;
 import com.alexander.roller.roll.Roll;
@@ -20,7 +21,7 @@ class RollControllerTest {
     private static final Odds ODDS = new Odds();
     private static final Leaderboard BOARD = new Leaderboard(ODDS);
     private static final RarityEngine ENGINE = new RarityEngine(ODDS, BOARD);
-    private final RollController controller = new RollController(new RollService(), ENGINE, BOARD, new RollViews(ENGINE));
+    private final RollController controller = new RollController(new RollService(), ENGINE, BOARD, new RollViews(ENGINE, new NearMisses(ENGINE)));
 
     @Test
     void tiersListAll41WorstFirst() {

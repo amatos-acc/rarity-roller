@@ -37,12 +37,23 @@
     #best-desc { color: #c4c7cc; }
     #best-meta { color: #9aa0a6; font-size: .9rem; margin-top: 2px; }
     #best-meta .pts { color: #ffd23f; font-weight: 600; }
+    /* Near misses: rare categories one digit away. The real digit in red, the one it needed in green. */
+    #near { border-top: 1px solid #2c313a; margin-top: 12px; padding-top: 10px; }
+    #near .label { font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: #9aa0a6; }
+    #near-list > li { display: block; padding: 6px 0; border: 0; }
+    #near-list .name { font-weight: 600; }
+    #near-list .meta { color: #9aa0a6; font-size: .85rem; }
+    #near-list .swap { font-variant-numeric: tabular-nums; color: #c4c7cc; font-size: .95rem; margin-top: 1px; }
+    #near-list .swap mark { border-radius: 3px; padding: 0 2px; font-weight: 700; }
+    #near-list .swap mark.was { background: rgba(255, 138, 128, .16); color: #ff8a80; }
+    #near-list .swap mark.needed { background: rgba(127, 209, 127, .16); color: #7fd17f; }
+    #near-list .arrow { color: #5f6670; margin: 0 6px; }
     #more { display: block; width: 100%; margin-top: 10px; padding: 8px 0; font-size: .95rem;
             background: none; color: #9aa0a6; border-top: 1px solid #2c313a; border-radius: 0; }
     #more:hover { color: #e8eaed; }
     #found-new { color: #7fd17f; font-weight: 600; text-align: center; padding-top: 6px; }
     #found-new:empty { display: none; }
-    #result.empty .top, #result.empty .featured, #result.empty #more, #result.empty #next-tier { display: none; }
+    #result.empty .top, #result.empty .featured, #result.empty #near, #result.empty #more, #result.empty #next-tier { display: none; }
     #result.empty #number { color: #5f6670; margin: 1.5rem 0 .25rem; }
     #total { color: #9aa0a6; margin-top: 1rem; }
     #key-hint { color: #5f6670; font-size: .78rem; margin-top: 6px; }
@@ -127,7 +138,7 @@
     #roll { position: relative; z-index: 2; }  /* stays clickable (as Skip) above the dimmed page */
     #result.spinning { cursor: pointer; }
     #result.spinning .top, #result.spinning .featured, #result.spinning #more,
-    #result.spinning #matches, #result.spinning #found-new, #result.spinning #next-tier { visibility: hidden; }
+    #result.spinning #matches, #result.spinning #near, #result.spinning #found-new, #result.spinning #next-tier { visibility: hidden; }
     #result.spinning #number { color: #c4c7cc; }
     #result.shake { animation: shake .09s linear infinite; }
     @keyframes shake {
@@ -350,6 +361,10 @@
         <div id="best-desc"></div>
         <div id="best-meta"></div>
         <div id="best-why" class="why" hidden></div>
+      </div>
+      <div id="near" hidden>
+        <div class="label">So close: one digit off</div>
+        <ul id="near-list"></ul>
       </div>
       <button id="more"></button>
       <ul id="matches" hidden></ul>
@@ -652,7 +667,8 @@
   function remember(roll, pvp = false) {
     const saved = {
       at: Date.now(), display: roll.display, tier: roll.tier, bad: roll.bad, oneIn: roll.oneIn,
-      bottomOneIn: roll.bottomOneIn, points: roll.points, ids: roll.matches.map(c => c.id)
+      bottomOneIn: roll.bottomOneIn, points: roll.points, ids: roll.matches.map(c => c.id),
+      near: (roll.nearMisses || []).map(n => [n.category.id, n.position, n.digit, n.display])
     };
     if (pvp) saved.pvp = true;   // rolled in a PvP match
     records.rolls.unshift(saved);
@@ -713,7 +729,12 @@
   // Every category by id, for rebuilding saved rolls (filled once /api/categories arrives).
   const categoryById = new Map();
   /** A saved roll with its full categories again, rarest first, as the server sent them. */
-  const expand = saved => ({ ...saved, matches: saved.ids.map(id => categoryById.get(id)).filter(Boolean) });
+  const expand = saved => ({
+    ...saved,
+    matches: saved.ids.map(id => categoryById.get(id)).filter(Boolean),
+    nearMisses: (saved.near || []).map(([id, position, digit, display]) => ({ category: categoryById.get(id), position, digit, display }))
+                                  .filter(n => n.category)   // rolls saved before near misses have none
+  });
   const when = at => new Date(at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const oddsOf = r => r.bad ? bottomOdds(r.bottomOneIn) : rollOdds(r.oneIn);
 
@@ -802,12 +823,12 @@
   }
 
   /** A "Why?" button that opens and closes the given panel for category c of the roll on the card. */
-  function whyButton(c, panel) {
+  function whyButton(c, panel, verb = 'is') {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'why-btn';
     button.textContent = 'Why?';
-    button.title = 'See why ' + (rollShown ? rollShown.display : 'this number') + ' is ' + c.name;
+    button.title = 'See why ' + (rollShown ? rollShown.display : 'this number') + ' ' + verb + ' ' + c.name;
     button.setAttribute('aria-expanded', 'false');
     button.addEventListener('click', event => {
       event.stopPropagation();   // a click on the card can also finish a reveal; this one is only for the panel
@@ -901,6 +922,8 @@
     $('best-why').hidden = true;
     $('best-name').appendChild(whyButton(best, $('best-why')));
 
+    showNearMisses(roll);
+
     const others = roll.matches.slice(1);
     otherCount = others.length;
     const how = document.createElement('li');
@@ -912,6 +935,55 @@
     $('found-new').textContent = newIds.length === 0 ? ''
         : newIds.length === 1 ? '1 new category for your collection!'
         : newIds.length + ' new categories for your collection!';
+  }
+
+  /**
+   * "So close": the rare categories this roll missed by one digit (the server finds them),
+   * each with the number it needed and a Why? that shows what the real roll is missing.
+   */
+  function showNearMisses(roll) {
+    const near = roll.nearMisses || [];
+    $('near').hidden = near.length === 0;
+    $('near-list').replaceChildren(...near.map(n => {
+      const c = n.category;
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = c.name;
+      name.style.color = colors[c.tier];
+      const panel = document.createElement('div');
+      panel.className = 'why';
+      panel.hidden = true;
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.textContent = c.tier + ' · ' + oneIn(c.oneIn) + ' · ' + c.description;
+      const swap = document.createElement('div');
+      swap.className = 'swap';
+      const arrow = document.createElement('span');
+      arrow.className = 'arrow';
+      arrow.textContent = '→';
+      swap.append(...markDigit(roll.display, n.position, 'was'), arrow, ...markDigit(n.display, n.position, 'needed'));
+      li.append(name, whyButton(c, panel, 'isn\'t'), meta, swap, panel);
+      return li;
+    }));
+  }
+
+  /** The number as text, with digit number `position` (sign, commas and point not counted) in a <mark>. */
+  function markDigit(display, position, className) {
+    const parts = [];
+    let digit = 0, text = '';
+    for (const ch of display) {
+      if (ch >= '0' && ch <= '9' && digit++ === position) {
+        parts.push(text);
+        text = '';
+        const mark = document.createElement('mark');
+        mark.className = className;
+        mark.textContent = ch;
+        parts.push(mark);
+      } else text += ch;
+    }
+    parts.push(text);
+    return parts;
   }
 
   /**

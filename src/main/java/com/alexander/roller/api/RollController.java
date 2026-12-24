@@ -41,7 +41,18 @@ public class RollController {
      */
     public record RollResponse(long hundredths, String display, String tier, boolean bad, double oneIn,
                                double bottomOneIn, double points,
-                               double score, double totalScore, List<CategoryView> matches) {}
+                               double score, double totalScore, List<CategoryView> matches,
+                               List<NearMissView> nearMisses) {}
+
+    /**
+     * A rare category the roll missed by one digit.
+     *
+     * @param category the category it missed
+     * @param display  the number one digit away that would have matched, like "77,777.73"
+     * @param position which digit differs (digits counted without sign, commas or point)
+     * @param digit    what that digit would have had to be
+     */
+    public record NearMissView(CategoryView category, String display, int position, int digit) {}
 
     /**
      * One tier for the Details tab, as both a category tier and a roll tier. A null number
