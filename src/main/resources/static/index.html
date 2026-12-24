@@ -45,6 +45,8 @@
     #result.empty .top, #result.empty .featured, #result.empty #more, #result.empty #next-tier { display: none; }
     #result.empty #number { color: #5f6670; margin: 1.5rem 0 .25rem; }
     #total { color: #9aa0a6; margin-top: 1rem; }
+    #key-hint { color: #5f6670; font-size: .78rem; margin-top: 6px; }
+    #key-hint kbd { font: inherit; font-weight: 600; color: #9aa0a6; border: 1px solid #3a404b; border-radius: 4px; padding: 0 5px; }
     #total b { color: #e8eaed; font-variant-numeric: tabular-nums; }
     button { font-size: 1.25rem; padding: .75rem 2.5rem; border: 0; border-radius: 999px;
              background: #7c5cff; color: white; cursor: pointer; }
@@ -355,7 +357,8 @@
       <div id="record-badge"></div>
     </article>
     </div>
-    <button id="roll">Roll</button>
+    <button id="roll" aria-keyshortcuts="Space Enter">Roll</button>
+    <div id="key-hint">or press <kbd>Space</kbd></div>
     <div id="total">Lifetime: <b id="total-points">0.00</b> points from <b id="roll-count">0</b> rolls</div>
     <div id="best-line"></div>
   </div>
@@ -1136,6 +1139,24 @@
 
   // Clicking the card during a reveal skips to the result.
   $('result').addEventListener('click', () => { if (reveal) reveal.finish(); });
+
+  // Quick roll: Space or Enter rolls on the Roll tab, and skips while a number spins.
+  // Typing in a box, or pressing a key on another focused button, keeps its usual meaning;
+  // on the Roll button itself the browser already turns Space and Enter into a click.
+  document.addEventListener('keydown', e => {
+    if (e.key !== ' ' && e.key !== 'Enter') return;
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || $('view-roll').hidden) return;
+    const t = e.target;
+    if (t.closest('input, textarea, select, [contenteditable], a, button, summary')) return;
+    e.preventDefault();   // Space would otherwise scroll the page
+    $('roll').click();    // does nothing while the button is disabled (a roll is loading)
+  });
+  // A button clicked with the mouse (detail > 0; a key press gives 0) lets go of the focus,
+  // so clicking a tab or a Why? button and then pressing Space still rolls.
+  document.addEventListener('click', e => {
+    const button = e.target.closest('button');
+    if (button && e.detail > 0 && button.id !== 'roll') button.blur();
+  });
 
   $('roll').addEventListener('click', async () => {
     if (reveal) {          // during a reveal the button says Skip
