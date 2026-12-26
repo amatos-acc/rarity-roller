@@ -40,6 +40,15 @@ class RoomTest {
         return room.view();
     }
 
+    private Room.PlayerView player(String id) {
+        return view().players().stream().filter(p -> p.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    /** A category worth this many points, as Showstopper compares them. */
+    private static CategoryView worth(String id, double points) {
+        return new CategoryView(id, id, "", "Test", "1.00", "Rare", 400, 500_000, points);
+    }
+
     private int wins(String id) {
         return view().players().stream().filter(p -> p.id().equals(id)).findFirst().orElseThrow().wins();
     }
@@ -284,5 +293,162 @@ class RoomTest {
         // Weights 1/2 and 1/20: the common one should come up 10 times in 11, about 90.9%.
         assertEquals(10.0 / 11, (double) easy / picks, 0.01);
         assertTrue(easy < picks, "the rare one still comes up");
+    }
+
+    @Test
+    void showstopperGoesToTheRarestSingleCategory() {
+        CategoryView huge = worth("huge", 5_000), small = worth("small", 300), tiny = worth("tiny", 200);
+        var rolls = new java.util.LinkedHashMap<String, RollResponse>();
+        rolls.put("a", roll(9_000, "Epic", small, tiny, tiny, tiny));   // many matches, more points
+        rolls.put("s", roll(5_200, "Rare", huge));                       // one huge match
+        rolls.put("k", roll(40, "Common"));                              // no matches at all
+        assertEquals(List.of("s"), Mode.SHOWSTOPPER.winners(rolls, null));
+        assertEquals(List.of("k", "a", "s"), Mode.SHOWSTOPPER.revealOrder(rolls, null));
+
+        rolls.put("s", roll(300, "Common", small));   // the same rarest category: points decide
+        assertEquals(List.of("a"), Mode.SHOWSTOPPER.winners(rolls, null));
+    }
+
+    @Test
+    void doubleOrNothingKeepsOrRerollsAndTheRerollIsFinal() {
+        room.join("a", "Alex");
+        room.join("s", "Sam");
+        room.configure("a", Mode.GAMBLE, 1);
+        room.start("a");
+        assertEquals(now + Room.GAMBLE_MILLIS, view().deadline(), "more time to decide");
+
+        load(roll(500, "Notable"), roll(80, "Common"), roll(20, "Dull"));
+        room.roll("a");
+        assertEquals(500, room.pendingRoll("a").points(), "Alex sees his first roll");
+        assertNull(room.pendingRoll("s"), "Sam doesn't");
+        assertTrue(player("a").deciding());
+        assertFalse(player("a").rolled());
+        assertThrows(IllegalStateException.class, () -> room.decide("s", true), "roll before deciding");
+
+        room.decide("a", false);           // Alex keeps 500
+        room.roll("s");                    // Sam's 80...
+        room.decide("s", true);            // ...thrown away for a 20: it stands
+        assertEquals(Phase.REVEAL, view().phase());
+        assertEquals(List.of("a"), view().lastRound().winnerIds());
+        var sam = view().lastRound().rolls().get(1);
+        assertEquals(20, sam.roll().points());
+        assertEquals(80, sam.discarded().points(), "the thrown-away roll shows at the reveal");
+        assertNull(view().lastRound().rolls().get(0).discarded());
+    }
+
+    @Test
+    void doubleOrNothingKeepsTheFirstRollWhenTimeRunsOut() {
+        room.join("a", "Alex");
+        room.join("s", "Sam");
+        room.configure("a", Mode.GAMBLE, 1);
+        room.start("a");
+        load(roll(500, "Notable"), roll(80, "Common"));
+        room.roll("a");                    // looks, but never decides; Sam never rolls
+        room.timeUp(room.stamp());
+        assertEquals(500, view().lastRound().rolls().get(0).roll().points(), "kept");
+        assertEquals(80, view().lastRound().rolls().get(1).roll().points(), "rolled for");
+    }
+
+    @Test
+    void lastOneStandingKnocksOutTheLowestUntilOneIsLeft() {
+        room.join("a", "Alex");
+        room.join("s", "Sam");
+        assertThrows(IllegalArgumentException.class, () -> room.configure("a", null, 3));
+        room.configure("a", Mode.ELIMINATION, 3);
+        assertThrows(IllegalStateException.class, () -> room.start("a"), "needs 3 players");
+        room.join("k", "Kim");
+        room.join("j", "Jo");
+        room.start("a");
+
+        load(roll(50, "Uncommon"), roll(10, "Dull"), roll(90, "Unusual"), roll(70, "Uncommon"));
+        room.roll("a");
+        room.roll("s");
+        room.roll("k");
+        room.roll("j");
+        assertEquals(List.of("s"), view().lastRound().winnerIds(), "the round is decided for the lowest roll");
+        assertEquals("s", view().lastRound().revealOrder().get(3), "and their card opens last");
+        assertTrue(player("s").out());
+
+        nextRound();
+        assertFalse(player("s").contender(), "knocked-out players sit out");
+        assertThrows(IllegalStateException.class, () -> room.roll("s"));
+        // Alex and Jo tie for last: they alone play a sudden death, and the lower roll is out.
+        load(roll(40, "Common"), roll(80, "Uncommon"), roll(40, "Common"));
+        room.roll("a");
+        room.roll("k");
+        room.roll("j");
+        assertTrue(view().lastRound().tie());
+        nextRound();
+        assertTrue(view().suddenDeath());
+        assertFalse(player("k").contender());
+        load(roll(60, "Uncommon"), roll(30, "Common"));
+        room.roll("a");
+        room.roll("j");
+        assertTrue(player("j").out());
+
+        nextRound();
+        assertEquals(3, view().round());
+        load(roll(100, "Unusual"), roll(20, "Common"));
+        room.roll("a");
+        room.roll("k");
+        nextRound();
+        assertEquals(Phase.LOBBY, view().phase());
+        assertEquals("Alex", view().lastMatch().winner());
+        assertEquals(List.of("Alex", "Kim", "Jo", "Sam"),
+                view().lastMatch().standings().stream().map(Room.Standing::name).toList(), "ranked by how long they lasted");
+    }
+
+    @Test
+    void lastOneStandingEndsWhenOnlyOnePlayerIsLeftIn() {
+        room.join("a", "Alex");
+        room.join("s", "Sam");
+        room.join("k", "Kim");
+        room.configure("a", Mode.ELIMINATION, 3);
+        room.start("a");
+        load(roll(50, "Uncommon"), roll(10, "Dull"), roll(90, "Unusual"));
+        room.roll("a");
+        room.roll("s");
+        room.roll("k");
+        nextRound();       // Sam is out; Alex and Kim are left
+        room.leave("k");   // Kim leaves: Alex is the last one standing
+        assertEquals(Phase.LOBBY, view().phase());
+        assertEquals("Alex", view().lastMatch().winner());
+        assertEquals("Kim", view().lastMatch().forfeitBy());
+    }
+
+    @Test
+    void wildcardPlaysADifferentModeEachRound() {
+        room.join("a", "Alex");
+        room.join("s", "Sam");
+        room.configure("a", Mode.WILDCARD, 7);
+        room.start("a");
+        Mode before = null;
+        for (int i = 0; i < 7 && view().phase() != Phase.LOBBY; i++) {
+            Mode mode = view().roundMode();
+            assertTrue(Mode.WILD.contains(mode), mode + " is a per-round mode");
+            assertNotEquals(before, mode, "never the same mode twice in a row");
+            assertEquals(mode == Mode.BOUNTY, view().bounty() != null, "a bounty only in Bounty rounds");
+            before = mode;
+            load(roll(50 + i, "Uncommon"), roll(10, "Dull"), roll(10, "Dull"), roll(10, "Dull"));
+            room.roll("a");
+            if (mode == Mode.GAMBLE) room.decide("a", false);
+            room.roll("s");
+            if (mode == Mode.GAMBLE) room.decide("s", false);
+            assertEquals(mode, view().lastRound().mode());
+            dice.clear();
+            nextRound();
+        }
+    }
+
+    @Test
+    void cardsStayInSeatingOrderWhoeverRollsFirst() {
+        room.join("a", "Alex");
+        room.join("s", "Sam");
+        room.start("a");
+        load(roll(30, "Common"), roll(50, "Uncommon"));
+        room.roll("s");   // Sam rolls first
+        room.roll("a");
+        assertEquals(List.of("a", "s"), view().lastRound().rolls().stream().map(r -> r.playerId()).toList());
+        assertEquals(30, view().lastRound().rolls().get(1).roll().points(), "Sam's roll stays Sam's");
     }
 }

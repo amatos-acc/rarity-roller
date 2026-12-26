@@ -1,6 +1,7 @@
 package com.alexander.roller.pvp;
 
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -22,7 +23,8 @@ import tools.jackson.databind.json.JsonMapper;
  * revealed) instead of the browser asking over and over.
  *
  * <p>Every message is JSON with a "type". From the browser: create, join, configure, start,
- * roll, react, leave. To the browser: "state" (the whole room, after every change),
+ * roll, decide (Double or Nothing: keep or reroll), react, leave. To the browser: "state" (the
+ * whole room after every change, plus "pending": your own secret first roll in Double or Nothing),
  * "reaction", "left" and "error".
  *
  * <p>Each connection is one player, and the connection's id is the player's id. Closing the
@@ -72,6 +74,10 @@ public class PvpSocketHandler extends TextWebSocketHandler {
                 }
                 case "start" -> rooms.update(seat(id).room(), r -> r.start(id));
                 case "roll" -> rooms.update(seat(id).room(), r -> r.roll(id));
+                case "decide" -> {
+                    boolean reroll = msg.path("reroll").asBoolean(false);
+                    rooms.update(seat(id).room(), r -> r.decide(id, reroll));
+                }
                 case "react" -> react(id, msg.path("emoji").asString(""));
                 case "leave" -> {
                     stand(id);
@@ -143,7 +149,13 @@ public class PvpSocketHandler extends TextWebSocketHandler {
         seats.forEach((sid, s) -> {
             // "now" is the server's clock, so browsers can count down to the deadline even if their own clock is off.
             if (s.room() == room) {
-                send(s.session(), Map.of("type", "state", "you", sid, "room", view, "now", System.currentTimeMillis()));
+                Map<String, Object> out = new HashMap<>();
+                out.put("type", "state");
+                out.put("you", sid);
+                out.put("room", view);
+                out.put("now", System.currentTimeMillis());
+                out.put("pending", room.pendingRoll(sid));   // null unless they're deciding; nobody else gets it
+                send(s.session(), out);
             }
         });
     }

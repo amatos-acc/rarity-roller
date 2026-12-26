@@ -2,6 +2,7 @@ package com.alexander.roller.pvp;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -32,6 +33,7 @@ public class Room {
 
     public static final int MAX_PLAYERS = 8;
     public static final long ROLL_MILLIS = 15_000;
+    public static final long GAMBLE_MILLIS = 25_000;   // Double or Nothing: time to roll, look and decide
     public static final List<Integer> LENGTHS = List.of(1, 3, 5, 7);
     static final long SPIN_MILLIS = 2_400;     // the shortest spin
     static final long SETTLE_MILLIS = 450;     // the last digit's bounce
@@ -44,27 +46,40 @@ public class Room {
 
     // ---------- What the browsers receive (a snapshot of the room) ----------
 
-    public record PlayerView(String id, String name, int wins, int matchesWon, boolean contender, boolean rolled) {}
+    /**
+     * One player. In Double or Nothing, deciding means they have seen their first roll and not
+     * yet kept it or rerolled; out means knocked out of a Last One Standing match.
+     */
+    public record PlayerView(String id, String name, int wins, int matchesWon, boolean contender, boolean rolled,
+                             boolean deciding, boolean out) {}
 
-    /** One player's roll in the last round. Names are copied in, so a player who left still shows. */
-    public record RollView(String playerId, String name, RollResponse roll, boolean bountyHit) {}
+    /**
+     * One player's roll in the last round. Names are copied in, so a player who left still shows.
+     * discarded is the first roll they threw away in Double or Nothing, or null if they kept it.
+     */
+    public record RollView(String playerId, String name, RollResponse roll, boolean bountyHit, RollResponse discarded) {}
 
     /**
      * One finished round, plus how to reveal it: every card spins for spinMillis while its
      * digits lock in place by place, then the cards open one by one in revealOrder (the worst
      * first), flipMillis apart. The winners open last, together.
      */
-    public record RoundView(int number, boolean suddenDeath, List<RollView> rolls, List<String> winnerIds, boolean tie,
-                            List<String> revealOrder, long spinMillis, long flipMillis) {}
+    public record RoundView(int number, Mode mode, boolean suddenDeath, List<RollView> rolls, List<String> winnerIds,
+                            boolean tie, List<String> revealOrder, long spinMillis, long flipMillis) {}
 
     public record Standing(String name, int wins) {}
 
     /** How the last match ended: standings best first, and who left if it ended by forfeit. */
     public record MatchView(List<Standing> standings, String winner, String forfeitBy) {}
 
+    /**
+     * The room. mode is the one the host picked; roundMode is the one this round plays, which
+     * differs only in Wildcard. rollMillis is how long this round's rolling lasts.
+     */
     public record RoomView(String code, String hostId, Phase phase, Mode mode, String modeLabel, String modeRules,
-                           int bestOf, int round, boolean suddenDeath, long deadline, long nextAt, CategoryView bounty,
-                           List<PlayerView> players, RoundView lastRound, MatchView lastMatch) {}
+                           Mode roundMode, String roundModeLabel, String roundModeRules,
+                           int bestOf, int round, boolean suddenDeath, long deadline, long rollMillis, long nextAt,
+                           CategoryView bounty, List<PlayerView> players, RoundView lastRound, MatchView lastMatch) {}
 
     private static final class Player {
         final String id;
@@ -89,6 +104,7 @@ public class Room {
     private final Map<String, Player> players = new LinkedHashMap<>();   // in joining order
     private String hostId;
     private Mode mode = Mode.CLASSIC;
+    private Mode roundMode = Mode.CLASSIC;   // what this round plays: mode, or Wildcard's pick
     private int bestOf = 3;
 
     private Phase phase = Phase.LOBBY;
@@ -96,8 +112,15 @@ public class Room {
     private boolean suddenDeath;
     private final Set<String> contenders = new LinkedHashSet<>();   // who rolls this time
     private final Map<String, RollResponse> rolls = new LinkedHashMap<>();
+    // Double or Nothing: first rolls waiting for keep-or-reroll (secret to everyone else), and
+    // the first rolls thrown away, shown at the reveal.
+    private final Map<String, RollResponse> firstRolls = new HashMap<>();
+    private final Map<String, RollResponse> discarded = new HashMap<>();
+    // Last One Standing: who is still in.
+    private final Set<String> alive = new LinkedHashSet<>();
     private CategoryView bounty;
     private long deadline;   // when ROLLING ends (epoch milliseconds)
+    private long rollMillis = ROLL_MILLIS;
     private long nextAt;     // when REVEAL ends
     private RoundView lastRound;
     private MatchView lastMatch;
@@ -163,12 +186,19 @@ public class Room {
         }
         contenders.remove(id);
         rolls.remove(id);
+        firstRolls.remove(id);
+        discarded.remove(id);
+        alive.remove(id);
+        if (mode == Mode.ELIMINATION && alive.size() <= 1) {
+            finishMatch(gone.name);   // everyone they were up against is already out
+            return;
+        }
         if (tiebreak != null) {
             tiebreak = tiebreak.stream().filter(p -> !p.equals(id)).toList();
         }
         if (phase == Phase.ROLLING) {
             if (contenders.isEmpty()) {
-                startRolling(players.keySet(), false);   // everyone in the sudden death left
+                startRolling(field(), false);            // everyone in the sudden death left
             } else if (rolls.keySet().containsAll(contenders)) {
                 resolve();                               // they were the last one we waited for
             }
@@ -187,18 +217,29 @@ public class Room {
         if (newMode == null) throw new IllegalArgumentException("Pick a game mode.");
         if (!LENGTHS.contains(newBestOf)) throw new IllegalArgumentException("Matches are best of 1, 3, 5 or 7.");
         mode = newMode;
+        roundMode = newMode;
         bestOf = newBestOf;
     }
 
     public synchronized void start(String by) {
         requireHost(by);
         requireLobby();
-        if (players.size() < 2) throw new IllegalStateException("You need at least 2 players to start.");
+        if (players.size() < mode.minPlayers()) {
+            throw new IllegalStateException("You need at least " + mode.minPlayers() + " players for " + mode.label() + ".");
+        }
         players.values().forEach(p -> p.wins = 0);
+        alive.clear();
+        if (mode == Mode.ELIMINATION) alive.addAll(players.keySet());
         round = 1;
         lastRound = null;
         lastMatch = null;
-        startRolling(players.keySet(), false);
+        roundMode = null;
+        startRolling(field(), false);
+    }
+
+    /** Who plays a normal round: everyone, or in Last One Standing everyone not yet knocked out. */
+    private Set<String> field() {
+        return mode == Mode.ELIMINATION ? new LinkedHashSet<>(alive) : new LinkedHashSet<>(players.keySet());
     }
 
     private void requireHost(String by) {
@@ -217,13 +258,27 @@ public class Room {
         contenders.clear();
         contenders.addAll(who);
         rolls.clear();
-        if (mode == Mode.BOUNTY && !sudden) bounty = pickBounty();   // a sudden death keeps the round's bounty
-        if (mode != Mode.BOUNTY) bounty = null;
-        deadline = clock.getAsLong() + ROLL_MILLIS;
+        firstRolls.clear();
+        discarded.clear();
+        // A sudden death replays the same round, so it keeps the round's mode and bounty.
+        if (!sudden) roundMode = mode == Mode.WILDCARD ? pickWild() : mode;
+        if (roundMode == Mode.BOUNTY && !sudden) bounty = pickBounty();
+        if (roundMode != Mode.BOUNTY) bounty = null;
+        rollMillis = roundMode == Mode.GAMBLE ? GAMBLE_MILLIS : ROLL_MILLIS;
+        deadline = clock.getAsLong() + rollMillis;
         nextAt = 0;
         matchOver = false;
         tiebreak = null;
         stamp++;
+    }
+
+    /** A Wildcard round's mode: any of Mode.WILD, but never the same as the round before. */
+    private Mode pickWild() {
+        Mode pick;
+        do {
+            pick = Mode.WILD.get(random.nextInt(Mode.WILD.size()));
+        } while (pick == roundMode);
+        return pick;
     }
 
     private CategoryView pickBounty() {
@@ -257,9 +312,35 @@ public class Room {
     public synchronized void roll(String id) {
         if (phase != Phase.ROLLING) throw new IllegalStateException("Wait for the next round.");
         if (!contenders.contains(id)) throw new IllegalStateException("You sit this sudden death out.");
-        if (rolls.containsKey(id)) return;   // already rolled: a double click changes nothing
+        if (rolls.containsKey(id) || firstRolls.containsKey(id)) return;   // a double click changes nothing
+        if (roundMode == Mode.GAMBLE) {
+            firstRolls.put(id, dice.get());   // only this player sees it, until they keep it or reroll
+            return;
+        }
         rolls.put(id, dice.get());
         if (rolls.keySet().containsAll(contenders)) resolve();
+    }
+
+    /**
+     * Double or Nothing: keep the first roll, or throw it away and roll once more. The second
+     * roll is final, better or worse.
+     */
+    public synchronized void decide(String id, boolean reroll) {
+        if (phase != Phase.ROLLING) throw new IllegalStateException("Wait for the next round.");
+        RollResponse first = firstRolls.remove(id);
+        if (first == null) throw new IllegalStateException("Roll first, then decide.");
+        if (reroll) {
+            discarded.put(id, first);
+            rolls.put(id, dice.get());
+        } else {
+            rolls.put(id, first);
+        }
+        if (rolls.keySet().containsAll(contenders)) resolve();
+    }
+
+    /** Double or Nothing: the first roll this player is deciding on, or null. Only they may see it. */
+    public synchronized RollResponse pendingRoll(String id) {
+        return firstRolls.get(id);
     }
 
     /** The roll timer ran out: roll for anyone who hasn't. Ignored if the round already moved on. */
@@ -268,18 +349,27 @@ public class Room {
     }
 
     private void resolve() {
+        // Time's up: anyone still deciding keeps their first roll; anyone who never pressed Roll gets one.
+        firstRolls.forEach(rolls::putIfAbsent);
+        firstRolls.clear();
         for (String id : contenders) rolls.computeIfAbsent(id, k -> dice.get());
-        List<String> winners = mode.winners(rolls, bounty);
+        List<String> winners = roundMode.winners(rolls, bounty);
         boolean tie = winners.size() > 1;
 
+        // The cards in seating order (joining order), however the rolls came in.
         List<RollView> shown = new ArrayList<>();
-        rolls.forEach((id, r) -> shown.add(new RollView(id, players.get(id).name, r, Mode.hits(r, bounty))));
+        for (String id : players.keySet()) {
+            RollResponse r = rolls.get(id);
+            if (r != null) shown.add(new RollView(id, players.get(id).name, r, Mode.hits(r, bounty), discarded.get(id)));
+        }
         long spin = spinMillis(rolls.values());
-        lastRound = new RoundView(round, suddenDeath, List.copyOf(shown), winners, tie,
-                mode.revealOrder(rolls, bounty), spin, FLIP_MILLIS);
+        lastRound = new RoundView(round, roundMode, suddenDeath, List.copyOf(shown), winners, tie,
+                roundMode.revealOrder(rolls, bounty), spin, FLIP_MILLIS);
 
         if (tie) {
             tiebreak = winners;   // an exact tie: the tied players roll again for the round
+        } else if (mode == Mode.ELIMINATION) {
+            knockOut(winners.get(0));
         } else {
             players.get(winners.get(0)).wins++;
             decideWhatsNext();
@@ -288,6 +378,16 @@ public class Room {
         nextAt = clock.getAsLong() + revealMillis(spin, rolls.size() - winners.size(),
                 tie ? null : rolls.get(winners.get(0)));
         stamp++;
+    }
+
+    /**
+     * Last One Standing: a player is out. Everyone still in has outlasted them, which is what
+     * their wins count, so the final standings rank players by how long they lasted.
+     */
+    private void knockOut(String id) {
+        alive.remove(id);
+        for (String in : alive) players.get(in).wins++;
+        if (alive.size() <= 1) matchOver = true;
     }
 
     /**
@@ -353,19 +453,24 @@ public class Room {
     /** The reveal is over: start the next round, a sudden death, or end the match. */
     public synchronized void advance(int stampSeen) {
         if (phase != Phase.REVEAL || stamp != stampSeen) return;
-        if (matchOver || (tiebreak != null && tiebreak.isEmpty() && round >= bestOf)) {
+        // In Last One Standing a sudden death needs two players left in it: if the others in it
+        // left, whoever remains has outlasted them and plays on.
+        if (mode == Mode.ELIMINATION && tiebreak != null && tiebreak.size() < 2) tiebreak = null;
+        if (matchOver || (mode != Mode.ELIMINATION && tiebreak != null && tiebreak.isEmpty() && round >= bestOf)) {
             finishMatch(null);   // (the second case: everyone in the final sudden death left)
         } else if (tiebreak != null && !tiebreak.isEmpty()) {
             startRolling(new LinkedHashSet<>(tiebreak), true);
         } else {
             round++;
-            startRolling(players.keySet(), false);
+            startRolling(field(), false);
         }
     }
 
     private void finishMatch(String forfeitBy) {
         List<Player> byWins = new ArrayList<>(players.values());
-        byWins.sort(Comparator.comparingInt((Player p) -> p.wins).reversed());
+        // Last One Standing: whoever is still in comes first, then by how long the others lasted.
+        byWins.sort(Comparator.comparing((Player p) -> !alive.contains(p.id))
+                .thenComparing(Comparator.comparingInt((Player p) -> p.wins).reversed()));
         String winner = null;
         if (!byWins.isEmpty()) {
             Player champion = byWins.get(0);
@@ -377,6 +482,10 @@ public class Room {
         suddenDeath = false;
         contenders.clear();
         rolls.clear();
+        firstRolls.clear();
+        discarded.clear();
+        alive.clear();
+        roundMode = mode;
         bounty = null;
         deadline = 0;
         nextAt = 0;
@@ -416,9 +525,11 @@ public class Room {
     public synchronized RoomView view() {
         List<PlayerView> list = players.values().stream()
                 .map(p -> new PlayerView(p.id, p.name, p.wins, p.matchesWon,
-                        contenders.contains(p.id), rolls.containsKey(p.id)))
+                        contenders.contains(p.id), rolls.containsKey(p.id), firstRolls.containsKey(p.id),
+                        mode == Mode.ELIMINATION && phase != Phase.LOBBY && !alive.contains(p.id)))
                 .toList();
-        return new RoomView(code, hostId, phase, mode, mode.label(), mode.rules(), bestOf, round, suddenDeath,
-                deadline, nextAt, bounty, list, lastRound, lastMatch);
+        Mode shown = roundMode == null ? mode : roundMode;
+        return new RoomView(code, hostId, phase, mode, mode.label(), mode.rules(), shown, shown.label(), shown.rules(),
+                bestOf, round, suddenDeath, deadline, rollMillis, nextAt, bounty, list, lastRound, lastMatch);
     }
 }

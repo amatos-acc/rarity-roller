@@ -98,6 +98,20 @@
 }
 .pvp-card.lost { opacity: .55; transform: scale(.96); }
 .pvp-card.won { z-index: 3; }
+/* Last One Standing: the safe cards stay bright; the card knocked out is marked. */
+.pvp-card.safe { opacity: 1; }
+.pvp-card.knocked { z-index: 3; }
+.pvp-card.knocked .pvp-stamp { border-color: #ff6b6b; color: #ff6b6b; }
+.pvp-card.out { opacity: .3; }
+.pvp-card.out .fx-number { text-decoration: line-through; }
+/* Double or Nothing: my secret first roll, and the note on a card that rerolled. */
+.pvp-card.peek { border-style: dashed; }
+.pvp-card.peek .fx-number { color: #e8eaed; }
+.pvp-card.deciding .fx-badge { background: #4a3d10; color: #ffd23f; }
+.pvp-card .note { font-size: .75rem; color: #b9a6ff; margin-top: .2rem; }
+.pvp-card .note s { color: #9aa0a6; }
+#pvp-score .out { text-decoration: line-through; opacity: .5; }
+#pvp-score .tag.out-tag { background: #5a2323; color: #ff9a9a; }
 
 .pvp-stamp { position: absolute; top: -12px; right: -10px; padding: 0 .5rem; border: 3px solid #ffd23f; border-radius: 8px;
              color: #ffd23f; background: #171b21; font-size: 1.35rem; font-weight: 900; letter-spacing: .12em;
@@ -113,6 +127,10 @@
 #pvp-notice.me { color: #ffd23f; }
 #pvp-notice.tie { color: #ff8a5c; }
 #pvp-notice.hint { color: #b9a6ff; animation: pvp-pulse 1.2s ease-in-out infinite; }
+#pvp-notice.wild { color: #7fe3ff; }
+#pvp-notice.wild small { display: block; font-size: .85rem; font-weight: 400; color: #9aa0a6; }
+#pvp-notice.knocked { color: #ff6b6b; }
+#pvp-reroll { min-width: 9rem; }
 @keyframes pvp-pulse { 50% { opacity: .45; } }
 .pvp-timer { height: 6px; max-width: 360px; margin: .6rem auto .2rem; border-radius: 999px; background: #1c2027; overflow: hidden; }
 #pvp-bar { height: 100%; width: 0; background: #7c5cff; transition: width .2s linear; }

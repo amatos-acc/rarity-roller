@@ -11,7 +11,14 @@
     ['CLASSIC', 'Classic Duel', 'More points wins'],
     ['LIMBO', 'Limbo', 'Fewest points wins'],
     ['BOUNTY', 'Category Bounty', 'Hit the bounty category'],
+    ['SHOWSTOPPER', 'Showstopper', 'Rarest single category wins'],
+    ['GAMBLE', 'Double or Nothing', 'Keep it or reroll once'],
+    ['ELIMINATION', 'Last One Standing', 'Lowest is knocked out · 3+'],
+    ['WILDCARD', 'Wildcard', 'A random mode each round'],
   ];
+  const MODE_NAMES = Object.fromEntries(MODES.map(([id, label]) => [id, label]));
+  const WILD = ['CLASSIC', 'LIMBO', 'BOUNTY', 'SHOWSTOPPER', 'GAMBLE'];   // what a Wildcard round can be
+  const isElimination = () => room.mode === 'ELIMINATION';
   const LENGTHS = [1, 3, 5, 7];
   const EMOJI = ['😱', '🔥', '💀', '😂', '👏', '🍀'];
   const SPIN_MS = 2400;     // the shortest spin; the server makes rare rounds spin longer
@@ -24,6 +31,8 @@
   let socket = null;
   let me = null;            // my player id (the server tells us)
   let room = null;          // the latest room state, or null when not in a room
+  let pending = null;       // Double or Nothing: my secret first roll while I decide, or null
+  let shuffling = false;    // Wildcard: the mode names are still flicking past, so keep the mode secret
   let clockOffset = 0;      // server clock minus this browser's clock
   let landed = true;        // false while the round's cards are still spinning
   let revealTimers = [];
@@ -73,6 +82,7 @@
     if (msg.type === 'state') {
       clockOffset = msg.now - Date.now();
       me = msg.you;
+      pending = msg.pending || null;
       const before = room;
       room = msg.room;
       render(before);
@@ -194,6 +204,9 @@
       b.addEventListener('click', () => send({ type: 'configure', mode: id, bestOf: room.bestOf }));
       return b;
     }));
+    // Last One Standing plays until one player is left, so it has no match length.
+    $('pvp-lengths').hidden = isElimination();
+    $('pvp-lengths').previousElementSibling.hidden = isElimination();
     $('pvp-lengths').replaceChildren(...LENGTHS.map(n => {
       const b = el('button', 'pvp-choice small', String(n));
       b.setAttribute('aria-pressed', String(room.bestOf === n));
@@ -201,8 +214,9 @@
       b.addEventListener('click', () => send({ type: 'configure', mode: room.mode, bestOf: n }));
       return b;
     }));
-    $('pvp-rules').textContent = room.modeRules + ' First to win most of ' + room.bestOf
-        + (room.bestOf === 1 ? ' round' : ' rounds') + ' takes the match.';
+    $('pvp-rules').textContent = isElimination() ? room.modeRules + ' Needs 3 or more players.'
+        : room.modeRules + ' First to win most of ' + room.bestOf + (room.bestOf === 1 ? ' round' : ' rounds')
+          + ' takes the match.';
 
     $('pvp-players').replaceChildren(...room.players.map(p => {
       const li = el('li', 'pvp-chip');
@@ -214,12 +228,15 @@
       return li;
     }));
 
-    const enough = room.players.length >= 2;
+    const needed = isElimination() ? 3 : 2;
+    const enough = room.players.length >= needed;
     $('pvp-start').hidden = !host;
     $('pvp-start').disabled = !enough;
     $('pvp-start').textContent = room.lastMatch ? 'Rematch' : 'Start match';
     const hostName = player(room.hostId)?.name || 'the host';
-    $('pvp-wait').textContent = !enough ? 'Waiting for someone to join... share the code ' + room.code + '.'
+    $('pvp-wait').textContent = !enough
+        ? (room.players.length >= 2 ? room.modeLabel + ' needs ' + needed + ' players. ' : 'Waiting for someone to join... ')
+          + 'Share the code ' + room.code + '.'
         : host ? '' : 'Waiting for ' + hostName + ' to start' + (room.lastMatch ? ' a rematch...' : '...');
 
     renderResult();
@@ -248,7 +265,9 @@
       const s = top[place];
       if (!s) continue;
       const step = el('div', 'step p' + (place + 1));
-      step.append(el('b', '', s.name), el('small', '', s.wins + (s.wins === 1 ? ' round' : ' rounds')),
+      const score = isElimination() ? (place === 0 ? 'last one standing' : 'outlasted ' + s.wins)
+          : s.wins + (s.wins === 1 ? ' round' : ' rounds');
+      step.append(el('b', '', s.name), el('small', '', score),
                   el('span', 'block', ['🥇', '🥈', '🥉'][place]));
       podium.append(step);
     }
@@ -269,11 +288,38 @@
     $('pvp-notice').className = '';
     clearInterval(countdown);
     countdown = setInterval(tickCountdown, 200);
+    if (room.mode === 'WILDCARD') announceWild();
+  }
+
+  /**
+   * Wildcard: the mode names flick past like a slot machine and stop on this round's mode.
+   * A sudden death replays the same round, so it just names the mode again.
+   */
+  function announceWild() {
+    const notice = $('pvp-notice');
+    const settle = () => {
+      shuffling = false;
+      notice.className = 'wild';
+      notice.replaceChildren('🃏 This round: ' + room.roundModeLabel, el('small', '', room.roundModeRules));
+      if (room.phase === 'ROLLING') renderRolling();   // now the title and hints may name the mode
+    };
+    if (room.suddenDeath || reducedMotion) return settle();
+    shuffling = true;
+    notice.className = 'wild';
+    let k = Math.floor(Math.random() * WILD.length);
+    const flick = setInterval(() => { notice.textContent = '🃏 ' + MODE_NAMES[WILD[k++ % WILD.length]] + '...'; }, 90);
+    revealTimers.push(flick);
+    later(1300, () => { clearInterval(flick); settle(); });
   }
 
   function roundTitle() {
     const word = room.suddenDeath ? 'Sudden death · round ' : 'Round ';
-    return room.modeLabel + ' · ' + word + room.round + ' · best of ' + room.bestOf;
+    const mode = room.mode !== 'WILDCARD' ? room.modeLabel : shuffling ? 'Wildcard' : 'Wildcard: ' + room.roundModeLabel;
+    // While the cards spin, the player about to be knocked out still counts as in.
+    const r = room.lastRound;
+    const unseen = room.phase === 'REVEAL' && !landed && r && !r.tie ? 1 : 0;
+    const length = isElimination() ? (room.players.filter(p => !p.out).length + unseen) + ' left' : 'best of ' + room.bestOf;
+    return mode + ' · ' + word + room.round + ' · ' + length;
   }
 
   function renderRolling() {
@@ -287,21 +333,39 @@
     cards.className = room.players.length === 2 ? 'duel' : '';
     cards.replaceChildren(...room.players.map(p => {
       const card = makeCard(p.id, p.name);
+      if (p.id === me && pending) {
+        // My first roll in Double or Nothing: only I can see it, until I keep it or reroll.
+        card.classList.add('peek');
+        fillCard(card, { roll: pending, bountyHit: false });
+        card.querySelector('.extra').textContent = 'Only you can see this';
+        return card;
+      }
       card.classList.add('waiting');
-      if (!p.contender) card.classList.add('sitting');
-      card.querySelector('.fx-number').textContent = !p.contender ? 'sits out' : p.rolled ? '✓' : '?';
-      card.querySelector('.fx-badge').textContent = !p.contender ? '' : p.rolled ? 'Rolled' : 'Waiting';
+      if (!p.contender) card.classList.add(p.out ? 'out' : 'sitting');
+      if (p.deciding) card.classList.add('deciding');
+      card.querySelector('.fx-number').textContent = p.out ? 'out' : !p.contender ? 'sits out'
+          : p.rolled ? '✓' : p.deciding ? '🤔' : '?';
+      card.querySelector('.fx-badge').textContent = !p.contender ? (p.out ? 'Knocked out' : '')
+          : p.rolled ? 'Rolled' : p.deciding ? 'Deciding' : 'Waiting';
       return card;
     }));
 
     const mine = player(me);
     const button = $('pvp-roll');
+    const reroll = $('pvp-reroll');
+    reroll.hidden = !pending;
+    reroll.disabled = false;
     button.disabled = !mine?.contender || mine.rolled;
-    button.textContent = !mine?.contender ? 'Sitting this one out' : mine.rolled ? 'Rolled ✓' : 'Roll!';
+    button.textContent = mine?.out ? 'Knocked out' : !mine?.contender ? 'Sitting this one out'
+        : mine.rolled ? 'Rolled ✓' : pending ? 'Keep it ✋' : 'Roll!';
     const contenders = room.players.filter(p => p.contender);
+    const names = contenders.map(p => p.name).join(' and ');
     $('pvp-status').textContent = room.suddenDeath
-        ? 'Exact tie! ' + contenders.map(p => p.name).join(' and ') + ' roll again for the round.'
-        : mine?.rolled ? 'Waiting for the others...' : '';
+        ? (isElimination() ? 'Tie for last! ' + names + ' roll again: the lower roll is out.'
+                           : 'Exact tie! ' + names + ' roll again for the round.')
+        : pending ? 'Keep this roll, or throw it away and reroll once. A reroll is final, even if it\'s worse.'
+        : mine?.rolled ? 'Waiting for the others...'
+        : room.roundMode === 'GAMBLE' && mine?.contender && !shuffling ? 'Double or Nothing: roll, look, then keep it or reroll.' : '';
     tickCountdown();
   }
 
@@ -312,21 +376,28 @@
       return clearInterval(countdown);
     }
     const left = Math.max(0, room.deadline - serverNow());
-    $('pvp-bar').style.width = (100 * left / 15000) + '%';
+    $('pvp-bar').style.width = (100 * left / room.rollMillis) + '%';
     $('pvp-bar').classList.toggle('low', left < 5000);
-    $('pvp-timer-text').textContent = 'Auto-roll in ' + Math.ceil(left / 1000) + 's';
+    $('pvp-timer-text').textContent = (pending ? 'Auto-keep in ' : 'Auto-roll in ') + Math.ceil(left / 1000) + 's';
   }
 
+  // Roll!, or in Double or Nothing once I've looked: Keep it.
   $('pvp-roll').addEventListener('click', () => {
     wakeAudio();
     $('pvp-roll').disabled = true;   // the next state confirms it
-    send({ type: 'roll' });
+    $('pvp-reroll').disabled = true;
+    send(pending ? { type: 'decide', reroll: false } : { type: 'roll' });
+  });
+  $('pvp-reroll').addEventListener('click', () => {
+    $('pvp-roll').disabled = true;
+    $('pvp-reroll').disabled = true;
+    send({ type: 'decide', reroll: true });
   });
 
   function renderBounty() {
     const box = $('pvp-bounty');
     const b = room.bounty;
-    box.hidden = !b;
+    box.hidden = !b || shuffling;   // a Wildcard bounty would give the mode away before the shuffle stops
     if (!b) return;
     const name = el('b', '', '🎯 Bounty: ' + b.name);
     name.style.color = colors[b.tier];
@@ -336,6 +407,7 @@
   /** Each player's round wins. While the cards spin, the newest win isn't shown yet. */
   function renderScore() {
     const r = room.lastRound;
+    if (isElimination()) return renderStanding(r);
     const hideWin = !landed && r && !r.tie ? r.winnerIds[0] : null;
     const duel = room.players.length === 2;
     const needed = Math.floor(room.bestOf / 2) + 1;
@@ -355,6 +427,19 @@
     }));
   }
 
+  /** Last One Standing: who is still in. While the cards spin, the newest knockout isn't shown yet. */
+  function renderStanding(r) {
+    const hideOut = !landed && r && !r.tie ? r.winnerIds[0] : null;
+    $('pvp-score').replaceChildren(...room.players.map(p => {
+      const out = p.out && p.id !== hideOut;
+      const chip = el('div', 'pvp-chip');
+      chip.dataset.id = p.id;
+      const name = el('span', out ? 'out' : '', p.name + (p.id === me ? ' (you)' : ''));
+      chip.append(name, out ? el('span', 'tag out-tag', 'OUT') : el('span', 'tag', 'IN'));
+      return chip;
+    }));
+  }
+
   // ---------- Cards ----------
   function makeCard(id, name) {
     const card = el('article', 'pvp-card fx-card');
@@ -362,7 +447,7 @@
     const who = el('div', 'who', name);
     if (id === me) who.append(el('span', 'tag you', 'YOU'));
     card.append(who, el('span', 'fx-badge'), el('div', 'fx-number'),
-                el('div', 'pts after'), el('div', 'best after'), el('div', 'extra after'));
+                el('div', 'pts after'), el('div', 'best after'), el('div', 'extra after'), el('div', 'note after'));
     return card;
   }
 
@@ -409,14 +494,27 @@
     const best = roll.matches[0];
     card.querySelector('.best').textContent = best ? '★ ' + best.name : '';
     card.querySelector('.best').title = best ? best.description : '';
-    card.querySelector('.extra').textContent = view.bountyHit ? '🎯 Bounty hit!' : oddsOf(roll);
+    // Showstopper rounds are decided by the rarest category, so that is the number to show.
+    card.querySelector('.extra').textContent = view.bountyHit ? '🎯 Bounty hit!'
+        : view.mode === 'SHOWSTOPPER' ? (best ? 'Rarest: ' + oneIn(best.oneIn) : 'No categories')
+        : oddsOf(roll);
     card.classList.toggle('hit', view.bountyHit);
+    const note = card.querySelector('.note');
+    note.replaceChildren();
+    if (view.discarded) {
+      const thrown = el('s', '', view.discarded.display);
+      thrown.title = view.discarded.tier + ' · ' + rollPointsText(view.discarded.points);
+      note.append('🎲 Rerolled, threw away ', thrown, ' (' + view.discarded.tier + ')');
+    } else if (view.mode === 'GAMBLE') {
+      note.textContent = '✋ Kept the first roll';
+    }
   }
 
   // ---------- A round: the reveal ----------
   function stopReveal() {
     revealTimers.forEach(clearTimeout);
     revealTimers = [];
+    shuffling = false;
   }
 
   /**
@@ -449,6 +547,7 @@
     cards.className = round.rolls.length === 2 ? 'duel' : '';
     const byId = new Map();
     for (const view of round.rolls) {
+      view.mode = round.mode;   // how this round was played, for what the card shows
       const card = makeCard(view.playerId, view.name);
       card.classList.add('spinning');
       const strips = spinNumber(card.querySelector('.fx-number'), view.roll.display);
@@ -473,7 +572,8 @@
     losers.forEach((id, k) => later(start + k * round.flipMillis, () => {
       const entry = byId.get(id);
       openCard(entry);
-      entry.card.classList.add('lost');
+      // Last One Standing: every card that opens before the last is safe this round.
+      entry.card.classList.add(isElimination() ? 'safe' : 'lost');
     }));
 
     // Act 3: the winners, together.
@@ -499,27 +599,40 @@
   function crown(round, byId, winners) {
     landed = true;
     renderScore();
+    $('pvp-round').textContent = roundTitle();
+    const knockout = isElimination();
     let winnerCard = null;
     for (const id of winners) {
       const entry = byId.get(id);
       openCard(entry);
-      entry.card.classList.add('won');
-      entry.card.append(el('div', 'pvp-stamp' + (round.tie ? ' tie' : ''), round.tie ? 'TIE' : 'WIN'));
+      entry.card.classList.add(knockout ? 'knocked' : 'won');
+      entry.card.append(el('div', 'pvp-stamp' + (round.tie ? ' tie' : ''), round.tie ? 'TIE' : knockout ? 'OUT' : 'WIN'));
       winnerCard = entry.card;
     }
 
     const names = round.rolls.filter(v => winners.has(v.playerId)).map(v => v.name);
     const notice = $('pvp-notice');
     if (round.tie) {
-      notice.textContent = 'Exact tie between ' + names.join(' and ') + '! Sudden death...';
+      notice.textContent = knockout ? 'Tie for last between ' + names.join(' and ') + '! Sudden death: the lower roll is out...'
+          : 'Exact tie between ' + names.join(' and ') + '! Sudden death...';
       notice.className = 'tie';
       return;
     }
     const win = round.rolls.find(v => v.playerId === round.winnerIds[0]);
-    notice.textContent = (win.playerId === me ? 'You take' : win.name + ' takes')
-        + (round.suddenDeath ? ' the sudden death' : ' round ' + round.number)
-        + (win.bountyHit ? ' with the bounty! 🎯' : '!');
-    notice.className = win.playerId === me ? 'me' : '';
+    if (knockout) {
+      const left = room.players.filter(p => !p.out);
+      notice.textContent = (win.playerId === me ? 'You\'re' : win.name + ' is') + ' knocked out!'
+          + (left.length === 1 ? ' ' + (left[0].id === me ? 'You are' : left[0].name + ' is') + ' the last one standing! 🏆' : '');
+      notice.className = left.length === 1 && left[0].id === me ? 'me' : 'knocked';
+    } else {
+      const best = win.roll.matches[0];
+      notice.textContent = (win.playerId === me ? 'You take' : win.name + ' takes')
+          + (round.suddenDeath ? ' the sudden death' : ' round ' + round.number)
+          + (win.bountyHit ? ' with the bounty! 🎯'
+             : round.mode === 'SHOWSTOPPER' && best ? ' with ★ ' + best.name + '!'
+             : win.discarded ? ' on a reroll! 🎲' : '!');
+      notice.className = win.playerId === me ? 'me' : '';
+    }
     if (onPvpTab()) cheer(winnerCard, win.roll);
   }
 
