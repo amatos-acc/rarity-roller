@@ -102,6 +102,9 @@ class RollControllerTest {
             assertEquals(would.tier(), n.tier(), n.display());
             assertEquals(would.bad(), n.bad(), n.display());
             assertEquals(would.points(), n.points(), 1e-9, n.display());
+            assertEquals(would.oneIn(), n.oneIn(), 1e-9, n.display());
+            assertEquals(would.bottomOneIn(), n.bottomOneIn(), 1e-9, n.display());
+            assertTrue(n.oneIn() > roll.oneIn(), "a higher score is rarer: " + n.display());
             assertTrue(n.points() > roll.points(), "missing something rarer should cost points: " + n.display());
         }
     }

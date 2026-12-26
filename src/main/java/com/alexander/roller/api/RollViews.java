@@ -51,7 +51,7 @@ public class RollViews {
     private NearMissView view(NearMisses.NearMiss n) {
         RarityResult would = rarity.evaluate(n.roll());
         return new NearMissView(view(n.category()), n.roll().display(), n.position(), n.digit(),
-                would.tier().label(), would.tier().isBad(), would.points());
+                would.tier().label(), would.tier().isBad(), would.points(), would.oneIn(), would.bottomOneIn());
     }
 
     /** One category with its exact odds, tier and points. */

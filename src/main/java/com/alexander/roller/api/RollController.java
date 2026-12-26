@@ -64,9 +64,11 @@ public class RollController {
      * @param tier     the roll tier that number would have had, scored with every category it matches
      * @param bad      whether that tier is one of the bad ones (Dull and below)
      * @param points   the points that number would have scored
+     * @param oneIn    how rare that roll would have been: 1 in this many rolls score as much
+     * @param bottomOneIn the same from the bottom, for a bad tier
      */
     public record NearMissView(CategoryView category, String display, int position, int digit,
-                               String tier, boolean bad, double points) {}
+                               String tier, boolean bad, double points, double oneIn, double bottomOneIn) {}
 
     /**
      * One tier for the Details tab, as both a category tier and a roll tier. A null number

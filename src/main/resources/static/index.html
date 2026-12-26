@@ -694,7 +694,7 @@
     const saved = {
       at: Date.now(), display: roll.display, tier: roll.tier, bad: roll.bad, oneIn: roll.oneIn,
       bottomOneIn: roll.bottomOneIn, points: roll.points, ids: roll.matches.map(c => c.id),
-      near: (roll.nearMisses || []).map(n => [n.category.id, n.position, n.digit, n.display, n.tier, n.bad, n.points])
+      near: (roll.nearMisses || []).map(n => [n.category.id, n.position, n.digit, n.display, n.tier, n.bad, n.points, n.oneIn, n.bottomOneIn])
     };
     if (pvp) saved.pvp = true;   // rolled in a PvP match
     records.rolls.unshift(saved);
@@ -758,8 +758,8 @@
   const expand = saved => ({
     ...saved,
     matches: saved.ids.map(id => categoryById.get(id)).filter(Boolean),
-    nearMisses: (saved.near || []).map(([id, position, digit, display, tier, bad, points]) =>
-                                    ({ category: categoryById.get(id), position, digit, display, tier, bad, points }))
+    nearMisses: (saved.near || []).map(([id, position, digit, display, tier, bad, points, oneIn, bottomOneIn]) =>
+                                    ({ category: categoryById.get(id), position, digit, display, tier, bad, points, oneIn, bottomOneIn }))
                                   .filter(n => n.category)   // rolls saved before near misses have none
   });
   const when = at => new Date(at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -999,8 +999,10 @@
   }
 
   /**
-   * "Would have been a Legendary roll: 1,284,641.92 points (+1,201,330.10)", from how the server
-   * scored the number one digit away. Null for near misses saved before the server sent it.
+   * "Would have been a Legendary roll: Top 11% → Top 1 in 412,000 rolls · 1,284,641.92 points
+   * (+1,201,330.10)", from how the server scored the number one digit away, in the same words as
+   * the card. Null for near misses saved before the server sent it; ones saved before the odds
+   * were sent leave the rarity out.
    */
   function wouldHaveBeen(n, roll) {
     if (n.tier == null || n.points == null) return null;
@@ -1011,9 +1013,26 @@
     tier.style.color = colorOf(n.tier);
     const change = n.points - roll.points;
     const sign = change >= 0 ? '+' : '−';
-    div.append('Would have been ' + (/^[AEIOU]/.test(n.tier) ? 'an ' : 'a '), tier,
-               ' roll: ' + fmtRoll(n.points) + ' points (' + sign + fmtRoll(Math.abs(change)) + ')');
+    div.append('Would have been ' + (/^[AEIOU]/.test(n.tier) ? 'an ' : 'a '), tier, ' roll: ');
+    const odds = rarityChange(roll, n);
+    if (odds) {
+      const b = document.createElement('b');
+      b.textContent = odds;
+      div.append(b, ' · ');
+    }
+    div.append(fmtRoll(n.points) + ' points (' + sign + fmtRoll(Math.abs(change)) + ')');
     return div;
+  }
+
+  /**
+   * "Top 11% → Top 3% of rolls": the roll's rarity, then the near miss's, in the card's words.
+   * Said once if both read the same; null if the near miss was saved without its odds.
+   */
+  function rarityChange(roll, n) {
+    if (n.oneIn == null || roll.oneIn == null) return null;
+    const before = oddsOf(roll), after = oddsOf(n);
+    if (before === after) return after;
+    return before.replace(/( of)? rolls$/, '') + ' → ' + after;
   }
 
   /** The number as text, with digit number `position` (sign, commas and point not counted) in a <mark>. */
