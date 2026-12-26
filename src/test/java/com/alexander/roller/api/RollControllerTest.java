@@ -7,6 +7,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.alexander.roller.api.RollController.ExplainResponse;
+import com.alexander.roller.api.RollController.NearMissView;
+import com.alexander.roller.api.RollController.RollResponse;
 import com.alexander.roller.api.RollController.TierView;
 import com.alexander.roller.rarity.Leaderboard;
 import com.alexander.roller.rarity.NearMisses;
@@ -89,5 +91,18 @@ class RollControllerTest {
     void explainRejectsUnknownCategoriesAndBadNumbers() {
         assertThrows(IllegalArgumentException.class, () -> controller.explain("60", "no-such-category"));
         assertThrows(IllegalArgumentException.class, () -> controller.explain("lots", "three-way-split"));
+    }
+
+    @Test
+    void nearMissesSayHowTheirNumberWouldHaveScored() {
+        RollResponse roll = controller.check("77,017.73");   // one digit off the jackpot
+        assertFalse(roll.nearMisses().isEmpty());
+        for (NearMissView n : roll.nearMisses()) {
+            RollResponse would = controller.check(n.display());
+            assertEquals(would.tier(), n.tier(), n.display());
+            assertEquals(would.bad(), n.bad(), n.display());
+            assertEquals(would.points(), n.points(), 1e-9, n.display());
+            assertTrue(n.points() > roll.points(), "missing something rarer should cost points: " + n.display());
+        }
     }
 }

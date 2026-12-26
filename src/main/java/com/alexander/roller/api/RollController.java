@@ -61,8 +61,12 @@ public class RollController {
      * @param display  the number one digit away that would have matched, like "77,777.73"
      * @param position which digit differs (digits counted without sign, commas or point)
      * @param digit    what that digit would have had to be
+     * @param tier     the roll tier that number would have had, scored with every category it matches
+     * @param bad      whether that tier is one of the bad ones (Dull and below)
+     * @param points   the points that number would have scored
      */
-    public record NearMissView(CategoryView category, String display, int position, int digit) {}
+    public record NearMissView(CategoryView category, String display, int position, int digit,
+                               String tier, boolean bad, double points) {}
 
     /**
      * One tier for the Details tab, as both a category tier and a roll tier. A null number

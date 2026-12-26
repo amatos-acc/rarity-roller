@@ -48,6 +48,8 @@
     #near-list .swap mark.was { background: rgba(255, 138, 128, .16); color: #ff8a80; }
     #near-list .swap mark.needed { background: rgba(127, 209, 127, .16); color: #7fd17f; }
     #near-list .arrow { color: #5f6670; margin: 0 6px; }
+    #near-list .would { color: #9aa0a6; font-size: .85rem; font-style: italic; }
+    #near-list .would b { font-style: normal; }
     #more { display: block; width: 100%; margin-top: 10px; padding: 8px 0; font-size: .95rem;
             background: none; color: #9aa0a6; border-top: 1px solid #2c313a; border-radius: 0; }
     #more:hover { color: #e8eaed; }
@@ -692,7 +694,7 @@
     const saved = {
       at: Date.now(), display: roll.display, tier: roll.tier, bad: roll.bad, oneIn: roll.oneIn,
       bottomOneIn: roll.bottomOneIn, points: roll.points, ids: roll.matches.map(c => c.id),
-      near: (roll.nearMisses || []).map(n => [n.category.id, n.position, n.digit, n.display])
+      near: (roll.nearMisses || []).map(n => [n.category.id, n.position, n.digit, n.display, n.tier, n.bad, n.points])
     };
     if (pvp) saved.pvp = true;   // rolled in a PvP match
     records.rolls.unshift(saved);
@@ -756,7 +758,8 @@
   const expand = saved => ({
     ...saved,
     matches: saved.ids.map(id => categoryById.get(id)).filter(Boolean),
-    nearMisses: (saved.near || []).map(([id, position, digit, display]) => ({ category: categoryById.get(id), position, digit, display }))
+    nearMisses: (saved.near || []).map(([id, position, digit, display, tier, bad, points]) =>
+                                    ({ category: categoryById.get(id), position, digit, display, tier, bad, points }))
                                   .filter(n => n.category)   // rolls saved before near misses have none
   });
   const when = at => new Date(at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -987,9 +990,30 @@
       arrow.className = 'arrow';
       arrow.textContent = '→';
       swap.append(...markDigit(roll.display, n.position, 'was'), arrow, ...markDigit(n.display, n.position, 'needed'));
-      li.append(name, whyButton(c, panel, 'isn\'t'), meta, swap, panel);
+      li.append(name, whyButton(c, panel, 'isn\'t'), meta, swap);
+      const would = wouldHaveBeen(n, roll);
+      if (would) li.append(would);
+      li.append(panel);
       return li;
     }));
+  }
+
+  /**
+   * "Would have been a Legendary roll: 1,284,641.92 points (+1,201,330.10)", from how the server
+   * scored the number one digit away. Null for near misses saved before the server sent it.
+   */
+  function wouldHaveBeen(n, roll) {
+    if (n.tier == null || n.points == null) return null;
+    const div = document.createElement('div');
+    div.className = 'would';
+    const tier = document.createElement('b');
+    tier.textContent = n.tier;
+    tier.style.color = colorOf(n.tier);
+    const change = n.points - roll.points;
+    const sign = change >= 0 ? '+' : '−';
+    div.append('Would have been ' + (/^[AEIOU]/.test(n.tier) ? 'an ' : 'a '), tier,
+               ' roll: ' + fmtRoll(n.points) + ' points (' + sign + fmtRoll(Math.abs(change)) + ')');
+    return div;
   }
 
   /** The number as text, with digit number `position` (sign, commas and point not counted) in a <mark>. */

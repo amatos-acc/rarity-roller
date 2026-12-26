@@ -38,13 +38,20 @@ public class RollViews {
         List<CategoryView> matches = result.matches().stream().map(m -> view(m.category())).toList();
         List<NearMisses.NearMiss> misses = nearMisses.find(roll, result, NEAR_MISSES);
         List<NearMissView> near = misses.stream()
-                .map(n -> new NearMissView(view(n.category()), n.roll().display(), n.position(), n.digit()))
+                .map(this::view)
                 .toList();
         SuspenseView suspense = nearMisses.suspense(roll, result, misses)
                 .map(s -> new SuspenseView(view(s.category()), s.position(), s.digit(), s.hit()))
                 .orElse(null);
         return new RollResponse(roll.hundredths(), roll.display(), result.tier().label(), result.tier().isBad(),
                 result.oneIn(), result.bottomOneIn(), result.points(), result.score(), result.totalScore(), matches, near, suspense);
+    }
+
+    /** A near miss, with how the number one digit away would have scored as a whole roll. */
+    private NearMissView view(NearMisses.NearMiss n) {
+        RarityResult would = rarity.evaluate(n.roll());
+        return new NearMissView(view(n.category()), n.roll().display(), n.position(), n.digit(),
+                would.tier().label(), would.tier().isBad(), would.points());
     }
 
     /** One category with its exact odds, tier and points. */
