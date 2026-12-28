@@ -375,9 +375,19 @@ const ART = {
     }
     const line = 'ΚΡΟΝΟΣ · ΑΤΛΑΣ · ΥΠΕΡΙΩΝ · ΩΚΕΑΝΟΣ · ΘΕΙΑ · ΡΕΑ · ΜΝΗΜΟΣΥΝΗ';
     // textLength squeezes or stretches the line to fit exactly between the borders.
-    const text = (y, fill) => '<text x="' + (w / 2) + '" y="' + y + '" text-anchor="middle" font-family="Georgia, serif" font-size="' + r1(Math.min(24, w / 30))
-      + '" textLength="' + r1(w - 90) + '" lengthAdjust="spacingAndGlyphs" fill="' + fill + '">' + line + '</text>';
-    const inscribe = y => text(y + 1.5, 'rgba(255,240,210,.22)') + text(y, '#2a241b');
+    const fs = Math.min(30, w / 24);
+    const text = (y, fill) => '<text x="' + (w / 2) + '" y="' + r1(y) + '" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" font-size="' + r1(fs)
+      + '" textLength="' + r1(w - 2 * b - 90) + '" lengthAdjust="spacingAndGlyphs" fill="' + fill + '">' + line + '</text>';
+    // Each line is cut into a smooth recessed band, so the mottled stone doesn't break it up: the
+    // band's top edge is in shadow and its bottom edge catches the light. The letters are cut deep:
+    // dark inside, with a bright lit edge below.
+    const inscribe = y => {
+      const x = b + 30, bw = w - 2 * b - 60, top = y - fs * 1.2, bh = fs * 1.85;
+      return '<rect x="' + r1(x) + '" y="' + r1(top) + '" width="' + r1(bw) + '" height="' + r1(bh) + '" rx="4" fill="#b4a990" opacity=".6"/>'
+        + '<path d="M' + r1(x + 4) + ' ' + r1(top + 1.5) + ' H' + r1(x + bw - 4) + '" stroke="rgba(30,24,16,.55)" stroke-width="3"/>'
+        + '<path d="M' + r1(x + 4) + ' ' + r1(top + bh - 1) + ' H' + r1(x + bw - 4) + '" stroke="rgba(255,246,225,.45)" stroke-width="2"/>'
+        + text(y + 1.8, 'rgba(255,248,230,.7)') + text(y, '#17130d');
+    };
     const W = r1(w), H = r1(h);
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="100%"><defs>'
       + radial(face, [[0, '#a2978a'], [0.7, '#6e6556'], [1, '#4a4236']], 0.35, 0.25, 0.95)

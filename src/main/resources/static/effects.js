@@ -1133,9 +1133,12 @@ const TIER_FX = {
                                          s: rand(18, 40), c: 'rgba(150, 135, 110, .35)', life: 1400, g: 0, cls: 'puffball' }));
     }));
     // Act 2: the tablet.
-    const sw = Math.min(innerWidth * 0.96, c.width * 1.45), sh = c.height * 2.1, bottom = c.y + sh / 2;
+    // The tablet stands behind the card but always fits in the window, so both lines of its
+    // inscription can be read, however tall the card is.
+    const sw = Math.min(innerWidth * 0.96, c.width * 1.45), sh = Math.min(c.height * 2.1, innerHeight - 16);
+    const sy = Math.min(Math.max(c.y, sh / 2 + 8), innerHeight - sh / 2 - 8), bottom = sy + sh / 2;
     later(5900, () => {
-      const slab = at(fx(back(), 'slab', { '--life': ms(T - 6700) }), c.x, c.y);
+      const slab = at(fx(back(), 'slab', { '--life': ms(T - 6700) }), c.x, sy);
       Object.assign(slab.style, { width: px(sw), height: px(sh) });
       slab.innerHTML = ART.slab(sw, sh);
       later(450, () => {
