@@ -9,7 +9,7 @@ package com.alexander.roller.rarity;
  * <ul>
  * <li><b>Categories</b> (never bad tiers) get a tier from their exact odds, written as
  *     "1 in X": the first tier whose category limit X is not exceeded. Only 16 tiers are
- *     category tiers (about 3 times apart); the others are for rolls only and have no
+ *     category tiers (about 3 to 4 times apart); the others are for rolls only and have no
  *     category limit.</li>
  * <li><b>Rolls</b> get a tier from their points: a roll reaches a tier when at most 1 roll
  *     in X (the roll target) scores as many points. Uncommon is the top half of all
@@ -41,31 +41,35 @@ public enum Tier {
 
     //           label            category limit    roll target
     // (a category limit of 0 means a roll-only tier: no category ever gets it)
-    COMMON("Common", 10, 1),
-    UNCOMMON("Uncommon", 30, 2),
+    // The category limits were set for ±1,000,000.00 (1 in 10, 30, 100 ... 50,000,000) and
+    // stretched for ±5,000,000.00: each old limit raised to the power 1.084 (the power that
+    // turns 200,000,001 rolls into 1,000,000,001), rounded to two figures. Small limits
+    // barely move (10 → 12); the rarest grow about 4.4 times (50 million → 220 million).
+    COMMON("Common", 12, 1),
+    UNCOMMON("Uncommon", 40, 2),
     NOTABLE("Notable", 0, 4),
-    UNUSUAL("Unusual", 100, 8),
+    UNUSUAL("Unusual", 150, 8),
     CURIOUS("Curious", 0, 16),
-    SCARCE("Scarce", 300, 32),
-    RARE("Rare", 1_000, 64),
+    SCARCE("Scarce", 500, 32),
+    RARE("Rare", 1_800, 64),
     PRIZED("Prized", 0, 128),
-    REMARKABLE("Remarkable", 2_500, 256),
+    REMARKABLE("Remarkable", 4_800, 256),
     SPLENDID("Splendid", 0, 512),
-    EXCEPTIONAL("Exceptional", 7_500, 1_024),
+    EXCEPTIONAL("Exceptional", 16_000, 1_024),
     MAJESTIC("Majestic", 0, 2_048),
-    EPIC("Epic", 25_000, 4_096),
-    HEROIC("Heroic", 75_000, 8_192),
+    EPIC("Epic", 60_000, 4_096),
+    HEROIC("Heroic", 190_000, 8_192),
     STORIED("Storied", 0, 16_384),
-    FABLED("Fabled", 200_000, 32_768),
+    FABLED("Fabled", 560_000, 32_768),
     ENCHANTED("Enchanted", 0, 65_536),
-    ARCANE("Arcane", 600_000, 131_072),
+    ARCANE("Arcane", 1_800_000, 131_072),
     ETHEREAL("Ethereal", 0, 262_144),
-    CELESTIAL("Celestial", 2_000_000, 524_288),
-    RELIC("Relic", 5_000_000, 1_048_576),
+    CELESTIAL("Celestial", 6_800_000, 524_288),
+    RELIC("Relic", 18_000_000, 1_048_576),
     EXALTED("Exalted", 0, 2_097_152),
-    LEGENDARY("Legendary", 15_000_000, 4_194_304),
+    LEGENDARY("Legendary", 60_000_000, 4_194_304),
     TITANIC("Titanic", 0, 8_388_608),
-    PRIMORDIAL("Primordial", 50_000_000, 16_777_216),
+    PRIMORDIAL("Primordial", 220_000_000, 16_777_216),
     MYTHIC("Mythic", Double.POSITIVE_INFINITY, 50_000_000);
 
     private final String label;
@@ -116,7 +120,12 @@ public enum Tier {
         return rollOneIn;
     }
 
-    /** Oblivion's real odds: 114 of the 200,000,001 possible rolls get the lowest score. */
+    /**
+     * The odds that set Oblivion's effect length: 114 of the 200,000,001 rolls of the old
+     * ±1,000,000.00 range got the lowest score (34.4 s). On ±5,000,000.00 it is 114 of
+     * 1,000,000,001 (1 in 8.8 million, which would mean 45 s); the effect keeps its old length
+     * until it is retimed.
+     */
     static final double OBLIVION_ONE_IN = 200_000_001.0 / 114;
 
     /** Every effect plays this many times slower than its script (FX_SLOW in effects.js). */

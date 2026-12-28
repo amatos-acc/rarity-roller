@@ -82,7 +82,7 @@ public class RollController {
      *                         bad tier, at most 1 in X scores this low or lower)
      * @param minPoints        the fewest points a roll needs for this tier
      * @param maxPoints        the most points a roll of this tier can have
-     * @param rolls            how many of the 200,000,001 possible rolls land in this tier
+     * @param rolls            how many of the 1,000,000,001 possible rolls land in this tier
      */
     public record TierView(String name, boolean bad, boolean categoryTier, Double categoryMaxOneIn, long categories,
                            Double rollOneIn, double minPoints, Double maxPoints, long rolls) {}

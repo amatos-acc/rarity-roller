@@ -45,21 +45,21 @@ class RarityEngineTest {
         assertEquals(1, odds.count(byId("absolute-zero")));
         assertEquals(2, odds.count(byId("the-edge")));
         assertEquals(2, odds.count(byId("pi")));
-        assertEquals(100_000_000, odds.count(byId("below-zero")));
-        assertEquals(100_000_000, odds.count(byId("sunny-side")));
-        // .00 endings: 1,000,000 whole numbers each side, plus 1,000,000.00 itself, sharing 0.00
-        assertEquals(2_000_001, odds.count(byId("whole-number")));
-        // 78,498 primes below 1,000,000, positive and negative
-        assertEquals(156_996, odds.count(byId("prime-time")));
+        assertEquals(500_000_000, odds.count(byId("below-zero")));
+        assertEquals(500_000_000, odds.count(byId("sunny-side")));
+        // .00 endings: 5,000,000 whole numbers each side, plus 5,000,000.00 itself, sharing 0.00
+        assertEquals(10_000_001, odds.count(byId("whole-number")));
+        // 348,513 primes below 5,000,000, positive and negative
+        assertEquals(697_026, odds.count(byId("prime-time")));
         assertEquals(99, odds.count(byId("just-below-zero")));
     }
 
     @Test
     void tiersFollowTheLimits() {
-        assertEquals(Tier.COMMON, Tier.forOneIn(10));
-        assertEquals(Tier.UNCOMMON, Tier.forOneIn(10.0001));
-        assertEquals(Tier.PRIMORDIAL, Tier.forOneIn(50_000_000));
-        assertEquals(Tier.MYTHIC, Tier.forOneIn(50_000_000.25));
+        assertEquals(Tier.COMMON, Tier.forOneIn(12));
+        assertEquals(Tier.UNCOMMON, Tier.forOneIn(12.0001));
+        assertEquals(Tier.PRIMORDIAL, Tier.forOneIn(220_000_000));
+        assertEquals(Tier.MYTHIC, Tier.forOneIn(220_000_000.25));
         assertEquals(Tier.MYTHIC, odds.tier(byId("absolute-zero")));
         assertEquals(Tier.COMMON, odds.tier(byId("below-zero")));
     }
@@ -84,9 +84,9 @@ class RarityEngineTest {
     void pointsAreTheSquareRootOfTheOdds() {
         // Stored in hundredths of a point: 141 = 1.41 points.
         assertEquals(141, odds.points(byId("below-zero")));          // 100 × √2 = 141.4...
-        assertEquals(3_569, odds.points(byId("prime-time")));        // 100 × √1,274 = 3,569.2...
-        assertEquals(1_000_000, odds.points(byId("pi")));            // 100 × √100,000,000.5
-        assertEquals(1_414_214, odds.points(byId("absolute-zero"))); // 100 × √200,000,001 = 1,414,213.6
+        assertEquals(3_788, odds.points(byId("prime-time")));        // 100 × √1,434.7 = 3,787.7...
+        assertEquals(2_236_068, odds.points(byId("pi")));            // 100 × √500,000,000.5
+        assertEquals(3_162_278, odds.points(byId("absolute-zero"))); // 100 × √1,000,000,001 = 3,162,277.7
     }
 
     @Test
@@ -116,22 +116,20 @@ class RarityEngineTest {
 
     @Test
     void rollTierComesFromPoints() {
-        // ...but the roll 3.14 is Legendary: 1,258,652.42 points from 59 matches, led by Pi,
-        // and only 29 other rolls score at least as much.
+        // ...but the roll 3.14 is Primordial: 2,813,973.75 points from 59 matches, led by Pi,
+        // and only 26 other rolls score at least as much.
         RarityResult pi = roll("3.14");
-        assertEquals(125_865_242, pi.pointsHundredths());
-        assertEquals(1_258_652.42, pi.points());
-        assertEquals(Tier.LEGENDARY, pi.tier());
+        assertEquals(281_397_375, pi.pointsHundredths());
+        assertEquals(2_813_973.75, pi.points());
+        assertEquals(Tier.PRIMORDIAL, pi.tier());
 
-        // The four Mythic rolls: 0.00, -40.00 (where Celsius meets Fahrenheit) and the two ends.
-        assertEquals(Tier.MYTHIC, roll("0.00").tier());     // #1 of all 200,000,001 rolls
+        // Three of the 20 Mythic rolls: 0.00, -40.00 (where Celsius meets Fahrenheit) and
+        // -273.15 (absolute zero).
+        assertEquals(Tier.MYTHIC, roll("0.00").tier());     // #1 of all 1,000,000,001 rolls
         assertEquals(Tier.MYTHIC, roll("-40.00").tier());   // #2
-        assertEquals(Tier.MYTHIC, roll("1,000,000.00").tier());
-        assertEquals(Tier.MYTHIC, roll("-1,000,000.00").tier());
-        assertEquals(Tier.PRIMORDIAL, roll("-273.15").tier());  // absolute zero
+        assertEquals(Tier.MYTHIC, roll("-273.15").tier());  // #3
         // Tiny numbers no longer win just by matching many categories at once.
-        assertEquals(Tier.EXALTED, roll("1.00").tier());
-        assertEquals(Tier.TITANIC, roll("0.01").tier());   // one of the 12 Titanic rolls
+        assertEquals(Tier.TITANIC, roll("1.00").tier());   // one of the 60 Titanic rolls
 
         // A roll's tier and odds always agree with the leaderboard.
         for (String v : new String[] {"482,019.55", "-995,377.77", "12,321.00", "777,777.77"}) {
@@ -143,7 +141,7 @@ class RarityEngineTest {
 
     @Test
     void everyRollMatchesSomething() {
-        for (String v : new String[] {"0.00", "0.01", "-0.01", "1,000,000.00", "-1,000,000.00", "482,019.55"}) {
+        for (String v : new String[] {"0.00", "0.01", "-0.01", "5,000,000.00", "-5,000,000.00", "482,019.55", "-3,141,592.65"}) {
             assertFalse(roll(v).matches().isEmpty(), v);
         }
     }

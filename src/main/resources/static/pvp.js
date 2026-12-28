@@ -23,10 +23,10 @@
   const EMOJI = ['😱', '🔥', '💀', '😂', '👏', '🍀'];
   const SPIN_MS = 2400;     // the shortest spin; the server makes rare rounds spin longer
   const SETTLE_MS = 450;    // the last digit's bounce
-  // The first beat locks hundred-thousands. Only ±1,000,000.00 has a millions digit, so it
-  // locks with the hundred-thousands instead of getting a beat that every other roll would
-  // spend doing nothing.
-  const TOP_PLACE = 5;
+  // The first beat locks the millions digit (place 6), which most rolls have since the range
+  // became ±5,000,000.00. A roll under 1,000,000 has no millions digit, so its first reel
+  // simply waits one beat.
+  const TOP_PLACE = 6;
 
   let socket = null;
   let me = null;            // my player id (the server tells us)
@@ -555,7 +555,7 @@
     }
     cards.replaceChildren(...round.rolls.map(v => byId.get(v.playerId).card));
 
-    // Act 1: one beat per place value, from hundred-thousands (5) to hundredths (-2): 8 beats.
+    // Act 1: one beat per place value, from millions (6) to hundredths (-2): 9 beats.
     const beat = round.spinMillis / (TOP_PLACE + 3);
     for (const { strips } of byId.values()) {
       for (const s of strips) later(beat * (TOP_PLACE - Math.min(s.place, TOP_PLACE) + 1), () => lock(s));

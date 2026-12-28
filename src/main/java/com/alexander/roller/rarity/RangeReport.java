@@ -29,6 +29,10 @@ import com.alexander.roller.roll.Roll;
  *       on the bigger numbers.</li>
  * </ul>
  * The two added together give each category's odds on the new range.
+ *
+ * <p>Written for Stage 1 of the range change, when the game still used ±1,000,000.00 and
+ * odds.csv held that range's counts. Since Stage 2 odds.csv is for ±5,000,000.00, so the
+ * "old range" check no longer matches; the tool is kept as a record of how it was measured.
  */
 public final class RangeReport {
 

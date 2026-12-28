@@ -75,7 +75,10 @@
 .pvp-card .fx-badge { display: inline-block; min-height: 1.1rem; padding: .1rem .55rem; border-radius: 999px;
                       font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
                       background: var(--tier); color: #111418; }
-.pvp-card .fx-number { font-size: clamp(1.1rem, 3.6vw, 1.9rem); font-weight: 600; line-height: 1.15;
+/* The number scales with its card (cqi = 1% of the card's inner width), so "-4,808,808.08",
+   the widest kind of roll, still fits on the narrow cards of a 4-player game. */
+.pvp-card { container-type: inline-size; }
+.pvp-card .fx-number { font-size: clamp(.85rem, 13.5cqi, 1.9rem); font-weight: 600; line-height: 1.15;
                        font-variant-numeric: tabular-nums; margin: .45rem 0 .3rem; white-space: nowrap; }
 .pvp-card .pts { color: #ffd23f; font-weight: 700; }
 .pvp-card .best, .pvp-card .extra { font-size: .8rem; color: #9aa0a6; }

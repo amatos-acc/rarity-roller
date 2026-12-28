@@ -173,7 +173,7 @@ class CategoriesTest {
         assertTrue(is("strangers", "3.14"));
         assertFalse(is("strangers", "6.14"));            // both even
         assertFalse(is("prime-power", "6.00"));          // 2 × 3: two different primes
-        assertEquals(12, NumberSets.where(NumberSets::isAutomorphic).cardinality());
+        assertEquals(13, NumberSets.where(NumberSets::isAutomorphic).cardinality()); // up to 5,000,000: the 13th is 2,890,625
         assertEquals(4, NumberSets.where(NumberSets::isFactorion).cardinality()); // 1, 2, 145, 40,585
     }
 

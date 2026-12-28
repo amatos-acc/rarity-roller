@@ -396,7 +396,7 @@
   </nav>
 
   <div id="view-roll">
-    <p class="muted">Range: -1,000,000.00 to 1,000,000.00</p>
+    <p class="muted">Range: -5,000,000.00 to 5,000,000.00</p>
     <!-- The result card lives here, and moves to #check-slot while the Check tab is open. -->
     <div id="roll-slot">
     <article id="result" class="fx-card empty">
@@ -440,7 +440,7 @@
   </div>
 
   <div id="view-check" hidden>
-    <p class="muted">See how rare any number from -1,000,000.00 to 1,000,000.00 would be.<br>
+    <p class="muted">See how rare any number from -5,000,000.00 to 5,000,000.00 would be.<br>
       Checking never adds to your collection, history or records.</p>
     <form id="check-form">
       <input id="check-input" inputmode="decimal" placeholder="-845,845.92" autocomplete="off"
@@ -471,7 +471,7 @@
         <h2>Rare numbers</h2>
         <span class="muted"><b id="rare-found">0</b> of <b id="rare-total">0</b> found</span>
       </header>
-      <p class="muted">Only a handful of the 200,000,001 possible numbers are Relic or better, and
+      <p class="muted">Only a handful of the 1,000,000,001 possible numbers are Relic or better, and
         every one is fixed forever. Roll one to fill its slot. Checked numbers don't count.</p>
       <div id="rare-tiers"></div>
     </section>
@@ -517,7 +517,7 @@
     <p class="muted">Tiers work two ways. A <b>roll's tier</b> comes from its points: its rarest category
       counts in full, the next rarest half, the next a quarter, and so on. The more points, the
       fewer rolls score that high. A <b>category's tier</b>
-      comes from how rare the category itself is. There are 200,000,001 possible rolls.</p>
+      comes from how rare the category itself is. There are 1,000,000,001 possible rolls.</p>
     <h2>Roll tiers</h2>
     <div class="table-wrap"><table id="roll-tiers">
       <thead><tr><th>Tier</th><th>Points</th><th>Reached by</th><th>Rolls in this tier</th><th>You</th><th></th></tr></thead>
@@ -2346,7 +2346,7 @@
     }
     return tiersLoading;
   }
-  const OUTCOMES = 200000001;   // every possible roll, from -1,000,000.00 to 1,000,000.00
+  const OUTCOMES = 1000000001;  // every possible roll, from -5,000,000.00 to 5,000,000.00
 
   /** A table cell holding text and/or elements. */
   function cell(...parts) {

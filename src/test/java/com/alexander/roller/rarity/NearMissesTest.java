@@ -104,7 +104,7 @@ class NearMissesTest {
 
     @Test
     void neighboursNeverLeaveTheRange() {
-        // 1,000,000.00 is the top: no digit of it can go up without passing the limit.
+        // 5,000,000.00 is the top: no digit of it can go up without passing the limit.
         NearMisses.forEachNeighbour(new Roll(Roll.MAX), (n, position, digit, facts) ->
                 assertTrue(Math.abs(n.hundredths()) <= Roll.MAX));
         int[] count = {0};

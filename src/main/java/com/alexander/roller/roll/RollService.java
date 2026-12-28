@@ -26,7 +26,7 @@ public class RollService {
         this.random = random;
     }
 
-    /** A uniformly random roll: each of the 200,000,001 values is equally likely. */
+    /** A uniformly random roll: each of the 1,000,000,001 values is equally likely. */
     public Roll roll() {
         // nextLong(origin, bound) includes origin and excludes bound, hence MAX + 1.
         return new Roll(random.nextLong(Roll.MIN, Roll.MAX + 1));
