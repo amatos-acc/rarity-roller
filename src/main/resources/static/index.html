@@ -235,6 +235,31 @@
     #card-rare:empty { display: none; }
     #card-rare.new { font-weight: 700; }
     #result.empty #card-rare, #result.spinning #card-rare { display: none; }
+
+    /* Counting up: the number has landed and its categories arrive one at a time, commonest
+       first. The rest of the card waits until the count is done. */
+    #result.tallying { cursor: pointer; transition: border-color .35s, box-shadow .35s; }
+    #result.tallying .featured, #result.tallying #near, #result.tallying #more, #result.tallying #matches,
+    #result.tallying #found-new, #result.tallying #card-rare { display: none; }
+    #result.tallying #card-points { font-variant-numeric: tabular-nums; }
+    #card-tier.unknown { background: #2c313a; color: #9aa0a6; }
+    #card-tier.climb { animation: climb .35s ease-out; }
+    @keyframes climb { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+    #tally { border-top: 1px solid #2c313a; margin-top: 12px; padding-top: 8px; }
+    #tally-count { font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: #9aa0a6; margin-bottom: 4px; }
+    #tally-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: flex-end;
+                  height: 8.6rem; overflow: hidden; }
+    #tally-list li { display: flex; gap: 10px; align-items: baseline; padding: 2px 0; font-size: .9rem;
+                     animation: tally-in .18s ease-out; }
+    #tally-list li .name { flex: 1 1 0; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #tally-list li .tier { flex: none; font-size: .8rem; }
+    #tally-list li .pts { flex: none; min-width: 5.5rem; text-align: right; color: #ffd23f; font-variant-numeric: tabular-nums; }
+    #tally-list li.dim { opacity: .45; }
+    #tally-list li.rare { font-size: 1rem; font-weight: 600; animation: tally-rare .45s cubic-bezier(.2, 1.5, .4, 1); }
+    #tally-list li.best { font-size: 1.15rem; font-weight: 700; }
+    #tally-list li .new { margin-left: .4rem; }
+    @keyframes tally-in { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes tally-rare { from { transform: scale(1.25); opacity: 0; } to { transform: none; opacity: 1; } }
     /* The rare-number slots at the top of the Collection tab. */
     #rare-numbers { border: 1px solid #2c313a; border-radius: 12px; padding: .75rem 1rem; margin-bottom: 1.25rem; text-align: left; }
     #rare-numbers header { display: flex; justify-content: space-between; align-items: baseline; }
@@ -380,6 +405,10 @@
         <div id="next-text"></div>
       </div>
       <div id="card-rare"></div>
+      <div id="tally" hidden>
+        <div id="tally-count"></div>
+        <ol id="tally-list"></ol>
+      </div>
       <div id="card-note"></div>
       <div class="featured">
         <div class="label">Rarest match</div>
@@ -1287,7 +1316,7 @@
         if (moment && locked === last) decide();
         locked++;
       }
-      if (t >= total + SETTLE_MS) return finish();
+      if (t >= total + SETTLE_MS) return finish(true);
       frame = requestAnimationFrame(tick);
     }
 
@@ -1359,12 +1388,21 @@
       try { suspenseSound(moment.hit); } catch (e) { /* a sound must never stop the spin */ }
     }
 
-    function finish() {
+    /**
+     * The spin is over. If it ran to the end, the categories count up one at a time first
+     * (tally); a skip, an effects preview or reduced motion goes straight to the full card.
+     */
+    function finish(landed = false) {
       cancelAnimationFrame(frame);
       if (teasing && !decided) { stopSound(); undim(); }   // skipped in the middle of a build-up
-      reveal = null;
       card.classList.remove('spinning', 'shake');
       $('veil').classList.remove('dim');
+      if (landed && perDigitMs == null && !reducedMotion) return tally(roll, newIds, land);
+      land();
+    }
+
+    function land() {
+      reveal = null;
       $('roll').textContent = 'Roll';
       showCard(roll, newIds);
       celebrate(roll, tierIndex);
@@ -1373,6 +1411,131 @@
     reveal = { finish };
     $('roll').textContent = 'Skip';
     frame = requestAnimationFrame(tick);
+  }
+
+  // ---------- Counting up: the categories arrive one at a time ----------
+  // After the number lands, its categories drop onto the card commonest first, so the rarest
+  // match comes last. Each adds what it really adds to the roll (the rarest counts in full,
+  // the next half, and so on), so the points climb slowly through the common ones and jump
+  // at the end. The tier badge, glow and next-tier bar follow the running total.
+  const TALLY_FAST_MS = 1500;   // all the Common and Uncommon categories together
+  const tallyLevel = c => TIERS.indexOf(c.tier) - TIERS.indexOf('Unusual');   // < 0: Common or Uncommon
+
+  /** The roll tier a running total has reached, or null while it is still in the bad tiers. */
+  function tierAt(points) {
+    if (!tierInfo) return null;
+    let reached = null;
+    for (const t of tierInfo) if (points + 1e-9 >= t.minPoints) reached = t;   // tierInfo runs worst to best
+    return reached && !reached.bad ? reached.name : null;
+  }
+
+  function tally(roll, newIds, land) {
+    loadTiers();   // usually loaded already; the badge stays "?" until the cutoffs arrive
+    const card = $('result');
+    const steps = roll.matches.map((c, i) => ({ c, i, added: c.points / 2 ** i })).reverse();
+    const fast = steps.filter(s => tallyLevel(s.c) < 0).length;
+    const fastGap = Math.max(60, Math.min(150, TALLY_FAST_MS / Math.max(1, fast)));
+    // When each category lands: quick ticks for common ones, a longer beat for each rarer
+    // tier, and a hush before the rarest match of all. Tiny numbers can match dozens of rare
+    // categories, so the rare beats share a budget that grows with the roll's own tier
+    // (about 1.5 s for a Common roll, 6 s for a Mythic one) and shrink to fit it. The last
+    // three add nearly all the points, so they keep a full beat (up to 0.9 s) and only the
+    // rare ones before them are squeezed.
+    const rare = k => tallyLevel(steps[k].c) >= 0;
+    const kept = k => k >= steps.length - 3;
+    const beats = steps.map((s, k) => !rare(k) ? fastGap
+        : kept(k) ? Math.min(900, 260 + 90 * tallyLevel(s.c)) : Math.min(1400, 260 + 90 * tallyLevel(s.c)));
+    const budget = 1500 + 300 * Math.max(0, roll.bad ? 0 : strength(roll.tier));
+    let keptTotal = 0, squeezable = 0;
+    beats.forEach((b, k) => { if (rare(k)) kept(k) ? keptTotal += b : squeezable += b; });
+    const left = Math.max(0, budget - keptTotal);
+    const squeeze = squeezable > left ? left / squeezable : 1;
+    let at = 0;
+    const times = steps.map((s, k) => {
+      const level = tallyLevel(s.c);
+      at += !rare(k) || kept(k) ? beats[k] : Math.max(fastGap, beats[k] * squeeze);
+      if (k === steps.length - 1 && level >= 0) at += Math.min(1500, 300 + 100 * level);
+      return at;
+    });
+    const hold = 350 + Math.max(0, tallyLevel(steps[steps.length - 1].c)) * 60;   // a moment to read the last one
+
+    card.classList.add('tallying');
+    card.style.setProperty('--tier', '#2c313a');
+    $('card-tier').textContent = '?';
+    $('card-tier').className = 'fx-badge unknown';
+    $('card-tier').style.color = '';
+    $('card-points').textContent = '+0.00';
+    $('next-tier').hidden = true;
+    if (!$('card-odds').querySelector('.stake-hit, .stake-miss')) $('card-odds').textContent = 'Adding up categories…';
+    $('tally').hidden = false;
+    $('tally-list').replaceChildren();
+    $('tally-count').textContent = '0 of ' + steps.length + ' categories';
+
+    let running = 0, shownTier = null;
+    const timers = steps.map((s, k) => setTimeout(() => {
+      const last = k === steps.length - 1;
+      running = last ? roll.points : running + s.added;   // ends on the server's exact total
+      addTallyLine(s, last, newIds.includes(s.c.id));
+      $('tally-count').textContent = (k + 1) + ' of ' + steps.length + ' categories';
+      $('card-points').textContent = '+' + fmtRoll(running);
+      const tier = tierAt(running);
+      if (tier && tier !== shownTier) {
+        shownTier = tier;
+        const badge = $('card-tier');
+        badge.textContent = tier;
+        badge.className = 'fx-badge';
+        badge.style.color = darkBadge(tier) ? '#e8eaed' : '';
+        void badge.offsetWidth;
+        badge.classList.add('climb');
+        card.style.setProperty('--tier', colorOf(tier));
+        const index = TIERS.indexOf(tier);
+        card.style.setProperty('--glow', index <= 0 ? '0px' : (6 + strength(tier) * 3) + 'px');
+      }
+      if (tier) showNextTier({ tier, points: running });
+      try { tallySound(tallyLevel(s.c), last); } catch (e) { /* a sound must never stop the count */ }
+    }, times[k]));
+    const end = setTimeout(stop, times[times.length - 1] + hold);
+
+    function stop() {
+      timers.forEach(clearTimeout);
+      clearTimeout(end);
+      card.classList.remove('tallying');
+      $('card-tier').className = 'fx-badge';
+      $('tally').hidden = true;
+      $('tally-list').replaceChildren();
+      land();
+    }
+    reveal = { finish: stop };   // Skip, Space or a click on the card jumps to the full card
+  }
+
+  /** One category landing: its name, its tier in its colour, and what it adds. Only the newest few stay readable. */
+  function addTallyLine({ c, i }, last, isNew) {
+    const list = $('tally-list');
+    const li = document.createElement('li');
+    const level = tallyLevel(c);
+    if (level >= 0) li.classList.add('rare');
+    if (last) li.classList.add('best');
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = (last ? '★ ' : '') + c.name;
+    if (level >= 0) name.style.color = colors[c.tier];
+    if (isNew) {
+      const badge = document.createElement('span');
+      badge.className = 'new';
+      badge.textContent = 'NEW';
+      name.appendChild(badge);
+    }
+    const tier = document.createElement('span');
+    tier.className = 'tier';
+    tier.textContent = c.tier;
+    tier.style.color = colors[c.tier];
+    const pts = document.createElement('span');
+    pts.className = 'pts';
+    pts.textContent = addedText(c, i);
+    li.append(name, tier, pts);
+    list.append(li);
+    [...list.children].forEach((row, k, all) => row.classList.toggle('dim', k < all.length - 1 && !row.classList.contains('rare')));
+    while (list.children.length > 6) list.firstElementChild.remove();
   }
 
   /** The effects when the number lands: a pop, then the tier's own effect and sound (effects.js). */

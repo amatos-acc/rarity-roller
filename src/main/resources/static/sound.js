@@ -695,6 +695,20 @@ function suspenseSound(hit) {
   }
 }
 
+/**
+ * One category landing on the card while it counts up (tally in index.html). Common and
+ * Uncommon categories get a soft click. Rarer ones get a note that climbs a step for each
+ * category tier (level 0 is Unusual), and the rarest match of the roll (last) adds a second,
+ * higher note. Notes go to whatever is playing, so the tier's own sound can fade them out.
+ */
+function tallySound(level, last) {
+  if (!soundOn || !audio) return;
+  if (level < 0) return click(0, 0.05, 2600);
+  const gain = Math.min(0.16, 0.07 + 0.01 * level);
+  tone({ freq: note(76 + 2 * level), type: 'triangle', gain, release: real(0.35) });
+  if (last) tone({ at: real(0.09), freq: note(83 + 2 * level), type: 'triangle', gain, release: real(0.6) });
+}
+
 // The sound switch in the corner of the page, remembered in this browser.
 function updateSoundButton() {
   const button = $('sound-toggle');
