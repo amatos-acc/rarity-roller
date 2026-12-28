@@ -244,6 +244,12 @@
     #result.tallying #card-points { font-variant-numeric: tabular-nums; }
     #card-tier.unknown { background: #2c313a; color: #9aa0a6; }
     #card-tier.climb { animation: climb .35s ease-out; }
+    /* A rare category lands: the card's glow flares in its colour and settles back. */
+    #result.tally-flare { animation: card-flare var(--flare-time, .6s) ease-out; }
+    @keyframes card-flare {
+      0%   { box-shadow: 0 0 calc(var(--glow) + var(--flare-size, 20px)) var(--flare, #fff); }
+      100% { box-shadow: 0 0 var(--glow) var(--tier); }
+    }
     @keyframes climb { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
     #tally { border-top: 1px solid #2c313a; margin-top: 12px; padding-top: 8px; }
     #tally-count { font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: #9aa0a6; margin-bottom: 4px; }
@@ -1475,7 +1481,8 @@
     const timers = steps.map((s, k) => setTimeout(() => {
       const last = k === steps.length - 1;
       running = last ? roll.points : running + s.added;   // ends on the server's exact total
-      addTallyLine(s, last, newIds.includes(s.c.id));
+      const line = addTallyLine(s, last, newIds.includes(s.c.id));
+      if (tallyLevel(s.c) >= 0 || last) flareFor(line, s.c, last);
       $('tally-count').textContent = (k + 1) + ' of ' + steps.length + ' categories';
       $('card-points').textContent = '+' + fmtRoll(running);
       const tier = tierAt(running);
@@ -1487,6 +1494,7 @@
         badge.style.color = darkBadge(tier) ? '#e8eaed' : '';
         void badge.offsetWidth;
         badge.classList.add('climb');
+        badgeFlare(badge, tier);
         card.style.setProperty('--tier', colorOf(tier));
         const index = TIERS.indexOf(tier);
         card.style.setProperty('--glow', index <= 0 ? '0px' : (6 + strength(tier) * 3) + 'px');
@@ -1536,6 +1544,64 @@
     list.append(li);
     [...list.children].forEach((row, k, all) => row.classList.toggle('dim', k < all.length - 1 && !row.classList.contains('rare')));
     while (list.children.length > 6) list.firstElementChild.remove();
+    return li;
+  }
+
+  // ---------- The count and the effect, joined ----------
+  // Each rare category that lands flares the card and throws sparks off its line; each new tier
+  // the badge reaches flares too; and the rarest match erupts from its ★ line, which is where
+  // the tier effect then takes over. The sparks are drawn by the particle engine (bit() in
+  // effects.js), on the layer in front of everything.
+
+  /** A burst of n sparks from x, y in colour, flying up to reach px. */
+  function sparksAt(x, y, color, n, reach, size = 4, life = 420) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 2 * Math.PI, d = reach * (0.45 + Math.random() * 0.55);
+      bit(front(), x, y, { dx: Math.cos(a) * d, dy: Math.sin(a) * d * 0.8, s: size * (0.7 + Math.random() * 0.6),
+                           c: color, life: life * (0.75 + Math.random() * 0.5), s0: 1, s1: 0.3, g: 8, fall: true });
+    }
+  }
+
+  /** The card's glow flares in a colour, harder for stronger moments. */
+  function flareCard(color, size, seconds) {
+    const card = $('result');
+    card.style.setProperty('--flare', color);
+    card.style.setProperty('--flare-size', size + 'px');
+    card.style.setProperty('--flare-time', seconds + 's');
+    card.classList.remove('tally-flare');   // (effects.css has its own .flare, a light streak)
+    void card.offsetWidth;
+    card.classList.add('tally-flare');
+  }
+
+  /** A rare category (or the rarest match, last) has landed on its line. */
+  function flareFor(line, c, last) {
+    const level = Math.max(0, tallyLevel(c));
+    const color = colors[c.tier];
+    const r = line.getBoundingClientRect();
+    if (!last) {
+      // Sparks off the points, where the score just grew.
+      sparksAt(r.right - 30, r.top + r.height / 2, color, 6 + 3 * level, 40 + 8 * level, 3);
+      flareCard(color, 14 + 5 * level, 0.5);
+      return;
+    }
+    // The rarest match erupts from its line: a ring, a flash of light and a shower of sparks,
+    // all bigger the rarer it is. The tier effect starts a moment later from here.
+    const x = r.left + Math.min(r.width / 2, 140), y = r.top + r.height / 2;
+    const reach = Math.min(420, 110 + 26 * level);
+    glow(front(), x, y, { c: color, s: Math.min(500, 120 + 30 * level), life: 500 + 40 * level, peak: 0.6 });
+    ring(front(), x, y, { c: color, to: Math.min(24, 5 + 1.5 * level), life: 650 + 40 * level, w: 3 });
+    sparksAt(x, y, color, Math.min(110, 26 + 7 * level), reach, 4 + level * 0.25, 600 + 30 * level);
+    if (level >= 6) sparksAt(x, y, '#fff', Math.min(60, 4 * level), reach * 0.7, 3, 700);
+    flareCard(color, 30 + 8 * level, 0.9);
+  }
+
+  /** The badge reached a new tier: a small ring and sparks in that tier's colour. */
+  function badgeFlare(badge, tier) {
+    const r = badge.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const color = colorOf(tier);
+    ring(front(), x, y, { c: color, to: 4, life: 500, w: 2 });
+    sparksAt(x, y, color, 12, 50, 3, 380);
   }
 
   /** The effects when the number lands: a pop, then the tier's own effect and sound (effects.js). */
@@ -2496,6 +2562,7 @@
 </script>
 <script src="sound.js"></script>
 <script src="art.js"></script>
+<script src="particles.js"></script>
 <script src="effects.js"></script>
 <script src="pvp.js"></script>
 </body>

@@ -192,8 +192,11 @@ const flash = (color, peak = 0.8, life = 600) => tint(front(), color, 'pulse', p
 
 /** One particle: a dot (or a character, with text) that fades in at x, y and drifts by dx, dy.
     Options: s size, c colour, life, delay, dx, dy, spin, s0/s1 start and end scale, op peak
-    opacity, g glow, fall (falls like it has weight), cls (extra classes for its shape). */
+    opacity, g glow, fall (falls like it has weight), cls (extra classes for its shape).
+    Plain particles are drawn by the particle engine (particles.js), with real glow and
+    trails; it returns null for those. Text, pictures and special shapes stay page elements. */
 function bit(layer, x, y, o = {}, text = '') {
+  if (Sparks.add(layer, x, y, o, text)) return null;
   const el = fx(layer, 'bit' + (text ? ' t' : '') + (o.shape ? ' shape' : '') + (o.fall ? ' fall' : '') + (o.cls ? ' ' + o.cls : ''), {
     '--s': px(o.s ?? 6), '--c': o.c ?? '#fff', '--life': ms(o.life ?? 1600), '--delay': ms(o.delay ?? 0),
     '--dx': px(o.dx ?? 0), '--dy': px(o.dy ?? 0), '--spin': (o.spin ?? 0) + 'deg',
