@@ -206,7 +206,8 @@ const ART = {
       viewBox starts at (0, -64) and is 490 wide. */
   dragon() {
     const body = uid('body'), belly = uid('belly'), wing = uid('wing'), wingFar = uid('wing'), scales = uid('scales'),
-          glow = uid('glow'), horn = uid('horn'), clip = uid('clip');
+          glow = uid('glow'), horn = uid('horn'), clip = uid('clip'), under = uid('under'), shade = uid('shade'),
+          wingLit = uid('wlit'), mouth = uid('mouth'), headClip = uid('hclip'), midClip = uid('mclip'), tailClip = uid('tclip');
     // The top of the body (neck, back, tail) as cubic curves, so the spines can follow it.
     const top = [[[82, 58], [100, 64], [112, 84], [146, 92]], [[146, 92], [186, 82], [232, 86], [266, 104]],
                  [[266, 104], [304, 124], [344, 146], [384, 136]], [[384, 136], [414, 128], [434, 108], [456, 100]]];
@@ -229,9 +230,9 @@ const ART = {
     // The belly plates: a pale band along the underside (clipped to the body), crossed by lines.
     const plates = 'M92 104 C108 120 124 140 150 152 C190 170 232 164 266 154 C304 162 344 170 386 162 C416 154 436 126 456 108';
     // Teeth one by one: the top row points down, the bottom row up.
-    let teeth = '';
-    for (let i = 0; i < 7; i++) teeth += '<path d="M' + r1(25 + i * 4.6) + ' ' + r1(81 + i * 1.05) + ' l1.7 4.2 l1.7 -4.2 Z"/>';
-    for (let i = 0; i < 5; i++) teeth += '<path d="M' + r1(28 + i * 5) + ' ' + r1(93 + i * 0.9) + ' l1.6 -3.8 l1.6 3.8 Z"/>';
+    let teethTop = '', teethBottom = '';
+    for (let i = 0; i < 7; i++) teethTop += '<path d="M' + r1(25 + i * 4.6) + ' ' + r1(81 + i * 1.05) + ' l1.7 4.2 l1.7 -4.2 Z"/>';
+    for (let i = 0; i < 5; i++) teethBottom += '<path d="M' + r1(28 + i * 5) + ' ' + r1(93 + i * 0.9) + ' l1.6 -3.8 l1.6 3.8 Z"/>';
     // A wing: an arm up to the wrist, three long fingers fanning back, and a membrane whose edge
     // curves in between the fingertips.
     const wingSvg = (fill, cls, dx, dy, k) => {
@@ -241,6 +242,7 @@ const ART = {
         + ' L' + P(tips[0]) + ' Q' + P([322, 22]) + ' ' + P(tips[1]) + ' Q' + P([340, 52]) + ' ' + P(tips[2]) + ' Q' + P([304, 86]) + ' ' + P([262, 124]) + ' Z';
       const bones = 'M' + P([166, 108]) + ' Q' + P([186, 56]) + ' ' + P(wrist) + tips.map(t => ' M' + P(wrist) + ' L' + P(t)).join('');
       return '<g class="' + cls + '"><path d="' + d + '" fill="url(#' + fill + ')" stroke="#ff8a4a" stroke-opacity=".45" stroke-width="1.2"/>'
+        + '<path class="dlit" d="' + d + '" fill="url(#' + wingLit + ')"/>'
         + '<path d="' + bones + '" stroke="#2a0804" stroke-width="' + r1(4 * k) + '" stroke-linecap="round" fill="none"/>'
         + '<path d="' + bones + '" stroke="rgba(255,160,100,.35)" stroke-width="1" fill="none"/>'
         + '<path d="M' + P(wrist) + ' l' + r1(-6 * k) + ' ' + r1(-12 * k) + ' l' + r1(10 * k) + ' ' + r1(6 * k) + ' Z" fill="#efe0c8"/></g>';
@@ -250,33 +252,49 @@ const ART = {
       + '<path d="M-18 -10 C-4 -18 16 -12 22 2 C26 12 30 18 40 22 C44 24 46 28 44 32 C30 34 14 30 4 20 C-6 12 -16 6 -18 -10 Z" fill="url(#' + body + ')" stroke="#ff7a3a" stroke-opacity=".4"/>'
       + '<path d="M-10 -4 C0 -8 12 -2 14 8" stroke="rgba(255,190,120,.35)" stroke-width="2" fill="none" stroke-linecap="round"/>'
       + '<path d="M42 22 q8 -6 12 -4 M45 27 q8 0 11 3 M42 32 q6 4 7 8" stroke="#f4e8d0" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>';
+    // The body is drawn three times, each copy clipped to one part: the middle stays put, while
+    // the head (with the neck) and the tail turn about their joints. The copies overlap a little
+    // at each joint, so the seams stay hidden as they move.
+    const bodyArt = '<g fill="#5a1508" stroke="#ff8a4a" stroke-opacity=".45" stroke-width=".8">' + spines + '</g>'
+      + '<path d="' + outline + '" fill="url(#' + body + ')"/>'
+      + '<g clip-path="url(#' + clip + ')"><path d="' + outline + '" fill="url(#' + scales + ')"/>'
+      + '<path d="' + plates + '" stroke="url(#' + belly + ')" stroke-width="20" fill="none"/>'
+      + '<path d="' + plates + '" stroke="#7a3010" stroke-width="20" stroke-dasharray="1.4 8" fill="none" opacity=".5"/>'
+      + '<path d="' + outline + '" fill="url(#' + shade + ')"/>'                  // the back, away from the fire, in shadow
+      + '<path class="dlit" d="' + outline + '" fill="url(#' + under + ')"/></g>' // the underside lit by the fire below
+      + '<path d="' + outline + '" fill="none" stroke="#ff8a4a" stroke-opacity=".6" stroke-width="1.3"/>';
+    const part = (id, x1, x2) => '<clipPath id="' + id + '"><rect x="' + x1 + '" y="-80" width="' + (x2 - x1) + '" height="300"/></clipPath>';
     return '<svg viewBox="0 -64 490 260"><defs>'
       + linear(body, [[0, '#5a1508'], [0.45, '#8a2a10'], [1, '#d8601e']])
       + linear(belly, [[0, '#f2c27a'], [1, '#c2702e']])
+      + linear(under, [[0, 'rgba(255,170,60,0)'], [0.5, 'rgba(255,150,50,0)'], [1, 'rgba(255,200,100,.9)']])
+      + linear(shade, [[0, 'rgba(12,0,0,.6)'], [0.45, 'rgba(12,0,0,0)']])
+      + linear(wingLit, [[0, 'rgba(255,150,50,0)'], [0.55, 'rgba(255,150,50,.05)'], [1, 'rgba(255,190,90,.75)']])
+      + radial(mouth, [[0, '#ffffff'], [0.35, '#ffe08a'], [0.7, '#ff7a1a'], [1, '#c22a00']], 0.2, 0.45, 0.9)
       + radial(wing, [[0, '#d84a20'], [0.55, '#7a1c0a'], [1, '#3a0804']], 0.15, 0.9, 1.1)
       + radial(wingFar, [[0, '#6a1608'], [1, '#1e0402']], 0.15, 0.9, 1.1)
       + linear(horn, [[0, '#f4e8d0'], [1, '#7a6a50']], 0, 0, 1, 0)
       + '<pattern id="' + scales + '" width="8" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 Q4 0 8 6" fill="none" stroke="rgba(255,170,110,.25)" stroke-width="1"/></pattern>'
-      + '<clipPath id="' + clip + '"><path d="' + outline + '"/></clipPath>' + glowFilter(glow, 2.5) + '</defs>'
+      + '<clipPath id="' + clip + '"><path d="' + outline + '"/></clipPath>'
+      + part(headClip, -20, 96) + part(midClip, 74, 392) + part(tailClip, 378, 500) + glowFilter(glow, 2.5) + '</defs>'
       + wingSvg(wingFar, 'dwing far', -30, 2, 1.2)
       + leg(270, 146, 1.1)
-      + '<path d="M454 104 L478 88 L472 106 L486 118 L456 112 Z" fill="#6a1a0a" stroke="#ff7a3a" stroke-opacity=".5"/>'
-      + '<g fill="#5a1508" stroke="#ff8a4a" stroke-opacity=".45" stroke-width=".8">' + spines + '</g>'
-      + '<path d="' + outline + '" fill="url(#' + body + ')"/>'
-      + '<g clip-path="url(#' + clip + ')"><path d="' + outline + '" fill="url(#' + scales + ')"/>'
-      + '<path d="' + plates + '" stroke="url(#' + belly + ')" stroke-width="20" fill="none"/>'
-      + '<path d="' + plates + '" stroke="#7a3010" stroke-width="20" stroke-dasharray="1.4 8" fill="none" opacity=".5"/></g>'
-      + '<path d="' + outline + '" fill="none" stroke="#ff8a4a" stroke-opacity=".6" stroke-width="1.3"/>'
+      + '<g clip-path="url(#' + midClip + ')">' + bodyArt + '</g>'
+      + '<g class="dtail"><path d="M454 104 L478 88 L472 106 L486 118 L456 112 Z" fill="#6a1a0a" stroke="#ff7a3a" stroke-opacity=".5"/>'
+      + '<g clip-path="url(#' + tailClip + ')">' + bodyArt + '</g></g>'
       + leg(156, 148, 1.3)
-      // The head: swept-back horns, a brow ridge over a glowing slit eye, a nostril, cheek spikes
-      // and an open jaw full of teeth.
+      // The head: swept-back horns, a brow ridge over a glowing slit eye, a nostril, cheek spikes,
+      // and a jaw full of teeth that opens on a mouth full of fire.
+      + '<g class="dhead"><g clip-path="url(#' + headClip + ')">' + bodyArt + '</g>'
       + '<path d="M62 56 C78 40 98 30 122 28 C102 38 88 48 80 62 Z M52 56 C62 42 76 34 94 34 C80 42 70 50 66 62 Z" fill="url(#' + horn + ')" stroke="#5a4a34" stroke-width=".6"/>'
       + '<path d="M80 74 L100 70 L88 80 L104 84 L86 88 Z" fill="#5a1508" stroke="#ff8a4a" stroke-opacity=".5" stroke-width=".8"/>'
-      + '<path d="M22 80 L56 88 C60 94 68 98 76 96 L72 104 C58 108 38 102 20 90 Z" fill="#3a0a04" stroke="#ff8a4a" stroke-opacity=".55"/>'
-      + '<g fill="#f4e8d0">' + teeth + '</g>'
+      + '<path class="dmouth" d="M24 78 L68 90 L18 108 Z" fill="url(#' + mouth + ')" filter="url(#' + glow + ')"/>'
+      + '<g class="djaw"><path d="M22 80 L56 88 C60 94 68 98 76 96 L72 104 C58 108 38 102 20 90 Z" fill="#3a0a04" stroke="#ff8a4a" stroke-opacity=".55"/>'
+      + '<g fill="#f4e8d0">' + teethBottom + '</g></g>'
+      + '<g fill="#f4e8d0">' + teethTop + '</g>'
       + '<path d="M38 60 C46 56 58 56 66 60" stroke="#2a0602" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
       + '<ellipse cx="56" cy="65" rx="5" ry="2.8" fill="#ffd23f" filter="url(#' + glow + ')"/><ellipse cx="56" cy="65" rx="1.1" ry="2.5" fill="#2a0602"/>'
-      + '<path d="M23 67 q3 -2 6 0" stroke="#1a0402" stroke-width="1.8" fill="none" stroke-linecap="round"/>'
+      + '<path d="M23 67 q3 -2 6 0" stroke="#1a0402" stroke-width="1.8" fill="none" stroke-linecap="round"/></g>'
       + wingSvg(wing, 'dwing', 0, 0, 1.35) + '</svg>';
   },
 
@@ -434,22 +452,44 @@ const ART = {
       + carvings + '<circle cx="' + r1(w - 40) + '" cy="' + r1(h / 2) + '" r="14" fill="#8a6a2a" stroke="#1e160a" stroke-width="3"/></svg>';
   },
 
-  /** Primordial: the molten young world's surface: dark crust drifting on glowing cracks. */
+  /**
+   * Primordial: the molten young world, lit from the upper left by a newborn star. A glowing ball
+   * with a day side and a night side, darker at its rim, a thin bright atmosphere on the lit edge,
+   * dark crust drifting on its surface, and lava glowing through the cracks (brightest at night,
+   * because it makes its own light). The surface is one tile drawn twice side by side, so it can
+   * roll round forever like a turning globe.
+   */
   world() {
-    const clip = uid('clip'), glow = uid('glow');
-    let crust = '', cracks = '';
-    for (let i = 0; i < 14; i++) {
-      const x = between(5, 95), y = between(5, 95), s = between(6, 16);
+    const clip = uid('clip'), base = uid('base'), night = uid('night'), limb = uid('limb'), air = uid('air');
+    let crust = '', lava = '';
+    for (let i = 0; i < 16; i++) {
+      const x = between(0, 100), y = between(4, 96), s = between(5, 15);
       let d = '';
       for (let k = 0; k < 7; k++) {
         const a = (k / 7) * 2 * Math.PI, r = s * between(0.6, 1);
         d += (k ? ' L' : 'M') + r1(x + Math.cos(a) * r) + ' ' + r1(y + Math.sin(a) * r);
       }
-      crust += '<path d="' + d + ' Z" fill="rgba(40,10,2,.78)"/>';
+      crust += '<path d="' + d + ' Z"/>';
     }
-    for (let i = 0; i < 9; i++) cracks += '<path d="' + jagged(between(0, 100), between(0, 100), between(0, 100), between(0, 100), 6, 8).d + '" stroke="#ffcf6b" stroke-width=".9" fill="none" filter="url(#' + glow + ')"/>';
-    return '<svg viewBox="0 0 100 100"><defs><clipPath id="' + clip + '"><circle cx="50" cy="50" r="50"/></clipPath>' + glowFilter(glow, 1) + '</defs>'
-      + '<g clip-path="url(#' + clip + ')"><g class="spin">' + crust + cracks + '</g></g></svg>';
+    for (let i = 0; i < 10; i++) lava += '<path d="' + jagged(between(0, 100), between(0, 100), between(0, 100), between(0, 100), 6, 8).d + '"/>';
+    // Three copies, so a plate hanging over one edge of the tile also shows at the other.
+    const tile = inner => [-100, 0, 100].map(x => '<g transform="translate(' + x + ' 0)">' + inner + '</g>').join('');
+    return '<svg viewBox="0 0 100 100"><defs><clipPath id="' + clip + '"><circle cx="50" cy="50" r="50"/></clipPath>'
+      + radial(base, [[0, '#ffe2a0'], [0.3, '#ff9a3a'], [0.62, '#b8400e'], [1, '#5a1404']], 0.33, 0.28, 0.85)
+      + radial(night, [[0, 'rgba(0,0,0,0)'], [0.36, 'rgba(0,0,0,0)'], [0.56, 'rgba(10,2,0,.62)'], [0.76, 'rgba(10,2,0,.93)'], [1, 'rgba(10,2,0,.97)']], 0.28, 0.22, 0.95)
+      + radial(limb, [[0, 'rgba(0,0,0,0)'], [0.78, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.55)']])
+      + linear(air, [[0, 'rgba(255,236,190,.95)'], [0.45, 'rgba(255,170,90,.35)'], [0.75, 'rgba(255,120,40,0)']], 0, 0, 1, 1)
+      + '</defs><g clip-path="url(#' + clip + ')">'
+      + '<circle cx="50" cy="50" r="50" fill="url(#' + base + ')"/>'
+      + '<g class="roll" fill="rgba(40,10,2,.72)">' + tile(crust) + '</g>'
+      + '<circle cx="50" cy="50" r="50" fill="url(#' + night + ')"/>'
+      + '<circle cx="50" cy="50" r="50" fill="url(#' + limb + ')"/>'
+      // The lava glows by a soft wide stroke under a thin bright one (a blur filter over the three
+      // copies would cover a huge area, which browsers draw badly).
+      + '<g class="roll lava" fill="none" stroke-linecap="round" stroke-linejoin="round">'
+      + '<g stroke="#ff6a1a" stroke-width=".9" opacity=".55">' + tile(lava) + '</g>'
+      + '<g stroke="#ffe08a" stroke-width=".32">' + tile(lava) + '</g></g></g>'
+      + '<circle cx="50" cy="50" r="49.4" fill="none" stroke="url(#' + air + ')" stroke-width="1.6"/></svg>';
   },
 
   // ---------- Bad tiers ----------

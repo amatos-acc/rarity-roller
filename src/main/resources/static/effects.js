@@ -45,6 +45,26 @@ function later(ms, fn) {
   fxTimers.push(setTimeout(fn, ms * FX_SLOW));
 }
 
+/**
+ * A smooth path through key moments: keys are { t, ...values } with t from 0 to 1. Returns the
+ * values at t, curving through each key (a cubic Hermite spline), so a flight has no sharp turns.
+ */
+function flight(keys, t) {
+  let i = 0;
+  while (i < keys.length - 2 && t > keys[i + 1].t) i++;
+  const a = keys[i], b = keys[i + 1], u = (t - a.t) / (b.t - a.t), u2 = u * u, u3 = u2 * u;
+  const slope = (j, f) => {
+    const prev = keys[Math.max(0, j - 1)], next = keys[Math.min(keys.length - 1, j + 1)];
+    return (next[f] - prev[f]) / (next.t - prev.t) * (b.t - a.t);
+  };
+  const out = {};
+  for (const f of Object.keys(a)) {
+    if (f === 't') continue;
+    out[f] = (2 * u3 - 3 * u2 + 1) * a[f] + (u3 - 2 * u2 + u) * slope(i, f) + (-2 * u3 + 3 * u2) * b[f] + (u3 - u2) * slope(i + 1, f);
+  }
+  return out;
+}
+
 /** Calls fn(t) every frame for dur ms, from start, with t going from 0 to 1. */
 function run(start, dur, fn) {
   later(start, () => {
@@ -495,17 +515,48 @@ const TIER_FX = {
   },
 
   // Remarkable (8 s): everyone remarks on it. The lights go down, a crowd rises along the bottom
-  // of the page, bystanders chime in all around, camera flashes light up the whole page, and
-  // the card nods along.
+  // of the page in three rows, backlit, heads bobbing; phones go up and camera flashes from them
+  // light up the whole page, bystanders chime in all around, and the card nods along.
   Remarkable() {
     move('nod .6s ease-out, nod .6s ease-out 1.6s');
     backdrop('linear-gradient(to top, #3a4060 0%, #1a1e2c 26%, #06080d 55%)', 0, 300, 3000, 600, 0.85);
-    // The crowd: a row of silhouettes, heads and shoulders, rimmed by the flashes.
+    // The crowd: rows further back are smaller, higher and hazier. A pale copy of each person,
+    // nudged up, peeks out above them: the light behind the crowd catching heads and shoulders.
     const crowd = screenSvg(back(), 'crowd');
-    for (let x = -20; x < innerWidth + 40; x += rand(38, 62)) {
-      const h = rand(0.11, 0.2) * innerHeight, r = rand(15, 22), y = innerHeight - h;
-      crowd.appendChild(svg('ellipse', { cx: x, cy: innerHeight + 8, rx: r * 2.1, ry: h * 0.62 }));
-      crowd.appendChild(svg('circle', { cx: x + rand(-4, 4), cy: y, r }));
+    crowd.style.setProperty('--life', ms(7200));
+    const phones = [];
+    const rows = [
+      { base: 0.8, r: [8, 11], step: [24, 34], fill: '#262b3b', rim: 0.2, phone: 0.12 },
+      { base: 0.87, r: [12, 16], step: [34, 48], fill: '#12151e', rim: 0.4, phone: 0.22 },
+      { base: 0.95, r: [18, 24], step: [50, 70], fill: '#000', rim: 0.65, phone: 0.3 },
+    ];
+    const H = innerHeight;
+    for (const row of rows) {
+      for (let x = rand(-30, 0); x < innerWidth + 40; x += rand(...row.step)) {
+        const r = rand(...row.r), y = H * row.base + rand(-6, 6);
+        const shape = 'M' + (x - 2.2 * r) + ' ' + H + ' L' + (x - 2.2 * r) + ' ' + (y + 2.4 * r) + ' Q' + (x - 2.1 * r) + ' ' + (y + 1.1 * r) + ' '
+          + (x - 0.5 * r) + ' ' + (y + 0.9 * r) + ' L' + (x + 0.5 * r) + ' ' + (y + 0.9 * r) + ' Q' + (x + 2.1 * r) + ' ' + (y + 1.1 * r) + ' '
+          + (x + 2.2 * r) + ' ' + (y + 2.4 * r) + ' L' + (x + 2.2 * r) + ' ' + H + ' Z';
+        const person = svg('g', { class: 'person', style: '--b:' + rand(0.45, 0.8).toFixed(2) + 's;--p:' + rand(0, 1).toFixed(2) });
+        const rim = svg('g', { fill: '#c4cef0', opacity: row.rim, transform: 'translate(' + rand(-1, 1).toFixed(1) + ' -2)' });
+        rim.append(svg('path', { d: shape }), svg('circle', { cx: x, cy: y, r: r + 0.5 }));
+        const body = svg('g', { fill: row.fill });
+        body.append(svg('path', { d: shape }), svg('circle', { cx: x, cy: y, r }));
+        person.append(rim, body);
+        if (Math.random() < row.phone) {
+          // An arm up, holding a phone with a lit screen.
+          const side = pick([-1, 1]), hx = x + side * 1.7 * r, hy = y - 2.3 * r, delay = rand(0, 2400);
+          const arm = svg('g', { class: 'phone', style: '--from:' + px(r * 5) + ';--delay:' + ms(delay) });
+          arm.append(
+            svg('path', { d: 'M' + (x + side * 1.4 * r) + ' ' + (y + 1.6 * r) + ' Q' + (x + side * 2.1 * r) + ' ' + (y - 0.2 * r) + ' ' + hx + ' ' + hy,
+                          stroke: row.fill, 'stroke-width': r * 0.55, 'stroke-linecap': 'round', fill: 'none' }),
+            svg('rect', { x: hx - r * 0.38, y: hy - r * 1.05, width: r * 0.76, height: r * 1.25, rx: r * 0.12, fill: '#1a1d24' }),
+            svg('rect', { x: hx - r * 0.3, y: hy - r * 0.95, width: r * 0.6, height: r * 1.0, rx: r * 0.08, fill: '#bcd4ff', opacity: 0.85 }));
+          person.append(arm);
+          phones.push({ x: hx, y: hy - r * 0.5, at: delay + 300 });
+        }
+        crowd.append(person);
+      }
     }
     const spots = [['4%', '-6%'], ['62%', '-8%'], ['68%', '40%'], ['4%', '50%'], ['34%', '82%'], ['70%', '80%']];
     const words = shuffle(REMARKS);
@@ -518,13 +569,15 @@ const TIER_FX = {
       if (x > c.left - 60 && x < c.right + 60) return;
       at(fx(front(), 'remark', { '--delay': ms(500 + i * 380) }, words[(i + 4) % words.length]), x, y);
     });
-    // Camera flashes from the crowd: each lights up the page.
+    // Camera flashes, each from a phone that is up: it lights up the page.
     for (let i = 0; i < 14; i++) {
-      later(300 + i * 230 + rand(0, 120), () => {
-        const x = rand(0, innerWidth), y = innerHeight - rand(0.12, 0.22) * innerHeight;
+      const when = 300 + i * 230 + rand(0, 120);
+      later(when, () => {
+        const up = phones.filter(p => p.at <= when);
+        const from = up.length ? pick(up) : { x: rand(0, innerWidth), y: H * rand(0.75, 0.9) };
         flash('#fff', rand(0.18, 0.42), 240);
-        glow(front(), x, y, { c: '#fff', s: rand(160, 260), life: 380 });
-        spray(front(), 6, () => ({ x, y, dx: rand(-40, 40), dy: rand(-40, 40), c: '#fff', s: rand(3, 5), life: 420, g: 10, cls: 'pop' }));
+        glow(front(), from.x, from.y, { c: '#fff', s: rand(160, 260), life: 380 });
+        spray(front(), 6, () => ({ x: from.x, y: from.y, dx: rand(-40, 40), dy: rand(-40, 40), c: '#fff', s: rand(3, 5), life: 420, g: 10, cls: 'pop' }));
       });
     }
   },
@@ -931,7 +984,10 @@ const TIER_FX = {
   },
 
   // Legendary (39.8 s): the stuff of legends, in four acts. Act 1: rumbling, embers rise.
-  // Act 2: a wall of fire climbs the page. Act 3: a dragon flies across the sky breathing fire.
+  // Act 2: a wall of fire climbs the page: rows of flickering flames, small and hazy far back,
+  // big and blurred up front at the sides, with tongues of fire breaking off and rising.
+  // Act 3: a dragon appears far off over the fire, small and hazy behind the card, swoops in
+  // close and huge, lit from below by the flames, and breathes a stream of fire at the card.
   // Act 4: a crown drops onto the card, gold flashes, fireworks, and "LEGENDARY" in flames.
   Legendary() {
     const c = cardCenter(), T = FX_MS.Legendary;
@@ -941,32 +997,93 @@ const TIER_FX = {
                                s: 4, c: '#ffe08a', life: rand(1600, 3000), delay: rand(0, 3800), g: 10 }));
     // Act 2: the fire.
     later(3800, () => {
-      fx(back(), 'firewall', { '--life': ms(T - 4600) });
+      const L = T - 4600;
+      fx(back(), 'firewall', { '--life': ms(L) });
       flash('#ff9f43', 0.5, 700);
       quake(5, 800);
-      for (let i = 0; i < 220; i++) {
-        at(fx(back(), 'flame', { '--w': px(rand(30, 90)), '--dx': px(rand(-40, 40)), '--rise': px(-rand(innerHeight * 0.4, innerHeight * 0.9)),
-                                 '--life': ms(rand(1300, 2400)), '--delay': ms(rand(0, T - 6400)) }), rand(-60, innerWidth), null);
+      // One flame: three tongues that flicker on their own and a white-hot core.
+      const flame = (layer, x, w, bottom, o, blur) => {
+        const delay = rand(0, 1400);
+        const el = fx(layer, 'flame' + (blur ? '' : ' sharp'), { '--w': px(w), '--b': px(bottom), '--o': o, '--blur': px(blur), '--f': rand(0.35, 0.7).toFixed(2) + 's',
+                                        '--p': rand(0, 1).toFixed(2), '--life': ms(L - delay - rand(0, 1600)), '--delay': ms(delay) });
+        el.innerHTML = '<i></i><i></i><i></i><b></b>';
+        at(el, x - w / 2, null);
+      };
+      for (let i = 0; i < 24; i++) flame(back(), rand(0, innerWidth), rand(28, 56), innerHeight * rand(0.16, 0.26), 0.5, 3);   // far
+      for (let i = 0; i < 26; i++) flame(back(), rand(-40, innerWidth + 40), rand(60, 120), rand(-40, -10), 0.9, 0);           // near
+      for (let i = 0; i < 8; i++) {                                                                                             // in front
+        const x = i % 2 ? rand(c.right + 30, innerWidth + 80) : rand(-80, c.left - 30);
+        flame(front(), x, rand(130, 200), rand(-140, -90), 0.8, 7);
       }
+      // Tongues of fire breaking off and rising, and embers.
+      spray(back(), 380, () => ({ x: rand(0, innerWidth), y: innerHeight * rand(0.55, 1), dx: rand(-30, 30), dy: -rand(120, 380),
+                                  s: rand(14, 36), c: pick(['#ffb53b', '#ff7a1a', '#ffd98a']), life: rand(700, 1300),
+                                  delay: rand(0, L - 2000), g: 18, s0: 1, s1: 0.2 }));
+      spray(back(), 160, () => ({ x: rand(0, innerWidth), y: innerHeight * rand(0.5, 1), dx: rand(-60, 60), dy: -rand(innerHeight * 0.3, innerHeight * 0.8),
+                                  s: rand(2, 4), c: '#ffe08a', life: rand(1600, 2800), delay: rand(0, L - 3000), g: 10 }));
     });
-    // Act 3: the dragon crosses from right to left, breathing fire down towards the card.
-    const D = 4600, dw = Math.min(innerWidth * 0.65, 680);
-    later(8800, () => {
-      const dragon = fx(front(), 'dragon');
+    // Act 3: the dragon.
+    const D = 5800, dw = Math.min(innerWidth * 0.65, 680);
+    later(8000, () => {
+      const dragon = fx(back(), 'dragon');
       dragon.innerHTML = ART.dragon();
       dragon.style.width = px(dw);
+      // Where the mouth is and how big the dragon is (k), at moments through the flight.
+      const keys = [
+        { t: 0, x: innerWidth * 1.05, y: innerHeight * 0.16, k: 0.26 },
+        { t: 0.35, x: innerWidth * 0.6, y: innerHeight * 0.1, k: 0.42 },
+        { t: 0.58, x: c.right - c.width * 0.1, y: Math.max(dw * 0.32, c.top - 60), k: 1 },
+        { t: 1, x: -dw * 1.6, y: -innerHeight * 0.1, k: 1.45 },
+      ];
+      // Fire from the mouth: a short white-hot jet, flames that swell and redden as they go, and
+      // smoke. Few white bits, and deep oranges further out, so the light adds up to fire, not a glare.
+      const breathe = (x, y) => {
+        const vx = c.x + rand(-c.width * 0.3, c.width * 0.2) - x, vy = c.top + rand(20, 90) - y;
+        const r = Math.random(), jx = rand(-14, 14), jy = rand(-14, 14);
+        if (r < 0.18) {
+          const f = rand(0.15, 0.35);
+          bit(front(), x, y, { s: rand(6, 10), c: '#ffe7a8', dx: vx * f + jx, dy: vy * f + jy, life: rand(200, 320), g: 8, s0: 0.6, s1: 1.4 });
+        } else if (r < 0.55) {
+          const f = rand(0.45, 0.75);
+          bit(front(), x + jx * 0.3, y + jy * 0.3, { s: rand(12, 20), c: pick(['#ffa53b', '#ff8a2a']), dx: vx * f + jx * 2, dy: vy * f + jy * 2,
+                               life: rand(380, 560), g: 12, s0: 0.4, s1: 2, op: 0.8 });
+        } else if (r < 0.88) {
+          const f = rand(0.85, 1.1);
+          bit(front(), x + jx * 0.5, y + jy * 0.5, { s: rand(18, 30), c: pick(['#e8480c', '#ff5e1a', '#c22a00']), dx: vx * f + jx * 3, dy: vy * f + jy * 3,
+                               life: rand(560, 850), g: 14, s0: 0.3, s1: 2.6, op: 0.75 });
+        } else {
+          const f = rand(1, 1.25);
+          bit(front(), x, y, { s: rand(26, 44), c: 'rgba(60, 30, 18, .5)', dx: vx * f + jx * 4, dy: vy * f - rand(40, 90),
+                               life: rand(800, 1200), g: 0, s0: 0.5, s1: 2.2, cls: 'puffball' });
+        }
+      };
+      let last = performance.now(), owed = 0, near = false, haze = -1;
       run(0, D, t => {
-        const x = innerWidth + dw * 0.2 - t * (innerWidth + dw * 1.4), y = innerHeight * 0.06 + Math.sin(t * Math.PI * 3) * 24;
-        at(dragon, x, y);
-        if (t > 0.12 && t < 0.78 && Math.random() < 0.85) {   // fire from the mouth, at the left of the picture
-          const mx = x + dw * 0.037, my = y + dw * 0.29;
-          bit(front(), mx, my, { s: rand(14, 30), c: pick(['#ffb53b', '#ff5e1a', '#ffe08a']), dx: rand(-140, -40) + (c.x - mx) * 0.3,
-                                 dy: (c.top - my) * rand(0.6, 1), life: rand(700, 1100), g: 18, s0: 0.4, s1: 1.8 });
+        const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        const p = flight(keys, t), size = dw * p.k, bob = Math.sin(now / 1000 * Math.PI * 2) * 8 * p.k;
+        const left = p.x - size * 0.045, top = p.y - size * 0.298 + bob;
+        at(dragon, left, top);
+        dragon.style.transform = 'scale(' + p.k.toFixed(3) + ')';
+        // Far away it is hazy, dim and a little blurred; it sharpens as it comes close.
+        const level = Math.round(Math.max(0, Math.min(1, (0.75 - p.k) / 0.5)) * 6) / 6;
+        if (level !== haze) {
+          haze = level;
+          dragon.style.filter = 'blur(' + (level * 6).toFixed(1) + 'px) brightness(' + (1 - level * 0.4).toFixed(2) + ') saturate('
+            + (1 - level * 0.4).toFixed(2) + ') drop-shadow(0 0 26px #ff5e1a)';
+        }
+        if (!near && t > 0.45) { near = true; front().appendChild(dragon); }   // it passes in front of the card
+        const breathing = t > 0.46 && t < 0.74;
+        dragon.classList.toggle('breathing', breathing);
+        if (breathing) {
+          owed += dt * 150;
+          for (; owed >= 1; owed--) breathe(left + size * 0.049, top + size * 0.314);
         }
         if (t === 1) dragon.remove();
       });
     });
-    later(10200, () => { quake(9, 1200); flash('#ff7a1a', 0.35, 600); });
+    later(8000 + D * 0.46, () => fx(resultCard(), 'fx-clip scorch', { '--life': ms(D * 0.32) }));
+    later(8000 + D * 0.5, () => { quake(9, 1200); flash('#ff7a1a', 0.3, 600); });
     // Act 4: the crown and the fireworks.
     later(13600, () => {
       fx(resultCard(), 'crown', { '--life': ms(T - 14000) }).innerHTML = ART.crown();
@@ -1066,16 +1183,44 @@ const TIER_FX = {
       spray(back(), 220, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), s: rand(1, 3.2), c: '#fff', op: rand(0.4, 1),
                                   life: T - 7800, delay: rand(0, 4500), g: 5, cls: 'starry' }));
     });
-    // Act 4: the molten world, meteors and lava.
+    // Act 4: the molten world, meteors and lava. Far meteors pass behind the world, others strike
+    // it and flare where they hit, and a few big ones streak past in front of the card.
     later(11800, () => {
-      const world = at(fx(back(), 'world', { '--life': ms(T - 12600) }), c.x, c.y + c.height * 0.25);
-      world.style.setProperty('--s', px(Math.min(innerWidth, innerHeight) * 0.95));
+      const life = T - 12600, grow = life * 0.45;   // the world reaches full size at 45% of its life
+      const wx = c.x, wy = c.y + c.height * 0.25, R = Math.min(innerWidth, innerHeight) * 0.95 / 2;
+      const world = at(fx(back(), 'world', { '--life': ms(life) }), wx, wy);
+      world.style.setProperty('--s', px(R * 2));
       world.innerHTML = ART.world();
-      for (let i = 0; i < 12; i++) {
-        const delay = 800 + i * 420 + rand(0, 200);
-        at(fx(back(), 'meteor', { '--angle': rand(-40, -25) + 'deg', '--delay': ms(delay) }),
-           rand(innerWidth * 0.3, innerWidth * 1.2), rand(-40, innerHeight * 0.3));
-        later(delay + 800, () => { flash('#ff7a1a', 0.22, 500); quake(4, 300); });
+      const radiusAt = when => R * (0.15 + 0.85 * Math.min(1, when / grow));
+      for (let i = 0; i < 8; i++) {
+        const el = fx(back(), 'meteor far', { '--angle': rand(-40, -25) + 'deg', '--delay': ms(600 + i * 650 + rand(0, 300)) });
+        back().insertBefore(el, world);
+        at(el, rand(innerWidth * 0.3, innerWidth * 1.1), rand(-40, innerHeight * 0.5));
+      }
+      for (let i = 0; i < 10; i++) {
+        const delay = 800 + i * 470 + rand(0, 200), r = radiusAt(delay + 300);
+        // Somewhere on the world's face that the card doesn't hide.
+        let tx, ty, tries = 0;
+        do {
+          const a = rand(0, 2 * Math.PI), d = r * Math.sqrt(rand(0.05, 0.85));
+          tx = wx + Math.cos(a) * d; ty = wy + Math.sin(a) * d;
+        } while (++tries < 30 && ((tx > c.left - 20 && tx < c.right + 20 && ty > c.top - 20 && ty < c.bottom + 20)
+                                  || tx < 10 || tx > innerWidth - 10 || ty < 10 || ty > innerHeight - 10));
+        const angle = rand(-40, -25), dist = rand(260, 480), rad = angle * Math.PI / 180;
+        at(fx(back(), 'meteor hit', { '--angle': angle + 'deg', '--delay': ms(delay), '--dist': px(dist) }),
+           tx + Math.cos(rad) * dist, ty + Math.sin(rad) * dist);
+        later(delay + 640 / FX_SLOW, () => {
+          glow(back(), tx, ty, { c: '#ffe2a0', s: rand(90, 150), life: 900 });
+          ring(back(), tx, ty, { c: '#ffb347', to: 3, life: 800, w: 3 });
+          spray(back(), 14, () => ({ x: tx, y: ty, dx: rand(-70, 70), dy: rand(-80, 30), s: rand(3, 6), c: pick(['#ffe08a', '#ff9f43']),
+                                     life: rand(500, 900), g: 10, fall: true, s0: 1 }));
+          flash('#ff7a1a', 0.18, 400);
+          quake(4, 300);
+        });
+      }
+      for (const delay of [1500, 3300, 5000]) {
+        at(fx(front(), 'meteor near', { '--angle': rand(-38, -28) + 'deg', '--delay': ms(delay) }),
+           rand(innerWidth * 0.7, innerWidth * 1.3), rand(-80, innerHeight * 0.2));
       }
       later(2600, () => { cracks(back(), 'lava', c.x, c.y, 18, Math.hypot(innerWidth, innerHeight), 0, 900); quake(9, 2500); });
     });
