@@ -743,4 +743,14 @@ class CategoriesTest {
         assertTrue(is("point-bridge", "0.07"));               // 0 . 0
         assertFalse(is("point-bridge", "4,512.92"));
     }
+
+    /** Partners and doubles can be bigger than any roll; the tables used to stop at 1,000,000. */
+    @Test
+    void numberSetsLookPastTheEdge() {
+        assertTrue(is("sophie-germain", "500,333.00"));        // 2 × 500,333 + 1 = 1,000,667, prime
+        assertFalse(is("sophie-germain", "500,111.00"));       // prime, but 1,000,223 isn't
+        assertTrue(is("amicable", "947,835.00"));              // its partner is 1,125,765
+        assertTrue(is("amicable", "998,104.00"));              // its partner is 1,043,096
+        assertFalse(is("amicable", "998,105.00"));
+    }
 }

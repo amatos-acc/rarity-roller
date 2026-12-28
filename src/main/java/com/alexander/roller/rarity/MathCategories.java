@@ -4,6 +4,8 @@ import static com.alexander.roller.rarity.Theme.*;
 
 import java.util.BitSet;
 
+import com.alexander.roller.roll.Roll;
+
 /** Math: whole numbers from famous number sets (primes, squares, Fibonacci ...). */
 final class MathCategories {
 
@@ -119,7 +121,7 @@ final class MathCategories {
         list.whole(MATH, "prime-cousins", "Prime cousins", "A prime with another prime 4 away", "43.00",
                 NumberSets.where(n -> prime(n) && (prime(n - 4) || prime(n + 4)))).explain(Why.factors(Why.Source.WHOLE_NUMBER).then(Why.nearbyPrimes(Why.Source.WHOLE_NUMBER, 4)));
         list.whole(MATH, "sophie-germain", "Sophie Germain", "A prime p where 2p + 1 is also prime, like 89 (179)",
-                "89.00", NumberSets.where(n -> prime(n) && prime(2 * n + 1))).explain(Why.factors(Why.Source.WHOLE_NUMBER).then(Why.doublePlusOne(Why.Source.WHOLE_NUMBER)));
+                "89.00", NumberSets.where(n -> prime(n) && NumberSets.isPrime(2 * n + 1))).explain(Why.factors(Why.Source.WHOLE_NUMBER).then(Why.doublePlusOne(Why.Source.WHOLE_NUMBER)));
         list.whole(MATH, "emirp", "Emirp", "A prime that is a different prime backwards, like 107 (701)", "107.00",
                 NumberSets.where(n -> prime(n) && NumberSets.reverse(n) != n && prime(NumberSets.reverse(n)))).explain(Why.factors(Why.Source.WHOLE_NUMBER).then(Why.backwardsPrime(Why.Source.WHOLE_NUMBER)));
         list.whole(MATH, "lonely-prime", "Lonely prime", "A prime with no other prime within 25 either side",
@@ -274,7 +276,7 @@ final class MathCategories {
     /** All the digits read as one number, like Prime suspect: 35,245.78 → 3,524,578. */
     private static void addHiddenNumbers(CategoryList list) {
         BitSet fibonacci = new BitSet();
-        for (long a = 0, b = 1; a <= 100_000_000; ) {
+        for (long a = 0, b = 1; a <= Roll.MAX; ) {
             fibonacci.set((int) a);
             long next = a + b;
             a = b;
@@ -501,7 +503,7 @@ final class MathCategories {
             return r * r * r * r * r == n;
         }, Why.root(Why.Source.ALL_DIGITS, 5));
         java.util.Set<Long> lucas = new java.util.HashSet<>();
-        for (long a = 2, b = 1; a <= 100_000_000; ) {
+        for (long a = 2, b = 1; a <= Roll.MAX; ) {
             lucas.add(a);
             long next = a + b;
             a = b;
@@ -546,7 +548,7 @@ final class MathCategories {
             return r * r * r * r * r * r == n;
         }, Why.root(Why.Source.ALL_DIGITS, 6));
         java.util.Set<Long> pell = new java.util.HashSet<>();
-        for (long a = 1, b = 2; a <= 100_000_000; ) {
+        for (long a = 1, b = 2; a <= Roll.MAX; ) {
             pell.add(a);
             long next = 2 * b + a;
             a = b;
@@ -555,7 +557,7 @@ final class MathCategories {
         hidden(list, "hidden-pell", "Hidden Pell", "in the sequence 1, 2, 5, 12, 29, 70, 169 ...", "1.69", pell::contains,
                 Why.inSet(Why.Source.ALL_DIGITS, pell));
         java.util.Set<Long> tribonacci = new java.util.HashSet<>();
-        for (long a = 1, b = 1, c = 2; a <= 100_000_000; ) {
+        for (long a = 1, b = 1, c = 2; a <= Roll.MAX; ) {
             tribonacci.add(a);
             long next = a + b + c;
             a = b;

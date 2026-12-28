@@ -3,6 +3,8 @@ package com.alexander.roller.rarity;
 import java.util.BitSet;
 import java.util.function.LongPredicate;
 
+import com.alexander.roller.roll.Roll;
+
 /**
  * Lookup tables for the math categories. Each table answers "is this whole number
  * (0 to 1,000,000) a square / prime / Fibonacci number ...?" instantly, so a roll can
@@ -12,7 +14,8 @@ import java.util.function.LongPredicate;
  */
 public final class NumberSets {
 
-    public static final int MAX_WHOLE = 1_000_000;
+    /** The biggest whole part a roll can have (1,000,000 unless the range is changed, see Roll). */
+    public static final int MAX_WHOLE = Math.toIntExact(Roll.MAX_WHOLE);
 
     private NumberSets() {}
 
@@ -21,9 +24,9 @@ public final class NumberSets {
     /** Primes up to 1,000,000 (for whole numbers). */
     public static final BitSet PRIMES = sieve(MAX_WHOLE);
 
-    /** Primes up to 100,000,000 (for all digits read as one number). Built on first use. */
+    /** Primes up to 100,000,000, the biggest roll in hundredths (for all digits read as one number). Built on first use. */
     private static final class BigPrimes {
-        static final BitSet SET = sieve(100_000_000);
+        static final BitSet SET = sieve(Math.toIntExact(Roll.MAX));
     }
 
     public static boolean isPrime(long n) {
@@ -124,8 +127,17 @@ public final class NumberSets {
         }
     }
 
-    public static long properDivisorSum(int n) {
-        return DIVISOR_SUM[n];
+    /**
+     * Sum of the divisors smaller than n. Up to 1,000,000 it comes from the table; above that
+     * (an amicable partner can be bigger than any roll) the divisors are found by trial division.
+     */
+    public static long properDivisorSum(long n) {
+        if (n <= MAX_WHOLE) return DIVISOR_SUM[(int) n];
+        long sum = 1;
+        for (long d = 2; d * d <= n; d++) {
+            if (n % d == 0) sum += d == n / d ? d : d + n / d;
+        }
+        return sum;
     }
 
     public static int divisorCount(int n) {
@@ -150,7 +162,7 @@ public final class NumberSets {
         return where(n -> {
             if (n < 2) return false;
             long m = DIVISOR_SUM[(int) n];
-            return m != n && m <= MAX_WHOLE && m > 0 && DIVISOR_SUM[(int) m] == n;
+            return m != n && m > 0 && properDivisorSum(m) == n;
         });
     }
 

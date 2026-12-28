@@ -15,8 +15,14 @@ import java.util.Locale;
  */
 public record Roll(long hundredths) {
 
-    public static final long MIN = -100_000_000L; // -1,000,000.00
-    public static final long MAX = 100_000_000L;  //  1,000,000.00
+    /**
+     * The biggest whole part a roll can have: 1,000,000. It can be changed for one run with
+     * {@code -Droller.maxWhole=5000000}, which the range measuring tool (RangeReport) uses to
+     * try a wider range without changing the game. The website always uses the default.
+     */
+    public static final long MAX_WHOLE = Long.getLong("roller.maxWhole", 1_000_000L);
+    public static final long MAX = MAX_WHOLE * 100; //  1,000,000.00, in hundredths
+    public static final long MIN = -MAX;           // -1,000,000.00
     /** Number of possible outcomes: every hundredth from MIN to MAX inclusive. */
     public static final long OUTCOMES = MAX - MIN + 1; // 200,000,001
 
@@ -50,11 +56,11 @@ public record Roll(long hundredths) {
             throw new IllegalArgumentException("Rolls have at most two decimals, like 3.14");
         }
         whole = whole.replaceFirst("^0+", "");
-        // More than 7 digits is out of range for sure, and too long would overflow a long.
-        long wholeValue = whole.isEmpty() ? 0 : whole.length() > 7 ? Long.MAX_VALUE / 1000 : Long.parseLong(whole);
+        // More than 12 digits is out of range for sure, and too long would overflow a long.
+        long wholeValue = whole.isEmpty() ? 0 : whole.length() > 12 ? Long.MAX_VALUE / 1000 : Long.parseLong(whole);
         long hundredths = wholeValue * 100 + (decimals.isEmpty() ? 0 : Long.parseLong((decimals + "0").substring(0, 2)));
         if (hundredths > MAX) {
-            throw new IllegalArgumentException("Rolls go from -1,000,000.00 to 1,000,000.00");
+            throw new IllegalArgumentException(String.format(Locale.US, "Rolls go from -%,d.00 to %,d.00", MAX_WHOLE, MAX_WHOLE));
         }
         return new Roll(negative ? -hundredths : hundredths);
     }

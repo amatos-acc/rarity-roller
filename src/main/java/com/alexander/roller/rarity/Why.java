@@ -809,9 +809,9 @@ final class Why {
     static Explainer amicable(Source source) {
         return divisorSum(source).then((f, out) -> {
             long v = f.whole();
-            long partner = NumberSets.properDivisorSum((int) v);
-            if (v < 1 || partner < 1 || partner > NumberSets.MAX_WHOLE) return;
-            long back = NumberSets.properDivisorSum((int) partner);
+            long partner = NumberSets.properDivisorSum(v);
+            if (v < 1 || partner < 1) return;
+            long back = NumberSets.properDivisorSum(partner);
             out.line(partner == v ? "That's the number itself, so it is perfect, not part of a pair."
                     : "Now " + n(partner) + "'s smaller divisors add up to " + n(back) + (back == v
                             ? ": back to " + n(v) + ", so " + n(v) + " and " + n(partner) + " are a pair."

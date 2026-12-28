@@ -99,20 +99,28 @@ public final class OddsCalculator {
     }
 
     static Counts count(List<Category> cats) {
+        return count(cats, 0, Roll.MAX + 1); // sizes 0 .. 100,000,000 in hundredths
+    }
+
+    /**
+     * Counts the rolls whose size (in hundredths) is at least {@code first} and below {@code end},
+     * both signs. RangeReport uses it to count the old range and the new outer part separately.
+     */
+    static Counts count(List<Category> cats, long first, long end) {
         int n = cats.size();
         int[] plain = IntStream.range(0, n).filter(i -> !cats.get(i).signAware()).toArray();
         int[] signed = IntStream.range(0, n).filter(i -> cats.get(i).signAware()).toArray();
 
         int chunks = 1_000;
-        long size = Roll.MAX + 1; // sizes 0 .. 100,000,000 in hundredths
+        long size = end - first;
         long per = (size + chunks - 1) / chunks;
 
         return IntStream.range(0, chunks).parallel().mapToObj(chunk -> {
             long[] local = new long[n];
             long[] prints = new long[n];
             RollFacts f = new RollFacts();
-            long from = chunk * per;
-            long to = Math.min(size, from + per);
+            long from = first + chunk * per;
+            long to = Math.min(end, from + per);
             for (long abs = from; abs < to; abs++) {
                 f.set(abs, false);
                 long weight = abs == 0 ? 1 : 2;

@@ -24,10 +24,10 @@ class LeaderboardTest {
         // The 2x targets, counted over all 200,000,001 rolls (points in hundredths).
         assertEquals(110_818, board.minPoints(Tier.UNCOMMON));       // 1,108.18 points
         assertEquals(157_611, board.minPoints(Tier.NOTABLE));        // 1,576.11
-        assertEquals(545_496, board.minPoints(Tier.RARE));           // 5,454.96
-        assertEquals(1_101_719, board.minPoints(Tier.REMARKABLE));   // 11,017.19
-        assertEquals(6_226_624, board.minPoints(Tier.HEROIC));       // 62,266.24
-        assertEquals(12_420_323, board.minPoints(Tier.FABLED));      // 124,203.23
+        assertEquals(545_683, board.minPoints(Tier.RARE));           // 5,456.83
+        assertEquals(1_104_915, board.minPoints(Tier.REMARKABLE));   // 11,049.15
+        assertEquals(6_227_179, board.minPoints(Tier.HEROIC));       // 62,271.79
+        assertEquals(12_409_193, board.minPoints(Tier.FABLED));      // 124,091.93
         assertEquals(23_329_095, board.minPoints(Tier.ARCANE));      // 233,290.95
         assertEquals(50_789_094, board.minPoints(Tier.CELESTIAL));   // 507,890.94
         assertEquals(62_224_217, board.minPoints(Tier.RELIC));       // 622,242.17
