@@ -351,12 +351,31 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 .shine { background: linear-gradient(110deg, transparent 30%, rgba(255, 230, 150, .55) 50%, transparent 70%) no-repeat;
          background-size: 250% 100%; background-position: 150% 0; animation: shine 1.2s ease-in-out forwards; }
 @keyframes shine { to { background-position: -150% 0; } }
+/* The big rosette slams onto the middle of the card, swings, then pins itself to the corner. */
+.rosette.big { left: 50%; top: 50%; right: auto; width: 150px; transform-origin: 50% 50%; z-index: 2;
+               filter: drop-shadow(0 8px 18px #000a) drop-shadow(0 0 24px #ffd23f88); animation: rosette-big 5s ease-out forwards; }
+@keyframes rosette-big {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(2.6) rotate(-40deg); }
+  9%   { opacity: 1; transform: translate(-50%, -50%) scale(.92) rotate(12deg); }
+  14%  { transform: translate(-50%, -50%) scale(1.05) rotate(-8deg); }
+  20%  { transform: translate(-50%, -50%) scale(1) rotate(4deg); }
+  30%  { transform: translate(-50%, -50%) scale(1) rotate(0); }
+  42%  { transform: translate(calc(-50% + var(--to-x)), calc(-50% + var(--to-y))) scale(.5) rotate(14deg); }
+  48%  { transform: translate(calc(-50% + var(--to-x)), calc(-50% + var(--to-y))) scale(.5) rotate(-6deg); }
+  54%, 88% { opacity: 1; transform: translate(calc(-50% + var(--to-x)), calc(-50% + var(--to-y))) scale(.5) rotate(0); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--to-x)), calc(-50% + var(--to-y))) scale(.5) rotate(0); }
+}
 
 /* Remarkable: speech bubbles. */
 .remark { background: #fff; color: #111418; font: 700 .95rem/1 system-ui, sans-serif; padding: 8px 12px; border-radius: 14px;
           white-space: nowrap; box-shadow: 0 4px 14px #0007; opacity: 0; transform: scale(0);
           animation: remark 2.4s cubic-bezier(.2, 1.6, .4, 1) var(--delay) forwards; z-index: 1; }
 .remark::after { content: ''; position: absolute; left: 18px; bottom: -8px; border: 8px solid transparent; border-top-color: #fff; border-bottom: 0; }
+/* The crowd along the bottom of the page. */
+.crowd { inset: 0; width: 100%; height: 100%; fill: #000; opacity: 0; animation: crowd 7s ease-out forwards;
+         filter: drop-shadow(0 -2px 0 #ffffff22); }
+@keyframes crowd { 0% { opacity: 0; transform: translateY(40px); } 10%, 75% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; } }
+#fx-front > .remark { transform-origin: 18px 100%; translate: -50% -100%; }
 @keyframes remark { 15% { opacity: 1; transform: scale(1.1) rotate(-3deg); } 25%, 80% { opacity: 1; transform: scale(1) rotate(0); } 100% { opacity: 0; transform: translateY(-14px); } }
 
 /* Splendid: a fan of light and a ring of sparkles. */
@@ -385,6 +404,15 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 }
 .band { left: 0; right: 0; background: linear-gradient(90deg, #ff2a6d55, #05d9e855, #fff4, #ff2a6d55); mix-blend-mode: screen;
         animation: band .22s steps(2) forwards; }
+/* The whole screen tears: thick colour-split bands, scanlines and a brief blue screen. */
+.band.thick { background: linear-gradient(90deg, #ff2a6d88, #05d9e888 40%, #fff6 55%, #ff2a6d88); backdrop-filter: hue-rotate(160deg) invert(.15); }
+.scanlines { inset: 0; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .06) 0 1px, transparent 1px 3px);
+             opacity: 0; animation: scanlines 3s steps(6) forwards; }
+@keyframes scanlines { 5%, 80% { opacity: 1; } 100% { opacity: 0; } }
+.bsod { inset: 0; background: #1747c9; color: #fff; font: 300 7rem/1 system-ui, sans-serif; padding: 18vh 12vw;
+        opacity: 0; animation: bsod 1.1s steps(1) forwards; }
+.bsod small { display: block; margin-top: 4vh; font: 400 1.3rem/1.5 system-ui, sans-serif; max-width: 34em; }
+@keyframes bsod { 0% { opacity: 1; } 8% { opacity: 0; } 14%, 92% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes band { 0% { transform: translateX(-20px); opacity: 1; } 50% { transform: translateX(30px); } 100% { transform: translateX(0); opacity: 0; } }
 .toast { right: 16px; bottom: calc(16px + var(--i) * 52px); font: 600 .85rem/1 ui-monospace, Menlo, monospace; color: #ffd6de;
          background: #2a0f16; border: 1px solid #ff6b8a; border-left: 4px solid #ff2a6d; padding: 12px 14px; border-radius: 6px;
@@ -722,6 +750,16 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 .ghost svg { display: block; width: 100%; }
 .ghost.peek { animation: ghost 2.6s ease-in-out forwards; }
 .ghost.fly { width: 240px; opacity: .85; filter: drop-shadow(0 0 20px rgba(190, 215, 255, .9)); animation: wobble .5s ease-in-out infinite alternate; }
+/* Ghosts drifting across the page, and a possessed card. */
+.ghost.drift { width: var(--w); opacity: var(--a); filter: blur(.5px) drop-shadow(0 0 14px rgba(190, 215, 255, .8)); }
+@keyframes possessed {
+  0%, 100% { transform: none; }
+  10% { transform: translate(-6px, 2px) rotate(-2deg); } 20% { transform: translate(5px, -3px) rotate(2.5deg); }
+  30% { transform: translate(-4px, -2px) rotate(-1.5deg) skewX(3deg); } 40% { transform: translate(7px, 3px) rotate(2deg); }
+  50% { transform: translate(-3px, 4px) rotate(-3deg) skewX(-3deg); } 60% { transform: translate(4px, -4px) rotate(1deg); }
+  70% { transform: translate(-6px, 0) rotate(-2deg); } 80% { transform: translate(3px, 2px) rotate(1.5deg); } 90% { transform: translate(-2px, -1px); }
+}
+.banner.haunt { color: #cfe3ff; text-shadow: 0 0 6px #000, 0 0 26px #6aa8ff; letter-spacing: .35em; }
 @keyframes ghost {
   0%   { opacity: 0; transform: translate(-50%, -50%); }
   20%  { opacity: .9; transform: translate(calc(-50% + var(--dx)), -50%) rotate(-6deg); }

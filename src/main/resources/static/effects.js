@@ -461,30 +461,70 @@ const TIER_FX = {
                                    life: 1100, spin: 180, g: 10, cls: 'pop' }), '✦');
   },
 
-  // Prized (7.2 s): a prize. A gold rosette swings onto the corner, confetti pops out of it, and
-  // a shine runs across the card.
+  // Prized (7.2 s): first prize. A gold glow opens behind the card, a big rosette drops onto
+  // it, swings and pins itself to the corner, confetti cannons fire from both corners of the
+  // page, confetti rains down, and a shine runs across the card.
   Prized() {
+    const c = cardCenter();
     move('gleam 1.8s ease-out .35s');
-    fx(resultCard(), 'rosette').innerHTML = ART.rosette();
-    const w = resultCard().offsetWidth;
-    later(450, () => spray(resultCard(), 46, () => ({
-      x: w - 10, y: 10, dx: rand(-260, 40), dy: rand(-60, 220), c: pick(['#ffd23f', '#5c8dff', '#ff5c8a', '#fff', '#5cff9d']),
-      s: rand(7, 11), spin: rand(-720, 720), life: rand(1500, 2500), fall: true, cls: 'confetti', s0: 1 })));
-    later(900, () => fx(resultCard(), 'fx-clip shine'));
+    glow(back(), c.x, c.y, { c: '#ffd23f', s: Math.max(c.width, c.height) * 2.4, life: 2800, peak: 0.5 });
+    const card = resultCard();
+    const rosette = fx(card, 'rosette big', { '--to-x': px(card.offsetWidth / 2 - 14), '--to-y': px(-card.offsetHeight / 2 + 4) });
+    rosette.innerHTML = ART.rosette();
+    const colours = ['#ffd23f', '#5c8dff', '#ff5c8a', '#fff', '#5cff9d', '#ffb347'];
+    // The rosette lands: a pop of confetti out of it.
+    later(380, () => spray(front(), 40, () => {
+      const a = rand(0, 2 * Math.PI), d = rand(60, 220);
+      return { x: c.x, y: c.y, dx: Math.cos(a) * d, dy: Math.sin(a) * d + 80, c: pick(colours), s: rand(7, 11),
+               spin: rand(-720, 720), life: rand(1300, 2000), fall: true, cls: 'confetti', s0: 1 };
+    }));
+    // Confetti cannons from both bottom corners of the page, twice.
+    for (const [when, n] of [[500, 60], [1200, 45]]) {
+      later(when, () => {
+        for (const side of [-1, 1]) {
+          const x = side < 0 ? 10 : innerWidth - 10;
+          spray(front(), n, () => ({ x, y: innerHeight + 10, dx: -side * rand(60, innerWidth * 0.5), dy: -rand(0.45, 0.95) * innerHeight,
+                                     c: pick(colours), s: rand(7, 12), spin: rand(-900, 900), life: rand(1400, 2000), cls: 'confetti', s0: 1 }));
+        }
+      });
+    }
+    // Then it rains down over the whole page.
+    later(1000, () => spray(front(), 70, () => ({ x: rand(0, innerWidth), y: -20, dx: rand(-60, 60), dy: innerHeight * rand(0.7, 1.05),
+      c: pick(colours), s: rand(6, 10), spin: rand(-720, 720), life: rand(1800, 2400), delay: rand(0, 300), cls: 'confetti', s0: 1 })));
+    later(900, () => fx(card, 'fx-clip shine'));
   },
 
-  // Remarkable (8 s): everyone remarks on it. Bystanders chime in, cameras flash from the crowd,
-  // and the card nods along.
+  // Remarkable (8 s): everyone remarks on it. The lights go down, a crowd rises along the bottom
+  // of the page, bystanders chime in all around, camera flashes light up the whole page, and
+  // the card nods along.
   Remarkable() {
     move('nod .6s ease-out, nod .6s ease-out 1.6s');
+    backdrop('linear-gradient(to top, #3a4060 0%, #1a1e2c 26%, #06080d 55%)', 0, 300, 3000, 600, 0.85);
+    // The crowd: a row of silhouettes, heads and shoulders, rimmed by the flashes.
+    const crowd = screenSvg(back(), 'crowd');
+    for (let x = -20; x < innerWidth + 40; x += rand(38, 62)) {
+      const h = rand(0.11, 0.2) * innerHeight, r = rand(15, 22), y = innerHeight - h;
+      crowd.appendChild(svg('ellipse', { cx: x, cy: innerHeight + 8, rx: r * 2.1, ry: h * 0.62 }));
+      crowd.appendChild(svg('circle', { cx: x + rand(-4, 4), cy: y, r }));
+    }
     const spots = [['4%', '-6%'], ['62%', '-8%'], ['68%', '40%'], ['4%', '50%'], ['34%', '82%'], ['70%', '80%']];
     const words = shuffle(REMARKS);
-    shuffle(spots).slice(0, 5).forEach(([left, top], i) =>
+    shuffle(spots).slice(0, 4).forEach(([left, top], i) =>
       at(fx(resultCard(), 'remark', { '--delay': ms(i * 330) }, words[i]), left, top));
-    for (const when of [550, 1000, 1250, 2000, 2600]) {
-      later(when, () => {
-        flash('#fff', 0.3, 260);
-        glow(front(), rand(0, innerWidth), rand(innerHeight * 0.7, innerHeight), { c: '#fff', s: 90, life: 350 });
+    // More voices from around the page, away from the card.
+    const c = cardCenter();
+    [[0.12, 0.22], [0.82, 0.3], [0.1, 0.62], [0.86, 0.66]].forEach(([fxp, fyp], i) => {
+      const x = innerWidth * fxp, y = innerHeight * fyp;
+      if (x > c.left - 60 && x < c.right + 60) return;
+      at(fx(front(), 'remark', { '--delay': ms(500 + i * 380) }, words[(i + 4) % words.length]), x, y);
+    });
+    // Camera flashes from the crowd: each lights up the page.
+    for (let i = 0; i < 14; i++) {
+      later(300 + i * 230 + rand(0, 120), () => {
+        const x = rand(0, innerWidth), y = innerHeight - rand(0.12, 0.22) * innerHeight;
+        flash('#fff', rand(0.18, 0.42), 240);
+        glow(front(), x, y, { c: '#fff', s: rand(160, 260), life: 380 });
+        spray(front(), 6, () => ({ x, y, dx: rand(-40, 40), dy: rand(-40, 40), c: '#fff', s: rand(3, 5), life: 420, g: 10, cls: 'pop' }));
       });
     }
   },
@@ -506,8 +546,9 @@ const TIER_FX = {
                               delay: 400 + i * 240, life: 1100, spin: 180, g: 12, cls: 'pop' }), '✦');
   },
 
-  // Exceptional (10 s): the program can't cope. An exception is thrown, the screen glitches,
-  // error toasts pile up, and finally it's handled.
+  // Exceptional (10 s): the program can't cope. An exception is thrown, the whole screen tears
+  // and glitches, error toasts pile up, the page crashes to a blue screen for a moment, and
+  // finally it's handled.
   Exceptional(roll) {
     const box = fx(resultCard(), 'exception', {}, '⚠ Uncaught ExceptionalRollException');
     for (const line of ['    at Luck.beat(odds = ' + oneIn(roll.oneIn) + ')', '    at RarityRoller.roll(index.html)']) {
@@ -516,14 +557,29 @@ const TIER_FX = {
       box.appendChild(small);
     }
     later(350, () => { move('glitch .45s steps(1) 3', fxPart('number')); move('glitchcard .45s steps(1) 3'); });
-    for (let i = 0; i < 10; i++) {
-      later(300 + i * 240 + rand(0, 120), () => {
-        const band = fx(front(), 'band');
-        Object.assign(band.style, { top: px(rand(0, innerHeight)), height: px(rand(6, 40)) });
+    // The whole screen tears: everything jumps sideways in steps, twice.
+    for (const [start, dur] of [[350, 700], [1500, 500]]) {
+      run(start, dur, t => {
+        const shift = t < 1 && Math.random() < 0.6 ? px(pick([-1, 1]) * rand(6, 22)) + ' 0' : '';
+        for (const el of [resultCard(), back(), front()]) el.style.translate = shift;
+      });
+    }
+    later(300, () => fx(front(), 'scanlines'));
+    for (let i = 0; i < 24; i++) {
+      later(300 + i * 110 + rand(0, 80), () => {
+        const band = fx(front(), 'band' + (Math.random() < 0.35 ? ' thick' : ''));
+        Object.assign(band.style, { top: px(rand(0, innerHeight)), height: px(rand(6, 70)) });
       });
     }
     ['⚠ ExceptionalRollException', '⚠ OddsOverflowError', '⚠ LuckOutOfBoundsException'].forEach((text, i) =>
       later(900 + i * 420, () => fx(front(), 'toast', { '--i': i }, text)));
+    // A blue screen, just for a moment.
+    later(2300, () => {
+      const crash = fx(front(), 'bsod', {}, ':(');
+      const note = document.createElement('small');
+      note.textContent = 'Your roll ran into a problem: it was too exceptional. Collecting luck... 100% complete';
+      crash.appendChild(note);
+    });
     later(3300, () => fx(resultCard(), 'handled', {}, '✓ Exception handled: it was just that good'));
   },
 
@@ -1237,30 +1293,55 @@ Object.assign(TIER_FX, {
                                life: rand(3000, 4200), delay: rand(0, 2400), g: 0, fall: true, s0: 1 }));
   },
 
-  // Haunted (15 s): something lives here, in two acts. Act 1: the page flickers a cold blue and
-  // ghosts peek out from behind the card. Act 2: a great ghost sweeps across the screen with a
-  // wail, ectoplasm drips from the card, and: boo.
+  // Haunted (15 s): something lives here, in two acts. Act 1: night falls under a cold moon, the
+  // lights flicker, pale wisps drift by, ghosts peek out from behind the card and float across
+  // the page. Act 2: the lights fail, a great ghost sweeps across with a wail, the card is
+  // possessed, ectoplasm drips, "HAUNTED", and: boo.
   Haunted() {
     const c = cardCenter();
-    backdrop('#0a1018', 0, 400, 6000, 800, 0.5);
-    tint(front(), '#9fc4ff', 'flick', 0.2, 2600);
+    backdrop('radial-gradient(ellipse at 50% 18%, #2a3d5e 0%, #0b1424 42%, #02040a 78%)', 0, 500, 5600, 900, 0.9);
+    tint(front(), '#bcd6ff', 'flick', 0.3, 2600);
     move('shiver .07s linear 16');
+    // Pale wisps drifting through.
+    spray(back(), 26, () => {
+      const left = Math.random() < 0.5;
+      return { x: left ? -40 : innerWidth + 40, y: rand(innerHeight * 0.1, innerHeight * 0.9), dx: (left ? 1 : -1) * rand(innerWidth * 0.5, innerWidth * 1.1),
+               dy: rand(-80, 80), s: rand(18, 40), c: pick(['#cfe3ff', '#e6f0ff', '#a9c6e8']), op: rand(0.25, 0.5),
+               life: rand(3500, 5200), delay: rand(0, 3500), cls: 'wisp', s0: 0.8, s1: 1.2 };
+    });
     [[-1, 200], [1, 1500]].forEach(([side, when]) => later(when, () => {
       at(fx(back(), 'ghost peek', { '--dx': px(side * 70) }), c.x + side * (c.width / 2 - 40), c.y - 30).innerHTML = ART.ghost();
     }));
+    // Ghosts drift across the page, some near, some far.
+    const drift = (start, dur, y, size, alpha, leftToRight) => later(start, () => {
+      const ghost = fx(back(), 'ghost drift', { '--w': px(size), '--a': alpha });
+      ghost.innerHTML = ART.ghost();
+      run(0, dur, t => {
+        const x = leftToRight ? -size + t * (innerWidth + 2 * size) : innerWidth + size - t * (innerWidth + 2 * size);
+        at(ghost, x, y + Math.sin(t * Math.PI * 3) * 30);
+        if (t === 1) ghost.remove();
+      });
+    });
+    drift(600, 3200, innerHeight * 0.22, 110, 0.55, true);
+    drift(1300, 2600, innerHeight * 0.72, 80, 0.4, false);
+    drift(2200, 3000, innerHeight * 0.45, 140, 0.35, true);
     // Act 2.
     later(3500, () => {
+      tint(front(), '#000', 'flick', 0.65, 1400);   // the lights fail
       const ghost = fx(front(), 'ghost fly');
       ghost.innerHTML = ART.ghost();
       run(0, 2600, t => {
         at(ghost, -120 + t * (innerWidth + 240), c.y - 40 + Math.sin(t * Math.PI * 4) * 50);
         if (t === 1) ghost.remove();
       });
-      move('shiver .07s linear 14');
+      move('possessed 1.8s linear');
+      quake(3, 600, 200);
       caption(pick(['boo.', 'who rolled that...?', 'leave this place...']), 'whisper ghostly', 900, 2800);
       spray(resultCard(), 14, () => ({ x: rand(5, 95) + '%', y: '100%', dy: rand(30, 90), s: rand(5, 9), c: '#cfffe0', life: rand(1400, 2200),
                                        delay: rand(0, 2000), fall: true, g: 8, s0: 1, cls: 'drip' }));
     });
+    later(4300, () => banner('Haunted', false, 'gloom haunt', 'HAUNTED'));
+    drift(4600, 2600, innerHeight * 0.3, 100, 0.45, false);
   },
 
   // Cursed (16.8 s): a curse, in two acts. Act 1: a sickly green hex circle, the page flickers green,
