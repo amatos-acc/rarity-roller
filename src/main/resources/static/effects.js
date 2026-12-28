@@ -1160,8 +1160,9 @@ const TIER_FX = {
     later(11000, () => {
       const w = Math.max(50, Math.min(140, (innerWidth - sw) / 2 - 10));
       for (const side of [-1, 1]) {
-        const col = fx(back(), 'column', { '--life': ms(T - 11800) });
-        Object.assign(col.style, { width: px(w), left: px(c.x + side * (sw / 2 + w / 2 + 6) - w / 2) });
+        // Each column stands on the same ground as the tablet and rises exactly to its top.
+        const col = fx(back(), 'column', { '--life': ms(T - 11800), '--h': px(sh) });
+        Object.assign(col.style, { width: px(w), left: px(c.x + side * (sw / 2 + w / 2 + 6) - w / 2), bottom: px(innerHeight - bottom) });
         col.innerHTML = ART.column();
       }
       quake(6, 2200);
