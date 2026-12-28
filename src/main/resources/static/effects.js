@@ -708,9 +708,15 @@ const TIER_FX = {
     const book = at(fx(back(), 'book'), c.x, c.y), bw = Math.min(innerWidth * 0.98, c.width * 2), bh = c.height * 1.5;
     Object.assign(book.style, { width: px(bw), height: px(bh) });
     book.innerHTML = ART.book(bw, bh);
-    spray(back(), 32, () => ({ x: -60, y: rand(innerHeight * 0.1, innerHeight * 0.85), dx: innerWidth + 140,
-                               dy: rand(-200, 200), spin: rand(200, 720), life: rand(2200, 3400), delay: rand(400, 4200),
-                               s: 46, s0: 1, g: 0, cls: 'leaf' }));
+    // Loose pages blow across: each tumbles in 3D while its paper bends and flaps.
+    for (let i = 0; i < 30; i++) {
+      const size = rand(34, 58);
+      const page = fx(back(), 'page', { '--w': px(size), '--dx': px(innerWidth + 160), '--dy': px(rand(-200, 200)),
+        '--rx': rand(-540, 540) + 'deg', '--ry': rand(-720, 720) + 'deg', '--rz': rand(-360, 360) + 'deg',
+        '--flap': rand(0.35, 0.7).toFixed(2) + 's', '--life': ms(rand(2200, 3400)), '--delay': ms(rand(400, 4200)) });
+      page.innerHTML = '<i></i>';
+      at(page, -80, rand(innerHeight * 0.1, innerHeight * 0.85));
+    }
     const line = 'On this day, ' + roll.display + ' was rolled, and the tale is told still.';
     const typed = at(fx(front(), 'typed'), c.x, c.top - 16);
     [...line].forEach((ch, i) => later(1200 + i * 45, () => { typed.textContent += ch; }));
@@ -730,10 +736,20 @@ const TIER_FX = {
     backdrop('radial-gradient(ellipse at 50% 30%, #3a1f4a, #0d0716 72%)', 0, 700, T - 1600, 800, 0.88);
     spray(back(), 50, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight * 0.7), s: rand(1.5, 3.5), c: '#fff6d8',
                                life: T - 600, delay: rand(200, 1800), op: rand(0.5, 1), g: 6, cls: 'starry' }));
+    // The moon, up to the right: it lights the castle's right-hand walls and the mountains.
+    glow(back(), innerWidth * 0.82, innerHeight * 0.16, { c: '#fff3c8', s: 260, life: T - 400, peak: 0.8 });
+    appear(at(fx(back(), 'moon small'), innerWidth * 0.82, innerHeight * 0.16), 300, 1500, T - 2600, 800).innerHTML = ART.moon();
     const castle = fx(back(), 'castle');
     castle.innerHTML = ART.castle();
     appear(castle, 500, 1500, T - 3000, 800);
-    glow(back(), innerWidth * 0.82, innerHeight * 0.16, { c: '#fff3c8', s: 160, life: T - 400, peak: 0.8 });
+    // Mist drifting between the mountains and the castle, and low over the ground in front.
+    for (const [bottom, op, count] of [[30, 0.5, 4], [4, 0.7, 4]]) {
+      for (let i = 0; i < count; i++) {
+        const mist = fx(back(), 'mist', { '--b': bottom + 'vh', '--drift': px(rand(-160, 160)), '--life': ms(T - 1200) });
+        mist.style.left = px(rand(-0.3, 0.9) * innerWidth);
+        appear(mist, 800 + i * 300, 1800, T - 4400, 900, op);
+      }
+    }
     const fairy = fx(front(), 'fairy');
     fairy.innerHTML = ART.fairy();
     run(900, 5600, t => {
@@ -757,7 +773,15 @@ const TIER_FX = {
   Enchanted() {
     const c = cardCenter(), T = FX_MS.Enchanted;
     backdrop('radial-gradient(ellipse at 50% 55%, #2b0f2a, #050a07 75%)', 0, 700, T - 1700, 1000, 0.9);
+    // A far row of trees across the page, small and hazy, then a mist, then the near trees at the sides.
+    appear(fx(back(), 'trees far'), 0, 1600, T - 2800, 1000).innerHTML = Array.from({ length: 7 }, () => ART.tree()).join('');
+    for (let i = 0; i < 3; i++) {
+      const mist = fx(back(), 'mist green', { '--b': '6vh', '--drift': px(rand(-140, 140)), '--life': ms(T - 1200) });
+      mist.style.left = px(rand(-0.2, 0.8) * innerWidth);
+      appear(mist, 600 + i * 400, 1800, T - 4000, 1000, 0.6);
+    }
     for (const side of ['l', 'r']) appear(fx(back(), 'trees ' + side), 0, 1200, T - 2400, 1000).innerHTML = ART.tree() + ART.tree();
+    for (const tree of document.querySelectorAll('#fx-back .trees svg')) tree.style.animationDelay = '-' + rand(0, 4).toFixed(1) + 's';
     spray(back(), 70, () => ({ x: rand(0, innerWidth), y: rand(innerHeight * 0.2, innerHeight), dx: rand(-90, 90), dy: rand(-90, 60),
                                s: rand(3, 6), c: '#d8ff7a', life: rand(3000, 5000), delay: rand(200, T - 5000), g: 12, cls: 'firefly' }));
     // Vines along every edge of the card, with flowers blooming on them.
@@ -1139,8 +1163,12 @@ const TIER_FX = {
       }
       quake(6, 2200);
     });
-    later(13800, () => strike());
-    later(14700, () => strike(true));
+    // Each strike lights up the tablet and the columns.
+    const zap = () => document.querySelectorAll('#fx-back .slab, #fx-back .column').forEach(el => {
+      el.classList.remove('struck'); void el.offsetWidth; el.classList.add('struck');
+    });
+    later(13800, () => { strike(); zap(); });
+    later(14700, () => { strike(true); zap(); });
     // Act 4.
     later(16300, () => {
       title('TITANIC', 'stone', 0, 5200);
@@ -1408,6 +1436,15 @@ Object.assign(TIER_FX, {
       later(700, () => move('shiver .07s linear 10'));
     }));
     fx(resultCard(), 'hourglass').innerHTML = ART.hourglass();
+    // The ragged hem trails smoke.
+    const rw = Math.min(innerWidth * 0.8, 540), hem = c.y + rw * 1.6 * 0.42;
+    spray(back(), 46, () => ({ x: c.x + rand(-rw * 0.45, rw * 0.45), y: hem + rand(-30, 10), dx: rand(-140, 140), dy: -rand(20, 90),
+                               s: rand(30, 60), c: 'rgba(16, 16, 22, .6)', life: rand(1800, 2800), delay: rand(200, 4600), g: 0, s0: 0.5, s1: 1.8, cls: 'puffball' }));
+    // A bony hand creeps out from the right and curls its fingers over the edge of the card.
+    later(1100, () => {
+      const hand = at(fx(front(), 'bonehand', { '--life': ms(4200) }), c.right - 92, c.y - 30);
+      hand.innerHTML = ART.bonehand();
+    });
     caption(pick(['not today...', 'your time will come...', 'the reaper takes note.']), 'whisper grey', 3500, 2300);
   },
 
@@ -1539,9 +1576,11 @@ Object.assign(TIER_FX, {
       banner('Abyssal', false, 'gloom', 'ABYSSAL...');
     });
     later(5600, () => {
-      const eye = at(fx(back(), 'eye'), c.x, c.y);
+      // The giant eye opens above the card, where its pupil can be seen, looks about, then fixes on it.
+      const ew = Math.min(innerWidth * 0.75, 900);
+      const eye = at(fx(back(), 'eye'), c.x, Math.max(ew * 0.2, c.top - ew * 0.06));
       eye.innerHTML = ART.eye();
-      eye.style.width = px(Math.min(innerWidth * 1.1, c.width * 1.8));
+      eye.style.width = px(ew);
     });
   },
 

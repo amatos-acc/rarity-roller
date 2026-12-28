@@ -95,8 +95,8 @@ const ART = {
       for (let y = top + 22; y < bottom - 26; y += step) {
         const cols = w > 60 ? [x + w * 0.25, x + w * 0.5, x + w * 0.75] : [x + w / 2];
         for (const cx of cols) {
-          const lit = Math.random() < 0.7;
-          s += '<path class="' + (lit && Math.random() < 0.35 ? 'lit' : '') + '" d="M' + r1(cx - 4) + ' ' + (y + 13) + ' L' + r1(cx - 4) + ' ' + (y + 4)
+          const lit = Math.random() < 0.7, flicker = lit && Math.random() < 0.6;
+          s += '<path' + (flicker ? ' class="lit" style="animation-duration:' + r1(between(0.6, 1.8)) + 's;animation-delay:-' + r1(between(0, 2)) + 's"' : '') + ' d="M' + r1(cx - 4) + ' ' + (y + 13) + ' L' + r1(cx - 4) + ' ' + (y + 4)
             + ' A4 4 0 0 1 ' + r1(cx + 4) + ' ' + (y + 4) + ' L' + r1(cx + 4) + ' ' + (y + 13) + ' Z" fill="' + (lit ? 'url(#' + win + ')' : '#07030c') + '"'
             + (lit ? ' filter="url(#' + glow + ')"' : '') + '/>';
         }
@@ -105,10 +105,11 @@ const ART = {
     };
     const tower = (x, w, top, roofH, flag) => {
       let s = '<rect x="' + x + '" y="' + top + '" width="' + w + '" height="' + (base - top) + '" fill="url(#' + stone + ')"/>'
-        + '<rect x="' + x + '" y="' + top + '" width="2" height="' + (base - top) + '" fill="rgba(200,180,255,.18)"/>'
+        + '<rect x="' + (x + w - 3) + '" y="' + top + '" width="3" height="' + (base - top) + '" fill="rgba(215,205,255,.32)"/>'   // moonlit edge
         + '<rect x="' + (x - 3) + '" y="' + (top - 4) + '" width="' + (w + 6) + '" height="5" fill="#1a1030"/>'
         + '<path d="M' + (x - 5) + ' ' + top + ' L' + (x + w / 2) + ' ' + (top - roofH) + ' L' + (x + w + 5) + ' ' + top + ' Z" fill="url(#' + roof + ')"/>'
-        + '<path d="M' + (x + w / 2) + ' ' + (top - roofH) + ' L' + (x - 5) + ' ' + top + '" stroke="rgba(210,190,255,.3)" stroke-width="1.2"/>'
+        + '<path d="M' + (x + w / 2) + ' ' + (top - roofH) + ' L' + (x + w + 5) + ' ' + top + ' L' + (x + w / 2 + 2) + ' ' + top + ' Z" fill="rgba(215,205,255,.16)"/>'
+        + '<path d="M' + (x + w / 2) + ' ' + (top - roofH) + ' L' + (x + w + 5) + ' ' + top + '" stroke="rgba(225,215,255,.45)" stroke-width="1.2"/>'
         + windows(x, w, top, base, 30);
       if (flag) {
         const fx = x + w / 2, fy = top - roofH;
@@ -127,27 +128,50 @@ const ART = {
     front += '<path d="M280 ' + base + ' L280 268 A20 20 0 0 1 320 268 L320 ' + base + ' Z" fill="#2a1608" stroke="#120a1c" stroke-width="3"/>'
       + [286, 293, 300, 307, 314].map(x => '<line x1="' + x + '" y1="252" x2="' + x + '" y2="' + base + '" stroke="#5a3a1a" stroke-width="1.5"/>').join('')
       + '<line x1="282" y1="272" x2="318" y2="272" stroke="#5a3a1a" stroke-width="1.5"/><line x1="282" y1="286" x2="318" y2="286" stroke="#5a3a1a" stroke-width="1.5"/>';
+    // Mountains far behind, pale with distance, their moonlit faces to the right; a dark ridge nearer.
+    let range = '';
+    for (let x = -700; x < 1400; x += between(110, 170)) {
+      const w = between(110, 180), py = between(130, 205);
+      range += '<path d="M' + r1(x - w) + ' 300 L' + r1(x) + ' ' + r1(py) + ' L' + r1(x + w) + ' 300 Z" fill="#2a2150"/>'
+        + '<path d="M' + r1(x) + ' ' + r1(py) + ' L' + r1(x + w) + ' 300 L' + r1(x + w * 0.15) + ' 300 Z" fill="rgba(200,190,255,.13)"/>'
+        + '<path d="M' + r1(x) + ' ' + r1(py) + ' L' + r1(x + w * 0.22) + ' ' + r1(py + 26) + ' L' + r1(x + w * 0.06) + ' ' + r1(py + 20) + ' L' + r1(x - w * 0.12) + ' ' + r1(py + 24) + ' Z" fill="rgba(230,225,255,.35)"/>';
+    }
+    const ridge = '<path d="M-1400 300 L-1400 262 Q-500 240 -60 258 Q40 236 120 252 Q300 226 480 250 Q560 238 660 256 Q1100 244 2000 262 L2000 300 Z" fill="#150d28"/>';
     const hillPath = '<path d="M-1400 340 L-1400 306 Q-700 296 0 304 Q80 290 160 298 Q240 286 300 296 Q380 284 450 298 Q530 288 600 302 Q1300 296 2000 306 L2000 340 Z" fill="url(#' + hill + ')"/>'
       + '<path d="M286 300 Q300 320 280 340 L320 340 Q300 320 314 300 Z" fill="#2a1a12"/>';
     return '<svg viewBox="0 0 600 340" preserveAspectRatio="xMidYMax meet" overflow="visible"><defs>'
-      + linear(stone, [[0, '#33224f'], [0.4, '#1d1235'], [1, '#0d0718']], 0, 0, 1, 0)
-      + linear(roof, [[0, '#4a2a6e'], [1, '#160c26']], 0, 0, 1, 1)
+      + linear(stone, [[0, '#0d0718'], [0.55, '#1d1235'], [1, '#3a2a62']], 0, 0, 1, 0)   // the moon is up to the right
+      + linear(roof, [[0, '#160c26'], [1, '#4a2a6e']], 0, 0, 1, 1)
       + radial(win, [[0, '#fff6c0'], [0.5, '#ffc04a'], [1, '#c2641a']], 0.5, 0.6, 0.7)
       + '<linearGradient id="' + hill + '" gradientUnits="userSpaceOnUse" x1="0" y1="290" x2="0" y2="340"><stop offset="0" stop-color="#140c22"/><stop offset="1" stop-color="#05030a"/></linearGradient>' + glowFilter(glow, 2.5) + '</defs>'
-      + '<g opacity=".75">' + back + '</g>' + front + hillPath + '</svg>';
+      + '<g opacity=".55">' + range + '</g>' + ridge + '<g opacity=".75">' + back + '</g>' + front + hillPath + '</svg>';
   },
 
   /** Enchanted: a forest tree: roots, a twisting trunk, branches, a deep layered canopy, hanging
       vines with glowing beads, and glowing mushrooms at its foot. */
   tree() {
-    const bark = uid('bark'), leaf = uid('leaf'), cap = uid('cap'), glow = uid('glow');
+    const bark = uid('bark'), leaf = uid('leaf'), leafBack = uid('leafb'), inner = uid('inner'), cap = uid('cap'), glow = uid('glow');
     let canopy = '', light = '', vines = '', shrooms = '';
-    for (let i = 0; i < 40; i++) {
+    // The canopy in two layers of leafy clumps: the back ones darker, the front ones lit from below
+    // by the forest's glow. Each clump has small leaves round its edge, so the outline is ragged.
+    const clump = (cx, cy, r, fill) => {
+      let c = '<circle cx="' + r1(cx) + '" cy="' + r1(cy) + '" r="' + r1(r) + '" fill="' + fill + '"/>';
+      for (let k = 0; k < 6; k++) {
+        const a = between(0, 2 * Math.PI), lx = cx + Math.cos(a) * r * 0.95, ly = cy + Math.sin(a) * r * 0.95;
+        c += '<ellipse cx="' + r1(lx) + '" cy="' + r1(ly) + '" rx="' + r1(r * 0.32) + '" ry="' + r1(r * 0.16) + '" transform="rotate(' + r1(a * 57.3) + ' ' + r1(lx) + ' ' + r1(ly) + ')" fill="' + fill + '"/>';
+      }
+      return c;
+    };
+    for (let i = 0; i < 22; i++) {
       const a = Math.random() * 2 * Math.PI, d = Math.sqrt(Math.random());
-      canopy += '<circle cx="' + r1(110 + Math.cos(a) * d * 96) + '" cy="' + r1(150 + Math.sin(a) * d * 110) + '" r="' + r1(between(30, 54)) + '"/>';
+      canopy += clump(110 + Math.cos(a) * d * 100 + 8, 142 + Math.sin(a) * d * 108 - 6, between(30, 50), 'url(#' + leafBack + ')');
     }
-    for (let i = 0; i < 16; i++) {
-      light += '<circle cx="' + r1(between(30, 160)) + '" cy="' + r1(between(50, 170)) + '" r="' + r1(between(14, 26)) + '"/>';
+    for (let i = 0; i < 26; i++) {
+      const a = Math.random() * 2 * Math.PI, d = Math.sqrt(Math.random());
+      canopy += clump(110 + Math.cos(a) * d * 92, 152 + Math.sin(a) * d * 104, between(26, 44), 'url(#' + leaf + ')');
+    }
+    for (let i = 0; i < 7; i++) {
+      light += '<circle cx="' + r1(between(40, 180)) + '" cy="' + r1(between(90, 220)) + '" r="' + r1(between(26, 46)) + '" fill="url(#' + inner + ')"/>';
     }
     for (let i = 0; i < 5; i++) {
       const x = between(40, 180), y = between(170, 220), len = between(60, 130);
@@ -163,13 +187,15 @@ const ART = {
     }
     return '<svg viewBox="0 0 220 440" preserveAspectRatio="xMidYMax meet"><defs>'
       + linear(bark, [[0, '#0a1a12'], [0.5, '#13281c'], [1, '#050c08']], 0, 0, 1, 0)
-      + radial(leaf, [[0, '#123522'], [1, '#06130c']], 0.35, 0.3, 0.8)
+      + radial(leaf, [[0, '#3f9a6a'], [0.4, '#1a4e33'], [1, '#07160e']], 0.5, 0.9, 0.95)
+      + radial(leafBack, [[0, '#164030'], [1, '#040c08']], 0.5, 0.9, 0.95)
+      + radial(inner, [[0, 'rgba(160,255,190,.4)'], [0.5, 'rgba(255,140,220,.14)'], [1, 'rgba(255,140,220,0)']])
       + radial(cap, [[0, '#ffd6f2'], [0.6, '#ff6bd6'], [1, '#a0207a']], 0.4, 0.3, 0.8) + glowFilter(glow, 2) + '</defs>'
       + '<path d="M94 440 C98 400 90 360 98 318 C102 288 92 258 100 226 L120 226 C126 258 116 290 122 320 C128 362 124 402 128 440 Z" fill="url(#' + bark + ')"/>'
       + '<path d="M94 440 C78 430 60 434 42 440 Z M128 440 C146 428 164 432 182 440 Z" fill="#06100a"/>'
       + '<path d="M104 246 C80 226 58 226 36 206 M116 262 C142 240 164 238 186 216 M108 230 C100 206 88 194 76 176 M114 232 C124 204 140 192 150 172" '
       + 'stroke="#0a1a12" stroke-width="8" stroke-linecap="round" fill="none"/>'
-      + '<g fill="url(#' + leaf + ')">' + canopy + '</g><g fill="#1a4a30" opacity=".35">' + light + '</g>'
+      + canopy + '<g style="mix-blend-mode:screen">' + light + '</g>'
       + vines + shrooms + '</svg>';
   },
 
@@ -338,27 +364,43 @@ const ART = {
   /** Titanic: the colossal stone tablet, w by h pixels: a chiselled border, inscriptions in
       Greek along the top and bottom, cracks and weathering. */
   slab(w, h) {
-    const face = uid('face'), cut = uid('cut');
-    let spots = '', cracks = '';
-    for (let i = 0; i < 26; i++) spots += '<circle cx="' + r1(between(0, w)) + '" cy="' + r1(between(0, h)) + '" r="' + r1(between(6, 30)) + '" fill="rgba(30,26,20,' + r1(between(0.08, 0.2)) + ')"/>';
+    const face = uid('face'), cut = uid('cut'), mottle = uid('mottle'), light = uid('light'), clip = uid('clip');
+    const b = 16;   // how wide the bevelled edge is
+    let cracks = '';
     for (let i = 0; i < 5; i++) {
       const x = between(w * 0.1, w * 0.9), y = i % 2 ? 0 : h;
-      cracks += '<path d="' + jagged(x, y, x + between(-80, 80), y + (y ? -1 : 1) * between(h * 0.15, h * 0.35), 7, 14).d + '" stroke="#2a241c" stroke-width="2" fill="none"/>';
+      const d = jagged(x, y, x + between(-80, 80), y + (y ? -1 : 1) * between(h * 0.15, h * 0.35), 7, 14).d;
+      cracks += '<path d="' + d + '" stroke="rgba(255,240,210,.2)" stroke-width="1.5" fill="none" transform="translate(1.5 1.5)"/>'
+        + '<path d="' + d + '" stroke="#221d16" stroke-width="2.4" fill="none"/>';
     }
     const line = 'ΚΡΟΝΟΣ · ΑΤΛΑΣ · ΥΠΕΡΙΩΝ · ΩΚΕΑΝΟΣ · ΘΕΙΑ · ΡΕΑ · ΜΝΗΜΟΣΥΝΗ';
     // textLength squeezes or stretches the line to fit exactly between the borders.
     const text = (y, fill) => '<text x="' + (w / 2) + '" y="' + y + '" text-anchor="middle" font-family="Georgia, serif" font-size="' + r1(Math.min(24, w / 30))
       + '" textLength="' + r1(w - 90) + '" lengthAdjust="spacingAndGlyphs" fill="' + fill + '">' + line + '</text>';
-    const inscribe = y => text(y + 1.5, 'rgba(255,240,210,.18)') + text(y, '#2e281f');
-    return '<svg viewBox="0 0 ' + r1(w) + ' ' + r1(h) + '" width="100%" height="100%"><defs>'
-      + radial(face, [[0, '#9a907e'], [0.7, '#6a6152'], [1, '#4a4236']], 0.4, 0.3, 0.9)
-      + filterNoise(cut) + '</defs>'
-      + '<rect x="0" y="0" width="' + r1(w) + '" height="' + r1(h) + '" rx="14" fill="url(#' + face + ')"/>'
-      + '<rect x="0" y="0" width="' + r1(w) + '" height="' + r1(h) + '" rx="14" filter="url(#' + cut + ')" opacity=".35"/>'
-      + spots
-      + '<rect x="16" y="16" width="' + r1(w - 32) + '" height="' + r1(h - 32) + '" rx="8" fill="none" stroke="#2e281f" stroke-width="4"/>'
-      + '<rect x="19" y="19" width="' + r1(w - 32) + '" height="' + r1(h - 32) + '" rx="8" fill="none" stroke="rgba(255,240,210,.15)" stroke-width="2"/>'
-      + inscribe(58) + inscribe(h - 40) + cracks + '</svg>';
+    const inscribe = y => text(y + 1.5, 'rgba(255,240,210,.22)') + text(y, '#2a241b');
+    const W = r1(w), H = r1(h);
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="100%"><defs>'
+      + radial(face, [[0, '#a2978a'], [0.7, '#6e6556'], [1, '#4a4236']], 0.35, 0.25, 0.95)
+      + linear(light, [[0, 'rgba(255,244,220,.2)'], [0.45, 'rgba(255,244,220,0)'], [1, 'rgba(0,0,0,.3)']], 0, 0, 1, 1)
+      + filterNoise(cut)
+      // Big soft blotches of lighter and darker stone.
+      + '<filter id="' + mottle + '"><feTurbulence type="fractalNoise" baseFrequency=".012" numOctaves="3" seed="' + Math.floor(between(1, 99)) + '"/>'
+      + '<feColorMatrix type="matrix" values="0 0 0 0 .16  0 0 0 0 .14  0 0 0 0 .11  0 0 0 -1.6 1.05"/></filter>'
+      + '<clipPath id="' + clip + '"><rect width="' + W + '" height="' + H + '" rx="14"/></clipPath></defs>'
+      + '<g clip-path="url(#' + clip + ')">'
+      + '<rect width="' + W + '" height="' + H + '" fill="url(#' + face + ')"/>'
+      + '<rect width="' + W + '" height="' + H + '" filter="url(#' + mottle + ')" opacity=".55"/>'
+      + '<rect width="' + W + '" height="' + H + '" filter="url(#' + cut + ')" opacity=".4"/>'
+      + '<rect width="' + W + '" height="' + H + '" fill="url(#' + light + ')"/>'
+      // The bevel: the top and left faces catch the light, the bottom and right fall into shadow.
+      + '<path d="M0 0 L' + W + ' 0 L' + r1(w - b) + ' ' + b + ' L' + b + ' ' + b + ' Z" fill="rgba(255,244,220,.26)"/>'
+      + '<path d="M0 0 L' + b + ' ' + b + ' L' + b + ' ' + r1(h - b) + ' L0 ' + H + ' Z" fill="rgba(255,244,220,.13)"/>'
+      + '<path d="M0 ' + H + ' L' + b + ' ' + r1(h - b) + ' L' + r1(w - b) + ' ' + r1(h - b) + ' L' + W + ' ' + H + ' Z" fill="rgba(0,0,0,.38)"/>'
+      + '<path d="M' + W + ' 0 L' + W + ' ' + H + ' L' + r1(w - b) + ' ' + r1(h - b) + ' L' + r1(w - b) + ' ' + b + ' Z" fill="rgba(0,0,0,.26)"/></g>'
+      // A chiselled frame: a dark groove with a lit lower edge.
+      + '<rect x="' + (b + 12) + '" y="' + (b + 12) + '" width="' + r1(w - 2 * b - 24) + '" height="' + r1(h - 2 * b - 24) + '" rx="8" fill="none" stroke="#2a241b" stroke-width="4"/>'
+      + '<rect x="' + (b + 14) + '" y="' + (b + 14) + '" width="' + r1(w - 2 * b - 24) + '" height="' + r1(h - 2 * b - 24) + '" rx="8" fill="none" stroke="rgba(255,240,210,.18)" stroke-width="2"/>'
+      + inscribe(b + 58) + inscribe(h - b - 40) + cracks + '</svg>';
   },
 
   /** Storied: an open book, w by h pixels: a leather cover with gold corners, stacked page
@@ -525,14 +567,53 @@ const ART = {
 
   /** Grim: the reaper, a hooded figure in a tattered robe with pale eyes in the dark of its hood. */
   reaper() {
-    const robe = uid('robe'), glow = uid('glow');
-    return '<svg viewBox="0 0 200 320"><defs>' + linear(robe, [[0, '#24242c'], [0.6, '#0c0c10'], [1, 'rgba(5,5,7,0)']]) + glowFilter(glow, 2.5) + '</defs>'
+    const robe = uid('robe'), glow = uid('glow'), clip = uid('clip'), side = uid('side');
+    const outline = 'M100 20 C70 20 52 48 50 84 C48 110 40 150 30 200 C22 240 14 280 8 320 L30 306 L48 320 L66 304 L86 320 L104 306 L122 320 L140 304 L160 320 L176 306 L192 320 C186 280 178 240 170 200 C160 150 152 110 150 84 C148 48 130 20 100 20 Z';
+    // Folds hang from the shoulders: each a shadowed crease with a faint lit ridge beside it.
+    let folds = '';
+    for (const [x0, x1, bend] of [[66, 40, -8], [82, 70, 6], [100, 100, -4], [118, 132, 6], [134, 164, 8]]) {
+      const d = 'M' + x0 + ' 96 C' + (x0 + bend) + ' 170 ' + (x1 - bend) + ' 240 ' + x1 + ' 318';
+      folds += '<path d="' + d + '" stroke="rgba(0,0,0,.6)" stroke-width="7" fill="none"/>'
+        + '<path d="' + d + '" stroke="rgba(150,156,178,.16)" stroke-width="2" fill="none" transform="translate(5 0)"/>';
+    }
+    return '<svg viewBox="0 0 200 320" overflow="visible"><defs>' + linear(robe, [[0, '#2a2a34'], [0.6, '#0e0e13'], [1, 'rgba(5,5,7,0)']])
+      + linear(side, [[0, 'rgba(255,255,255,.05)'], [0.5, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.5)']], 0, 0, 1, 0)
+      + '<clipPath id="' + clip + '"><path d="' + outline + '"/></clipPath>' + glowFilter(glow, 2.5) + '</defs>'
       + '<path d="M100 20 C70 20 52 48 50 84 C48 110 40 150 30 200 C22 240 14 280 8 320 L30 306 L48 320 L66 304 L86 320 L104 306 L122 320 L140 304 L160 320 L176 306 L192 320 C186 280 178 240 170 200 C160 150 152 110 150 84 C148 48 130 20 100 20 Z" fill="url(#' + robe + ')"/>'
-      + '<path d="M70 60 C80 40 120 40 130 60" stroke="rgba(160,170,190,.25)" stroke-width="2" fill="none"/>'
+      + '<g clip-path="url(#' + clip + ')">' + folds + '<path d="' + outline + '" fill="url(#' + side + ')"/></g>'
+      + '<path d="M70 60 C80 40 120 40 130 60" stroke="rgba(160,170,190,.3)" stroke-width="2" fill="none"/>'
       + '<path d="M100 44 C80 44 70 64 72 88 C76 104 88 112 100 112 C112 112 124 104 128 88 C130 64 120 44 100 44 Z" fill="#000"/>'
       + '<g filter="url(#' + glow + ')" fill="#cfe8ff"><ellipse cx="90" cy="82" rx="3.5" ry="2.2"/><ellipse cx="110" cy="82" rx="3.5" ry="2.2"/></g>'
-      + '<path d="M140 110 C160 128 172 150 176 168 L160 176 C152 158 140 142 128 132 Z" fill="#14141a"/>'
-      + '<path d="M164 170 l-4 8 M169 169 l-3 9 M174 168 l-2 9" stroke="#d8d4c8" stroke-width="2" stroke-linecap="round"/></svg>';
+      + '<path d="M140 110 C160 128 172 150 176 168 L160 176 C152 158 140 142 128 132 Z" fill="#14141a"/></svg>';
+  },
+
+  /** Grim: a skeletal hand coming out of a ragged black sleeve, fingers pointing left. Each finger
+      bends at three joints (the nested .joint groups), so it can curl over the edge of the card. */
+  bonehand() {
+    const bone = (x1, y1, x2, y2, w = 5.5) => '<path d="M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2 + '" stroke="#3a352c" stroke-width="' + (w + 2.6) + '" stroke-linecap="round"/>'
+      + '<path d="M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2 + '" stroke="#e4dece" stroke-width="' + w + '" stroke-linecap="round"/>'
+      + '<path d="M' + x1 + ' ' + (y1 - w * 0.25) + ' L' + x2 + ' ' + (y2 - w * 0.25) + '" stroke="rgba(255,255,255,.55)" stroke-width="1.2" stroke-linecap="round"/>';
+    const knuckle = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="3.6" fill="#d6cfbc" stroke="#3a352c" stroke-width="1.2"/>';
+    // A finger from its knuckle (kx, ky): three bones, each shorter, each in its own joint.
+    const finger = (kx, ky, len, delay) => {
+      const l1 = len * 0.45, l2 = len * 0.32, l3 = len * 0.23;
+      const j = (x, y, inner) => '<g class="joint" style="transform-origin:' + x + 'px ' + y + 'px;animation-delay:' + delay + 's">' + inner + '</g>';
+      return j(kx, ky, bone(kx, ky, kx - l1, ky) + knuckle(kx, ky)
+        + j(kx - l1, ky, bone(kx - l1, ky, kx - l1 - l2, ky, 5) + knuckle(kx - l1, ky)
+          + j(kx - l1 - l2, ky, bone(kx - l1 - l2, ky, kx - l1 - l2 - l3, ky, 4.4) + knuckle(kx - l1 - l2, ky))));
+    };
+    const palm = [[96, 34], [92, 50], [94, 66], [100, 80]];
+    return '<svg viewBox="0 0 260 120" overflow="visible">'
+      // The sleeve: black cloth, ragged at the cuff, with a fold.
+      + '<path d="M150 18 L260 6 L260 116 L150 104 L142 92 L152 80 L140 66 L150 52 L141 38 L152 28 Z" fill="#101015"/>'
+      + '<path d="M170 30 C190 52 196 76 186 104" stroke="rgba(0,0,0,.7)" stroke-width="6" fill="none"/>'
+      + '<path d="M176 30 C196 52 202 76 192 104" stroke="rgba(150,156,178,.14)" stroke-width="2" fill="none"/>'
+      // Wrist and palm bones, then the fingers and the thumb.
+      + bone(150, 52, 118, 56, 7) + bone(150, 70, 118, 64, 7) + knuckle(116, 60)
+      + palm.map(([x, y]) => bone(114, 60, x, y, 5)).join('')
+      + palm.map(([x, y], i) => finger(x, y, [66, 76, 72, 56][i], (i * 0.08).toFixed(2))).join('')
+      + bone(112, 66, 96, 92, 5) + knuckle(96, 92) + '<g class="joint" style="transform-origin:96px 92px">' + bone(96, 92, 78, 104, 4.6) + '</g>'
+      + '</svg>';
   },
 
   /** Grim: an hourglass with a turned wooden frame. Its sand classes (sand-top, sand-fall,
@@ -595,7 +676,7 @@ const ART = {
       + '<g class="iris"><circle cx="150" cy="75" r="46" fill="#ffb000" opacity=".35" filter="url(#' + glow + ')"/>'
       + '<circle cx="150" cy="75" r="44" fill="url(#' + iris + ')"/>' + stripes
       + '<circle cx="150" cy="75" r="44" fill="none" stroke="#2a0a00" stroke-width="4"/>'
-      + '<ellipse cx="150" cy="75" rx="7" ry="38" fill="#000"/>'
+      + '<ellipse class="pupil" cx="150" cy="75" rx="7" ry="38" fill="#000"/>'
       + '<ellipse cx="132" cy="55" rx="10" ry="6" fill="rgba(255,255,255,.75)" transform="rotate(-25 132 55)"/><circle cx="168" cy="94" r="3" fill="rgba(255,255,255,.4)"/></g></g>'
       + '<path d="M4 72 Q150 -42 296 72" stroke="#2a1206" stroke-width="6" fill="none"/><path d="M18 58 Q150 -50 282 58" stroke="rgba(90,50,20,.6)" stroke-width="2" fill="none"/>'
       + '<path d="M8 78 Q150 184 292 78" stroke="#2a1206" stroke-width="5" fill="none"/><path d="M26 92 Q150 186 274 92" stroke="rgba(90,50,20,.5)" stroke-width="2" fill="none"/></svg>';
