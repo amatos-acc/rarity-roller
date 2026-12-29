@@ -1202,6 +1202,11 @@ const TIER_FX = {
     backdrop('radial-gradient(ellipse at 50% 70%, #3a0d02, #080100 72%)', 0, 900, T - 2100, 1200, 0.92);
     paintSky(['150,40,10', '200,80,20', '80,15,5', '120,50,30'], 0, 900, T - 2100, 1200, 0.9, 36);
     storyPage(T);
+    // A storybook land at night: dark hills, a castle with lit windows on the far one.
+    const hills = fx(back(), 'storyhills');
+    hills.innerHTML = ART.storyHills(innerWidth, innerHeight, [{ y: innerHeight * 0.62, rise: innerHeight * 0.12, color: '#4a1a16', inkOp: 0.6 },
+      { y: innerHeight * 0.78, rise: innerHeight * 0.08, color: '#2e110e' }, { y: innerHeight * 0.93, rise: innerHeight * 0.05, color: '#1c0a08' }], innerWidth * 0.86);
+    appear(hills, 0, 900, T - 2100, 1200);
     quake(3, 3800);
     spray(back(), 80, () => ({ x: rand(0, innerWidth), y: innerHeight, dx: rand(-80, 80), dy: -rand(innerHeight * 0.4, innerHeight),
                                s: 4, c: '#ffe08a', life: rand(1600, 3000), delay: rand(0, 3800), g: 10 }));
@@ -1209,14 +1214,18 @@ const TIER_FX = {
     later(3800, () => {
       const L = T - 4600;
       fx(back(), 'firewall', { '--life': ms(L) });
-      flash('#ff9f43', 0.5, 700);
+      // Firelight swells up from the bottom, behind the card (not a flash over the whole page).
+      glow(back(), innerWidth / 2, innerHeight * 1.05, { c: 'rgba(255, 140, 40, .75)', s: Math.max(innerWidth, innerHeight) * 1.3, life: 1800, peak: 0.85 });
       quake(5, 800);
-      // One flame: three tongues that flicker on their own and a white-hot core.
-      const flame = (layer, x, w, bottom, o, blur) => {
-        const delay = rand(0, 1400);
-        const el = fx(layer, 'flame' + (blur ? '' : ' sharp'), { '--w': px(w), '--b': px(bottom), '--o': o, '--blur': px(blur), '--f': rand(0.35, 0.7).toFixed(2) + 's',
-                                        '--p': rand(0, 1).toFixed(2), '--life': ms(L - delay - rand(0, 1600)), '--delay': ms(delay) });
-        el.innerHTML = '<i></i><i></i><i></i><b></b>';
+      // One flame: a hand-drawn storybook flame whose three frames flip like a cartoon. A few
+      // are drawn and shared, so the fire costs little to make.
+      const ids = Array.from({ length: 6 }, () => uid('flame'));
+      fx(back(), 'flamedefs').innerHTML = '<svg width="0" height="0"><defs>' + ids.map(id => ART.storyFlame(id)).join('') + '</defs></svg>';
+      const flame = (layer, x, w, bottom, o) => {
+        const delay = rand(0, 1400), id = pick(ids);
+        const el = fx(layer, 'sflame', { '--w': px(w), '--b': px(bottom), '--o': o, '--p': rand(0, 1).toFixed(2),
+                                         '--life': ms(L - delay - rand(0, 1600)), '--delay': ms(delay) });
+        el.innerHTML = '<svg viewBox="0 0 40 90" preserveAspectRatio="none">' + [0, 1, 2].map(f => '<use class="f' + f + '" href="#' + id + '-' + f + '"/>').join('') + '</svg>';
         at(el, x - w / 2, null);
       };
       for (let i = 0; i < 24; i++) flame(back(), rand(0, innerWidth), rand(28, 56), innerHeight * rand(0.16, 0.26), 0.5, 3);   // far
@@ -1235,8 +1244,8 @@ const TIER_FX = {
     // Act 3: the dragon.
     const D = 5800, dw = Math.min(innerWidth * 0.65, 680);
     later(8000, () => {
-      const dragon = inked(fx(back(), 'dragon'));
-      dragon.innerHTML = handDrawn(ART.dragon(), dw);
+      const dragon = fx(back(), 'dragon');
+      dragon.innerHTML = ART.storyDragon();
       dragon.style.width = px(dw);
       // Where the mouth is and how big the dragon is (k), at moments through the flight.
       const keys = [
@@ -1293,11 +1302,16 @@ const TIER_FX = {
       });
     });
     later(8000 + D * 0.46, () => fx(resultCard(), 'fx-clip scorch', { '--life': ms(D * 0.32) }));
-    later(8000 + D * 0.5, () => { quake(9, 1200); flash('#ff7a1a', 0.3, 600); });
+    // Where the fire hits the card, a burst of orange light behind it.
+    later(8000 + D * 0.5, () => { quake(9, 1200); glow(back(), c.x + c.width * 0.15, c.top + 40, { c: 'rgba(255, 122, 26, .8)', s: c.width * 1.3, life: 1100, peak: 0.8 }); });
     // Act 4: the crown and the fireworks.
     later(13600, () => {
-      inked(fx(resultCard(), 'crown', { '--life': ms(T - 14000) })).innerHTML = handDrawn(ART.crown(), 100);
-      flash('#ffd23f', 0.6, 800);
+      fx(resultCard(), 'crown', { '--life': ms(T - 14000) }).innerHTML = ART.storyCrown();
+      // A gold burst and slow rays round the crown as it lands (not a flash over the whole page).
+      later(250, () => {
+        glow(back(), c.x, c.top - 10, { c: 'rgba(255, 215, 90, .9)', s: 460, life: 2000, peak: 0.9 });
+        rays(back(), c.x, c.top - 10, { c: 'rgba(255, 220, 140, .3)', size: 900, life: 3200, spin: 20 });
+      });
       move('gleam 2s ease-out .6s');
       title('LEGENDARY', 'flaming', 1200, 4800);
       [['#ffd23f', 1400], ['#ff9f43', 1900], ['#ff5e1a', 2400], ['#fff2b0', 3000], ['#ffd23f', 3500], ['#ff9f43', 4100]].forEach(([col, when]) =>
@@ -1315,6 +1329,24 @@ const TIER_FX = {
     paintSky(['110,90,60', '80,65,45', '140,120,85', '60,50,40'], 0, 900, T - 2100, 1200, 0.9, 36);
     storyPage(T);
     appear(fx(back(), 'giant-shadow'), 300, 5000, 1200, 1200, 0.9);
+    // The giant's stone feet: each step drops in from above (speeding up), slams down and squashes,
+    // wobbles still, then lifts away, stretching. Left, right, left, right, each nearer and bigger.
+    [[600, -1, 0.55], [2000, 1, 0.75], [3300, -1, 0.95], [4500, 1, 1.2]].forEach(([when, side, k]) => later(when - 350, () => {
+      const fw = Math.min(innerWidth, innerHeight) * 0.42 * k, h = fw * 278 / 248, x = (side < 0 ? innerWidth * 0.17 : innerWidth * 0.83) - fw / 2;
+      const foot = fx(back(), 'giantfoot');
+      foot.style.width = px(fw);
+      foot.style.zIndex = 2;
+      foot.innerHTML = ART.giantFoot();
+      if (side > 0) foot.firstChild.style.transform = 'scaleX(-1)';   // toes towards the middle
+      run(0, 1500, t => {
+        let y = 0, sx = 1, sy = 1;
+        if (t < 0.23) y = -h * (1 - (t / 0.23) ** 2);
+        else if (t < 0.45) { const u = (t - 0.23) / 0.22, sq = Math.exp(-4 * u) * Math.cos(u * 9); sx = 1 + 0.08 * sq; sy = 1 - 0.1 * sq; }
+        else if (t > 0.7) { const u = (t - 0.7) / 0.3; y = -h * 1.2 * u * u; sy = 1 + 0.06 * u; sx = 1 - 0.03 * u; }
+        foot.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + (innerHeight - h + y).toFixed(1) + 'px) scale(' + sx.toFixed(3) + ', ' + sy.toFixed(3) + ')';
+      });
+      later(1500, () => foot.remove());
+    }));
     [600, 2000, 3300, 4500].forEach((when, i) => later(when, () => {
       quake(4 + i * 3, 500 + i * 120);
       spray(back(), 14 + i * 8, () => ({ x: rand(0, innerWidth), y: innerHeight, dx: rand(-60, 60), dy: -rand(30, 90 + i * 30),
@@ -1325,10 +1357,14 @@ const TIER_FX = {
     // inscription can be read, however tall the card is.
     const sw = Math.min(innerWidth * 0.96, c.width * 1.45), sh = Math.min(c.height * 2.1, innerHeight - 16);
     const sy = Math.min(Math.max(c.y, sh / 2 + 8), innerHeight - sh / 2 - 8), bottom = sy + sh / 2;
+    // The ground the tablet will stand on: a painted, inked strip of earth.
+    const ground = fx(back(), 'storyhills');
+    ground.innerHTML = ART.storyHills(innerWidth, innerHeight, [{ y: bottom + 6, rise: 14, color: '#4a3f30' }]);
+    appear(ground, 0, 900, T - 2100, 1200);
     later(5900, () => {
-      const slab = at(inked(fx(back(), 'slab', { '--life': ms(T - 6700) })), c.x, sy);
+      const slab = at(fx(back(), 'slab story', { '--life': ms(T - 6700) }), c.x, sy);
       Object.assign(slab.style, { width: px(sw), height: px(sh) });
-      slab.innerHTML = handDrawn(ART.slab(sw, sh), sw);
+      slab.innerHTML = ART.storySlab(sw, sh);
       later(450, () => {
         quake(16, 1400);
         flash('#fff1cc', 0.6, 500);
@@ -1349,9 +1385,9 @@ const TIER_FX = {
       const w = Math.max(50, Math.min(140, (innerWidth - sw) / 2 - 10));
       for (const side of [-1, 1]) {
         // Each column stands on the same ground as the tablet and rises exactly to its top.
-        const col = inked(fx(back(), 'column', { '--life': ms(T - 11800), '--h': px(sh) }));
+        const col = fx(back(), 'column story', { '--life': ms(T - 11800), '--h': px(sh) });
         Object.assign(col.style, { width: px(w), left: px(c.x + side * (sw / 2 + w / 2 + 6) - w / 2), bottom: px(innerHeight - bottom) });
-        col.innerHTML = handDrawn(ART.column(), w);
+        col.innerHTML = ART.storyColumn(w, sh);
       }
       quake(6, 2200);
     });

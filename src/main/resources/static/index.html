@@ -38,7 +38,7 @@
     #best-meta { color: #9aa0a6; font-size: .9rem; margin-top: 2px; }
     #best-meta .pts { color: #ffd23f; font-weight: 600; }
     /* Near misses: rare categories one digit away. The real digit in red, the one it needed in green. */
-    #near { border-top: 1px solid #2c313a; margin-top: 12px; padding-top: 10px; }
+    #near { margin-top: 2px; }
     #near .label { font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: #9aa0a6; }
     #near-list > li { display: block; padding: 6px 0; border: 0; }
     #near-list .name { font-weight: 600; }
@@ -53,6 +53,11 @@
     #more { display: block; width: 100%; margin-top: 10px; padding: 8px 0; font-size: .95rem;
             background: none; color: #9aa0a6; border-top: 1px solid #2c313a; border-radius: 0; }
     #more:hover { color: #e8eaed; }
+    /* The near misses stay folded away until asked for (one button, like "+ N more"). */
+    #near-toggle { display: block; width: 100%; margin-top: 10px; padding: 8px 0; font-size: .95rem; text-align: left;
+                   background: none; color: #9aa0a6; border-top: 1px solid #2c313a; border-radius: 0; }
+    #near-toggle:hover { color: #e8eaed; }
+    #near-body { padding-top: 2px; }
     #found-new { color: #7fd17f; font-weight: 600; text-align: center; padding-top: 6px; }
     #found-new:empty { display: none; }
     #result.empty .top, #result.empty .featured, #result.empty #near, #result.empty #more, #result.empty #next-tier { display: none; }
@@ -424,8 +429,11 @@
         <div id="best-why" class="why" hidden></div>
       </div>
       <div id="near" hidden>
-        <div class="label">So close: one digit off</div>
-        <ul id="near-list"></ul>
+        <button id="near-toggle" aria-expanded="false" aria-controls="near-body"></button>
+        <div id="near-body" hidden>
+          <div class="label">So close: one digit off</div>
+          <ul id="near-list"></ul>
+        </div>
       </div>
       <button id="more"></button>
       <ul id="matches" hidden></ul>
@@ -1024,9 +1032,13 @@
    * "So close": the rare categories this roll missed by one digit (the server finds them),
    * each with the number it needed and a Why? that shows what the real roll is missing.
    */
+  let nearCount = 0, showNear = false;
   function showNearMisses(roll) {
     const near = roll.nearMisses || [];
     $('near').hidden = near.length === 0;
+    nearCount = near.length;
+    showNear = false;   // folded away again on every new roll
+    updateNear();
     $('near-list').replaceChildren(...near.map(n => {
       const c = n.category;
       const li = document.createElement('li');
@@ -1183,6 +1195,18 @@
     $('more').textContent = showAll ? 'Hide ' + otherCount + ' more ' + word + ' ▴'
                                     : '+ ' + otherCount + ' more ' + word + ' ▾';
   }
+
+  /** The near-miss button: "▸ 2 near misses (one digit off)", or "▾ Hide near misses" when open. */
+  function updateNear() {
+    $('near-body').hidden = !showNear;
+    $('near-toggle').setAttribute('aria-expanded', String(showNear));
+    $('near-toggle').textContent = showNear ? '▾ Hide near misses'
+      : '▸ ' + nearCount + ' near miss' + (nearCount === 1 ? '' : 'es') + ' (one digit off)';
+  }
+  $('near-toggle').addEventListener('click', () => {
+    showNear = !showNear;
+    updateNear();
+  });
 
   $('more').addEventListener('click', () => {
     showAll = !showAll;

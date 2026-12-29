@@ -80,7 +80,7 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
               border: 2px solid var(--c); box-shadow: none; animation-timing-function: ease-in; }
 .bit.wisp { border-radius: 50% 50% 40% 40%; filter: blur(6px); box-shadow: none; }
 .bit.drip { border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; height: calc(var(--s) * 1.5); }
-.bit.rock { border-radius: 30% 45% 25% 50%; box-shadow: inset -2px -2px 0 #0005; }
+.bit.rock { border-radius: 30% 45% 25% 50%; box-shadow: inset -2px -2px 0 #0005; border: 1.5px solid #221a2e; }
 .bit.puffball { filter: blur(5px); box-shadow: none; }
 .bit.blob { border-radius: 46% 54% 50% 50%; filter: blur(1px); box-shadow: inset 0 0 12px #fff3; animation-timing-function: ease-in-out; }
 .bit.cell { background: color-mix(in srgb, var(--c) 25%, transparent); border: 2px solid var(--c); animation-timing-function: ease-in-out; }
@@ -1522,3 +1522,23 @@ body.fx-cosmos :is(main > h1, nav, #view-roll > .muted, #roll, #key-hint, #total
 .inked > svg, .inked > .shaft { filter: drop-shadow(2px 0 0 #221a2e) drop-shadow(-2px 0 0 #221a2e) drop-shadow(0 2px 0 #221a2e) drop-shadow(0 -2px 0 #221a2e); }
 .storyclouds { inset: 0; will-change: transform; }
 .storyclouds svg { display: block; }
+/* Storybook scenery: hills, and Legendary's hand-drawn flames, which flip between three drawn
+   frames (each shown a third of the time) like a cartoon, instead of flickering smoothly. */
+.storyhills { inset: 0; }
+.storyhills svg { display: block; }
+.sflame { bottom: var(--b); width: var(--w); height: calc(var(--w) * 2.25); transform-origin: 50% 100%; opacity: 0;
+          animation: flame var(--life) ease-in-out var(--delay) forwards; }
+.sflame svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.sflame use { opacity: 0; animation: fframe .39s steps(1) infinite; animation-delay: calc(var(--p) * -1s); }
+.sflame use.f1 { animation-delay: calc(var(--p) * -1s - .13s); }
+.sflame use.f2 { animation-delay: calc(var(--p) * -1s - .26s); }
+@keyframes fframe { 0% { opacity: 1; } 33.33% { opacity: 0; } }
+/* Titanic: the painted tablet and columns (the column grows up out of the ground), the giant's feet. */
+.slab.story { box-shadow: none; border-radius: 0; filter: drop-shadow(0 24px 30px rgba(0, 0, 0, .6)); }
+.column.story { display: block; overflow: hidden; filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .6)); }
+.column.story svg { position: absolute; left: -3px; top: 0; }
+.giantfoot { left: 0; top: 0; transform-origin: 50% 100%; will-change: transform; filter: drop-shadow(0 20px 30px rgba(0, 0, 0, .5)); }
+.giantfoot svg { display: block; width: 100%; overflow: visible; }
+.flamedefs { width: 0; height: 0; overflow: hidden; }
+.storyhills .castleflag { transform-box: fill-box; transform-origin: 0% 50%; animation: castleflag 1.1s ease-in-out infinite alternate; }
+@keyframes castleflag { from { transform: skewY(-6deg) scaleX(1); } to { transform: skewY(5deg) scaleX(.86); } }
