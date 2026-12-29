@@ -1612,11 +1612,14 @@ const TIER_FX = {
   //      comet) each shrink to a point of light.
   //   3. The galaxy: we fly backwards out of the Milky Way, see "you are here" on one of its arms,
   //      and it shrinks to a point among countless other galaxies.
-  //   4. The cosmic web: curved threads of light join the galaxies with pulses running along them,
-  //      then every tier's colour (all 49 below this one) is pulled into the card.
-  //   5. Infinity: a flash, rings in every tier's colour, a huge ∞ traced in light, "INFINITE".
-  //   6. Stillness: the stars stay a while, then fade.
-  Infinite() {
+  //   4. The cosmic web: curved threads of light join the galaxies with pulses running along them.
+  //      Then the edge of our universe closes in: it is one bubble among many (the multiverse),
+  //      and they all drift together and burst.
+  //   5. Infinity: a thick ∞ ribbon made of every tier's colour (all 49 below this one), the
+  //      roll's digits travelling round it and stars bursting off it, and "INFINITE".
+  //   6. Home: a rush back in past a galaxy and the Earth, landing on the card: a flash and
+  //      "top 5 of 1,000,000,001". Then the stars stay a while and fade.
+  Infinite(roll) {
     const c = cardCenter(), T = FX_MS.Infinite, far = Math.hypot(innerWidth, innerHeight);
     backdrop('radial-gradient(ellipse at 50% 50%, #0a0b1e, #000 70%)', 0, 1800, T - 3400, 1600, 0.99);
     move('gleam 3s ease-in-out');
@@ -1634,7 +1637,7 @@ const TIER_FX = {
         return { x: c.x + Math.cos(a) * d0, y: c.y + Math.sin(a) * d0, dx: Math.cos(a) * far, dy: Math.sin(a) * far,
                  s: rand(1.5, 3.5), c: '#e8f0ff', life: rand(900, 1500), delay: (i / 260) ** 0.7 * 7000, g: 6, s0: 0.4, s1: 1.6, cls: 'inward' };
       });
-      move('zoomout 19.9s linear');
+      move('zoomout 30.1s linear');
       document.body.classList.add('fx-cosmos');   // the page fades away, leaving only space and the card
     });
     const small = Math.min(innerWidth, innerHeight);
@@ -1695,7 +1698,7 @@ const TIER_FX = {
     later(16800, () => {
       const image = 'url(' + galaxyImage() + ')';
       galaxies.forEach(([x, y], i) => {
-        const el = at(fx(back(), 'mini-gal', { '--life': ms(T - 16800 - 9000 - i * 60), '--delay': ms(i * 60) }), x, y);
+        const el = at(fx(back(), 'mini-gal', { '--life': ms(6800), '--delay': ms(i * 60) }), x, y);
         el.style.setProperty('--s', px(rand(70, 170)));
         el.style.setProperty('--tilt', rand(0, 360) + 'deg');
         el.style.backgroundImage = image;
@@ -1719,56 +1722,92 @@ const TIER_FX = {
         }
         glow(back(), x, y, { c: '#9fc0ff', s: 40, life: 5600, delay: rand(0, 2400), peak: 0.7 });
       });
-      appear(web, 0, 300, 5400, 900);
+      appear(web, 0, 300, 3400, 1300);
     });
-    later(T - 3400, () => document.body.classList.remove('fx-cosmos'));   // the page returns as the dark lifts
-    later(23400, () => {
-      const all = [...BAD_TIERS].reverse().concat(TIERS.slice(0, -1));   // every tier below Infinite, worst first
-      const gap = 2250 / all.length;   // all within 2.25 s
-      all.forEach((tier, i) => {
-        const a = (i / all.length) * 4 * Math.PI, d = far * 0.6;   // two turns of a spiral
-        bit(back(), c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, { s: 13, c: colorOf(tier), dx: -Math.cos(a) * d, dy: -Math.sin(a) * d,
-            life: 1400, delay: i * gap, s0: 1, s1: 0.2, g: 16, cls: 'inward' });
-        later(i * gap + 1350, () => glow(back(), c.x, c.y, { c: colorOf(tier), s: 220, life: 420 }));
-      });
-      move('dimcard 3.4s ease-in-out');
+    later(T - 800, () => document.body.classList.remove('fx-cosmos'));   // the page returns as the dark lifts
+    // The multiverse: the edge of our universe closes in until it is one bubble among many.
+    later(22800, () => {
+      const home = at(fx(back(), 'bubble home', { '--life': ms(3600) }), c.x, c.y);
+      home.style.setProperty('--s', px(far * 2.2));
+      home.style.setProperty('--end', (130 / (far * 2.2)).toFixed(4));
+      const bubbles = [];
+      for (let i = 0; i < 26; i++) {
+        const a = rand(0, 2 * Math.PI), d = rand(small * 0.2, far * 0.5), size = rand(50, 190);
+        const x = Math.max(size / 2, Math.min(innerWidth - size / 2, c.x + Math.cos(a) * d)), y = Math.max(size / 2, Math.min(innerHeight - size / 2, c.y + Math.sin(a) * d));
+        const b = at(fx(back(), 'bubble', { '--s': px(size), '--hue': rand(0, 360).toFixed(0) + 'deg', '--delay': ms(rand(600, 2200)) }), x, y);
+        b.style.setProperty('--tx', px(c.x - x));
+        b.style.setProperty('--ty', px(c.y - y));
+        bubbles.push(b);
+      }
+      later(2900, () => bubbles.concat(home).forEach(b => b.classList.add('merge')));   // they drift together...
     });
-    // Act 5: infinity.
+    scale('the multiverse', 23200, 3000);
+    // Act 5: infinity. ...and burst into a ribbon of every tier.
+    const all = [...BAD_TIERS].reverse().concat(TIERS.slice(0, -1));   // every tier below Infinite, worst first
+    const w = Math.min(innerWidth * 0.44, 720), points = [];
+    for (let i = 0; i <= 600; i++) {   // a lemniscate (∞), as 600 points along it
+      const t = (i / 600) * 2 * Math.PI, k = 1 + Math.sin(t) ** 2;
+      points.push([c.x + w * Math.cos(t) / k, c.y + w * 1.15 * Math.sin(t) * Math.cos(t) / k]);
+    }
+    const along = u => points[Math.floor((((u % 1) + 1) % 1) * 600)];   // u from 0 to 1 round the loop
+    const tierAt = u => all[Math.min(all.length - 1, Math.floor((((u % 1) + 1) % 1) * all.length))];
     later(26400, () => {
-      flash('#fff', 1, 1800);
-      quake(16, 2000);
-      [...TIERS].reverse().forEach((tier, i) => later(i * 70, () => ring(front(), c.x, c.y, { c: colorOf(tier), to: 44, life: 2200, w: 4 })));
-      // A lemniscate (∞), traced in light behind the card.
-      const w = Math.min(innerWidth * 0.46, 760), path = [];
-      for (let i = 0; i <= 160; i++) {
-        const t = (i / 160) * 2 * Math.PI, k = 1 + Math.sin(t) ** 2;
-        path.push((i ? 'L' : 'M') + (c.x + w * Math.cos(t) / k).toFixed(1) + ' ' + (c.y + w * Math.sin(t) * Math.cos(t) / k).toFixed(1));
-      }
-      const sign = screenSvg(back(), 'infinity');
-      const line = svg('path', { d: path.join(' '), pathLength: 1, style: '--delay:' + ms(600) });
-      sign.appendChild(line);
-      appear(sign, 0, 200, T - 26400 - 3200, 1600);
-      // Stars ride along the sign as it is drawn.
-      const total = line.getTotalLength();
-      for (let i = 0; i < 70; i++) {
-        later(600 + (i / 70) * 3000, () => {
-          const p = line.getPointAtLength((i / 70) * total);
-          bit(back(), p.x, p.y, { s: rand(3, 6), c: pick(['#fff', '#d9c9ff', '#9fd8ff']), life: rand(1600, 2600),
-                                  dx: rand(-30, 30), dy: rand(-30, 30), g: 12, s0: 1.4, s1: 0.2 });
-        });
-      }
-      later(1200, () => move('dimcard 7.6s ease-in-out'));   // the card steps aside so the title stands alone
-      title('INFINITE', 'infinite', 1400, 6400);
-      title('top 5 of 1,000,000,001', 'infinite-sub', 2300, 5600, null, cardCenter().y + Math.min(110, innerWidth * 0.15));
-      for (let i = 0; i < 14; i++) {
-        firework(rand(innerWidth * 0.05, innerWidth * 0.95), rand(innerHeight * 0.05, innerHeight * 0.55), 'rainbow', 70, 260, 1200 + i * 380);
-      }
-      sprayIn(front(), 200, 4800, () => {   // one font size, varied by scale (new sizes are slow to draw)
-        const k = rand(0.65, 1.2);
-        return { x: rand(0, innerWidth), y: -20, dx: rand(-80, 80), dy: innerHeight + 60, s: 18, c: pick(['#fff', '#d9c9ff', '#9fd8ff', '#ffe9a8']),
-                 spin: rand(-400, 400), life: rand(3500, 5500), delay: rand(1400, 5000), fall: true, s0: k, s1: k, g: 10 };
-      }, '✦', 10);
+      flash('#fff', 1, 1600);
+      quake(12, 1600);
+      const d = points.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+      const sign = screenSvg(back(), 'infribbon');
+      const thick = Math.max(16, Math.min(30, w * 0.05)), seg = 1 / all.length;
+      sign.appendChild(svg('path', { d, class: 'halo', style: 'stroke-width:' + (thick * 2.6).toFixed(0) }));
+      all.forEach((tier, i) => sign.appendChild(svg('path', { d, pathLength: 1, class: 'band',
+        style: 'stroke:' + colorOf(tier) + ';stroke-width:' + thick + ';stroke-dasharray:' + (seg + 0.003).toFixed(4) + ' 1;stroke-dashoffset:' + (-i * seg).toFixed(4) + ';--delay:' + ms(200 + i * 40) })));
+      sign.appendChild(svg('path', { d, class: 'shine', style: 'stroke-width:' + (thick * 0.18).toFixed(1) + ';--delay:' + ms(2200) }));
+      sign.appendChild(svg('path', { d, pathLength: 1, class: 'sweep', style: 'stroke-width:' + (thick * 0.9).toFixed(0) + ';--delay:' + ms(2400) }));
+      appear(sign, 0, 150, 5400, 600);
     });
+    later(27400, () => {
+      // The roll's digits ride round the ribbon, one behind another.
+      const chars = [...roll.display], gap = 38 / (w * 6.2);   // about 38 px apart (the loop is about 6.2 w long)
+      const riders = chars.map(ch => fx(front(), 'rider', {}, ch));
+      riders.forEach(r => { r.style.left = '0px'; r.style.top = '0px'; });
+      riders.forEach(r => appear(r, 0, 500, 3700, 500));
+      run(0, 4700, t => {
+        const head = t * 1.3;
+        riders.forEach((r, i) => { const [x, y] = along(head - i * gap); r.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px) translate(-50%, -50%)'; });
+      });
+    });
+    title('INFINITE', 'infinite', 27000, 4900, c.x, c.y);
+    for (let i = 0; i < 26; i++) {   // stars burst off the ribbon, in the colour where they leave it
+      later(28400 + i * 130, () => {
+        const u = Math.random(), [x, y] = along(u), color = colorOf(tierAt(u));
+        spray(back(), 9, () => { const a = rand(0, 2 * Math.PI), r = rand(30, 110);
+          return { x, y, dx: Math.cos(a) * r, dy: Math.sin(a) * r, s: rand(3, 6), c: color, life: rand(700, 1200), g: 12, s0: 1.3, s1: 0.2 }; });
+      });
+    }
+    // Act 6: home. A rush back in, past a galaxy and the Earth, onto the card.
+    later(32000, () => {
+      spray(back(), 240, i => {
+        const a = rand(0, 2 * Math.PI), d = far * rand(0.55, 0.75);
+        return { x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d, dx: -Math.cos(a) * d * 0.95, dy: -Math.sin(a) * d * 0.95,
+                 s: rand(1.5, 3.5), c: '#e8f0ff', life: rand(500, 800), delay: (i / 240) * 1300, g: 6, s0: 1.6, s1: 0.3, cls: 'inward' };
+      });
+      const galaxy = at(fx(back(), 'rush', { '--life': ms(900) }), c.x, c.y);
+      galaxy.style.setProperty('--s', px(small * 0.8));
+      galaxy.style.backgroundImage = 'url(' + galaxyImage() + ')';
+      later(800, () => {
+        const earth = at(fx(back(), 'rush', { '--life': ms(800) }), c.x, c.y);
+        earth.style.setProperty('--s', px(small * 0.5));
+        earth.innerHTML = ART.globe();
+      });
+    });
+    later(33600, () => {   // the card lands
+      flash('#fff', 0.9, 900);
+      quake(6, 700);
+      glow(back(), c.x, c.y, { c: '#d9c9ff', s: 700, life: 1800, peak: 0.8 });
+      TIERS.slice(-8, -1).reverse().forEach((tier, i) => ring(front(), c.x, c.y, { c: colorOf(tier), to: 24, life: 1500, w: 3, delay: i * 90 }));
+      spray(front(), 70, () => { const a = rand(0, 2 * Math.PI), r = rand(80, 260);
+        return { x: c.x, y: c.y, dx: Math.cos(a) * r, dy: Math.sin(a) * r, s: rand(3, 6), c: colorOf(pick(all)), life: rand(900, 1500), g: 10, s0: 1.4, s1: 0.2 }; });
+    });
+    title('top 5 of 1,000,000,001', 'infinite-sub', 33900, 3000, c.x, c.bottom + 36 < innerHeight - 30 ? c.bottom + 36 : Math.max(30, c.top - 36));   // below the card, or above it if it is tall
     // Act 6: stillness.
     later(34200, () => spray(back(), 90, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), dx: rand(-15, 15), dy: rand(-15, 15),
                                                    s: rand(2, 5), c: '#e6dcff', life: rand(2400, 3200), g: 10 })));
@@ -2651,7 +2690,7 @@ if (new URLSearchParams(location.search).has('effects')) {
 
 // One line about each tier's effect, for the Details tab.
 const EFFECT_NOTES = {
-  Infinite: 'Pull back past the Earth, the Sun and the galaxy, every tier falls in, ∞ in light',
+  Infinite: 'Out past the Earth, the Sun, the galaxy and the universe, an ∞ of every tier, then home',
   Transcendent: 'Sacred geometry, a turning tesseract, every tier rises, white light',
   Mythic: 'Storm, heaven breaks, every tier spirals in, wings, the title',
   Immortal: 'The card burns to ash, a heartbeat, and a phoenix is reborn',

@@ -1360,14 +1360,17 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 }
 
 /* ---------- Stage 5: Infinite's zoom out ---------- */
-/* The card (you) shrinks and drifts aside at each step out, then comes back for the finale. */
+/* The card (you) shrinks and drifts aside at each step out, vanishes for the multiverse and the ∞,
+   and lands back at the end. 30.1 s from 3.5 s into the effect. */
 @keyframes zoomout {
   0%          { transform: none; animation-timing-function: ease-in-out; }
-  6%, 17.6%   { transform: translate(22vw, 20vh) scale(.5); animation-timing-function: ease-in-out; }
-  22%, 37.7%  { transform: translate(-27vw, 22vh) scale(.4); animation-timing-function: ease-in-out; }
-  42%, 66.8%  { transform: translate(-28vw, 24vh) scale(.3); animation-timing-function: ease-in-out; }
-  71%, 90%    { transform: translate(0, 22vh) scale(.22); animation-timing-function: ease-in-out; }
-  100%        { transform: none; }
+  4%, 11.6%   { transform: translate(22vw, 20vh) scale(.5); animation-timing-function: ease-in-out; }
+  14.6%, 24.9% { transform: translate(-27vw, 22vh) scale(.4); animation-timing-function: ease-in-out; }
+  27.9%, 44.2% { transform: translate(-28vw, 24vh) scale(.3); animation-timing-function: ease-in-out; }
+  46.8%, 64.1% { transform: translate(0, 22vh) scale(.22); opacity: 1; animation-timing-function: ease-in; }
+  67.4%, 98%  { transform: translate(0, 0) scale(0); opacity: 0; animation-timing-function: cubic-bezier(.3, 1.4, .6, 1); }
+  99.4%       { transform: scale(1.06); opacity: 1; }
+  100%        { transform: none; opacity: 1; }
 }
 .scene { width: 0; height: 0; animation: collapse var(--life) forwards; }
 @keyframes collapse { 0% { opacity: 0; transform: scale(1.4); } 12% { opacity: 1; transform: scale(1.12); animation-timing-function: linear; }
@@ -1416,3 +1419,31 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 /* Infinite hides the page while it zooms out (fx-cosmos on body), and fades it back. */
 main > h1, nav, #view-roll > .muted, #roll, #key-hint, #total, #best-line { transition: opacity 1.2s; }
 body.fx-cosmos :is(main > h1, nav, #view-roll > .muted, #roll, #key-hint, #total, #best-line) { opacity: 0; }
+
+/* ---------- Stage 6: Infinite's multiverse, ribbon and return ---------- */
+.bubble { width: var(--s); height: var(--s); border-radius: 50%; opacity: 0; transform: translate(-50%, -50%) scale(.3);
+          background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, .7) 0 4%, transparent 9%),
+                      radial-gradient(circle at 60% 62%, rgba(255, 255, 255, .55) 0 1.2%, transparent 2%),
+                      radial-gradient(circle at 42% 55%, rgba(255, 255, 255, .45) 0 1%, transparent 1.8%),
+                      radial-gradient(circle, rgba(40, 30, 90, .25) 55%, hsla(var(--hue), 90%, 70%, .55) 68%, hsla(calc(var(--hue) + 120deg), 90%, 75%, .8) 70%, transparent 71%);
+          box-shadow: 0 0 24px hsla(var(--hue), 90%, 70%, .35);
+          animation: bubble-in .9s ease-out var(--delay) forwards; }
+@keyframes bubble-in { to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+.bubble.home { --hue: 220deg; --from: var(--end); opacity: 1; transform: translate(-50%, -50%); animation: bubble-home var(--life) cubic-bezier(.5, 0, .3, 1) forwards; }
+@keyframes bubble-home { from { transform: translate(-50%, -50%) scale(1); } 60%, to { transform: translate(-50%, -50%) scale(var(--end)); } }
+.bubble.merge { animation: bubble-merge .75s cubic-bezier(.6, 0, .9, .5) forwards; }
+.bubble.home.merge { animation: bubble-merge .75s cubic-bezier(.6, 0, .9, .5) forwards; transform: translate(-50%, -50%) scale(var(--end)); }
+@keyframes bubble-merge { from { opacity: 1; transform: translate(-50%, -50%) scale(var(--from, 1)); } to { opacity: 0; transform: translate(calc(-50% + var(--tx, 0px)), calc(-50% + var(--ty, 0px))) scale(.1); } }
+.infribbon path { fill: none; stroke-linecap: butt; stroke-linejoin: round; }
+.infribbon .halo { stroke: rgba(200, 190, 255, .16); stroke-linecap: round; }
+.infribbon .band { opacity: 0; animation: band-in .5s ease-out var(--delay) forwards; }
+@keyframes band-in { to { opacity: 1; } }
+.infribbon .shine { stroke: rgba(255, 255, 255, .55); opacity: 0; animation: band-in .8s ease-out var(--delay) forwards; }
+.infribbon .sweep { stroke: rgba(255, 255, 255, .85); stroke-linecap: round; stroke-dasharray: .06 .94; stroke-dashoffset: 1; opacity: 0;
+                 animation: sweep 1.6s linear var(--delay) infinite; }
+@keyframes sweep { 0% { stroke-dashoffset: 1; opacity: .9; } 100% { stroke-dashoffset: 0; opacity: .9; } }
+.rider { font: 800 30px/1 system-ui, sans-serif; color: #fff; text-shadow: 0 0 4px #000, 0 0 12px #d9c9ff, 0 0 24px #8fd0ff; will-change: transform; }
+.rush { width: var(--s); height: var(--s); background: center / 100% 100% no-repeat; opacity: 0; animation: rush var(--life) cubic-bezier(.6, 0, 1, 1) forwards; }
+.rush svg { display: block; width: 100%; overflow: visible; }
+@keyframes rush { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.03); } 30% { opacity: 1; } 80% { opacity: 1; }
+                  100% { opacity: 0; transform: translate(-50%, -50%) scale(7); } }

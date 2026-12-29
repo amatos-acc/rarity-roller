@@ -607,11 +607,14 @@ const SOUNDS = {
     pad([36, 43, 48, 55, 62], 11, 0.03, 2, 4, 2, 1);
     for (let i = 0; i < 30; i++) bell(note(pick([84, 86, 88, 91, 93, 95])), 16.8 + i * 0.09, 0.02, 1.4);
     noise({ at: 19.6, gain: 0.05, attack: 1.5, hold: 2.5, release: 1.5, type: 'highpass', freq: 5000 });
-    // One rising note per tier as it reaches the card (every tier below Infinite, within 2.25 s).
+    // The multiverse: bubbles drifting in (soft high plinks), then rushing together.
+    for (let i = 0; i < 18; i++) pluck(pick([84, 86, 88, 91, 93, 96]), 23.3 + i * 0.15 + Math.random() * 0.1, 0.02, 1.2);
+    whoosh(25.6, 0.8, 400, 5000, 0.1, 1);
+    // One rising note per tier as its band of the ribbon appears (every tier below Infinite).
     const below = BAD_TIERS.length + TIERS.length - 1;
     for (let i = 0; i < below; i++) {
       const step = Math.floor(i * 20 / below);   // four octaves of a five-note scale
-      pluck(55 + 12 * Math.floor(step / 5) + [0, 2, 4, 7, 9][step % 5], 23.4 + i * 2.25 / below + 1.35, 0.045, 0.8);
+      pluck(55 + 12 * Math.floor(step / 5) + [0, 2, 4, 7, 9][step % 5], 26.5 + i * 0.04, 0.04, 0.8);
     }
     boom(26.4, 1, 3.5);
     noise({ at: 26.4, gain: 0.5, attack: 0.005, release: 3, type: 'lowpass', freq: 6000, to: 80 });
@@ -621,7 +624,13 @@ const SOUNDS = {
     timpani(26.8, 0.6);
     timpani(27.1, 0.8);
     fanfare(27.8, 76, 0.13);
-    for (let i = 0; i < 14; i++) pop(27.6 + i * 0.38, 0.2);
+    for (let i = 0; i < 26; i++) pop(28.4 + i * 0.13, 0.08);   // stars bursting off the ribbon
+    // Home: a rising rush, then the landing.
+    whoosh(32, 1.6, 150, 9000, 0.16, 1);
+    noise({ at: 32, gain: 0.14, attack: 1.5, release: 0.15, type: 'bandpass', freq: 200, to: 6000, q: 1.2 });
+    boom(33.6, 0.6, 2);
+    [84, 88, 91, 96, 100].forEach((n, i) => bell(note(n), 33.62 + i * 0.06, 0.05, 2.6));
+    choir([48, 55, 60, 64, 67, 72], 33.65, 0.04, 2.4);
     [96, 100, 103, 108].forEach((n, i) => bell(note(n), 28 + i * 0.35, 0.05, 3));
     pad([48, 55, 60, 64, 71], 33.5, 0.025, 1, 1.5, 2.2, 2);
   },
