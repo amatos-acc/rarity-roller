@@ -75,7 +75,7 @@ public class RollController {
      * means "no limit" or "none": Zenith has no top, Oblivion no roll target, and bad tiers
      * and roll-only tiers no categories.
      *
-     * @param categoryTier     whether categories can get this tier (16 tiers; the rest are roll-only)
+     * @param categoryTier     whether categories can get this tier (20 tiers; the rest are roll-only)
      * @param categoryMaxOneIn the largest "1 in X" a category of this tier can have
      * @param categories       how many categories are this tier
      * @param rollOneIn        the roll target: at most 1 roll in X reaches this tier (for a

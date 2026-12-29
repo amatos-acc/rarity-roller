@@ -56,10 +56,11 @@ class RarityEngineTest {
 
     @Test
     void tiersFollowTheLimits() {
-        assertEquals(Tier.COMMON, Tier.forOneIn(12));
-        assertEquals(Tier.UNCOMMON, Tier.forOneIn(12.0001));
-        assertEquals(Tier.PRIMORDIAL, Tier.forOneIn(220_000_000));
-        assertEquals(Tier.MYTHIC, Tier.forOneIn(220_000_000.25));
+        assertEquals(Tier.COMMON, Tier.forOneIn(7.3));
+        assertEquals(Tier.UNCOMMON, Tier.forOneIn(7.3001));
+        assertEquals(Tier.NOTED, Tier.forOneIn(54));       // one of the four newer category tiers
+        assertEquals(Tier.PRIMORDIAL, Tier.forOneIn(260_000_000));
+        assertEquals(Tier.MYTHIC, Tier.forOneIn(260_000_000.25));
         assertEquals(Tier.MYTHIC, odds.tier(byId("absolute-zero")));
         assertEquals(Tier.COMMON, odds.tier(byId("below-zero")));
     }

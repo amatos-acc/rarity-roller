@@ -131,8 +131,15 @@ class LeaderboardTest {
                 assertFalse(Categories.ALL.stream().anyMatch(c -> new Odds().tier(c) == t), t.label());
             }
         }
-        assertEquals(16, java.util.Arrays.stream(Tier.values()).filter(Tier::isCategoryTier).count());
-        assertEquals(Tier.UNUSUAL, Tier.forOneIn(41));   // just past Uncommon's limit skips Noted
+        assertEquals(20, java.util.Arrays.stream(Tier.values()).filter(Tier::isCategoryTier).count());
+        assertEquals(Tier.SCARCE, Tier.forOneIn(131));   // just past Unusual's limit skips Curious
+        // Every category tier holds 35 to 70 categories.
+        Odds odds = new Odds();
+        for (Tier t : Tier.values()) {
+            if (!t.isCategoryTier()) continue;
+            long n = Categories.ALL.stream().filter(c -> odds.tier(c) == t).count();
+            assertTrue(n >= 35 && n <= 70, t.label() + " holds " + n);
+        }
     }
 
     @Test

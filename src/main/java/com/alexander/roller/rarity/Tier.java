@@ -8,9 +8,9 @@ package com.alexander.roller.rarity;
  *
  * <ul>
  * <li><b>Categories</b> (never bad tiers) get a tier from their exact odds, written as
- *     "1 in X": the first tier whose category limit X is not exceeded. Only 16 tiers are
- *     category tiers (about 3 to 4 times apart); the others are for rolls only and have no
- *     category limit.</li>
+ *     "1 in X": the first tier whose category limit X is not exceeded. Only 20 tiers are
+ *     category tiers, with limits set so each holds 35 to 70 categories; the others are for
+ *     rolls only and have no category limit.</li>
  * <li><b>Rolls</b> get a tier from their points: a roll reaches a tier when at most 1 roll
  *     in X (the roll target) scores as many points. Uncommon is the top half of all
  *     rolls, and each target after it is twice the one before, up to Primordial at 1 in
@@ -50,35 +50,34 @@ public enum Tier {
 
     //           label            category limit    roll target
     // (a category limit of 0 means a roll-only tier: no category ever gets it)
-    // The category limits were set for ±1,000,000.00 (1 in 10, 30, 100 ... 50,000,000) and
-    // stretched for ±5,000,000.00: each old limit raised to the power 1.084 (the power that
-    // turns 200,000,001 rolls into 1,000,000,001), rounded to two figures. Small limits
-    // barely move (10 → 12); the rarest grow about 4.4 times (50 million → 220 million).
-    COMMON("Common", 12, 1),
-    UNCOMMON("Uncommon", 40, 2),
-    NOTED("Noted", 0, 4),
-    UNUSUAL("Unusual", 150, 8),
+    // The 20 category limits were chosen (two figures each) so every category tier holds
+    // between 35 and 70 of the categories (37 to 46 today, about 40 each): a category's tier
+    // says how its rarity ranks among all the categories, in even steps of about a twentieth.
+    COMMON("Common", 7.3, 1),
+    UNCOMMON("Uncommon", 21, 2),
+    NOTED("Noted", 54, 4),
+    UNUSUAL("Unusual", 130, 8),
     CURIOUS("Curious", 0, 16),
-    SCARCE("Scarce", 500, 32),
-    RARE("Rare", 1_800, 64),
+    SCARCE("Scarce", 420, 32),
+    RARE("Rare", 1_100, 64),
     PRIZED("Prized", 0, 128),
-    REMARKABLE("Remarkable", 4_800, 256),
+    REMARKABLE("Remarkable", 2_400, 256),
     DAZZLING("Dazzling", 0, 512),
-    EXCEPTIONAL("Exceptional", 16_000, 1_024),
-    MAJESTIC("Majestic", 0, 2_048),
-    EPIC("Epic", 60_000, 4_096),
-    HEROIC("Heroic", 190_000, 8_192),
+    EXCEPTIONAL("Exceptional", 5_500, 1_024),
+    MAJESTIC("Majestic", 14_000, 2_048),
+    EPIC("Epic", 30_000, 4_096),
+    HEROIC("Heroic", 100_000, 8_192),
     STORIED("Storied", 0, 16_384),
-    FABLED("Fabled", 560_000, 32_768),
+    FABLED("Fabled", 210_000, 32_768),
     ENCHANTED("Enchanted", 0, 65_536),
-    ARCANE("Arcane", 1_800_000, 131_072),
-    ETHEREAL("Ethereal", 0, 262_144),
-    CELESTIAL("Celestial", 6_800_000, 524_288),
-    RELIC("Relic", 18_000_000, 1_048_576),
+    ARCANE("Arcane", 440_000, 131_072),
+    ETHEREAL("Ethereal", 1_100_000, 262_144),
+    CELESTIAL("Celestial", 5_000_000, 524_288),
+    RELIC("Relic", 11_000_000, 1_048_576),
     EXALTED("Exalted", 0, 2_097_152),
-    LEGENDARY("Legendary", 60_000_000, 4_194_304),
-    TITANIC("Titanic", 0, 8_388_608),
-    PRIMORDIAL("Primordial", 220_000_000, 16_777_216),
+    LEGENDARY("Legendary", 28_000_000, 4_194_304),
+    TITANIC("Titanic", 72_000_000, 8_388_608),
+    PRIMORDIAL("Primordial", 260_000_000, 16_777_216),
     IMMORTAL("Immortal", 0, 33_554_432),
     MYTHIC("Mythic", Double.POSITIVE_INFINITY, 50_000_000),
     TRANSCENDENT("Transcendent", 0, 100_000_000),   // roll-only: the top ten rolls
@@ -114,7 +113,7 @@ public enum Tier {
         return label;
     }
 
-    /** Whether categories can get this tier (16 tiers can; the rest are for rolls only). */
+    /** Whether categories can get this tier (20 tiers can; the rest are for rolls only). */
     public boolean isCategoryTier() {
         return !bad && maxOneIn > 0;
     }

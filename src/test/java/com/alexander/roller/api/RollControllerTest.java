@@ -39,7 +39,7 @@ class RollControllerTest {
         assertEquals("Infinite", tiers.get(48).name());
         assertEquals("Zenith", tiers.get(49).name());
         assertEquals(20, tiers.stream().filter(TierView::bad).count());
-        assertEquals(16, tiers.stream().filter(TierView::categoryTier).count());
+        assertEquals(20, tiers.stream().filter(TierView::categoryTier).count());
     }
 
     @Test
@@ -55,17 +55,23 @@ class RollControllerTest {
         TierView uncommon = tiers.get(21);
         assertEquals("Uncommon", uncommon.name());
         assertEquals(1_085.57, uncommon.minPoints());
-        assertEquals(40.0, uncommon.categoryMaxOneIn());
+        assertEquals(21.0, uncommon.categoryMaxOneIn());
         assertEquals(2.0, uncommon.rollOneIn());
         assertEquals(624.25, tiers.get(18).maxPoints());  // Dull ends just below Meh's 624.26
         assertEquals(733.22, tiers.get(19).maxPoints());  // Meh ends just below Common's 733.23
 
-        TierView noted = tiers.get(22);                    // a roll-only tier: no categories
+        TierView noted = tiers.get(22);                    // one of the four newer category tiers
         assertEquals("Noted", noted.name());
-        assertFalse(noted.categoryTier());
-        assertNull(noted.categoryMaxOneIn());
-        assertEquals(0, noted.categories());
+        assertTrue(noted.categoryTier());
+        assertEquals(54.0, noted.categoryMaxOneIn());
         assertEquals(4.0, noted.rollOneIn());
+
+        TierView curious = tiers.get(24);                  // a roll-only tier: no categories
+        assertEquals("Curious", curious.name());
+        assertFalse(curious.categoryTier());
+        assertNull(curious.categoryMaxOneIn());
+        assertEquals(0, curious.categories());
+        assertEquals(16.0, curious.rollOneIn());
 
         TierView mythic = tiers.get(46);
         assertEquals(2_858_834.36, mythic.minPoints());
