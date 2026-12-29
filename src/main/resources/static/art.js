@@ -1324,30 +1324,49 @@ const ART = {
       return '<g' + (cls ? ' class="' + cls + '"' : '') + '>' + wash(pts, fill, 0.6, 1, 0.4) + (tip ? wash(outer, tip, 0.6, 0) : '')
         + ink(brush(pts, 0.5), 1.3, 0.85) + '<path d="' + brush(q, 0.3, false) + '" fill="none" stroke="#7a1400" stroke-width="1" opacity=".6"/></g>';
     };
+    // A tongue of flame from (bx, by) streaming out at angle ang (degrees), len long and wid wide
+    // at its foot, curling as it goes: red outside, orange, then a yellow core, with a soft ink
+    // line round it. phase changes how it curls, so each frame of a flame is a little different.
+    const tongue = (bx, by, ang, len, wid, phase) => {
+      const a = ang * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux;
+      const shape = (k, w2) => { const l = [], r = [];
+        for (let j = 0; j <= 6; j++) { const t = j / 6, curl = Math.sin(t * Math.PI * 1.3 + phase) * wid * 0.9 * t, half = w2 * (1 - t) ** 0.85;
+          const cx = bx + ux * len * k * t + nx * curl, cy = by + uy * len * k * t + ny * curl;
+          l.push([cx + nx * half, cy + ny * half]); r.unshift([cx - nx * half, cy - ny * half]); }
+        return l.concat(r.slice(1)); };
+      const outer = shape(1, wid), mid = shape(0.72, wid * 0.62), core = shape(0.42, wid * 0.32);
+      return wash(outer, '#e0401a', 0.4, 0) + wash(mid, '#ff8a2a', 0.3, 0) + wash(core, '#ffe08a', 0.2, 0) + ink(brush(outer, 0.3), 1, 0.45);
+    };
+    // A flame mane: tongues at the given feet, drawn three times a little differently; the page
+    // flips between the three frames (class "mane"), like Legendary's hand-drawn fire.
+    const mane = feet => '<g class="mane">' + [0, 1, 2].map(f => '<g class="f' + f + '">'
+      + feet.map(([x, y, ang, len, wid]) => tongue(x, y, ang + between(-8, 8), len * between(0.85, 1.15), wid, between(0, 6))).join('') + '</g>').join('') + '</g>';
     const wing = (cls, tilt, shade) => {
       let f = '';
+      // Flames streaming off the tips of the long feathers.
+      const tips = [];
+      for (let i = 1; i < 9; i += 3) { const a = -168 + i * 12 + tilt, len = 150 - Math.abs(i - 3) * 9; tips.push([...rot(len * 0.92, 0, a), a, 32, 7]); }
       for (let i = 0; i < 9; i++) f += feather(150 - Math.abs(i - 3) * 9, 13, -168 + i * 12 + tilt, '#c42a12', '#ffb02e');
       for (let i = 0; i < 8; i++) f += feather(98 - Math.abs(i - 3) * 5, 12, -160 + i * 12 + tilt, '#f0601a', '#ffd04a');
       for (let i = 0; i < 7; i++) f += feather(54, 11, -150 + i * 13 + tilt, '#ffb43a', '#fff0b0');
-      return '<g class="' + cls + '" transform="translate(150 92)" opacity="' + shade + '">' + f + '</g>';
+      return '<g class="' + cls + '" transform="translate(150 92)" opacity="' + shade + '">' + mane(tips) + f + '</g>';
     };
     let tail = '';
     [[-14, 1], [-4, 0.95], [8, 0.9], [20, 0.85], [-26, 0.8], [32, 0.7], [44, 0.6]].forEach(([bend, op], i) => {
       const ex = -64 + i * 3, ey = 150 + bend * 2.2, wd = (9 - i * 0.8).toFixed(1);
       const d = 'M104 108 C70 ' + (118 + bend) + ' 20 ' + (140 + bend * 1.6) + ' ' + ex + ' ' + ey;
-      const tuft = [[ex + 8, ey - 6], [ex - 6, ey - 16], [ex - 14, ey - 2], [ex - 4, ey + 2], [ex - 18, ey + 14], [ex + 8, ey + 4]];
+
       tail += '<g class="plume" style="animation-delay:-' + (i * 0.23).toFixed(2) + 's" opacity="' + op + '">'
         + '<path d="' + d + '" stroke="' + INK + '" stroke-width="' + (+wd + 2.6) + '" fill="none" stroke-linecap="round" opacity=".85"/>'
         + '<path d="' + d + '" stroke="#ff7a1a" stroke-width="' + wd + '" fill="none" stroke-linecap="round"/>'
         + '<path d="' + d + '" stroke="#ffd23f" stroke-width="' + (wd * 0.35).toFixed(1) + '" fill="none" stroke-linecap="round" opacity=".8"/>'
-        + '<g class="flick tuft">' + wash(tuft, '#ff7a1a', 0.5, 0) + ink(brush(tuft, 0.4), 1.1, 0.8) + '</g>'
+        + '<g class="flick tuft">' + tongue(ex - 4, ey, 160 + bend * 0.8, 26, 6, i) + '</g>'
         + '<ellipse cx="' + ex + '" cy="' + ey + '" rx="8" ry="5.5" fill="#ffd23f" stroke="' + INK + '" stroke-width="1.6"/><ellipse cx="' + ex + '" cy="' + ey + '" rx="4.6" ry="3.2" fill="none" stroke="#c22a00" stroke-width="1.6"/><circle cx="' + ex + '" cy="' + ey + '" r="2.2" fill="' + INK + '"/></g>';
     });
-    let licks = '';
-    [[112, 92, 16], [126, 84, 20], [140, 80, 18], [100, 100, 14], [156, 78, 14]].forEach(([x, y, h], i) => {
-      const pts = [[x - 6, y], [x - 6, y - h * 0.55], [x - 1, y - h * 0.75], [x, y - h], [x + 5, y - h * 0.6], [x + 7, y - h * 0.3], [x + 6, y]];
-      licks += '<g class="flick lick" style="animation-delay:-' + (i * 0.07).toFixed(2) + 's">' + wash(pts, '#ffd23f', 0.4, 0) + ink(brush(pts, 0.3), 1, 0.7) + '</g>';
-    });
+    // The mane of fire along the neck and back, streaming back from the head.
+    // The back's flames rise behind the wings; the neck's stream back over the shoulder, in front.
+    const licks = mane([[112, 90, -150, 62, 10], [128, 80, -144, 74, 11], [144, 76, -138, 80, 11], [160, 75, -132, 72, 10]]);
+    const neckFire = mane([[178, 66, -150, 58, 9], [190, 60, -144, 52, 8.5], [200, 56, -138, 44, 7.5]]);
     let crest = '';
     for (let i = 0; i < 5; i++) crest += feather(34 - i * 3, 5, -120 + i * 16, '#f0601a', '#ffd04a');
     const body = pathPoints('M96 108 C104 84 136 74 166 76 C178 66 190 56 204 56 C216 56 222 66 218 76 C212 90 194 98 178 100 C152 114 118 118 96 108 Z', 5);
@@ -1367,7 +1386,7 @@ const ART = {
       + '<circle cx="204" cy="67" r="12" fill="#fff6c0" opacity=".55"/>'
       + '<path d="M194 68 C198 62 206 61 212 64 C208 70 200 72 194 68 Z" fill="#fff" stroke="' + INK + '" stroke-width="1"/><circle cx="205" cy="66.4" r="2.4" fill="#ff2a00"/><circle cx="205" cy="66.4" r="1" fill="' + INK + '"/>'
       + '<path d="' + brush([[190, 62], [198, 56.5], [208, 56.5], [216, 62]], 0.4, false) + '" fill="none" stroke="' + INK + '" stroke-width="3.2" stroke-linecap="round"/>'
-      + wing('pw-near', -6, 1) + '</svg>';
+      + wing('pw-near', -6, 1) + neckFire + '</svg>';
   },
 
   /**

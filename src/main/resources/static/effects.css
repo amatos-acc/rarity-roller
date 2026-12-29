@@ -1584,3 +1584,7 @@ body.fx-cosmos :is(main > h1, nav, #view-roll > .muted, #roll, #key-hint, #total
 .sfeather { left: 0; top: 0; will-change: transform; }
 .sfeather svg, .rosewin svg { display: block; width: 100%; }
 .rosewin { transform: translate(-50%, -50%); filter: drop-shadow(0 0 24px rgba(255, 220, 150, .7)); }
+/* Immortal: the phoenix's flame mane flips between three hand-drawn frames. */
+.phoenix .mane > g { opacity: 0; animation: fframe .39s steps(1) infinite; }
+.phoenix .mane > g.f1 { animation-delay: -.13s; }
+.phoenix .mane > g.f2 { animation-delay: -.26s; }

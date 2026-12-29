@@ -3082,9 +3082,9 @@ function phoenixFlight(c) {
   const rx = Math.min(innerWidth * 0.42, c.width * 0.85), ry = Math.min(innerHeight * 0.4, c.height * 0.75);
   const top = [c.x, c.y - ry], perch = [c.x, c.top - w * 0.2];
   // The giant: rising out of the card, two slow beats of its wings, then shrinking to fly.
-  const giant = fx(front(), 'phoenix giant');
+  const giant = fx(front(), 'phoenix giant'), drawing = ART.storyPhoenix();   // drawn once, shown by the giant and the bird
   giant.style.width = px(big);
-  giant.innerHTML = ART.storyPhoenix();
+  giant.innerHTML = drawing;
   glow(back(), c.x, c.y - innerHeight * 0.1, { c: '#ff7a1a', s: Math.max(innerWidth, innerHeight) * 1.1, life: 3200, peak: 0.7 });
   run(0, 3000, t => {
     let x = c.x, y, k;
@@ -3101,7 +3101,7 @@ function phoenixFlight(c) {
   // The flight, from the top of its circle round the card.
   const bird = fx(front(), 'phoenix flying');
   bird.style.width = px(w);
-  bird.innerHTML = ART.storyPhoenix();
+  bird.innerHTML = drawing;
   bird.style.opacity = 0;
   let last = top, lastEmber = 0;
   run(3000, 3500, t => {
