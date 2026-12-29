@@ -32,7 +32,8 @@ const FX_MS = {
   Enchanted: 10000, Arcane: 11200, Ethereal: 12600, Celestial: 14100, Relic: 15800, Exalted: 17700,
   Legendary: 19900, Titanic: 22300, Primordial: 25000, Immortal: 28100, Mythic: 30000, Transcendent: 33700,
   Infinite: 37700,
-  Bland: 2700, Wilted: 3000, Flat: 3300, Dud: 3700, Bleak: 4200, Awkward: 4700, Dismal: 5300, Grim: 5900,
+  Zenith: 42300,
+  Bland: 2700, Wilted: 3000, Flat: 3300, Dud: 3700, Bleak: 4200, Dismal: 5300, Grim: 5900,
   Doomed: 6600, Haunted: 7500, Cursed: 8400, Abyssal: 9400, Forsaken: 10500,
   Shattered: 11800, Wretched: 13200, Plagued: 14900, Damned: 16700, Blighted: 18700, Oblivion: 28400,
 };
@@ -1605,6 +1606,114 @@ const TIER_FX = {
                                           life: rand(900, 1400), delay: rand(600, 5600), spin: 90, g: 12, cls: 'pop' }), '✦');
     });
   },
+  // Zenith (84.6 s): the summit climb. It plays only for the top two rolls.
+  //   1. Night: the page fades, stars come out, and the card (you) steps back to the foot of a
+  //      mountain whose summit is lost in the clouds.
+  //   2. The climb: the mountain scrolls down past the card through a pine forest with fireflies,
+  //      a storm of rain and lightning, ice and driving snow, and thick cloud. Every tier is carved
+  //      on a stone marker beside the trail, worst at the bottom, and lights up in its colour as
+  //      the card passes it.
+  //   3. The summit: the card breaks out above a sea of clouds as the sun rises; a beam of light
+  //      hits the card, every rarity tier's colour fans out behind it, and "ZENITH".
+  Zenith() {
+    const c = cardCenter(), T = FX_MS.Zenith, W = innerWidth, ih = innerHeight, plan = zenithPlan();
+    const H = plan.H, cy = plan.cy;
+    // Act 1: night.
+    backdrop('linear-gradient(#02040c, #0a1024 60%, #141a33)', 0, 1400, T - 2600, 1200, 1);
+    const sky = fx(back(), 'zsky');
+    sky.innerHTML = '<canvas width="' + W + '" height="' + ih + '"></canvas>';
+    const g = sky.firstChild.getContext('2d');
+    for (let i = 0; i < 260; i++) { g.fillStyle = 'rgba(255,255,255,' + rand(0.3, 1).toFixed(2) + ')'; g.fillRect(rand(0, W), rand(0, ih * 0.8), rand(1, 2.2), rand(1, 2.2)); }
+    appear(sky, 300, 1500, T - 2600, 1000);
+    document.body.classList.add('fx-cosmos');   // the page fades away (Infinite's rule)
+    later(T - 800, () => document.body.classList.remove('fx-cosmos'));
+    move('climbcard ' + (T / 1000).toFixed(1) + 's linear');
+    caption('The summit waits.', 'divine', 600, 2200);
+    // The mountain, one tall strip, scrolled down past the card from 3 s to 31 s.
+    const strip = fx(back(), 'zstrip');
+    strip.style.height = px(H);
+    strip.style.zIndex = 2;   // above the dawn sky, the sun and its rays, which come later
+    strip.innerHTML = ART.mountain(W, H, ih, plan.peakY);
+    appear(strip, 200, 1600, T - 2400, 1000);
+    const all = [...BAD_TIERS].reverse().concat(TIERS.slice(0, TIERS.indexOf('Zenith')));   // every tier below Zenith, worst first
+    const marks = all.map((tier, i) => {
+      const m = fx(strip, 'zmark', { '--c': colorOf(tier) }, tier);
+      m.style.left = px(W / 2 + (i % 2 ? 1 : -1) * plan.off);
+      m.style.top = px(plan.markY[i]);
+      later(plan.markAt[i], () => m.classList.add('lit'));
+      return m;
+    });
+    const place = tm => { strip.style.transform = 'translateY(' + plan.shift(tm).toFixed(1) + 'px)'; };
+    place(0);
+    run(3000, 28000, t => place(3000 + t * 28000));
+    // The forest: fireflies.
+    spray(front(), 70, () => ({ x: rand(0, W), y: rand(ih * 0.3, ih), dx: rand(-40, 40), dy: rand(-40, 40), s: rand(2.5, 4), c: '#d8ff8a',
+                                life: rand(1800, 3000), delay: rand(2500, plan.zones[0] - 1500), g: 14, cls: 'firefly' }));
+    // The storm: rain, wind and lightning.
+    const storm = [plan.zones[0], plan.zones[1]];
+    later(storm[0], () => backdrop('#0a0e14', 0, 600, storm[1] - storm[0] - 1000, 800, 0.35, front()));
+    sprayIn(front(), 520, storm[1] - storm[0], () => ({ x: rand(-40, W), y: -20, dx: 90, dy: ih + 40, s: 2, c: '#b8cde8', life: rand(450, 700),
+                                                        delay: storm[0] + rand(0, storm[1] - storm[0] - 600), g: 0, s0: 1, op: 0.8, cls: 'rain' }), undefined, 8);
+    plan.lightning.forEach(tm => later(tm, () => { flash('#e8f0ff', 0.75, 350); strike(); quake(4, 400); }));
+    // The ice: driving snow and frost.
+    const ice = [plan.zones[1], plan.zones[2]];
+    later(ice[0], () => backdrop('radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(200, 230, 255, .5))', 0, 800, ice[1] - ice[0] - 1200, 900, 1, front()));
+    sprayIn(front(), 420, ice[1] - ice[0], () => ({ x: rand(-W * 0.3, W), y: rand(-30, ih * 0.6), dx: rand(160, 320), dy: rand(120, 260), s: rand(2, 4.5), c: '#ffffff',
+                                                     life: rand(900, 1500), delay: ice[0] + rand(0, ice[1] - ice[0] - 800), g: 6, op: 0.9 }), undefined, 8);
+    // The clouds: mist streams past, thicker and thicker.
+    const cloud = [plan.zones[2], plan.zones[3]];
+    for (let i = 0; i < 34; i++) {
+      const at0 = cloud[0] + (i / 34) * (cloud[1] - cloud[0] - 600);
+      later(at0, () => at(fx(front(), 'mist', { '--s': px(rand(W * 0.35, W * 0.8)), '--life': ms(rand(1300, 1900)), '--delay': '0ms' }), rand(0, W), ih / 2));
+    }
+    later(cloud[0], () => backdrop('#e8ecf4', 0, cloud[1] - cloud[0] - 400, 0, 500, 0.55, front()));
+    // Act 3: the summit. Breaking out of the clouds into the dawn.
+    later(cloud[1], () => {
+      flash('#fff', 0.85, 900);
+      const dawn = fx(back(), 'scene zdawn');
+      dawn.style.zIndex = 1;
+      dawn.style.background = 'linear-gradient(#1c2a66 0%, #6a4a8c 30%, #e88a6a 58%, #ffd29a 75%, #fff0c8 100%)';
+      appear(dawn, 0, 2600, T - cloud[1] - 2400, 1000);
+      strip.querySelector('.dawnlit').classList.add('on');
+    });
+    const sunAt = [W * 0.74, ih * 0.22];
+    later(31000, () => {   // the sun rises from behind the clouds on the right
+      const sun = at(fx(back(), 'zsun', { '--s': px(Math.min(W, ih) * 0.2) }), sunAt[0], ih * 0.9);
+      sun.style.zIndex = 1;
+      run(0, 2600, t => { const e = 1 - (1 - t) ** 3; at(sun, sunAt[0], ih * 0.9 + (sunAt[1] - ih * 0.9) * e); });
+      later(2400, () => rays(back(), sunAt[0], sunAt[1], { c: 'rgba(255, 220, 150, .3)', size: Math.max(W, ih) * 2.2, life: T - 33400 - 1000, spin: 20 }).style.zIndex = 1);
+    });
+    later(33500, () => {   // the beam of light hits the card
+      const p = cardCenter(), dx = p.x - sunAt[0], dy = p.y - sunAt[1];
+      const beam = at(fx(back(), 'zbeam', { '--h': px(Math.hypot(dx, dy)), '--w': px(Math.max(160, p.width * 0.9)) }), sunAt[0], sunAt[1]);
+      beam.style.transform = 'translateX(-50%) rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI - 90).toFixed(1) + 'deg)';
+      beam.style.zIndex = 3;   // behind the card, so it lights it up from behind
+      flash('#fff6dc', 0.9, 1100);
+      quake(8, 900);
+      glow(back(), c.x, c.y, { c: '#ffe2a8', s: 900, life: T - 33500 - 600, peak: 0.85 }).style.zIndex = 3;
+      // Every tier's colour fans out behind the card.
+      const fan = screenSvg(back(), 'zfan');
+      const R = Math.hypot(W, ih);
+      const good = TIERS.slice(1, TIERS.indexOf('Zenith'));   // the rarity tiers (the bad tiers' greys would look like stripes)
+      good.forEach((tier, i) => {
+        const a0 = (i / good.length) * 2 * Math.PI, a1 = ((i + 0.55) / good.length) * 2 * Math.PI;
+        fan.appendChild(svg('path', { d: 'M' + c.x + ' ' + c.y + ' L' + (c.x + Math.cos(a0) * R).toFixed(0) + ' ' + (c.y + Math.sin(a0) * R).toFixed(0)
+          + ' L' + (c.x + Math.cos(a1) * R).toFixed(0) + ' ' + (c.y + Math.sin(a1) * R).toFixed(0) + ' Z', fill: colorOf(tier) }));
+      });
+      fan.style.transformOrigin = c.x + 'px ' + c.y + 'px';
+      fan.style.zIndex = 3;   // in front of the mountain, behind the card
+      const fade = 'radial-gradient(circle at ' + c.x + 'px ' + c.y + 'px, #000 0, #000 ' + px(c.width * 0.4) + ', transparent ' + px(Math.max(W, ih) * 0.55) + ')';
+      fan.style.webkitMaskImage = fan.style.maskImage = fade;   // strongest near the card, fading out
+      appear(fan, 300, 1200, T - 33500 - 2800, 1000, 0.4);
+      spray(front(), 90, () => { const a = rand(0, 2 * Math.PI), r = rand(100, 340);
+        return { x: c.x, y: c.y, dx: Math.cos(a) * r, dy: Math.sin(a) * r, s: rand(3, 6), c: colorOf(pick(all)), life: rand(1000, 1700), g: 10, s0: 1.4, s1: 0.2 }; });
+    });
+    title('ZENITH', 'zenith', 34200, 6200, c.x, c.y);
+    title('top 2 of 1,000,000,001', 'infinite-sub', 35300, 5000, c.x, c.bottom + 36 < ih - 30 ? c.bottom + 36 : Math.max(30, c.top - 36));
+    for (let i = 0; i < 26; i++) later(34500 + i * 220, () =>   // golden motes drifting up in the light
+      spray(front(), 4, () => ({ x: rand(0, W), y: rand(ih * 0.4, ih), dx: rand(-20, 20), dy: rand(-140, -60), s: rand(2, 4), c: '#ffe9b0', life: rand(1800, 2600), g: 10 })));
+  },
+
   // Infinite (75.4 s): the whole universe, in six acts. It plays only for the top five rolls.
   //   1. Hush: the page goes black and the stars come out one by one.
   //   2. Pulling back: the card shrinks and drifts aside at each step out. The Earth (clouds, city
@@ -1643,7 +1752,7 @@ const TIER_FX = {
     const small = Math.min(innerWidth, innerHeight);
     // A scene: everything in it shrinks together into one point, which then flares and is gone.
     const scene = (start, life) => {
-      const box = at(fx(back(), 'scene', { '--life': ms(life) }), c.x, c.y);
+      const box = at(fx(back(), 'cosmos-scene', { '--life': ms(life) }), c.x, c.y);
       later(start + life * 0.93, () => { glow(back(), c.x, c.y, { c: '#fff', s: 70, life: 700 }); ring(back(), c.x, c.y, { c: '#cfe0ff', to: 6, life: 700, w: 2 }); });
       return box;
     };
@@ -1743,7 +1852,7 @@ const TIER_FX = {
     });
     scale('the multiverse', 23200, 3000);
     // Act 5: infinity. ...and burst into a ribbon of every tier.
-    const all = [...BAD_TIERS].reverse().concat(TIERS.slice(0, -1));   // every tier below Infinite, worst first
+    const all = [...BAD_TIERS].reverse().concat(TIERS.slice(0, TIERS.indexOf('Infinite')));   // every tier below Infinite, worst first
     const w = Math.min(innerWidth * 0.44, 720), points = [];
     for (let i = 0; i <= 600; i++) {   // a lemniscate (∞), as 600 points along it
       const t = (i / 600) * 2 * Math.PI, k = 1 + Math.sin(t) ** 2;
@@ -1803,7 +1912,7 @@ const TIER_FX = {
       flash('#fff', 0.9, 900);
       quake(6, 700);
       glow(back(), c.x, c.y, { c: '#d9c9ff', s: 700, life: 1800, peak: 0.8 });
-      TIERS.slice(-8, -1).reverse().forEach((tier, i) => ring(front(), c.x, c.y, { c: colorOf(tier), to: 24, life: 1500, w: 3, delay: i * 90 }));
+      TIERS.slice(TIERS.indexOf('Infinite') - 7, TIERS.indexOf('Infinite')).reverse().forEach((tier, i) => ring(front(), c.x, c.y, { c: colorOf(tier), to: 24, life: 1500, w: 3, delay: i * 90 }));
       spray(front(), 70, () => { const a = rand(0, 2 * Math.PI), r = rand(80, 260);
         return { x: c.x, y: c.y, dx: Math.cos(a) * r, dy: Math.sin(a) * r, s: rand(3, 6), c: colorOf(pick(all)), life: rand(900, 1500), g: 10, s0: 1.4, s1: 0.2 }; });
     });
@@ -1933,23 +2042,6 @@ Object.assign(TIER_FX, {
       later(when, () => bit(front(), c.x + rand(-40, 40), c.bottom - 10, { s: 40, c: 'rgba(220, 235, 255, .35)', dx: rand(-30, 30),
                                                                         dy: 30, life: 1100, g: 0, s0: 0.3, s1: 1.8, cls: 'puffball' }));
     }
-  },
-
-  // Awkward (9.4 s): ...nobody says anything. The lights dip, crickets chirp, a tumbleweed rolls
-  // past under the card, and someone clears their throat.
-  Awkward() {
-    const c = cardCenter(), T = FX_MS.Awkward;
-    backdrop('#15181c', 0, 500, T - 1300, 700, 0.4);
-    for (const [delay, side] of [[400, -1], [800, -1], [2300, 1], [2650, 1], [3900, -1]]) {
-      bit(resultCard(), side < 0 ? '-14%' : '104%', rand(25, 70) + '%', { s: 15, c: '#9fbf8a', life: 900, delay, dy: -14, g: 4, cls: 'pop' }, 'chirp');
-    }
-    const weed = at(fx(front(), 'tumbleweed', { '--life': ms(3800) }), 0, Math.min(innerHeight - 40, c.bottom + 60));
-    weed.innerHTML = '<svg viewBox="-30 -30 60 60">' + [0, 30, 60, 90, 120, 150].map(a =>
-        '<ellipse rx="26" ry="11" transform="rotate(' + a + ')"/>').join('') + '<circle r="18"/><circle r="9"/></svg>';
-    later(450, () => weed.classList.add('go'));
-    caption('...', 'whisper grey', 1100, 2300);
-    caption('*ahem*', 'whisper grey', 3500, 1100);
-    later(3600, () => move('shiver .07s linear 4'));
   },
 
   // Dismal (10.6 s): a dismal day. A storm cloud parks over the card, the page goes grey, rain pours
@@ -2548,6 +2640,33 @@ function galaxyImage() {
   return fxGalaxy;
 }
 
+// ---------- Zenith's mountain ----------
+/**
+ * The geometry and timing of Zenith's climb, worked out from the window size, so the effect and
+ * its sound agree: the mountain strip's height H; cy, the card's height on screen while it climbs;
+ * shift(tm), how far the strip has scrolled at script time tm (from showing its foot at 3 s to its
+ * summit at 31 s, easing in and out); each tier marker's place on the strip (markY) and the moment
+ * it passes the card (markAt); when the card reaches the storm, the ice, the clouds and the clear
+ * sky above them (zones); and when lightning strikes.
+ */
+function zenithPlan() {
+  const W = innerWidth, ih = innerHeight, H = Math.round(ih * 8), c = cardCenter();
+  const cy = c.y + ih * 0.18, travel = H - ih;
+  const ease = u => 0.4 * u + 0.6 * u * u * (3 - 2 * u);   // eased, but never crawling
+  const shift = tm => -travel * (1 - ease(Math.min(1, Math.max(0, (tm - 3000) / 28000))));
+  // When does the point y on the strip pass the card? Solve shift(tm) + y = cy by halving.
+  const passes = y => { let lo = 3000, hi = 31000;
+    for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (shift(m) + y > cy) hi = m; else lo = m; }
+    return Math.round((lo + hi) / 2); };
+  const count = BAD_TIERS.length + TIERS.indexOf('Zenith');
+  const first = travel + cy + ih * 0.1, last = ih * 1.7;
+  const markY = Array.from({ length: count }, (_, i) => first + (last - first) * (i / (count - 1)));
+  const zones = [5.4 * ih, 3.8 * ih, 2.2 * ih, 0.85 * ih].map(passes);
+  const lightning = [0.25, 0.55, 0.85].map(f => Math.round(zones[0] + (zones[1] - zones[0]) * f));
+  return { H, cy, shift, markY, markAt: markY.map(passes), zones, lightning,
+           peakY: c.y + ih * 0.1 + c.height * 0.23 - 4, off: Math.max(150, Math.min(W * 0.25, 330)) };
+}
+
 // ---------- Oblivion's swallowed page ----------
 // Oblivion pulls real parts of the page into its vortex (the title, the tabs, the Roll button).
 // They are not effect elements, so every one is listed here and always put back afterwards.
@@ -2709,6 +2828,7 @@ if (new URLSearchParams(location.search).has('effects')) {
 // One line about each tier's effect, for the Details tab.
 const EFFECT_NOTES = {
   Infinite: 'Out past the Earth, the Sun, the galaxy and the universe, an ∞ of every tier, then home',
+  Zenith: 'The climb: forest, storm, ice and cloud, past every tier, to the summit at sunrise',
   Transcendent: 'Sacred geometry, a turning tesseract, every tier rises, white light',
   Mythic: 'Storm, heaven breaks, every tier spirals in, wings, the title',
   Immortal: 'The card burns to ash, a heartbeat, and a phoenix is reborn',
@@ -2740,7 +2860,6 @@ const EFFECT_NOTES = {
   Flat: 'A balloon zooms off, pfffft, and lands limp on the card',
   Dud: 'A firework that fizzles, and its stick bonks the card',
   Bleak: 'Frost, snow, a shiver',
-  Awkward: 'Crickets chirp, a tumbleweed rolls past... *ahem*',
   Dismal: 'A rain cloud, pouring rain, distant thunder',
   Grim: "The reaper looms, its scythe swings, and an hourglass runs out",
   Doomed: 'Red heartbeat, cracks, a funeral bell',

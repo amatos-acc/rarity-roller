@@ -617,25 +617,25 @@
     Exceptional: '#9a7bff', Majestic: '#a86dff', Epic: '#b45cff', Heroic: '#cf5cf0', Storied: '#d75de0',
     Fabled: '#e05cd0', Enchanted: '#e85dbc', Arcane: '#f05ca8', Ethereal: '#cda7d3', Celestial: '#7fe3ff',
     Relic: '#ff6b8a', Exalted: '#ff876e', Legendary: '#ff9f43', Titanic: '#ffb942', Primordial: '#ffd23f',
-    Immortal: '#ffe98f', Mythic: '#ffffff', Transcendent: '#ece4ff', Infinite: '#d9c9ff'
+    Immortal: '#ffe98f', Mythic: '#ffffff', Transcendent: '#ece4ff', Infinite: '#d9c9ff', Zenith: '#ffc98a'
   };
   const TIERS = Object.keys(colors);
   // Bad tiers, for rolls only (no category is ever one), from least bad to worst.
   const badColors = { Meh: '#8d9399', Dull: '#80868e', Bland: '#888884', Wilted: '#8f8a7a', Flat: '#968b74', Dud: '#9c8b6e',
-                      Bleak: '#7a8691', Awkward: '#738393', Dismal: '#6c8094', Grim: '#7e6e77', Doomed: '#8a5a5a',
+                      Bleak: '#7a8691', Dismal: '#6c8094', Grim: '#7e6e77', Doomed: '#8a5a5a',
                       Haunted: '#877b59', Cursed: '#7f9a55', Abyssal: '#5b3f86', Forsaken: '#4a3e63',
                       Shattered: '#6f8fa8', Wretched: '#5e6b3a', Plagued: '#6e6a2c', Damned: '#7a1f1f', Blighted: '#2f3a24',
                       Oblivion: '#3a3a40' };
   const BAD_TIERS = Object.keys(badColors);
   const colorOf = tier => colors[tier] || badColors[tier];
-  // How strongly each tier spins, glows and shakes, on a scale from Common 0 to Infinite 16 (and
+  // How strongly each tier spins, glows and shakes, on a scale from Common 0 to Zenith 16.5 (and
   // Meh 0.5 to Oblivion 12 for the bad tiers). A tier added between two others sits halfway.
   const STRENGTH = {
     Common: 0, Uncommon: 1, Noted: 1.5, Unusual: 2, Curious: 2.5, Scarce: 3, Rare: 4, Prized: 4.5,
     Remarkable: 5, Dazzling: 5.5, Exceptional: 6, Majestic: 6.5, Epic: 7, Heroic: 8, Storied: 8.5, Fabled: 9,
     Enchanted: 9.5, Arcane: 10, Ethereal: 10.5, Celestial: 11, Relic: 12, Exalted: 12.5, Legendary: 13,
-    Titanic: 13.5, Primordial: 14, Immortal: 14.5, Mythic: 15, Transcendent: 15.5, Infinite: 16,
-    Meh: 0.5, Dull: 1, Bland: 1.5, Wilted: 2, Flat: 2.5, Dud: 3, Bleak: 4, Awkward: 4.5, Dismal: 5, Grim: 5.5, Doomed: 6,
+    Titanic: 13.5, Primordial: 14, Immortal: 14.5, Mythic: 15, Transcendent: 15.5, Infinite: 16, Zenith: 16.5,
+    Meh: 0.5, Dull: 1, Bland: 1.5, Wilted: 2, Flat: 2.5, Dud: 3, Bleak: 4, Dismal: 5, Grim: 5.5, Doomed: 6,
     Haunted: 6.5, Cursed: 7, Abyssal: 8, Forsaken: 8.5,
     Shattered: 9, Wretched: 9.5, Plagued: 10, Damned: 10.5, Blighted: 11, Oblivion: 12
   };
@@ -777,7 +777,7 @@
   // that each one can be collected by name. The page never learns which numbers they are: /api/tiers only says how many each
   // tier has, so the slots stay "???" until you roll one. Saved in this browser as
   //   { "-0.03": { tier: "Celestial", at: 1766... , pvp: true }, ... }
-  const RARE_TIERS = ['Infinite', 'Transcendent', 'Mythic', 'Immortal', 'Primordial', 'Titanic', 'Legendary', 'Exalted', 'Relic'];   // rarest first
+  const RARE_TIERS = ['Zenith', 'Infinite', 'Transcendent', 'Mythic', 'Immortal', 'Primordial', 'Titanic', 'Legendary', 'Exalted', 'Relic'];   // rarest first
   const RARE_KEY = 'rarityRoller.rareNumbers.v1';
 
   function loadRareNumbers() {
@@ -972,7 +972,7 @@
     const tierIndex = TIERS.indexOf(roll.tier);
     card.classList.remove('empty');
     card.style.setProperty('--tier', colorOf(roll.tier));
-    // Common and the bad tiers have no glow; each step of strength shines 3px further (Infinite: 54px).
+    // Common and the bad tiers have no glow; each step of strength shines 3px further (Zenith: 55.5px).
     card.style.setProperty('--glow', tierIndex <= 0 ? '0px' : (6 + strength(roll.tier) * 3) + 'px');
 
     $('card-tier').textContent = roll.tier;
@@ -2473,7 +2473,7 @@
   // again on the next visit.
   // 2: diminishing returns. 3: roll points keep four decimals. 4: every point is 100 times
   // bigger (same precision, two decimals).
-  const POINTS_VERSION = '6';   // 5: the 41 tiers. 6: the 50 tiers (and the renamed ones)
+  const POINTS_VERSION = '7';   // 5: the 41 tiers. 6: the 50 tiers (and the renamed ones). 7: Zenith in, Awkward out
   const POINTS_VERSION_KEY = 'rarityRoller.pointsVersion';
 
   async function rescoreSavedRolls() {

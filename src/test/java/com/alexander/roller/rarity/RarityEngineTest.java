@@ -123,10 +123,10 @@ class RarityEngineTest {
         assertEquals(2_813_973.75, pi.points());
         assertEquals(Tier.IMMORTAL, pi.tier());
 
-        // Three of the five Infinite rolls: 0.00, -40.00 (where Celsius meets Fahrenheit) and
-        // -273.15 (absolute zero). -1.62 (#6, minus the golden ratio) is the best Transcendent roll.
-        assertEquals(Tier.INFINITE, roll("0.00").tier());     // #1 of all 1,000,000,001 rolls
-        assertEquals(Tier.INFINITE, roll("-40.00").tier());   // #2
+        // The two Zenith rolls, 0.00 and -40.00 (where Celsius meets Fahrenheit), and the best
+        // Infinite roll, -273.15 (absolute zero). -1.62 (#6, minus the golden ratio) is the best Transcendent roll.
+        assertEquals(Tier.ZENITH, roll("0.00").tier());     // #1 of all 1,000,000,001 rolls
+        assertEquals(Tier.ZENITH, roll("-40.00").tier());   // #2
         assertEquals(Tier.INFINITE, roll("-273.15").tier());  // #3
         assertEquals(Tier.TRANSCENDENT, roll("-1.62").tier());   // #6
         // Tiny numbers no longer win just by matching many categories at once.

@@ -596,6 +596,41 @@ const SOUNDS = {
     pad([33, 45, 52, 57, 64, 71], 27.2, 0.03, 1, 5, 2.5, 1);
     for (let i = 0; i < 12; i++) bell(note(pick([93, 96, 100, 105])), 27.8 + i * 0.4, 0.025, 2);
   },
+  // Zenith: a night wind at the foot of the mountain, then a steady climbing drum. Crickets and an
+  // owl in the forest, rain, wind and thunder in the storm, a howling gale and icy bells on the
+  // ice, an airy hush in the clouds, a rising rush as the card breaks through, then dawn (a warm
+  // choir and brass as the sun rises) and the beam (a boom, bells and a fanfare). Every tier
+  // marker rings a note as the card passes it, climbing the scale. Times follow zenithPlan().
+  Zenith() {
+    const plan = zenithPlan(), z = plan.zones.map(t => t / 1000), sec = t => t / 1000;
+    noise({ at: 0, gain: 0.08, attack: 1.5, hold: 1.5, release: 1.5, type: 'bandpass', freq: 400, to: 700, q: 1 });
+    pad([38, 45, 50, 57], 0.3, 0.02, 2, 1.5, 1.2, 1);
+    for (let t = 3; t < 30.5; t += 0.8) timpani(t, 0.18 + 0.25 * (t - 3) / 27);   // the climb, step by step
+    for (let i = 0; i < 6; i++) for (let k = 0; k < 3; k++) tone({ at: 3.4 + i * 0.9 + k * 0.05, freq: 4600, gain: 0.02, attack: 0.004, release: 0.03 });
+    [[5.2, 71], [5.6, 67]].forEach(([at, n]) => tone({ at, freq: note(n), gain: 0.04, attack: 0.05, hold: 0.2, release: 0.4 }));   // an owl
+    noise({ at: z[0], gain: 0.12, attack: 0.6, hold: z[1] - z[0] - 1, release: 0.8, type: 'highpass', freq: 2400 });   // rain
+    whoosh(z[0], z[1] - z[0], 300, 900, 0.07, 1);
+    plan.lightning.forEach(tm => thunder(sec(tm) + 0.05, 0.3));
+    noise({ at: z[1], gain: 0.1, attack: 0.8, hold: z[2] - z[1] - 1, release: 0.8, type: 'bandpass', freq: 600, to: 1600, q: 4 });   // the gale
+    for (let i = 0; i < 8; i++) bell(note(pick([96, 98, 100, 103])), z[1] + 0.4 + i * (z[2] - z[1] - 1) / 8, 0.025, 1.6);
+    noise({ at: z[2], gain: 0.06, attack: 1, hold: z[3] - z[2] - 1, release: 0.4, type: 'lowpass', freq: 900 });   // inside the cloud
+    pad([50, 57, 62, 69], z[2], 0.02, 1.5, z[3] - z[2] - 1.5, 0.5, 1);
+    whoosh(z[3] - 1.2, 1.4, 200, 7000, 0.15, 1);   // breaking through
+    // A note for each tier marker, climbing four octaves of a five-note scale.
+    plan.markAt.forEach((tm, i) => { const step = Math.floor(i * 20 / plan.markAt.length);
+      pluck(43 + 12 * Math.floor(step / 5) + [0, 2, 4, 7, 9][step % 5], sec(tm), 0.035, 0.9); });
+    choir([50, 57, 62, 66, 69, 74], z[3] + 0.3, 0.04, 4.5);   // dawn
+    [50, 57, 62, 66].forEach(n => brass(n, 31.2, 2.4, 0.05));
+    boom(33.5, 0.9, 2.5);   // the beam
+    noise({ at: 33.5, gain: 0.35, attack: 0.005, release: 2.2, type: 'lowpass', freq: 6000, to: 120 });
+    [86, 90, 93, 98, 102, 105].forEach((n, i) => bell(note(n), 33.55 + i * 0.07, 0.05, 3));
+    choir([38, 50, 57, 62, 66, 69, 74, 78, 81], 33.7, 0.055, 5.5);
+    [50, 57, 62, 66, 69].forEach(n => brass(n, 34.2, 4.5, 0.06));
+    fanfare(34.4, 74, 0.13);
+    timpani(33.6, 0.8);
+    timpani(33.9, 0.6);
+    pad([50, 57, 62, 66, 73], 38.5, 0.025, 1, 1.5, 2.2, 2);
+  },
   // Infinite: a hush and the stars appearing (high bells), a rising rush as the view pulls back,
   // a deep slow drone for the galaxy, a shimmer as the web lights up, one rising note for each of
   // the 49 tiers falling in, then the biggest moment of all: the flash, the whole choir, brass,
@@ -616,7 +651,7 @@ const SOUNDS = {
     for (let i = 0; i < 18; i++) pluck(pick([84, 86, 88, 91, 93, 96]), 23.3 + i * 0.15 + Math.random() * 0.1, 0.02, 1.2);
     whoosh(25.6, 0.8, 400, 5000, 0.1, 1);
     // One rising note per tier as its band of the ribbon appears (every tier below Infinite).
-    const below = BAD_TIERS.length + TIERS.length - 1;
+    const below = BAD_TIERS.length + TIERS.indexOf('Infinite');
     for (let i = 0; i < below; i++) {
       const step = Math.floor(i * 20 / below);   // four octaves of a five-note scale
       pluck(55 + 12 * Math.floor(step / 5) + [0, 2, 4, 7, 9][step % 5], 26.5 + i * 0.04, 0.04, 0.8);
@@ -720,15 +755,6 @@ const SOUNDS = {
     noise({ gain: 0.08, attack: 0.6, hold: 2.4, release: 1, type: 'bandpass', freq: 900, to: 1800, q: 6 });
     for (let i = 0; i < 16; i++) click(0.2 + i * 0.07, 0.04, 2500);
     [76, 75, 71].forEach((n, i) => bell(note(n + 12), 0.8 + i * 0.6, 0.025, 1.6));
-  },
-  // Awkward: crickets in the silence, a dry wind as the tumbleweed rolls by, and a little cough.
-  Awkward() {
-    for (const at of [0.4, 0.8, 2.3, 2.65, 3.9]) {
-      for (let k = 0; k < 3; k++) tone({ at: at + k * 0.05, freq: 4400, gain: 0.03, attack: 0.004, release: 0.03 });
-    }
-    whoosh(0.5, 3.6, 500, 1400, 0.05, 1);
-    noise({ at: 3.5, gain: 0.08, attack: 0.01, release: 0.12, type: 'bandpass', freq: 500, q: 2 });
-    noise({ at: 3.7, gain: 0.06, attack: 0.01, release: 0.1, type: 'bandpass', freq: 600, q: 2 });
   },
   // Dismal: pouring rain and distant thunder.
   Dismal() {

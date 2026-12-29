@@ -413,6 +413,7 @@ public class Room {
      */
     static long spinMillis(java.util.Collection<RollResponse> rolls) {
         return rolls.stream().mapToLong(r -> switch (r.tier()) {
+            case "Zenith" -> 10_500;
             case "Infinite" -> 10_000;
             case "Transcendent" -> 9_500;
             case "Mythic" -> 9_000;

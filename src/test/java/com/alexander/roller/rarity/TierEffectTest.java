@@ -25,6 +25,7 @@ class TierEffectTest {
         assertEquals(56_200, Tier.IMMORTAL.effectMillis());
         assertEquals(67_400, Tier.TRANSCENDENT.effectMillis());   // the same curve, past Mythic
         assertEquals(75_400, Tier.INFINITE.effectMillis());
+        assertEquals(84_600, Tier.ZENITH.effectMillis());
         assertEquals(37_400, Tier.BLIGHTED.effectMillis());
         assertEquals(5_400, Tier.BLAND.effectMillis());
         assertEquals(56_800, Tier.OBLIVION.effectMillis());   // from its real odds, 28 rolls: about 1 in 36 million

@@ -1,8 +1,8 @@
 package com.alexander.roller.rarity;
 
 /**
- * The 50 tiers, from worst to best: 21 "bad" tiers for unusually low-scoring rolls, then
- * Common, then 28 rarity tiers. They follow "even steps" of 2: each tier is about twice as
+ * The 50 tiers, from worst to best: 20 "bad" tiers for unusually low-scoring rolls, then
+ * Common, then 29 rarity tiers. They follow "even steps" of 2: each tier is about twice as
  * hard to reach as the one before it, so no jump is much bigger than another. They are
  * used in three ways:
  *
@@ -15,31 +15,31 @@ package com.alexander.roller.rarity;
  *     in X (the roll target) scores as many points. Uncommon is the top half of all
  *     rolls, and each target after it is twice the one before, up to Primordial at 1 in
  *     16,777,216 (2<sup>24</sup>) and Immortal at 1 in 33,554,432. Mythic, at 1 in 50,000,000,
- *     holds the very top; above it are Transcendent (1 in 100,000,000) and Infinite (1 in
- *     200,000,000), the top ten and top five rolls.</li>
+ *     holds the very top; above it are Transcendent (1 in 100,000,000), Infinite (1 in
+ *     200,000,000) and Zenith (1 in 400,000,000), the top ten, top five and top two rolls.</li>
  * <li><b>Bad rolls</b> get a bad tier when at most 1 roll in X (the bad tier's target)
  *     scores as few points or fewer, again twice apart: Meh is the bottom 1 in 5.5,
- *     Blighted the bottom 1 in 2,883,584. Oblivion, the worst, holds only the lowest score
+ *     Blighted the bottom 1 in 1,441,792. Oblivion, the worst, holds only the lowest score
  *     possible. (The lowest scores come in big ties: after Oblivion's 28 rolls the next
- *     score is shared by 202, so no bad tier can be smaller than Blighted.)</li>
+ *     score is shared by 202, so no bad tier can be much smaller than Blighted.) Awkward,
+ *     once between Bleak and Dismal, was removed, and the tiers below it each moved up a step.</li>
  * </ul>
  */
 public enum Tier {
     // Bad tiers, worst first:      label          bottom 1 in X
     OBLIVION("Oblivion", Double.POSITIVE_INFINITY),   // only the lowest score possible
-    BLIGHTED("Blighted", 2_883_584),
-    DAMNED("Damned", 1_441_792),
-    PLAGUED("Plagued", 720_896),
-    WRETCHED("Wretched", 360_448),
-    SHATTERED("Shattered", 180_224),
-    FORSAKEN("Forsaken", 90_112),
-    ABYSSAL("Abyssal", 45_056),
-    CURSED("Cursed", 22_528),
-    HAUNTED("Haunted", 11_264),
-    DOOMED("Doomed", 5_632),
-    GRIM("Grim", 2_816),
-    DISMAL("Dismal", 1_408),
-    AWKWARD("Awkward", 704),
+    BLIGHTED("Blighted", 1_441_792),
+    DAMNED("Damned", 720_896),
+    PLAGUED("Plagued", 360_448),
+    WRETCHED("Wretched", 180_224),
+    SHATTERED("Shattered", 90_112),
+    FORSAKEN("Forsaken", 45_056),
+    ABYSSAL("Abyssal", 22_528),
+    CURSED("Cursed", 11_264),
+    HAUNTED("Haunted", 5_632),
+    DOOMED("Doomed", 2_816),
+    GRIM("Grim", 1_408),
+    DISMAL("Dismal", 704),
     BLEAK("Bleak", 352),
     DUD("Dud", 176),
     FLAT("Flat", 88),
@@ -82,7 +82,8 @@ public enum Tier {
     IMMORTAL("Immortal", 0, 33_554_432),
     MYTHIC("Mythic", Double.POSITIVE_INFINITY, 50_000_000),
     TRANSCENDENT("Transcendent", 0, 100_000_000),   // roll-only: the top ten rolls
-    INFINITE("Infinite", 0, 200_000_000);           // roll-only: the top five rolls
+    INFINITE("Infinite", 0, 200_000_000),           // roll-only: the top five rolls
+    ZENITH("Zenith", 0, 400_000_000);               // roll-only: the top two rolls
 
     private final String label;
     private final double maxOneIn;
@@ -146,14 +147,17 @@ public enum Tier {
      * How long this tier's effect plays on the page, in milliseconds. Its script runs from 2 s
      * for Noted (1 in 4), rising evenly with each doubling of rarity, to 30 s for Mythic (1 in
      * 50 million), rounded to a tenth of a second; the page plays every script EFFECT_SLOWDOWN
-     * times slower, so 4 s to 60 s. Immortal, Transcendent and Infinite sit on the same curve
-     * (56.2 s, 67.4 s, 75.4 s). Bad tiers use the same scale, and Oblivion uses its real odds
-     * (56.8 s). Common, Uncommon, Meh and Dull have no effect (0). The page's FX_MS table in
-     * effects.js holds the script lengths.
+     * times slower, so 4 s to 60 s. Immortal, Transcendent, Infinite and Zenith sit on the same
+     * curve (56.2 s, 67.4 s, 75.4 s, 84.8 s). Bad tiers use the same scale, and Oblivion uses its
+     * real odds (56.8 s). The bad tiers below Bleak keep the lengths they had before Awkward was
+     * removed (one step rarer), because their effects are timed to them. Common, Uncommon, Meh
+     * and Dull have no effect (0). The page's FX_MS table in effects.js holds the script lengths.
      */
     public long effectMillis() {
         if (this == COMMON || this == UNCOMMON || this == MEH || this == DULL) return 0;
-        double oneIn = this == OBLIVION ? OBLIVION_ONE_IN : rollOneIn;
+        double oneIn = this == OBLIVION ? OBLIVION_ONE_IN
+                     : bad && rollOneIn > BLEAK.rollOneIn ? rollOneIn * 2   // as before Awkward went
+                     : rollOneIn;
         double t = (log2(oneIn) - 2) / (log2(MYTHIC.rollOneIn) - 2);   // Noted 0 ... Mythic 1
         return Math.round(2000 * Math.pow(15, t) / 100) * 100 * EFFECT_SLOWDOWN;
     }
