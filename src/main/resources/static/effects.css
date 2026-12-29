@@ -1580,3 +1580,7 @@ body.fx-cosmos :is(main > h1, nav, #view-roll > .muted, #roll, #key-hint, #total
 .here-label.story::after { display: none; }
 .infribbon .inkline { stroke: #221a2e; stroke-linecap: round; opacity: 0; animation: band-in .5s ease-out var(--delay) forwards; }
 .infribbon .inkline.paper { stroke: #f3ead6; }
+/* Exalted, storybook: drifting painted feathers and the rose window. */
+.sfeather { left: 0; top: 0; will-change: transform; }
+.sfeather svg, .rosewin svg { display: block; width: 100%; }
+.rosewin { transform: translate(-50%, -50%); filter: drop-shadow(0 0 24px rgba(255, 220, 150, .7)); }

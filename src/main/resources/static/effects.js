@@ -495,8 +495,7 @@ function wings(cls, life, tintColor = '#e9d3a4', story = false) {
   const rootX = w * W.x / W.w, rootY = h * W.y / W.h;   // where the wing joins the back, in pixels
   for (const side of ['l', 'r']) {
     const wing = fx(back(), 'wing ' + cls + ' ' + side, { '--life': ms(life) });
-    wing.innerHTML = story ? handDrawn(ART.wing(tintColor), w) : ART.wing(tintColor);
-    if (story) inked(wing);
+    wing.innerHTML = story ? ART.storyWing(tintColor) : ART.wing(tintColor);   // storybook: painted, inked feathers
     Object.assign(wing.style, { width: px(w), height: px(h), top: px(c.top + c.height * 0.15 - rootY),
                                 left: px(side === 'l' ? c.x - rootX + 6 : c.x - (w - rootX) - 6) });
   }
@@ -1142,6 +1141,20 @@ const TIER_FX = {
   Relic() {
     const c = cardCenter(), T = FX_MS.Relic;
     backdrop('radial-gradient(ellipse at 50% 50%, #3a2a12, #0c0803 72%)', 0, 800, T - 2000, 1200, 0.92);
+    paintSky(['150,110,60', '190,150,90', '110,80,40', '170,130,80'], 0, 800, T - 2000, 1200, 0.85, 32);
+    storyPage(T);
+    // A storybook desert at dusk: pyramids far off, inked dunes rolling in front of them.
+    const desert = fx(back(), 'storyhills');
+    const pyramid = ART.storyPyramid();
+    desert.innerHTML = [[0.12, 0.16], [0.24, 0.1], [0.82, 0.13]].map(([x, s2]) => {
+      const pw = innerWidth * s2 + 60;
+      return '<div style="position:absolute;left:' + px(innerWidth * x - pw / 2) + ';top:' + px(innerHeight * 0.66 - pw * 0.7) + ';width:' + px(pw) + '">' + pyramid + '</div>';
+    }).join('') + ART.storyHills(innerWidth, innerHeight, [{ y: innerHeight * 0.68, rise: innerHeight * 0.07, color: '#b08a52', inkOp: 0.55 },
+      { y: innerHeight * 0.82, rise: innerHeight * 0.07, color: '#9a7442' }, { y: innerHeight * 0.95, rise: innerHeight * 0.05, color: '#7e5c32' }]);
+    for (const el of desert.querySelectorAll('div')) el.firstChild.style.width = '100%';
+    desert.lastChild.style.position = 'absolute';
+    desert.lastChild.style.inset = '0';
+    appear(desert, 0, 800, T - 2000, 1200);
     quake(4, 4800);
     move('ancient 9s ease-in-out');
     spray(back(), 160, () => ({ x: rand(0, innerWidth), y: -10, dx: rand(-30, 30), dy: innerHeight + 40, s: rand(2, 5),
@@ -1151,11 +1164,11 @@ const TIER_FX = {
                                      c: '#c8a96a', life: rand(1000, 1800), delay: rand(0, 4000), fall: true, g: 0, s0: 1, cls: 'grain' }));
     // Act 2.
     later(4800, () => {
-      for (const side of ['l', 'r']) fx(back(), 'door ' + side, { '--life': ms(T - 5600) }).innerHTML = ART.door(innerWidth / 2, innerHeight, side === 'r');
+      for (const side of ['l', 'r']) fx(back(), 'door ' + side, { '--life': ms(T - 5600) }).innerHTML = ART.storyDoor(innerWidth / 2, innerHeight, side === 'r');
       glow(back(), c.x, c.y, { c: '#ffd88a', s: 1100, life: T - 5800, peak: 0.9, delay: 400 });
       rays(back(), c.x, c.y, { c: 'rgba(255, 210, 120, .5)', life: T - 5400, delay: 500, spin: 40 });
       rays(back(), c.x, c.y, { c: 'rgba(255, 240, 190, .35)', size: 2400, life: T - 5600, delay: 700, spin: -30, ray: 3, gap: 11 });
-      flash('#ffd88a', 0.5, 900);
+      glow(back(), c.x, c.y, { c: 'rgba(255, 216, 138, .9)', s: c.width * 2, life: 1400, peak: 0.9 });   // light blazes out from between the doors
       const frame = svg('svg', { class: 'fx glyph-frame', viewBox: '0 0 ' + (c.width + 40) + ' ' + (c.height + 40) });
       frame.appendChild(svg('rect', { x: 4, y: 4, width: c.width + 32, height: c.height + 32, rx: 18, pathLength: 1 }));
       resultCard().appendChild(frame);
@@ -1185,6 +1198,8 @@ const TIER_FX = {
   Exalted() {
     const c = cardCenter(), T = FX_MS.Exalted;
     backdrop('radial-gradient(ellipse at 50% 30%, #2a1a10, #050302 72%)', 0, 900, T - 2100, 1200, 0.94);
+    paintSky(['120,80,40', '170,120,60', '70,45,25', '150,110,80'], 0, 900, T - 2100, 1200, 0.8, 32);
+    storyPage(T);
     at(fx(back(), 'pillar down', { '--life': ms(T - 1600) }), c.x, null).style.width = px(c.width * 0.8);
     spray(back(), 60, () => ({ x: c.x + rand(-c.width * 0.35, c.width * 0.35), y: rand(0, c.y), dy: rand(20, 80), dx: rand(-10, 10),
                                s: rand(2, 4), c: '#fff2d6', life: rand(2500, 4000), delay: rand(800, 4500), g: 6 }));
@@ -1192,19 +1207,41 @@ const TIER_FX = {
     later(4800, () => {
       at(fx(back(), 'pillar up', { '--life': ms(T - 6200) }), c.x, null).style.width = px(c.width * 0.95);
       move('exalt ' + ms(T - 5400) + ' ease-in-out');
-      flash('#ffe8c8', 0.5, 900);
+      glow(back(), c.x, innerHeight, { c: 'rgba(255, 232, 200, .9)', s: Math.max(innerWidth, innerHeight), life: 1600, peak: 0.85 });   // light swells from below
+      // A bank of cream storybook clouds rises along the bottom, overshooting a little and settling.
+      const W = innerWidth, ih = innerHeight, bank = fx(back(), 'storyclouds');
+      bank.innerHTML = ART.storyClouds(W, ih, Array.from({ length: 9 }, (_, i) => [W * (i / 8) + rand(-40, 40), ih * rand(0.92, 1.04), rand(280, 440)]), '#f2e2c2', '#fffaf0', 0.6);
+      appear(bank, 0, 900, T - 7000, 1200);
+      run(0, 1800, t => { bank.style.transform = 'translateY(' + ((1 - backOut(t, 1.3)) * ih * 0.3).toFixed(1) + 'px)'; });
       quake(4, 600);
     });
     later(6200, () => {
-      wings('', T - 7300);
-      spray(back(), 80, () => ({ x: rand(0, innerWidth), y: -20, dx: rand(-120, 120), dy: innerHeight + 40, s: rand(14, 22),
+      wings('', T - 7300, '#e9d3a4', true);
+      // Painted feathers drift down, swaying and turning like falling leaves.
+      const feather = ART.storyFeather();
+      for (let i = 0; i < 14; i++) later(rand(200, T - 14000), () => {
+        const el = fx(i % 3 ? back() : front(), 'sfeather'), w = rand(18, 34), x0 = rand(0, innerWidth), sway = rand(30, 80), k = rand(2.5, 4.5), p = rand(0, 6);
+        el.style.width = px(w);
+        el.innerHTML = feather;
+        run(0, rand(6000, 8500), t => {
+          const x = x0 + Math.sin(t * k * Math.PI + p) * sway, y = -100 + t * (innerHeight + 200);
+          el.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px) rotate(' + (Math.cos(t * k * Math.PI + p) * 40 + 20).toFixed(1) + 'deg)';
+          if (t === 1) el.remove();
+        });
+      });
+      spray(back(), 30, () => ({ x: rand(0, innerWidth), y: -20, dx: rand(-120, 120), dy: innerHeight + 40, s: rand(14, 22),
                                  c: '#fff6e6', spin: rand(-300, 300), life: rand(4000, 6000), delay: rand(400, T - 13000),
                                  g: 4, s0: 1, cls: 'feather', shape: 'feather' }));
     });
     // Act 3.
     later(11000, () => {
+      // A cathedral's rose window glows behind the card.
+      const rose = at(fx(back(), 'rosewin'), c.x, c.y), rs = Math.hypot(c.width, c.height) * 1.6;   // big enough that its glass shows round the card
+      rose.style.width = px(rs);
+      rose.innerHTML = ART.storyRoseWindow();
+      appear(rose, 0, 1400, T - 11000 - 2600, 1200);
       fx(resultCard(), 'halo', { '--life': ms(T - 11400) });
-      glow(back(), c.x, c.y, { c: '#fff2d6', s: 1200, life: T - 11600, peak: 0.85 });
+      glow(back(), c.x, c.y, { c: '#fff2d6', s: 1200, life: T - 11600, peak: 0.6 });
       rays(back(), c.x, c.y, { c: 'rgba(255, 230, 180, .45)', life: T - 11600, spin: 25 });
       title('ALL RISE', 'exalted', 1000, 4500, null, Math.max(50, c.top - 80));   // above the card, not behind its text
       spray(back(), 170, () => ({ x: rand(0, innerWidth), y: innerHeight + 10, dx: rand(-30, 30), dy: -rand(innerHeight * 0.5, innerHeight),

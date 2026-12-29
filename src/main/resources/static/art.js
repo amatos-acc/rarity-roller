@@ -1572,6 +1572,117 @@ const ART = {
       + '<path d="M3 46 L6 33 M3 46 L16 44" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round"/><path d="M3 46 L6 33 M3 46 L16 44" fill="none" stroke="' + color + '" stroke-width="2.2" stroke-linecap="round"/></svg>';
   },
 
+  /**
+   * Exalted and Mythic: an angel's wing, painted (same viewBox and root as wing(), so wings()
+   * lines it up the same way): three rows of feathers washed cream to the tip colour, each inked
+   * with a quill line, shading hatched near the arm, and an inked arm bone along the top.
+   */
+  storyWing(tip = '#e9d3a4') {
+    const at = t => [(1 - t) ** 2 * 330 + 2 * (1 - t) * t * 240 + t * t * 150, (1 - t) ** 2 * 70 + t * t * 20];
+    const rot = (x, y, a) => { const c = Math.cos(a * Math.PI / 180), s2 = Math.sin(a * Math.PI / 180); return [x * c - y * s2, x * s2 + y * c]; };
+    const feather = (t, len, w, ang, fill, tipFill) => {
+      const [x0, y0] = at(t), P = (x, y) => { const [rx, ry] = rot(x, y, ang); return [x0 + rx, y0 + ry]; };
+      const pts = [P(0, 0), P(len * 0.3, -w), P(len * 0.75, -w * 0.6), P(len, 0), P(len * 0.75, w * 0.6), P(len * 0.3, w)];
+      const end = [P(len * 0.62, -w * 0.72), P(len, 0), P(len * 0.62, w * 0.72)];
+      return wash(pts, fill, 0.6, 0) + (tipFill ? wash(end, tipFill, 0.5, 0) : '') + ink(brush(pts, 0.4), 1.1, 0.75)
+        + '<path d="M' + P(2, 0).map(r1).join(' ') + ' L' + P(len * 0.9, 0).map(r1).join(' ') + '" stroke="#8a6a40" stroke-width=".8" opacity=".55"/>';
+    };
+    let out = '';
+    for (let i = 15; i >= 0; i--) { const t = i / 15; out += feather(t, 95 + 55 * t, 11, 90 + 55 * t, '#fbf4e4', tip); }
+    for (let i = 12; i >= 0; i--) { const t = (i / 12) * 0.97; out += feather(t, 55 + 22 * t, 10, 92 + 50 * t, '#fffaf0', null); }
+    for (let i = 10; i >= 0; i--) { const t = (i / 10) * 0.95; out += feather(t, 26, 9, 95 + 45 * t, '#fffdf8', null); }
+    out += hatch(280, 70, 4, 12, '#8a6a40', 0.4) + hatch(230, 50, 3, 10, '#8a6a40', 0.35);
+    const arm = [[330, 70], [290, 38], [240, 24], [190, 18], [150, 20]];
+    out += ink(brush(arm, 0.6, false), 8.5, 0.9) + '<path d="' + brush(arm, 0.6, false) + '" fill="none" stroke="#fffaf0" stroke-width="5" stroke-linecap="round"/>';
+    return '<svg viewBox="0 0 345 180" style="overflow:visible">' + out + '</svg>';
+  },
+
+  /** Exalted: one drifting feather, painted and inked, 30 by 90 units, its quill at the bottom. */
+  storyFeather() {
+    const vane = [[15, 88], [8, 70], [4, 46], [7, 22], [15, 3], [22, 20], [26, 44], [23, 68]];
+    let barbs = '';
+    for (let y = 20; y < 76; y += 8) barbs += '<path d="M15 ' + y + ' Q' + r1(8 + between(-1, 1)) + ' ' + (y - 3) + ' 6 ' + (y - 8) + ' M15 ' + y + ' Q' + r1(22 + between(-1, 1)) + ' ' + (y - 3) + ' 24 ' + (y - 8) + '" stroke="#b89a6a" stroke-width=".7" fill="none" opacity=".6"/>';
+    return '<svg viewBox="0 0 30 90" style="overflow:visible">' + wash(vane, '#fffaf0', 0.5, 1, 0.4) + wash([[15, 60], [24, 40], [22, 18], [15, 5]], '#f1e2c4', 0.4, 0) + barbs
+      + ink(brush(vane, 0.4), 1.2, 0.8) + ink('M15 92 Q15 50 15 6', 1.4, 0.85) + '</svg>';
+  },
+
+  /**
+   * Exalted: a cathedral's rose window, painted, 200 by 200 units: a carved stone ring, twelve
+   * petals of coloured glass in a ring round a gold centre, leading inked between the pieces.
+   */
+  storyRoseWindow() {
+    const C = 100, glass = ['#f2c14e', '#d8526a', '#4a7ad8', '#8a5ad0'];
+    const ring = blob(C, C, 96, 30, 1, 0.01), inner = blob(C, C, 80, 30, 1, 0.01);
+    let art = wash(ring, '#cbbd9e', 2, 1, 0.4) + hatch(150, 150, 5, 14, INK, 0.35) + hatch(40, 160, 4, 12, INK, 0.3);
+    for (let k = 0; k < 24; k++) { const a = k / 24 * 2 * Math.PI; art += '<path d="M' + r1(C + Math.cos(a) * 81) + ' ' + r1(C + Math.sin(a) * 81) + ' L' + r1(C + Math.cos(a) * 95) + ' ' + r1(C + Math.sin(a) * 95) + '" stroke="' + INK + '" stroke-width="1" opacity=".45"/>'; }
+    art += wash(inner, '#2a2448', 1, 0);
+    for (let k = 0; k < 12; k++) {   // petals: a pointed arch shape from the centre ring to the rim
+      const a = k / 12 * 2 * Math.PI, P = (r, da) => [C + Math.cos(a + da) * r, C + Math.sin(a + da) * r];
+      const petal = [P(26, -0.2), P(56, -0.24), P(74, -0.12), P(78, 0), P(74, 0.12), P(56, 0.24), P(26, 0.2)];
+      art += wash(petal, glass[k % 4], 0.8, 1, 0.3) + wash([P(32, -0.08), P(58, -0.12), P(66, 0), P(58, 0.06)], '#fff6d8', 0.5, 0).replace('<path', '<path opacity=".45"')
+        + ink(brush(petal, 0.4), 2.2, 0.9) + '<path d="M' + P(30, 0).map(r1).join(' ') + ' L' + P(70, 0).map(r1).join(' ') + '" stroke="' + INK + '" stroke-width="1.2" opacity=".7"/>';
+      const dot = blob(...P(84, 0.26), 5, 7, 1, 0.1); art += wash(dot, glass[(k + 2) % 4], 0.3, 0) + ink(brush(dot, 0.2), 1.2, 0.85);
+    }
+    const mid = blob(C, C, 22, 14, 1, 0.04);
+    art += wash(mid, '#f6d36a', 0.6, 1) + wash(blob(C - 6, C - 6, 8, 8, 1, 0.1), '#fff3c0', 0.3, 0) + ink(brush(mid, 0.4), 2.2, 0.9)
+         + ink(brush(inner, 0.6), 2.4, 0.9) + ink(brush(ring, 0.8), 3, 0.9);
+    return '<svg viewBox="0 0 200 200" style="overflow:visible">' + art + '</svg>';
+  },
+
+  /**
+   * Relic: one of the tomb's stone doors, painted, w by h pixels: sandstone blocks washed and
+   * inked, cracks, a carved frame, columns of hieroglyphs cut in ink with traces of gold, hatching
+   * near the edge where they meet, and a gold ring handle. flip mirrors it for the right door.
+   */
+  storyDoor(w, h, flip) {
+    const glyphs = [
+      'M10 2 C6 2 6 8 10 9 C14 8 14 2 10 2 Z M4 10 L16 10 M10 9 L10 19',
+      'M2 9 Q10 3 18 9 Q10 13 2 9 Z M8 12 L7 18 M12 12 Q16 16 18 14',
+      'M6 8 Q6 4 10 4 Q14 4 14 8 Q14 12 10 12 Q6 12 6 8 Z M3 15 Q10 11 17 15',
+      'M2 8 L5 5 L8 8 L11 5 L14 8 L17 5 M2 14 L5 11 L8 14 L11 11 L14 14 L17 11',
+      'M3 14 Q8 6 13 9 L18 7 L15 11 Q12 16 6 16 Z M8 16 L8 19 M11 16 L11 19',
+      'M10 4 Q15 4 15 10 Q15 16 10 16 Q5 16 5 10 Q5 4 10 4 Z M4 8 L1 6 M16 8 L19 6 M10 4 L10 16'];
+    let art = wash(boxPts(0, 0, w, h, 60), '#9a7c4c', 4, 2, 0.4);
+    for (let i = 0; i < 10; i++) art += wash(blob(between(0, w), between(0, h), between(40, 120), 9, 0.7, 0.3), i % 2 ? '#b0905a' : '#7e643c', 6, 0).replace('<path', '<path opacity=".4"');
+    for (let y = 64, row = 0; y < h; y += 64, row++) {   // courses of stone, joints staggered
+      art += '<path d="' + brush([[0, y], [w * 0.5, y + between(-2, 2)], [w, y]], 1.5, false) + '" stroke="' + INK + '" stroke-width="2.4" fill="none" opacity=".75"/>';
+      for (let x = (row % 2) * 70 + 40; x < w; x += 140) art += '<path d="' + brush([[x, y - 64], [x + between(-2, 2), y]], 1, false) + '" stroke="' + INK + '" stroke-width="2" fill="none" opacity=".6"/>';
+    }
+    for (let i = 0; i < 4; i++) { const x = between(30, w - 30), y = between(30, h - 30), pts = [[x, y]]; for (let k = 1; k < 5; k++) pts.push([x + between(-18, 18) * k * 0.6, y + k * between(10, 22)]);
+      art += ink('M' + pts.map(p2 => r1(p2[0]) + ' ' + r1(p2[1])).join(' L'), 1.6, 0.7); }
+    const frame = boxPts(18, 18, w - 18, h - 18, 50);
+    art += ink(brush(frame, 1.2), 4.5, 0.85) + '<path d="' + brush(boxPts(22, 22, w - 14, h - 14, 50), 1.2) + '" fill="none" stroke="rgba(255,236,190,.35)" stroke-width="2"/>';
+    // Each glyph is drawn once (plain and gold-traced) and shown with <use>, so the doors stay small.
+    const gid = uid('glyph');
+    let defs = '<defs>';
+    glyphs.forEach((d, k) => {
+      const cut = '<path d="' + d + '" fill="none" stroke="rgba(255,236,190,.35)" stroke-width="1.6" transform="translate(.7 .7)"/><path d="' + d + '" fill="none" stroke="' + INK + '" stroke-width="1.6"/>';
+      defs += '<g id="' + gid + k + '" transform="scale(1.4)">' + cut + '</g><g id="' + gid + 'g' + k + '" transform="scale(1.4)"><path d="' + d + '" fill="none" stroke="#f2c14e" stroke-width="3" opacity=".75"/>' + cut + '</g>';
+    });
+    art += defs + '</defs>';
+    const cols = Math.max(2, Math.floor((w - 80) / 46));
+    for (let c = 0; c < cols; c++) {
+      const x = 44 + c * ((w - 88) / Math.max(1, cols - 1)) - 14;
+      for (let y = 50, i = 0; y < h - 60; y += 40, i++) {
+        const k = (c * 3 + i) % glyphs.length, gold = (c + i) % 5 === 0;
+        art += '<use href="#' + gid + (gold ? 'g' : '') + k + '" x="' + r1(x) + '" y="' + y + '"/>';
+      }
+    }
+    for (let y = 40; y < h - 40; y += 60) art += hatch(w - 40, y, 4, 22, INK, 0.35);   // shadow where the doors meet
+    const knob = blob(w - 40, h / 2, 14, 10, 1, 0.05);
+    art += wash(knob, '#d8a642', 0.5, 1) + ink(brush(knob, 0.4), 2.4, 0.9) + '<circle cx="' + r1(w - 44) + '" cy="' + r1(h / 2 - 4) + '" r="3" fill="#fff0b8"/>';
+    return '<svg viewBox="0 0 ' + r1(w) + ' ' + r1(h) + '" width="100%" height="100%" preserveAspectRatio="none"' + (flip ? ' style="transform:scaleX(-1)"' : '') + '>' + art + '</svg>';
+  },
+
+  /** Relic: a far pyramid, painted, 100 by 70 units: lit left face, hatched right face, ink. */
+  storyPyramid() {
+    const left = [[0, 70], [50, 2], [56, 70]], right = [[50, 2], [100, 70], [56, 70]];
+    let art = wash(polyPts(left, 8), '#d9b777', 0.5, 1) + wash(polyPts(right, 8), '#9a7a48', 0.5, 1);   // extra points keep the faces sharp
+    for (let k = 1; k < 6; k++) art += '<path d="M' + r1(50 - k * 8.6) + ' ' + r1(2 + k * 11.6) + ' L' + r1(50 + k * 8.6) + ' ' + r1(2 + k * 11.6) + '" stroke="' + INK + '" stroke-width=".7" opacity=".35"/>';
+    art += hatch(66, 34, 5, 14, INK, 0.4) + ink(brush(polyPts([[0, 70], [50, 2], [100, 70]], 6), 0.3), 1.6, 0.85) + ink('M50 2 L56 70', 1, 0.6);
+    return '<svg viewBox="0 0 100 70" style="overflow:visible">' + art + '</svg>';
+  },
+
   /** Titanic: the stone tablet, painted: washes of stone, hatching, chiselled lines, moss, cracks. */
   storySlab(w, h) {
     const rim = [], b = 16, step = 40;
