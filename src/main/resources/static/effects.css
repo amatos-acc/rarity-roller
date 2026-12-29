@@ -1554,3 +1554,12 @@ body.fx-cosmos :is(main > h1, nav, #view-roll > .muted, #roll, #key-hint, #total
 @keyframes shore { from { transform: translateY(18%); } to { transform: none; } }
 .lava.story path { stroke-width: 3.5; filter: drop-shadow(0 0 6px #ff5e1a); }
 .lava.story path.edge { stroke: #221a2e; stroke-width: 9; filter: none; opacity: .85; }
+/* Mythic, storybook: inked lightning, the temple. Transcendent: floating islands, an inked tesseract. */
+.bolt.story path.sb { fill: #ffe46a; stroke: #221a2e; stroke-width: 2.2; stroke-linejoin: round; filter: drop-shadow(0 0 10px #fff3a0); }
+.storytemple svg, .isle svg { display: block; width: 100%; }
+.isle { will-change: transform; }
+.tesseract.story line { filter: none; }
+.tesseract line.edge { stroke: #221a2e; stroke-width: 6; filter: none; opacity: .8; }
+.tesseract line.halo { stroke: rgba(170, 140, 255, .35); stroke-width: 12; filter: none; }
+.isle .fall { animation: isle-fall .5s linear infinite; }
+@keyframes isle-fall { to { stroke-dashoffset: -24; } }

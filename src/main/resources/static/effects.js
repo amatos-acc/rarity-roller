@@ -467,19 +467,25 @@ function gather(layer, n, x, y, start, spread, o = {}) {
 }
 
 /** Lightning from the top of the window down onto the card, with branches. */
-function strike(huge = false) {
+function strike(huge = false, story = false) {
   const c = cardCenter();
-  const bolt = screenSvg(front(), 'bolt' + (huge ? ' huge' : ''));
+  const bolt = screenSvg(front(), 'bolt' + (huge ? ' huge' : '') + (story ? ' story' : ''));
+  let art = '';
   for (let b = 0; b < (huge ? 2 : 1); b++) {
-    const main = jagged(rand(innerWidth * 0.1, innerWidth * 0.9), -10, c.x + rand(-c.width / 3, c.width / 3), c.top + 10, 14, 50);
-    bolt.appendChild(svg('path', { d: main.d }));
+    const x0 = rand(innerWidth * 0.1, innerWidth * 0.9), main = jagged(x0, -10, c.x + rand(-c.width / 3, c.width / 3), c.top + 10, 14, 50);
+    if (story) art += ART.storyBolt(main.points, huge ? 26 : 18);
+    else bolt.appendChild(svg('path', { d: main.d }));
     for (let i = 0; i < 4; i++) {
-      const [x, y] = main.points[Math.floor(rand(2, main.points.length - 3))];
-      bolt.appendChild(svg('path', { class: 'branch', d: jagged(x, y, x + rand(-160, 160), y + rand(60, 180), 5, 20).d }));
+      const [x, y] = main.points[Math.floor(rand(2, main.points.length - 3))], branch = jagged(x, y, x + rand(-160, 160), y + rand(60, 180), 5, 20);
+      if (story) art += ART.storyBolt(branch.points, 9);
+      else bolt.appendChild(svg('path', { class: 'branch', d: branch.d }));
     }
+    // Storybook: no white-out over the page; the sky lights up where the bolt starts, and the card where it lands.
+    if (story) { glow(back(), x0, 0, { c: 'rgba(190, 215, 255, .55)', s: 700, life: 500 }); glow(back(), c.x, c.top, { c: 'rgba(220, 235, 255, .7)', s: 360, life: 450 }); }
   }
+  if (story) bolt.innerHTML = art;
   bolt.addEventListener('animationend', () => bolt.remove());
-  fx(front(), 'whiteout').addEventListener('animationend', e => e.target.remove());
+  if (!story) fx(front(), 'whiteout').addEventListener('animationend', e => e.target.remove());
   quake(huge ? 14 : 7, huge ? 900 : 450);
 }
 
@@ -1606,17 +1612,24 @@ const TIER_FX = {
     stormHalf(-1); stormHalf(1);
     spray(back(), 260, () => ({ x: rand(-100, innerWidth), y: -20, dx: 120, dy: innerHeight + 60, s: 2, c: '#9fb4d8',
                                 life: rand(500, 800), delay: rand(0, 5200), g: 0, op: 0.7, s0: 1, cls: 'rain' }));
-    MYTHIC_STRIKES.forEach((when, i) => later(when, () => strike(i === MYTHIC_STRIKES.length - 1)));
+    MYTHIC_STRIKES.forEach((when, i) => later(when, () => strike(i === MYTHIC_STRIKES.length - 1, true)));
     // Act 2: heaven breaks.
     later(5500, () => {
       backdrop('radial-gradient(ellipse at 50% 0%, #b8913f, #4a3510 40%, #100b03 80%)', 0, 1200, T - 8200, 1500, 0.95);
       paintSky(['220,170,80', '170,110,40', '255,220,140', '120,80,30'], 0, 1200, T - 8200, 1500, 0.8, 34);
+      // The temple of the gods rises behind the card on the golden clouds, its roof above the card.
+      const base = c.bottom + c.height * 0.12, th = Math.min(Math.min(innerWidth * 0.96, c.width * 1.7) * 230 / 300, base - 14), tw = th * 300 / 230;   // the roof stays on screen
+      const temple = at(fx(back(), 'storytemple'), c.x - tw / 2, base - th);
+      temple.style.width = px(tw);
+      temple.innerHTML = ART.storyTemple();
+      appear(temple, 0, 900, T - 8200, 1500);
+      run(0, 2200, t => { temple.style.transform = 'translateY(' + ((1 - backOut(t, 1.1)) * ih * 0.5).toFixed(1) + 'px)'; });
       // Golden storybook clouds rise along the bottom, overshooting a little and settling.
       const gold = fx(back(), 'storyclouds');
       gold.innerHTML = ART.storyClouds(W, ih, Array.from({ length: 9 }, (_, i) => [W * (i / 8) + rand(-40, 40), ih * rand(0.9, 1.02), rand(300, 460)]), '#f2d79c', '#fff3d0', 0.6);
       appear(gold, 0, 900, T - 8200, 1500);
       run(0, 1800, t => { gold.style.transform = 'translateY(' + ((1 - backOut(t, 1.3)) * ih * 0.3).toFixed(1) + 'px)'; });
-      flash('#fffbe6', 1, 1600);
+      glow(back(), c.x, 0, { c: '#fffbe6', s: Math.max(innerWidth, innerHeight) * 0.9, life: 1800, peak: 0.9 });   // heaven's light pours down from the top
       at(fx(back(), 'beam', { '--life': ms(T - 7000) }), c.x, 0).style.height = px(c.y);
       fx(back(), 'aurora', { '--life': ms(T - 7000) });
       fx(resultCard(), 'halo', { '--life': ms(T - 6500) });
@@ -1637,7 +1650,7 @@ const TIER_FX = {
             life: 1500, delay: i * gap, s0: 1, s1: 0.2, g: 16, cls: 'inward' });
         later(i * gap + 1450, () => glow(back(), c.x, c.y, { c: colorOf(tier), s: 260, life: 500 }));
       });
-      later(4800 + 1500, () => { flash('#fff', 0.8, 900); move('gleam 1.6s ease-out'); quake(8, 900); });
+      later(4800 + 1500, () => { glow(back(), c.x, c.y, { c: '#fff', s: c.width * 1.8, life: 1000, peak: 0.9 }); move('gleam 1.6s ease-out'); quake(8, 900); });
     });
     // Act 4: ascension.
     later(16500, () => {
@@ -1650,7 +1663,7 @@ const TIER_FX = {
     });
     // Act 5: the title.
     later(21500, () => {
-      flash('#fff', 0.9, 900);
+      glow(back(), c.x, c.y, { c: '#fff', s: Math.max(innerWidth, innerHeight) * 0.9, life: 1200, peak: 0.9 });
       title('MYTHIC', 'mythic', 200, 6000);
       title('1 in 50,000,000', 'mythic-sub', 900, 5200, null, cardCenter().y + Math.min(110, innerWidth * 0.15));
       spray(front(), 240, () => ({ x: rand(0, innerWidth), y: -20, dx: rand(-120, 120), dy: innerHeight + 60, s: rand(7, 12),
@@ -1678,8 +1691,30 @@ const TIER_FX = {
     paintSky(['60,40,140', '30,20,90', '100,70,170', '40,60,140'], 0, 1600, T - 3200, 1600, 0.85, 34);
     storyPage(T);
     at(fx(front(), 'beacon', { '--life': ms(5200) }), c.x, Math.max(40, c.top - 50));
-    spray(back(), 160, () => ({ x: rand(0, innerWidth), y: rand(innerHeight * 0.2, innerHeight + 20), dy: -rand(140, 420), s: rand(1.5, 3.5), c: '#e6dcff',
-                                op: rand(0.4, 1), life: rand(3000, 5000), delay: rand(0, T - 8000), g: 6 }));
+    // Everything floats upwards: painted islands drift slowly up past the card at three depths:
+    // small pale ones far off, bigger ones nearer, and one huge island that passes in front at
+    // the edge. Each has something on top (a temple, a ruined arch, trees), and some a waterfall.
+    const m = Math.min(innerWidth, innerHeight), isles = [
+      // [delay, duration, width, side, depth: 0 far, 1 middle, 2 near, what's on top, waterfall]
+      [0, 26000, m * 0.22, -1, 0, 'trees', null], [1800, 21000, m * 0.4, 1, 1, 'temple', 'right'],
+      [5200, 26000, m * 0.2, 1, 0, 'arch', null], [8200, 21000, m * 0.36, -1, 1, 'arch', 'left'],
+      [11600, 26000, m * 0.24, -1, 0, 'temple', null], [14200, 9500, m * 0.9, 1, 2, 'trees', 'left'], [15500, 20000, m * 0.38, 1, 1, 'trees', 'right'],
+    ];
+    isles.forEach(([delay, dur, w, side, depth, on, fall]) => later(delay, () => {   // each is drawn when it sets off, so the start has less to draw
+      const h = w * 330 / 200, cx = side < 0 ? rand(0.08, 0.2) * innerWidth : rand(0.8, 0.92) * innerWidth;
+      // The near one passes in front, so it keeps to the edge of the screen, clear of the card.
+      const left = depth === 2 ? (side < 0 ? Math.min(c.left + 30, w * 0.45) - w : Math.max(c.right - 30, innerWidth - w * 0.45)) : cx - w / 2;
+      const isle = at(fx(depth === 2 ? front() : back(), 'isle'), left, innerHeight);
+      isle.style.width = px(w);
+      isle.style.opacity = 0;
+      if (depth === 0) isle.style.filter = 'saturate(.6) brightness(.7)';
+      isle.innerHTML = ART.storyIsle({ on, fall });
+      const turn = rand(0, 6);
+      run(0, dur, t => {
+        isle.style.opacity = Math.min(depth === 0 ? 0.85 : 1, t * 10, (1 - t) * 10).toFixed(2);
+        isle.style.transform = 'translateY(' + (-t * (innerHeight + h * 0.9)).toFixed(1) + 'px) rotate(' + (Math.sin(t * 3 + turn) * 3).toFixed(2) + 'deg)';
+      });
+    }));
     // Act 2: sacred geometry.
     later(4600, () => {
       const geo = at(fx(back(), 'sacred', { '--life': ms(T - 6600) }), c.x, c.y);
@@ -1707,12 +1742,14 @@ const TIER_FX = {
     // Act 3: the tesseract. Its 16 corners turn in two planes at once (x-w and y-z), then are
     // projected from four dimensions to three, and from three to the screen.
     later(10600, () => {
-      const cube = screenSvg(back(), 'tesseract'), R = size * 0.3;
+      const cube = screenSvg(back(), 'tesseract story'), R = size * 0.3;
       const corners = [];
       for (let i = 0; i < 16; i++) corners.push([0, 1, 2, 3].map(b => (i >> b & 1) ? 1 : -1));
       const edges = [];
       for (let i = 0; i < 16; i++) for (let b = 0; b < 4; b++) if (!(i >> b & 1)) edges.push([i, i | 1 << b]);
-      const lines = edges.map(() => cube.appendChild(svg('line')));
+      // Each edge is an ink line with a thin glowing line on top, like a drawing lit from within.
+      // The glow is a wide faint line, not a filter: a filter on every line costs half the frames.
+      const lines = edges.map(() => [cube.appendChild(svg('line', { class: 'edge' })), cube.appendChild(svg('line', { class: 'halo' })), cube.appendChild(svg('line'))]);
       appear(cube, 0, 1200, 9600, 1400);
       run(0, 12200, t => {
         const a = t * 2.4 * Math.PI, b = t * 1.3 * Math.PI;
@@ -1722,10 +1759,12 @@ const TIER_FX = {
           const k4 = 2.6 / (3.2 - w), k3 = 3.4 / (4.4 - z * k4);
           return [c.x + x * k4 * k3 * R, c.y + y * k4 * k3 * R];
         });
-        lines.forEach((ln, i) => {
+        lines.forEach((pair, i) => {
           const [u, v] = edges[i];
-          ln.setAttribute('x1', p[u][0].toFixed(1)); ln.setAttribute('y1', p[u][1].toFixed(1));
-          ln.setAttribute('x2', p[v][0].toFixed(1)); ln.setAttribute('y2', p[v][1].toFixed(1));
+          for (const ln of pair) {
+            ln.setAttribute('x1', p[u][0].toFixed(1)); ln.setAttribute('y1', p[u][1].toFixed(1));
+            ln.setAttribute('x2', p[v][0].toFixed(1)); ln.setAttribute('y2', p[v][1].toFixed(1));
+          }
         });
       });
     });
@@ -1742,7 +1781,7 @@ const TIER_FX = {
     });
     // Act 5: white light and the title.
     later(27000, () => {
-      flash('#fff', 1, 1500);
+      glow(back(), c.x, c.y, { c: '#f4efff', s: Math.max(innerWidth, innerHeight) * 1.1, life: 1800, peak: 0.95 });   // white light from behind the card
       for (const delay of [0, 250, 550]) ring(front(), c.x, c.y, { c: '#ece4ff', to: 44, life: 1800, delay, w: 4 });
       quake(10, 1400);
       move('dimcard 7.6s ease-in-out .3s');   // the card steps back so the title can be read

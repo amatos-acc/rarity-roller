@@ -1370,6 +1370,133 @@ const ART = {
       + wing('pw-near', -6, 1) + '</svg>';
   },
 
+  /**
+   * Mythic: the temple of the gods, painted, w units wide (viewBox 300 by 230): three marble steps,
+   * six fluted columns, a gold-trimmed beam and a pediment with a sun in it, washed in cream,
+   * hatched in its shadows and inked.
+   */
+  storyTemple() {
+    const marble = '#f3e6c8', shade = '#c9b48e', gold = '#e8b84a';
+    let art = '';
+    const block = (x0, y0, x1, y1, fill) => { const b = boxPts(x0, y0, x1, y1, 14); return wash(b, fill, 0.8, 1, 0.4) + ink(brush(b, 0.5), 1.6, 0.9); };
+    art += block(10, 206, 290, 222, shade) + block(22, 192, 278, 206, marble) + block(34, 178, 266, 192, marble);   // steps
+    art += hatch(40, 196, 6, 8, INK, 0.3) + hatch(200, 210, 6, 8, INK, 0.3);
+    for (let i = 0; i < 6; i++) {   // columns
+      const x = 52 + i * 39.2, col = boxPts(x - 11, 84, x + 11, 178, 12);
+      art += wash(col, marble, 0.8, 1, 0.4) + wash(boxPts(x + 3, 84, x + 11, 178, 12), shade, 0.6, 0).replace('<path', '<path opacity=".7"');
+      for (const fx2 of [-5, 0, 5]) art += '<path d="' + brush([[x + fx2, 88], [x + fx2 + between(-0.6, 0.6), 130], [x + fx2, 174]], 0.4, false) + '" stroke="' + INK + '" stroke-width=".8" fill="none" opacity=".45"/>';
+      art += ink(brush(col, 0.4), 1.6, 0.9) + block(x - 15, 78, x + 15, 86, marble) + block(x - 14, 172, x + 14, 179, marble);
+    }
+    art += block(24, 62, 276, 78, marble) + wash(boxPts(24, 70, 276, 74, 20), gold, 0.4, 0);   // the beam, with a gold band
+    for (let x = 34; x < 270; x += 16) art += '<path d="M' + x + ' 64 v12 M' + (x + 4) + ' 64 v12" stroke="' + INK + '" stroke-width=".8" opacity=".5"/>';
+    const ped = polyPts([[16, 62], [150, 8], [284, 62]], 14);
+    art += wash(ped, marble, 1, 1, 0.4) + wash(polyPts([[150, 8], [284, 62], [150, 62]], 14), shade, 0.8, 0).replace('<path', '<path opacity=".5"')
+         + ink(brush(ped, 0.6), 2, 0.9) + ink(brush(polyPts([[40, 56], [150, 18], [260, 56]], 14).slice(0, -6), 0.5, false), 1.2, 0.6);
+    const sun = blob(150, 42, 11, 10, 1, 0.04);
+    for (let k = 0; k < 10; k++) { const a = k / 10 * 2 * Math.PI; art += '<path d="M' + r1(150 + Math.cos(a) * 13) + ' ' + r1(42 + Math.sin(a) * 13) + ' L' + r1(150 + Math.cos(a) * 18) + ' ' + r1(42 + Math.sin(a) * 18) + '" stroke="' + gold + '" stroke-width="2.4" stroke-linecap="round"/>'; }
+    art += wash(sun, gold, 0.4, 1) + ink(brush(sun, 0.3), 1.2, 0.8);
+    for (const [x, y] of [[16, 62], [150, 8], [284, 62]]) { const a = blob(x, y - 6, 6, 7, 1, 0.1); art += wash(a, gold, 0.3, 0) + ink(brush(a, 0.3), 1.1, 0.8); }
+    return '<svg viewBox="0 0 300 230" style="overflow:visible">' + art + '</svg>';
+  },
+
+  /**
+   * Mythic: a storybook lightning bolt along a line of points (from jagged()): a ribbon that
+   * narrows from w at the top to a point, pale gold with an ink outline. Returns path markup.
+   */
+  storyBolt(points, w) {
+    const n = points.length - 1, left = [], right = [];
+    points.forEach(([x, y], i) => {
+      const [ax, ay] = points[Math.max(0, i - 1)], [bx, by] = points[Math.min(n, i + 1)], len = Math.hypot(bx - ax, by - ay) || 1;
+      const nx = -(by - ay) / len, ny = (bx - ax) / len, half = w * (1 - i / (n + 1)) / 2;
+      left.push([x + nx * half, y + ny * half]); right.unshift([x - nx * half, y - ny * half]);
+    });
+    const d = 'M' + left.concat(right).map(p => r1(p[0]) + ' ' + r1(p[1])).join(' L') + ' Z';
+    return '<path class="sb" d="' + d + '"/>';
+  },
+
+  /**
+   * Transcendent: a floating island, painted, 200 units wide (viewBox 0 -70 200 330). A grassy
+   * top with tufts, a rocky underside narrowing to a point with inked layers of stone, roots and
+   * vines hanging off it, glowing crystals growing out of the rock, and a soft violet glow under
+   * it. o.on picks what stands on top ('temple', 'arch' or 'trees'); o.fall adds a waterfall
+   * pouring off the edge into mist, its streaks moving down (class "fall").
+   */
+  storyIsle(o = {}) {
+    const glowId = uid('iglow'), on = o.on ?? 'trees';
+    const top = [];
+    for (let k = 0; k <= 12; k++) top.push([8 + k * 15.3, 52 + Math.sin(k * 1.1) * 3 + between(-2, 2)]);
+    const tip = [100 + between(-14, 14), 168 + between(-8, 10)];
+    const under = [[192, 54], [184, 76], [168, 96], [150, 116], [128, 140], tip, [80, 136], [58, 112], [36, 92], [18, 74], [8, 54]];
+    const rock = top.concat(under.slice(1, -1));
+    let art = radial(glowId, [[0, 'rgba(190,160,255,.55)'], [1, 'rgba(190,160,255,0)']]).replace('<radialGradient', '<defs><radialGradient').replace('</radialGradient>', '</radialGradient></defs>')
+      + '<ellipse cx="100" cy="120" rx="110" ry="80" fill="url(#' + glowId + ')"/>';
+    // The rock: a wash, darker on the right, layers of stone inked across it, hatching.
+    art += wash(rock, '#7a6478', 2, 1, 0.4) + wash([[100, 56], [192, 54], [184, 76], [150, 116], tip, [104, 110]], '#4e3c52', 2, 0).replace('<path', '<path opacity=".55"');
+    for (let k = 0; k < 5; k++) {
+      const y = 70 + k * 16, half = 92 - k * 17;
+      art += '<path d="' + brush([[100 - half, y], [100 - half * 0.4, y + between(2, 6)], [100 + half * 0.3, y - between(0, 4)], [100 + half, y + 2]], 1.4, false) + '" stroke="' + INK + '" stroke-width="1.1" fill="none" opacity=".45"/>';
+    }
+    art += hatch(132, 84, 5, 14, INK, 0.35) + hatch(120, 112, 4, 12, INK, 0.35) + hatch(40, 74, 3, 10, INK, 0.25);
+    // Roots and vines hanging down, the vines with little leaves.
+    for (let k = 0; k < 7; k++) {
+      const x = between(30, 170), y0 = 72 + Math.abs(x - 100) * -0.25 + 40 - Math.abs(x - 100) * 0.3, len = between(30, 80), vine = k % 2 === 0, pts = [];
+      for (let j = 0; j <= 4; j++) pts.push([x + Math.sin(j * 1.4 + k) * 5, y0 + len * j / 4]);
+      art += '<path d="' + brush(pts, 0.8, false) + '" stroke="' + (vine ? '#3f6a3a' : '#3a2a30') + '" stroke-width="' + (vine ? 1.6 : 1.3) + '" fill="none" opacity=".85"/>';
+      if (vine) pts.slice(1).forEach(([lx, ly], j) => { const side = j % 2 ? 1 : -1, leaf = [[lx, ly], [lx + side * 7, ly - 4], [lx + side * 9, ly + 1], [lx + side * 3, ly + 3]];
+        art += wash(leaf, '#5f9a52', 0.3, 0) + ink(brush(leaf, 0.2), 0.8, 0.7); });
+    }
+    // Crystals growing out of the underside, glowing.
+    for (let k = 0; k < 4; k++) {
+      const bx = between(56, 146), by = 92 + (1 - Math.abs(bx - 100) / 60) * 34, a = (bx - 100) / 60 * 0.6 + Math.PI / 2, len = between(14, 26), wd = len * 0.32;
+      const ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux;
+      const shard = [[bx + nx * wd, by + ny * wd], [bx + ux * len * 0.75 + nx * wd, by + uy * len * 0.75 + ny * wd], [bx + ux * len, by + uy * len], [bx + ux * len * 0.75 - nx * wd, by + uy * len * 0.75 - ny * wd], [bx - nx * wd, by - ny * wd]];
+      art += '<circle cx="' + r1(bx + ux * len * 0.6) + '" cy="' + r1(by + uy * len * 0.6) + '" r="' + r1(len * 0.9) + '" fill="#d9c9ff" opacity=".25"/>'
+        + wash(shard, '#a88cff', 0.2, 0) + wash([shard[0], shard[1], shard[2], [bx + ux * len * 0.5, by + uy * len * 0.5]], '#e4d9ff', 0.2, 0)
+        + ink('M' + shard.map(p2 => r1(p2[0]) + ' ' + r1(p2[1])).join(' L') + ' Z', 1, 0.85);
+    }
+    art += ink(brush(rock, 1.2), 2, 0.9);
+    // The waterfall: from a notch in the top edge, down past the rock, into mist.
+    if (o.fall) {
+      const wx = o.fall === 'left' ? 30 : 166, dir = wx < 100 ? -1 : 1;
+      const water = [[wx - 6, 50], [wx + 6, 50], [wx + 10 + dir * 4, 120], [wx + 16 + dir * 8, 240], [wx - 16 + dir * 8, 240], [wx - 10 + dir * 4, 120]];
+      art += wash(water, '#9fd0ff', 1, 1, 0.5).replace('<path', '<path opacity=".85"') + ink(brush(water.slice(0, 3), 0.6, false), 1.1, 0.6) + ink(brush(water.slice(3).reverse().concat([[wx - 6, 50]]).reverse(), 0.6, false), 1.1, 0.6);
+      for (let k = -1; k <= 1; k++) art += '<path class="fall" d="M' + (wx + k * 4) + ' 54 Q' + (wx + k * 6 + dir * 3) + ' 140 ' + (wx + k * 9 + dir * 8) + ' 236" stroke="#f4fbff" stroke-width="1.8" fill="none" stroke-dasharray="10 14" stroke-linecap="round" opacity=".9"/>';
+      for (let k = 0; k < 5; k++) art += '<ellipse cx="' + r1(wx + dir * 8 + between(-22, 22)) + '" cy="' + r1(240 + between(-6, 10)) + '" rx="' + r1(between(12, 22)) + '" ry="' + r1(between(6, 10)) + '" fill="#f4f8ff" opacity=".45"/>';
+    }
+    // The grass on top.
+    const grass = top.map(([x, y]) => [x, y - 5]).concat([[192, 60], [8, 60]]);
+    art += wash(grass, '#6aa85a', 1, 1, 0.4) + wash(top.slice(2, 8).map(([x, y]) => [x, y - 6]).concat([[110, 56], [40, 56]]), '#9ad07a', 0.8, 0).replace('<path', '<path opacity=".6"')
+         + ink(brush(top.map(([x, y]) => [x, y - 5]), 0.6, false), 1.6, 0.85);
+    for (let x = 14; x < 188; x += between(9, 18)) art += '<path d="M' + r1(x) + ' 48 l-2 -7 M' + r1(x + 2) + ' 48 l1 -8 M' + r1(x + 4) + ' 48 l3 -6" stroke="' + INK + '" stroke-width="1" stroke-linecap="round" opacity=".7"/>';
+    // What stands on top.
+    const tree = (tx, ty, s2) => { const crown = blob(tx, ty - 20 * s2, 13 * s2, 9, 0.9, 0.2);
+      return ink('M' + r1(tx) + ' ' + r1(ty) + ' L' + r1(tx) + ' ' + r1(ty - 14 * s2), 2.6 * s2, 0.9) + wash(crown, '#4f8a4a', 0.8, 1, 0.4)
+        + wash(blob(tx - 4 * s2, ty - 24 * s2, 6 * s2, 6, 0.8, 0.2), '#8cc46e', 0.4, 0) + ink(brush(crown, 0.6), 1.4, 0.85); };
+    if (on === 'temple') {   // a little round temple: a base, four columns, a dome with a finial
+      const block = (x0, y0, x1, y1, fill) => { const b = boxPts(x0, y0, x1, y1, 10); return wash(b, fill, 0.5, 1, 0.4) + ink(brush(b, 0.3), 1.3, 0.9); };
+      art += block(64, 40, 136, 48, '#efe3cc');
+      for (let i = 0; i < 4; i++) { const x = 72 + i * 18.6; art += block(x - 3.5, 12, x + 3.5, 40, i > 1 ? '#cdbfa6' : '#f3e9d6'); }
+      art += block(62, 4, 138, 12, '#efe3cc');
+      const dome = pathPoints('M66 4 C68 -26 132 -26 134 4 Z', 5);
+      art += wash(dome, '#c9b6ff', 0.6, 1, 0.4) + hatch(112, -12, 4, 10, INK, 0.35) + ink(brush(dome, 0.4), 1.5, 0.9)
+        + ink('M100 -18 L100 -30', 1.6, 0.9) + '<circle cx="100" cy="-32" r="3.4" fill="#fff3c0" stroke="' + INK + '" stroke-width="1"/><circle cx="100" cy="-32" r="9" fill="#fff3c0" opacity=".3"/>'
+        + tree(40, 46, 0.9) + tree(160, 46, 0.75);
+    } else if (on === 'arch') {   // a ruined arch: two broken pillars, half an arch, a fallen block
+      const pil = (x, h2) => { const b = polyPts([[x - 7, 46], [x - 7, 46 - h2], [x - 2, 46 - h2 - 4], [x + 3, 46 - h2 + 2], [x + 7, 46 - h2], [x + 7, 46]], 6); return wash(b, '#e3d6bc', 0.5, 1, 0.4) + hatch(x + 2, 46 - h2 * 0.6, 3, 8, INK, 0.35) + ink(brush(b, 0.3), 1.4, 0.9); };
+      art += pil(70, 58) + pil(130, 36);
+      const arc = []; for (let a = Math.PI; a > Math.PI * 0.45; a -= 0.12) arc.push([100 + Math.cos(a) * 34, -12 + Math.sin(a) * -22]);
+      const arcBand = arc.concat(arc.slice().reverse().map(([x, y]) => [100 + (x - 100) * 0.72, -12 + (y + 12) * 0.62]));
+      art += wash(arcBand, '#e3d6bc', 0.4, 0) + ink(brush(arcBand, 0.3), 1.4, 0.9);
+      const fallen = polyPts([[140, 46], [142, 36], [160, 38], [158, 46]], 6);
+      art += wash(fallen, '#d6c8ab', 0.4, 0) + ink(brush(fallen, 0.3), 1.3, 0.9) + tree(36, 46, 1);
+      for (let k = 0; k < 3; k++) art += '<path d="' + brush([[66 + k * 3, -8 + k * 12], [72 + k * 2, 4 + k * 12], [68, 16 + k * 10]], 0.5, false) + '" stroke="#3f6a3a" stroke-width="1.4" fill="none"/>';   // ivy
+    } else {
+      art += tree(56, 46, 1.2) + tree(84, 47, 0.9) + tree(132, 46, 1.1);
+      const pine = [[160, 46], [168, 14], [176, 46]]; art += wash(pine, '#2f5a48', 0.4, 0) + ink(brush(pine, 0.3), 1.3, 0.9);
+    }
+    return '<svg viewBox="0 -70 200 330" style="overflow:visible">' + art + '</svg>';
+  },
+
   /** Titanic: the stone tablet, painted: washes of stone, hatching, chiselled lines, moss, cracks. */
   storySlab(w, h) {
     const rim = [], b = 16, step = 40;
