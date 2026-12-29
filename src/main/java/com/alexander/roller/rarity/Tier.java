@@ -122,9 +122,9 @@ public enum Tier {
 
     /**
      * The odds that set Oblivion's effect length: 114 of the 200,000,001 rolls of the old
-     * ±1,000,000.00 range got the lowest score (34.4 s). On ±5,000,000.00 it is 114 of
-     * 1,000,000,001 (1 in 8.8 million, which would mean 45 s); the effect keeps its old length
-     * until it is retimed.
+     * ±1,000,000.00 range got the lowest score (34.4 s). On ±5,000,000.00 it is 28 of
+     * 1,000,000,001 (1 in 36 million, which would mean about 57 s); the effect keeps its old
+     * length until it is retimed.
      */
     static final double OBLIVION_ONE_IN = 200_000_001.0 / 114;
 

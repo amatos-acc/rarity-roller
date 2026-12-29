@@ -237,8 +237,9 @@ final class MathCategories {
                 "884,539.57", f -> f.dec() >= 1 && NumberSets.gcd(f.whole(), f.dec()) == 1).explain(Why.wholeAndDecimals().then(Why.say(f -> "The biggest number that divides both " + Why.n(f.whole()) + " and " + f.dec() + " is " + NumberSets.gcd(f.whole(), f.dec()) + ".")));
         list.add(MATH, "clean-division", "Clean division", "The whole part divides evenly by the decimals (.02 or more)",
                 "96.12", f -> f.dec() >= 2 && f.whole() % f.dec() == 0).explain(Why.wholeAndDecimals().then(Why.say(f -> f.dec() == 0 ? "The decimals are 0, and nothing divides by 0." : Why.n(f.whole()) + " ÷ " + f.dec() + " = " + Why.n(f.whole() / f.dec()) + (f.whole() % f.dec() == 0 ? " exactly." : ", remainder " + f.whole() % f.dec() + "."))));
-        list.add(MATH, "perfect-fit", "Perfect fit", "The whole part divides evenly by the decimals (.10 or more)",
-                "500.25", f -> f.dec() >= 10 && f.whole() % f.dec() == 0)
+        // Clean division takes .02 or more; Perfect fit starts at a nickel, so the two stay different.
+        list.add(MATH, "perfect-fit", "Perfect fit", "The whole part divides evenly by the decimals (a nickel, .05, or more)",
+                "500.25", f -> f.dec() >= 5 && f.whole() % f.dec() == 0)
                 .explain(Why.wholeAndDecimals().then(Why.say(f -> f.dec() == 0 ? "The decimals are 0, and nothing divides by 0."
                         : Why.n(f.whole()) + " ÷ " + f.dec() + " = " + Why.n(f.whole() / f.dec())
                         + (f.whole() % f.dec() == 0 ? " exactly." : ", remainder " + f.whole() % f.dec() + "."))));

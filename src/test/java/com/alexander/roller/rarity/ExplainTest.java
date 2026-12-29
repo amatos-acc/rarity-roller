@@ -16,7 +16,8 @@ class ExplainTest {
 
     /** Numbers to try when a category needs a number it doesn't match. */
     private static final List<String> OTHERS = List.of("28,173.55", "60.00", "-987,654.31", "0.37", "500,000.00",
-            "3.14", "-0.01", "777,777.77", "1,000,000.00", "0.00", "-273.15", "123,456.78");
+            "3.14", "-0.01", "777,777.77", "1,000,000.00", "0.00", "-273.15", "123,456.78",
+            "4,123,443.21", "-2,500,000.00", "5,000,000.00");
 
     private static Explanation explain(Category c, String number) {
         return c.explain(RollFacts.of(Roll.parse(number)));
@@ -71,6 +72,13 @@ class ExplainTest {
         Explanation ticket = explain(byId("lucky-ticket"), "208,535.52");
         assertEquals(List.of(0, 1, 2, 3), ticket.marked());
         assertEquals(List.of(4, 5, 6, 7), ticket.other());
+        // On a nine-digit roll it leaves the first digit out and compares the last eight.
+        Explanation big = explain(byId("lucky-ticket"), "4,123,443.21");
+        assertTrue(big.matches());
+        assertTrue(big.steps().get(0).contains("the first digit, 4, is left out"), big.steps().get(0));
+        assertEquals(List.of(1, 2, 3, 4), big.marked());
+        assertEquals(List.of(5, 6, 7, 8), big.other());
+        assertTrue(explain(byId("climbing-pairs"), "3,141,542.69").steps().contains("Read in pairs: 14 | 15 | 42 | 69."));
         // Point bridge: only the two digits beside the point.
         Explanation bridge = explain(byId("point-bridge"), "-318,909.99");
         assertEquals(List.of(5), bridge.marked());

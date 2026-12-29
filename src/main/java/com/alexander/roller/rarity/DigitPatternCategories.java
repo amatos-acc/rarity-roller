@@ -80,15 +80,16 @@ final class DigitPatternCategories {
                     e.substring(0, 3) + "." + e.substring(3),
                     f -> f.first() == start && f.longestDown() == f.len()).explain(Why.steps());
         }
-        list.add(DIGIT_PATTERNS, "double-steps", "Double steps", "Pairs of digits counting up, like 112,233.44", "112,233.44",
+        list.add(DIGIT_PATTERNS, "double-steps", "Double steps", "Pairs of digits counting up, like 112,233.44 (a millions digit is left out)", "112,233.44",
                 f -> {
-                    if (f.len() < 6 || f.len() % 2 != 0) return false;
-                    for (int i = 0; i < f.len(); i += 2) {
+                    int from = Why.eightFrom(f);
+                    if (f.len() - from < 6 || (f.len() - from) % 2 != 0) return false;
+                    for (int i = from; i < f.len(); i += 2) {
                         if (f.digit(i) != f.digit(i + 1)) return false;
-                        if (i > 0 && f.digit(i) != f.digit(i - 2) + 1) return false;
+                        if (i > from && f.digit(i) != f.digit(i - 2) + 1) return false;
                     }
                     return true;
-                }).explain(Why.pairs());
+                }).explain(Why.lastEightPairs());
 
         list.add(DIGIT_PATTERNS, "palindrome", "Palindrome", "Reads the same forwards and backwards", "1,233.21",
                 RollFacts::isPalindrome).explain(Why.mirror());
@@ -157,7 +158,7 @@ final class DigitPatternCategories {
                     for (int i = 1; i < f.len(); i++) if (f.digit(i) > f.digit(i - 1)) return false;
                     return true;
                 }).explain(Why.steps());
-        list.add(DIGIT_PATTERNS, "no-repeats", "No repeats", "Eight digits, all different", "-391,526.48",
+        list.add(DIGIT_PATTERNS, "no-repeats", "No repeats", "Eight or more digits, all different", "-391,526.48",
                 f -> f.len() >= 8 && f.distinct() == f.len()).explain(Why.sorted());
         list.add(DIGIT_PATTERNS, "kaleidoscope", "Kaleidoscope", "At least seven different digits", "903,182.64",
                 f -> f.distinct() >= 7).explain(Why.sorted());
@@ -181,12 +182,12 @@ final class DigitPatternCategories {
 
     private static void addMissedPatterns(CategoryList list) {
         list.add(DIGIT_PATTERNS, "scrambled-staircase", "Scrambled staircase",
-                "Eight digits that are a run like 0 to 7, 1 to 8 or 2 to 9, in any order", "487,235.96", f -> {
-                    if (f.len() != 8) return false;
+                "Eight or nine digits that are a run like 0 to 7 or 1 to 9, in any order", "487,235.96", f -> {
+                    if (f.len() < 8) return false;
                     int seen = 0; // one bit per digit
                     for (char ch : f.digits().toCharArray()) seen |= 1 << (ch - '0');
-                    if (Integer.bitCount(seen) != 8) return false;
-                    return (seen >> Integer.numberOfTrailingZeros(seen)) == 0xFF; // eight bits in a row
+                    if (Integer.bitCount(seen) != f.len()) return false;
+                    return (seen >> Integer.numberOfTrailingZeros(seen)) == (1 << f.len()) - 1; // that many bits in a row
                 }).explain(Why.sorted());
         list.add(DIGIT_PATTERNS, "upside-down", "Upside down",
                 "Reads the same turned upside down: only 0, 1, 8, and 6 and 9 swapping", "89,111.68", f -> {
@@ -198,12 +199,12 @@ final class DigitPatternCategories {
                     }
                     return true;
                 }).explain(Why.upsideDown());
-        list.add(DIGIT_PATTERNS, "ten-pairs", "Ten pairs", "Eight digits; every pair adds to 10, like 82|37|64|19",
+        list.add(DIGIT_PATTERNS, "ten-pairs", "Ten pairs", "The last eight digits read in pairs each add to 10, like 82|37|64|19",
                 "823,764.19", f -> {
-                    if (f.len() != 8) return false;
-                    for (int i = 0; i < 8; i += 2) if (f.digit(i) + f.digit(i + 1) != 10) return false;
+                    if (f.len() < 8) return false;
+                    for (int i = Why.eightFrom(f); i < f.len(); i += 2) if (f.digit(i) + f.digit(i + 1) != 10) return false;
                     return true;
-                }).explain(Why.pairSums());
+                }).explain(Why.lastEightPairSums());
     }
 
     // ---------------------------------------------------------------- batch 1 (added 2026-12-18)
@@ -234,12 +235,12 @@ final class DigitPatternCategories {
                     }
                     return false;
                 }).explain(Why.runs());
-        list.add(DIGIT_PATTERNS, "stutter", "Stutter", "Eight digits, all in pairs: aa bb cc dd", "220,033.55",
+        list.add(DIGIT_PATTERNS, "stutter", "Stutter", "The last eight digits are all in pairs: aa bb cc dd", "220,033.55",
                 f -> {
-                    if (f.len() != 8) return false;
-                    for (int i = 0; i < 8; i += 2) if (f.digit(i) != f.digit(i + 1)) return false;
+                    if (f.len() < 8) return false;
+                    for (int i = Why.eightFrom(f); i < f.len(); i += 2) if (f.digit(i) != f.digit(i + 1)) return false;
                     return true;
-                }).explain(Why.runs());
+                }).explain(Why.lastEightPairs());
     }
 
     private static void addStartsAndEnds(CategoryList list) {
@@ -249,8 +250,8 @@ final class DigitPatternCategories {
                 f -> f.len() >= 5 && allSame(f, 0, 4)).explain(Why.start(4));
         list.add(DIGIT_PATTERNS, "quad-finish", "Quad finish", "The last four digits are the same", "394,677.77",
                 f -> f.len() >= 5 && allSame(f, f.len() - 4, f.len())).explain(Why.finish(4));
-        list.add(DIGIT_PATTERNS, "middle-run", "Middle run", "The middle four of eight digits are the same",
-                "565,555.14", f -> f.len() == 8 && allSame(f, 2, 6)).explain(Why.runs());
+        list.add(DIGIT_PATTERNS, "middle-run", "Middle run", "Eight or more digits, and all but the first two and last two are the same",
+                "565,555.14", f -> f.len() >= 8 && allSame(f, 2, f.len() - 2)).explain(Why.runs());
         list.add(DIGIT_PATTERNS, "twin-ends", "Twin ends", "Starts with a double and ends with a double", "44,012.77",
                 f -> f.len() >= 5 && f.digit(0) == f.digit(1) && f.last() == f.digit(f.len() - 2)).explain(Why.ends(2));
         list.add(DIGIT_PATTERNS, "return-trip", "Return trip", "Ends with the first two digits again, like 97...97",
@@ -300,16 +301,16 @@ final class DigitPatternCategories {
                 "32,123.45", f -> everyGap(f, 6, gap -> gap == 1)).explain(Why.steps());
         list.add(DIGIT_PATTERNS, "two-step", "Two-step", "Every digit is exactly 2 away from the one before",
                 "46,424.64", f -> everyGap(f, 5, gap -> gap == 2)).explain(Why.steps());
-        list.add(DIGIT_PATTERNS, "climbing-pairs", "Climbing pairs", "Read in pairs, each pair is bigger: 14|15|42|69",
-                "141,542.69", f -> f.len() == 8 && pair(f, 0) < pair(f, 2) && pair(f, 2) < pair(f, 4)
-                        && pair(f, 4) < pair(f, 6)).explain(Why.pairs());
-        list.add(DIGIT_PATTERNS, "falling-pairs", "Falling pairs", "Read in pairs, each pair is smaller: 66|40|22|07",
-                "664,022.07", f -> f.len() == 8 && pair(f, 0) > pair(f, 2) && pair(f, 2) > pair(f, 4)
-                        && pair(f, 4) > pair(f, 6)).explain(Why.pairs());
-        list.add(DIGIT_PATTERNS, "narrow-band", "Narrow band", "Eight digits, all within 2 of each other",
-                "423,232.24", f -> f.len() == 8 && f.maxDigit() - f.minDigit() <= 2).explain(Why.sorted());
-        list.add(DIGIT_PATTERNS, "flat-line", "Flat line", "Eight digits using only two neighboring values, like 5 and 6",
-                "565,655.65", f -> f.len() == 8 && f.maxDigit() - f.minDigit() <= 1).explain(Why.sorted());
+        list.add(DIGIT_PATTERNS, "climbing-pairs", "Climbing pairs", "The last eight digits read in pairs, each pair bigger: 14|15|42|69",
+                "141,542.69", f -> f.len() >= 8 && pair8(f, 0) < pair8(f, 1) && pair8(f, 1) < pair8(f, 2)
+                        && pair8(f, 2) < pair8(f, 3)).explain(Why.lastEightPairs());
+        list.add(DIGIT_PATTERNS, "falling-pairs", "Falling pairs", "The last eight digits read in pairs, each pair smaller: 66|40|22|07",
+                "664,022.07", f -> f.len() >= 8 && pair8(f, 0) > pair8(f, 1) && pair8(f, 1) > pair8(f, 2)
+                        && pair8(f, 2) > pair8(f, 3)).explain(Why.lastEightPairs());
+        list.add(DIGIT_PATTERNS, "narrow-band", "Narrow band", "Eight or more digits, all within 2 of each other",
+                "423,232.24", f -> f.len() >= 8 && f.maxDigit() - f.minDigit() <= 2).explain(Why.sorted());
+        list.add(DIGIT_PATTERNS, "flat-line", "Flat line", "Eight or more digits using only two neighboring values, like 5 and 6",
+                "565,655.65", f -> f.len() >= 8 && f.maxDigit() - f.minDigit() <= 1).explain(Why.sorted());
     }
 
     private static void addRepeatsAndShapes(CategoryList list) {
@@ -345,11 +346,12 @@ final class DigitPatternCategories {
                     return true;
                 }).explain(Why.mirrorSums());
         list.add(DIGIT_PATTERNS, "split-personality", "Split personality",
-                "The first half of the digits are all odd, the second half all even", "153,146.80", f -> {
-                    if (f.len() < 6 || f.len() % 2 != 0) return false;
-                    for (int i = 0; i < f.len(); i++) if ((f.digit(i) % 2 == 1) != (i < f.len() / 2)) return false;
+                "The first half of the digits are all odd, the second half all even (a millions digit is left out)", "153,146.80", f -> {
+                    int from = Why.eightFrom(f), n = f.len() - from;
+                    if (n < 6 || n % 2 != 0) return false;
+                    for (int i = 0; i < n; i++) if ((f.digit(from + i) % 2 == 1) != (i < n / 2)) return false;
                     return true;
-                }).explain(Why.parity());
+                }).explain(Why.lastEightParity());
         list.add(DIGIT_PATTERNS, "rocky-road", "Rocky road", "At least three peaks: digits higher than both neighbors",
                 "685,187.86", f -> {
                     int peaks = 0;
@@ -422,6 +424,11 @@ final class DigitPatternCategories {
         return f.digit(i) * 10 + f.digit(i + 1);
     }
 
+    /** The k-th pair (0 to 3) of the last eight digits: on a nine-digit roll the first digit is left out. */
+    private static int pair8(RollFacts f, int k) {
+        return pair(f, Why.eightFrom(f) + 2 * k);
+    }
+
     /** Some {@code k} digits in a row read the same forwards and backwards. */
     private static boolean palindromeInside(RollFacts f, int k) {
         for (int start = 0; start + k <= f.len(); start++) {
@@ -468,19 +475,19 @@ final class DigitPatternCategories {
     private static void addTierFillers(CategoryList list) {
         list.add(DIGIT_PATTERNS, "loopy", "Loopy", "Every digit has a closed loop: only 0, 6, 8 and 9 (three digits or more)",
                 "98,890.80", f -> f.len() >= 3 && f.allDigits(d -> d == 0 || d == 6 || d == 8 || d == 9)).explain(Why.everyDigit("0, 6, 8 or 9", x -> x == 0 || x == 6 || x == 8 || x == 9));
-        list.add(DIGIT_PATTERNS, "pair-steps", "Pair steps", "Read in pairs, they go up or down by the same step: 12|24|36|48",
+        list.add(DIGIT_PATTERNS, "pair-steps", "Pair steps", "The last eight digits read in pairs go up or down by the same step: 12|24|36|48",
                 "122,436.48", f -> {
-                    if (f.len() != 8) return false;
-                    int step = pair(f, 2) - pair(f, 0);
-                    return step != 0 && pair(f, 4) - pair(f, 2) == step && pair(f, 6) - pair(f, 4) == step;
-                }).explain(Why.pairs());
+                    if (f.len() < 8) return false;
+                    int step = pair8(f, 1) - pair8(f, 0);
+                    return step != 0 && pair8(f, 2) - pair8(f, 1) == step && pair8(f, 3) - pair8(f, 2) == step;
+                }).explain(Why.lastEightPairs());
         java.util.Set<Integer> squares = java.util.Set.of(0, 1, 4, 9, 16, 25, 36, 49, 64, 81);
-        list.add(DIGIT_PATTERNS, "square-tiles", "Square tiles", "Read in pairs, every pair is a perfect square: 25|64|81|09",
+        list.add(DIGIT_PATTERNS, "square-tiles", "Square tiles", "The last eight digits read in pairs are all perfect squares: 25|64|81|09",
                 "256,481.09", f -> {
-                    if (f.len() != 8) return false;
-                    for (int i = 0; i < 8; i += 2) if (!squares.contains(pair(f, i))) return false;
+                    if (f.len() < 8) return false;
+                    for (int k = 0; k < 4; k++) if (!squares.contains(pair8(f, k))) return false;
                     return true;
-                }).explain(Why.pairs());
+                }).explain(Why.lastEightPairs());
         list.add(DIGIT_PATTERNS, "three-six-nine", "Three six nine", "Every digit is 3, 6 or 9 (three digits or more)",
                 "96,993.69", f -> f.len() >= 3 && f.allDigits(d -> d == 3 || d == 6 || d == 9)).explain(Why.everyDigit("3, 6 or 9", x -> x == 3 || x == 6 || x == 9));
     }
@@ -517,8 +524,8 @@ final class DigitPatternCategories {
                 }).explain(Why.finish(3));
         list.add(DIGIT_PATTERNS, "bookend-sevens", "Bookend sevens", "Starts and ends with a 7", "7,312.07",
                 f -> f.len() >= 2 && f.digit(0) == 7 && f.last() == 7).explain(Why.ends(1));
-        list.add(DIGIT_PATTERNS, "steep-downhill", "Steep downhill", "Eight digits, each smaller than the one before", "976,532.10",
-                f -> f.len() == 8 && strictly(f.digits(), -1)).explain(Why.steps());
+        list.add(DIGIT_PATTERNS, "steep-downhill", "Steep downhill", "Eight or more digits, each smaller than the one before", "976,532.10",
+                f -> f.len() >= 8 && strictly(f.digits(), -1)).explain(Why.steps());
         list.add(DIGIT_PATTERNS, "steep-uphill", "Steep uphill", "Seven or eight digits, each bigger than the one before", "13,456.89",
                 f -> f.len() >= 7 && strictly(f.digits(), 1)).explain(Why.steps());
     }
@@ -534,11 +541,13 @@ final class DigitPatternCategories {
     // ---------------------------------------------------------------- even-step fillers, batch 2 (added 2026-12-19)
 
     private static void addEvenStepFillersTwo(CategoryList list) {
-        list.add(DIGIT_PATTERNS, "lucky-ticket", "Lucky ticket", "Eight digits, and the first four add up to the same as the last four",
+        list.add(DIGIT_PATTERNS, "lucky-ticket", "Lucky ticket", "Of the last eight digits, the first four add up to the same as the last four",
                 "123,443.21", f -> {
-                    if (f.len() != 8) return false;
-                    return f.digit(0) + f.digit(1) + f.digit(2) + f.digit(3) == f.digit(4) + f.digit(5) + f.digit(6) + f.digit(7);
-                }).explain(Why.halves());
+                    if (f.len() < 8) return false;
+                    int o = Why.eightFrom(f);
+                    return f.digit(o) + f.digit(o + 1) + f.digit(o + 2) + f.digit(o + 3)
+                            == f.digit(o + 4) + f.digit(o + 5) + f.digit(o + 6) + f.digit(o + 7);
+                }).explain(Why.lastEightHalves());
         list.add(DIGIT_PATTERNS, "double-start", "Double start", "Starts with a double, like 44", "44,190.27",
                 f -> f.len() >= 2 && f.digit(0) == f.digit(1)).explain(Why.start(2));
     }
@@ -564,13 +573,13 @@ final class DigitPatternCategories {
 
     private static void addEyeCatchers(CategoryList list) {
         list.add(DIGIT_PATTERNS, "next-in-line", "Next in line",
-                "The whole part's two comma groups are next-door numbers, like 245,246", "245,246.18",
-                f -> f.whole() >= 100_000 && Math.abs(f.whole() / 1000 - f.whole() % 1000) == 1).explain(Why.groups());
+                "The whole part's last two comma groups are next-door numbers, like 245,246", "245,246.18",
+                f -> f.whole() >= 100_000 && Math.abs(f.whole() / 1000 % 1000 - f.whole() % 1000) == 1).explain(Why.groups());
         list.add(DIGIT_PATTERNS, "shuffled-twin", "Shuffled twin",
-                "The whole part's two comma groups use the same digits in a different order, like 845,458", "845,458.31",
+                "The whole part's last two comma groups use the same digits in a different order, like 845,458", "845,458.31",
                 f -> {
                     if (f.whole() < 100_000) return false;
-                    char[] high = Long.toString(f.whole() / 1000).toCharArray();
+                    char[] high = String.format("%03d", f.whole() / 1000 % 1000).toCharArray();
                     char[] low = String.format("%03d", f.whole() % 1000).toCharArray();
                     if (java.util.Arrays.equals(high, low)) return false;
                     java.util.Arrays.sort(high);

@@ -477,7 +477,7 @@ class CategoriesTest {
         assertTrue(is("power-of-two-floor", "65,536.48"));
         assertTrue(is("factorial-floor", "5,040.17"));
         assertTrue(is("fibonacci-start", "211,235.69"));
-        assertTrue(is("golden-cut", "-618,040.51"));
+        assertTrue(is("golden-cut", "-3,090,140.51"));      // within 125 of 3,090,169.94
         assertTrue(is("rough-estimate", "120,000.00"));
         assertFalse(is("rough-estimate", "100,000.00"));      // one digit before the zeros
         assertFalse(is("rough-estimate", "123,400.00"));      // four digits
@@ -511,7 +511,7 @@ class CategoriesTest {
         assertTrue(is("ocean-floor", "-35,876.00"));
         assertTrue(is("moon-orbit", "363,300.00"));
         assertTrue(is("marathon-run", "42,195.00"));
-        assertTrue(is("halfway-there", "509,999.00"));
+        assertTrue(is("halfway-there", "2,549,999.00"));
         assertTrue(is("three-cubed", "999.00"));
         assertTrue(is("three-sevens", "70,717.25"));
         assertFalse(is("three-sevens", "77,717.25"));      // four 7s
@@ -752,5 +752,48 @@ class CategoriesTest {
         assertTrue(is("amicable", "947,835.00"));              // its partner is 1,125,765
         assertTrue(is("amicable", "998,104.00"));              // its partner is 1,043,096
         assertFalse(is("amicable", "998,105.00"));
+    }
+
+    /** Since the range became ±5,000,000.00: rules that need eight digits also work on nine-digit rolls. */
+    @Test
+    void nineDigitRollsReadTheLastEight() {
+        // Pair and half rules leave the millions digit out and read the last eight.
+        assertTrue(is("lucky-ticket", "4,123,443.21"));        // 1+2+3+4 = 4+3+2+1
+        assertFalse(is("lucky-ticket", "1,123,443.20"));
+        assertTrue(is("climbing-pairs", "3,141,542.69"));      // 14|15|42|69
+        assertTrue(is("falling-pairs", "1,664,022.07"));
+        assertTrue(is("pair-steps", "1,122,436.48"));
+        assertTrue(is("square-tiles", "4,256,481.09"));
+        assertTrue(is("ten-pairs", "1,823,764.19"));
+        assertTrue(is("stutter", "3,220,033.55"));
+        assertTrue(is("lottery-ticket", "2,341,310.30"));
+        assertTrue(is("split-personality", "2,153,146.80"));
+        assertTrue(is("double-steps", "4,112,233.44"));
+        // Order rules use all eight or nine digits.
+        assertTrue(is("sudoku-row", "1,234,567.89"));          // 1 to 9, each once
+        assertTrue(is("scrambled-staircase", "1,234,567.89"));
+        assertFalse(is("scrambled-staircase", "2,345,678.90")); // 0 and 2 to 9: no 1, so not a run
+        assertTrue(is("no-repeats", "1,234,567.80"));
+        assertTrue(is("narrow-band", "3,423,232.24"));
+        assertTrue(is("middle-run", "1,255,555.14"));
+        // Comma groups: the last two.
+        assertTrue(is("next-in-line", "1,245,246.18"));
+        assertFalse(is("next-in-line", "1,245,247.18"));
+        assertTrue(is("shuffled-twin", "3,845,458.31"));
+    }
+
+    @Test
+    void sizesFollowTheNewRange() {
+        assertTrue(is("six-figures", "482,019.55"));
+        assertFalse(is("six-figures", "1,482,019.55"));       // seven figures
+        assertFalse(is("six-figures", "82,019.55"));
+        assertTrue(is("the-edge", "-5,000,000.00"));
+        assertFalse(is("the-edge", "1,000,000.00"));
+        assertTrue(is("final-step", "4,999,999.47"));
+        assertFalse(is("final-step", "999,999.47"));
+        assertTrue(is("high-roller", "2,500,000.00"));
+        assertFalse(is("high-roller", "2,499,999.99"));
+        assertTrue(is("bullseye", "-2,500,004.99"));
+        assertFalse(is("bullseye", "2,500,005.01"));
     }
 }

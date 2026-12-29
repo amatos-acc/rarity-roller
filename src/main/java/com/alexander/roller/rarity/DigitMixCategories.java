@@ -121,8 +121,8 @@ final class DigitMixCategories {
                     return pairs >= 3;
                 }).explain(Why.tally(c -> c == 2));
         list.add(DIGIT_MIX, "four-flavors", "Four flavors", "Exactly four different digits", "1,212.34", f -> differentDigits(f) == 4).explain(Why.tally());
-        list.add(DIGIT_MIX, "sudoku-row", "Sudoku row", "Eight digits, all different, and no 0s", "918,273.64",
-                f -> f.len() == 8 && f.count(0) == 0 && differentDigits(f) == 8).explain(Why.sorted());
+        list.add(DIGIT_MIX, "sudoku-row", "Sudoku row", "Eight or nine digits, all different, and no 0s", "918,273.64",
+                f -> f.len() >= 8 && f.count(0) == 0 && differentDigits(f) == f.len()).explain(Why.sorted());
         list.add(DIGIT_MIX, "four-nines", "Four nines", "At least four 9s", "9,199.95", f -> f.count(9) >= 4).explain(Why.count(9));
         list.add(DIGIT_MIX, "four-zeros", "Four zeros", "Exactly four 0s", "100,200.31", f -> f.count(0) == 4).explain(Why.count(0));
         list.add(DIGIT_MIX, "fifty-five", "Fifty-five", "Digits add up to exactly 55", "99,997.93", f -> f.sum() == 55).explain(Why.digitSum());

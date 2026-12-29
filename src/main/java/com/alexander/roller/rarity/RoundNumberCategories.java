@@ -146,13 +146,14 @@ final class RoundNumberCategories {
 
     private static void addEvenStepFillersThree(CategoryList list) {
         Object[][] marks = {
-                {12, "dozen-mark", "Dozen mark", "The whole part is a multiple of 12, any decimals", "1,440.75"},
-                {360, "turns-mark", "Turns mark", "The whole part is a multiple of 360 (full turns), any decimals", "720.15"},
-                {365, "years-mark", "Years mark", "The whole part is a multiple of 365 (whole years in days), any decimals", "730.50"},
+                {12, "dozen-mark", "Dozen mark", "The whole part is a multiple of 12 (12 or more), any decimals", "1,440.75"},
+                {360, "turns-mark", "Turns mark", "The whole part is a multiple of 360 (full turns, 360 or more), any decimals", "720.15"},
+                {365, "years-mark", "Years mark", "The whole part is a multiple of 365 (whole years in days, 365 or more), any decimals", "730.50"},
         };
         for (Object[] row : marks) {
             int n = (int) row[0];
-            list.add(ROUND_NUMBERS, (String) row[1], (String) row[2], (String) row[3], (String) row[4], f -> f.whole() % n == 0)
+            // 0 is a multiple of everything, so 0.xx doesn't count, as with Ten mark.
+            list.add(ROUND_NUMBERS, (String) row[1], (String) row[2], (String) row[3], (String) row[4], f -> f.whole() >= n && f.whole() % n == 0)
                     .explain(Why.divides(Why.Source.WHOLE_PART, n));
         }
         Object[][] wholes = {

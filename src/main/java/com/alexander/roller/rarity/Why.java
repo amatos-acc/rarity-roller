@@ -396,35 +396,95 @@ final class Why {
     static Explainer halves() {
         return (f, out) -> {
             showDigits(f, out);
-            if (f.len() % 2 != 0) {
-                out.line("There are " + word(f.len()) + " digits, an odd number, so they can't split into two equal halves.");
-                return;
-            }
-            int h = f.len() / 2, first = 0, second = 0;
-            for (int i = 0; i < h; i++) { first += f.digit(i); second += f.digit(i + h); }
-            out.markRange(0, h).markOther(h, f.len());
-            out.line("First half: " + spaced(f, 0, h) + " (adds up to " + first + ").");
-            out.line("Second half: " + spaced(f, h, f.len()) + " (adds up to " + second + ").");
+            halvesFrom(f, 0, out);
         };
+    }
+
+    /** Splits the digits from {@code from} on into two halves and adds each half up. */
+    private static void halvesFrom(RollFacts f, int from, Explainer.Steps out) {
+        int n = f.len() - from;
+        if (n % 2 != 0) {
+            out.line("There are " + word(n) + " digits, an odd number, so they can't split into two equal halves.");
+            return;
+        }
+        int h = n / 2, first = 0, second = 0;
+        for (int i = 0; i < h; i++) { first += f.digit(from + i); second += f.digit(from + i + h); }
+        out.markRange(from, from + h).markOther(from + h, f.len());
+        out.line("First half: " + spaced(f, from, from + h) + " (adds up to " + first + ").");
+        out.line("Second half: " + spaced(f, from + h, f.len()) + " (adds up to " + second + ").");
     }
 
     /** Reads the digits in pairs: 14 | 15 | 42 | 69. */
     static Explainer pairs() {
-        return (f, out) -> {
-            StringJoiner j = new StringJoiner(" | ");
-            for (int i = 0; i < f.len(); i += 2) j.add(f.digits().substring(i, Math.min(i + 2, f.len())));
-            out.line("Read in pairs: " + j + ".");
-        };
+        return (f, out) -> readPairs(f, 0, out);
+    }
+
+    /** Reads the digits from {@code from} on in pairs. */
+    private static void readPairs(RollFacts f, int from, Explainer.Steps out) {
+        StringJoiner j = new StringJoiner(" | ");
+        for (int i = from; i < f.len(); i += 2) j.add(f.digits().substring(i, Math.min(i + 2, f.len())));
+        out.line("Read in pairs: " + j + ".");
     }
 
     /** Reads the digits in pairs and adds each pair up. */
     static Explainer pairSums() {
-        return pairs().then((f, out) -> {
-            StringJoiner j = new StringJoiner(", ");
-            for (int i = 0; i + 1 < f.len(); i += 2) {
-                j.add(f.digit(i) + " + " + f.digit(i + 1) + " = " + (f.digit(i) + f.digit(i + 1)));
+        return (f, out) -> addPairs(f, 0, out);
+    }
+
+    /** Reads the digits from {@code from} on in pairs, then adds each pair up. */
+    private static void addPairs(RollFacts f, int from, Explainer.Steps out) {
+        readPairs(f, from, out);
+        StringJoiner j = new StringJoiner(", ");
+        for (int i = from; i + 1 < f.len(); i += 2) {
+            j.add(f.digit(i) + " + " + f.digit(i + 1) + " = " + (f.digit(i) + f.digit(i + 1)));
+        }
+        out.line("Each pair added up: " + j + ".");
+    }
+
+    // ---------- Rules that read the last eight digits ----------
+    // Pair and half rules need an even number of digits. A roll of 1,000,000 or more has nine
+    // (seven in the whole part, two decimals), so these rules leave its first digit out and
+    // read the last eight. Players can check by covering the first digit.
+
+    /** Where the last eight digits start: 1 on a nine-digit roll, otherwise 0. */
+    static int eightFrom(RollFacts f) {
+        return f.len() == 9 ? 1 : 0;
+    }
+
+    /** On a nine-digit roll, says that its first digit is left out. */
+    static Explainer lastEight() {
+        return (f, out) -> {
+            if (eightFrom(f) > 0) {
+                out.line("Only the last eight digits count, so the first digit, " + f.digit(0) + ", is left out.");
             }
-            out.line("Each pair added up: " + j + ".");
+        };
+    }
+
+    /** Pairs, reading the last eight digits of a nine-digit roll. */
+    static Explainer lastEightPairs() {
+        return lastEight().then((f, out) -> readPairs(f, eightFrom(f), out));
+    }
+
+    /** Pairs added up, reading the last eight digits of a nine-digit roll. */
+    static Explainer lastEightPairSums() {
+        return lastEight().then((f, out) -> addPairs(f, eightFrom(f), out));
+    }
+
+    /** Two halves, reading the last eight digits of a nine-digit roll. */
+    static Explainer lastEightHalves() {
+        return lastEight().then((f, out) -> {
+            showDigits(f, out);
+            halvesFrom(f, eightFrom(f), out);
+        });
+    }
+
+    /** Odd or even digit by digit, reading the last eight digits of a nine-digit roll. */
+    static Explainer lastEightParity() {
+        return lastEight().then((f, out) -> {
+            int from = eightFrom(f);
+            StringJoiner j = new StringJoiner(" · ");
+            for (int i = from; i < f.len(); i++) j.add(f.digit(i) + (f.digit(i) % 2 == 1 ? " odd" : " even"));
+            out.line("Digit by digit: " + j + ".");
         });
     }
 

@@ -51,16 +51,16 @@ final class GameCategories {
     }
 
     private static void addCardsAndBoards(CategoryList list) {
-        list.add(GAMES, "lottery-ticket", "Lottery ticket", "Read in pairs, four different lottery numbers from 01 to 49: 34|13|10|30",
+        list.add(GAMES, "lottery-ticket", "Lottery ticket", "The last eight digits read in pairs are four different lottery numbers from 01 to 49: 34|13|10|30",
                 "341,310.30", f -> {
-                    if (f.len() != 8) return false;
+                    if (f.len() < 8) return false;
                     Set<Integer> picked = new HashSet<>();
-                    for (int i = 0; i < 8; i += 2) {
+                    for (int i = Why.eightFrom(f); i < f.len(); i += 2) {
                         int ball = f.digit(i) * 10 + f.digit(i + 1);
                         if (ball < 1 || ball > 49 || !picked.add(ball)) return false;
                     }
                     return true;
-                }).explain(Why.pairs());
+                }).explain(Why.lastEightPairs());
         addWholeIn(list, "blackjack", "Blackjack", "The whole part is 21", "21.46", 21);
         list.add(GAMES, "grandmaster", "Grandmaster", "The whole part is a grandmaster chess rating, 2,500 to 2,899", "2,534.03",
                 f -> f.whole() >= 2_500 && f.whole() <= 2_899).explain(Why.wholePart());
