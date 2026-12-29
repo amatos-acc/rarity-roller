@@ -600,6 +600,9 @@ const SOUNDS = {
     pad([48, 55, 60, 67], 0.3, 0.02, 2.5, 1, 1.5, 1);
     whoosh(3.5, 7, 300, 6000, 0.12, 1);
     noise({ at: 3.5, gain: 0.12, attack: 6, hold: 0.5, release: 1, type: 'bandpass', freq: 300, to: 3000, q: 1.5 });
+    // Each scene shrinking to a point of light: a falling shimmer and a soft chime.
+    [6.85, 10.55, 17.6].forEach(t => { whoosh(t - 0.6, 0.8, 4000, 600, 0.05, 2); bell(note(96), t, 0.04, 2.4); bell(note(103), t + 0.08, 0.025, 2.4); });
+    [88, 93, 100].forEach((n, i) => bell(note(n), 14.4 + i * 0.16, 0.035, 2.2));   // "you are here"
     tone({ at: 11, freq: 41, to: 55, gain: 0.18, attack: 2, hold: 4, release: 2 });
     pad([36, 43, 48, 55, 62], 11, 0.03, 2, 4, 2, 1);
     for (let i = 0; i < 30; i++) bell(note(pick([84, 86, 88, 91, 93, 95])), 16.8 + i * 0.09, 0.02, 1.4);

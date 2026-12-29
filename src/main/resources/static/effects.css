@@ -1358,3 +1358,61 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
   80%  { opacity: .5; filter: blur(2px); }
   100% { transform: translate(var(--tx), var(--ty)) rotate(var(--turn)) scale(0); opacity: 0; filter: blur(4px); }
 }
+
+/* ---------- Stage 5: Infinite's zoom out ---------- */
+/* The card (you) shrinks and drifts aside at each step out, then comes back for the finale. */
+@keyframes zoomout {
+  0%          { transform: none; animation-timing-function: ease-in-out; }
+  6%, 17.6%   { transform: translate(22vw, 20vh) scale(.5); animation-timing-function: ease-in-out; }
+  22%, 37.7%  { transform: translate(-27vw, 22vh) scale(.4); animation-timing-function: ease-in-out; }
+  42%, 66.8%  { transform: translate(-28vw, 24vh) scale(.3); animation-timing-function: ease-in-out; }
+  71%, 90%    { transform: translate(0, 22vh) scale(.22); animation-timing-function: ease-in-out; }
+  100%        { transform: none; }
+}
+.scene { width: 0; height: 0; animation: collapse var(--life) forwards; }
+@keyframes collapse { 0% { opacity: 0; transform: scale(1.4); } 12% { opacity: 1; transform: scale(1.12); animation-timing-function: linear; }
+                      70% { opacity: 1; transform: scale(.92); animation-timing-function: cubic-bezier(.6, 0, .9, .4); }
+                      93% { opacity: 1; transform: scale(.015); } 100% { opacity: 0; transform: scale(0); } }
+.globe { transform: translate(-50%, -50%); filter: drop-shadow(0 0 40px rgba(110, 180, 255, .5)); }
+.globe svg { display: block; width: 100%; overflow: visible; }
+.globe .roll { animation: roll 40s linear infinite; }
+.globe .clouds { animation: roll 26s linear infinite; }
+.moon-orbit { border-radius: 50%; transform: translate(-50%, -50%) rotate(-30deg); animation: turnorbit 7s linear infinite; }
+@keyframes turnorbit { from { transform: translate(-50%, -50%) rotate(-30deg); } to { transform: translate(-50%, -50%) rotate(330deg); } }
+.gmoon { left: 50%; top: 0; transform: translate(-50%, -50%); }
+.gmoon svg { display: block; width: 100%; }
+.sun { width: var(--s); height: var(--s); border-radius: 50%; transform: translate(-50%, -50%);
+       background: radial-gradient(circle at 40% 38%, #fffbe8, #ffe27a 35%, #ffab2e 70%, #e0640e);
+       box-shadow: 0 0 30px 8px rgba(255, 200, 90, .8), 0 0 90px 30px rgba(255, 150, 40, .45), 0 0 180px 60px rgba(255, 120, 30, .2); }
+.sun::before { content: ''; position: absolute; inset: -110%; border-radius: 50%; animation: turn 30s linear infinite;
+               background: repeating-conic-gradient(rgba(255, 220, 140, .35) 0 3deg, transparent 3deg 14deg);
+               -webkit-mask: radial-gradient(circle, #000 25%, transparent 68%); mask: radial-gradient(circle, #000 25%, transparent 68%); }
+.sorbit2 { width: calc(var(--r) * 2); height: calc(var(--r) * 2); border-radius: 50%; border: 1px solid rgba(190, 210, 255, .3); }
+.planet.ringed::after { content: ''; position: absolute; left: -70%; top: 30%; width: 240%; height: 40%; border-radius: 50%;
+                        border: 2px solid rgba(240, 220, 170, .85); transform: rotate(-18deg); box-shadow: 0 0 4px rgba(240, 220, 170, .6); }
+.belt { border-radius: 50%; transform: translate(-50%, -50%); animation: turnorbit 60s linear infinite;
+        background: repeating-conic-gradient(rgba(200, 185, 160, .85) 0 .5deg, transparent .5deg 2.3deg, rgba(170, 160, 140, .6) 2.3deg 2.7deg, transparent 2.7deg 4deg);
+        -webkit-mask: radial-gradient(circle, transparent 46.5%, #000 47.5%, #000 49%, transparent 50%); mask: radial-gradient(circle, transparent 46.5%, #000 47.5%, #000 49%, transparent 50%); }
+.comet { width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px 3px #bfe6ff; transform: translate(-50%, -50%); }
+.comet::after { content: ''; position: absolute; right: 4px; top: 50%; width: 140px; height: 3px; transform-origin: right center; transform: translateY(-50%) rotate(13deg);
+                background: linear-gradient(90deg, transparent, rgba(190, 230, 255, .8)); border-radius: 2px; }
+.mway { width: var(--s); height: var(--s); background: center / 100% 100% no-repeat; opacity: 0; animation: flyout var(--life) forwards; }
+@keyframes flyout { 0% { opacity: 0; transform: translate(-50%, -50%) scale(5) rotate(-40deg); }
+                    10% { opacity: 1; }
+                    45% { transform: translate(-50%, -50%) scale(1) rotate(0deg); animation-timing-function: linear; }
+                    75% { opacity: 1; transform: translate(-50%, -50%) scale(.94) rotate(6deg); animation-timing-function: cubic-bezier(.6, 0, .9, .4); }
+                    93% { opacity: 1; transform: translate(-50%, -50%) scale(.012) rotate(90deg); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(0); } }
+.here-dot { width: 10px; height: 10px; border-radius: 50%; background: #ffe08a; transform: translate(-50%, -50%); box-shadow: 0 0 10px 3px #ffb03b; }
+.here-label { transform: translate(0, -50%); white-space: nowrap; font: 600 .95rem/1 system-ui, sans-serif; letter-spacing: .1em; color: #ffe9b0;
+              text-shadow: 0 0 8px #000, 0 0 2px #000; padding-bottom: 8px; border-bottom: 1px solid #ffe08a; }
+.here-label::after { content: ''; position: absolute; left: -18px; bottom: -32px; width: 1px; height: 32px; background: #ffe08a; transform-origin: bottom; transform: rotate(-30deg); }
+.mini-gal { width: var(--s); height: var(--s); background: center / 100% 100% no-repeat; opacity: 0; animation: minigal2 var(--life) linear var(--delay) forwards; }
+@keyframes minigal2 { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--tilt)) scale(.3, .18); }
+                      8% { opacity: 1; transform: translate(-50%, -50%) rotate(calc(var(--tilt) + 8deg)) scale(.8, .45); }
+                      85% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) rotate(calc(var(--tilt) + 70deg)) scale(1, .55); } }
+.web path.pulse { stroke: #e8f0ff; stroke-width: 2.4; stroke-dasharray: .05 .95; stroke-dashoffset: 1; opacity: 0;
+                  filter: drop-shadow(0 0 5px #bcd4ff); animation: pulse-run var(--speed) linear var(--delay) infinite; }
+@keyframes pulse-run { 0% { stroke-dashoffset: 1; opacity: 1; } 100% { stroke-dashoffset: -.05; opacity: 1; } }
+/* Infinite hides the page while it zooms out (fx-cosmos on body), and fades it back. */
+main > h1, nav, #view-roll > .muted, #roll, #key-hint, #total, #best-line { transition: opacity 1.2s; }
+body.fx-cosmos :is(main > h1, nav, #view-roll > .muted, #roll, #key-hint, #total, #best-line) { opacity: 0; }

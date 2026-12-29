@@ -1607,12 +1607,13 @@ const TIER_FX = {
   },
   // Infinite (75.4 s): the whole universe, in six acts. It plays only for the top five rolls.
   //   1. Hush: the page goes black and the stars come out one by one.
-  //   2. Pulling back: the stars stream past as the view pulls away from the Earth, then the
-  //      Solar System, each one shrinking to a point.
-  //   3. The galaxy: the Milky Way spins up around the card, shrinks, and becomes one of countless
-  //      galaxies.
-  //   4. The cosmic web: threads of light join the galaxies, then every tier's colour (all 49
-  //      below this one) is pulled into the card.
+  //   2. Pulling back: the card shrinks and drifts aside at each step out. The Earth (clouds, city
+  //      lights, its Moon) and then the Solar System (the Sun, eight planets, the asteroid belt, a
+  //      comet) each shrink to a point of light.
+  //   3. The galaxy: we fly backwards out of the Milky Way, see "you are here" on one of its arms,
+  //      and it shrinks to a point among countless other galaxies.
+  //   4. The cosmic web: curved threads of light join the galaxies with pulses running along them,
+  //      then every tier's colour (all 49 below this one) is pulled into the card.
   //   5. Infinity: a flash, rings in every tier's colour, a huge ∞ traced in light, "INFINITE".
   //   6. Stillness: the stars stay a while, then fade.
   Infinite() {
@@ -1622,58 +1623,105 @@ const TIER_FX = {
     spray(back(), 320, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), s: rand(1, 3), c: pick(['#fff', '#dfe8ff', '#ffeedd']),
                                 op: rand(0.3, 1), life: T - 1500, delay: rand(300, 3800), g: 5, cls: 'starry' }));
     caption('Everything goes quiet.', 'divine', 900, 2600);
+    later(500, galaxyImage);   // drawn now, while all is quiet, ready for act 3
     // A word at the bottom of the screen for each step out, like a map's scale.
     const scale = (text, start, life) => appear(at(fx(front(), 'scale-label', {}, text), '50%', null), start, 500, life - 1000, 500);
-    // Act 2: pulling back. Stars stream outward faster and faster as the view pulls away.
+    // Act 2: pulling back. Stars stream outward faster and faster as the view pulls away, and the
+    // card (you) shrinks and drifts aside at each step out, so each new scene has the middle.
     later(3500, () => {
       spray(back(), 260, i => {
         const a = rand(0, 2 * Math.PI), d0 = rand(10, 160);
         return { x: c.x + Math.cos(a) * d0, y: c.y + Math.sin(a) * d0, dx: Math.cos(a) * far, dy: Math.sin(a) * far,
                  s: rand(1.5, 3.5), c: '#e8f0ff', life: rand(900, 1500), delay: (i / 260) ** 0.7 * 7000, g: 6, s0: 0.4, s1: 1.6, cls: 'inward' };
       });
-      const earth = at(fx(back(), 'earth', { '--life': ms(3600) }), c.x, c.y);
-      earth.style.setProperty('--s', px(Math.min(innerWidth, innerHeight) * 0.9));
+      move('zoomout 19.9s linear');
+      document.body.classList.add('fx-cosmos');   // the page fades away, leaving only space and the card
+    });
+    const small = Math.min(innerWidth, innerHeight);
+    // A scene: everything in it shrinks together into one point, which then flares and is gone.
+    const scene = (start, life) => {
+      const box = at(fx(back(), 'scene', { '--life': ms(life) }), c.x, c.y);
+      later(start + life * 0.93, () => { glow(back(), c.x, c.y, { c: '#fff', s: 70, life: 700 }); ring(back(), c.x, c.y, { c: '#cfe0ff', to: 6, life: 700, w: 2 }); });
+      return box;
+    };
+    // The Earth, with its Moon going round it.
+    later(3500, () => {
+      const box = scene(3500, 3600), g = small * 0.62;
+      const earth = at(fx(box, 'globe'), 0, 0);
+      earth.style.width = px(g);
+      earth.innerHTML = ART.globe();
+      const orbit = at(fx(box, 'moon-orbit'), 0, 0);
+      orbit.style.width = orbit.style.height = px(g * 1.55);
+      const moon = fx(orbit, 'gmoon');
+      moon.style.width = px(g * 0.16);
+      moon.innerHTML = ART.moon();
     });
     scale('the Earth', 3700, 3200);
+    // The Solar System: the Sun and its corona, eight planets on their orbits (Saturn with rings),
+    // the asteroid belt, and a comet going by.
     later(7000, () => {
-      [[0.5, 9, '#c9b79c', 3], [0.75, 14, '#ffcf8a', 5], [1, 15, '#6fb7ff', 7], [1.3, 11, '#ff7b5c', 9],
-       [1.9, 30, '#e8c08f', 14], [2.5, 26, '#f2dca6', 20]].forEach(([k, size, color, speed], i) => {
-        const r = Math.min(innerWidth, innerHeight) * 0.16 * k;
-        const orbit = at(fx(back(), 'sorbit', { '--r': px(r), '--life': ms(3800), '--delay': ms(i * 80) }), c.x, c.y);
-        fx(orbit, 'planet', { '--s': px(size), '--c': color, '--speed': speed / 2 + 's' });
+      const box = scene(7000, 3800), R = small * 0.068;
+      const sun = at(fx(box, 'sun'), 0, 0);
+      sun.style.setProperty('--s', px(R * 1.3));
+      [[1, 4, '#c9b79c', 2], [1.4, 7, '#ffcf8a', 3.4], [1.85, 8, '#6fb7ff', 5], [2.3, 6, '#ff7b5c', 7],
+       [3.4, 20, '#e8c08f', 12], [4.15, 17, '#f2dca6', 17, true], [4.85, 12, '#9fe6f0', 24], [5.45, 12, '#5a7dff', 30]].forEach(([k, size, color, speed, ringed]) => {
+        const orbit = at(fx(box, 'sorbit2', { '--r': px(R * k) }), 0, 0);
+        orbit.style.transform = 'translate(-50%, -50%) rotate(' + rand(0, 360).toFixed(0) + 'deg)';
+        fx(orbit, 'planet' + (ringed ? ' ringed' : ''), { '--s': px(size), '--c': color, '--speed': speed / 2 + 's', '--r': px(R * k) });
       });
-      glow(back(), c.x, c.y, { c: '#fff2c0', s: 200, life: 3800, peak: 0.8 });
+      const belt = at(fx(box, 'belt'), 0, 0);
+      belt.style.width = belt.style.height = px(R * 2.85 * 2);
+      const comet = fx(box, 'comet');
+      run(600, 3000, t => { at(comet, -small * 0.75 + t * small * 1.3, -small * 0.42 + t * small * 0.3); });
     });
     scale('the Solar System', 7200, 3400);
-    // Act 3: the galaxy spins up, shrinks to a speck, and countless others appear.
+    // Act 3: the Milky Way. We fly out of it backwards: stars all round at first, then the whole
+    // galaxy with a marker where the Sun is, then it too shrinks to a point.
     later(11000, () => {
-      const g = at(fx(back(), 'galaxy', { '--life': ms(7600), '--delay': '0ms' }), c.x, c.y);
-      g.style.setProperty('--s', px(Math.max(innerWidth, innerHeight) * 2.2));   // big enough that the arms reach past the card
-      quake(3, 4000);
+      const box = at(fx(back(), 'mway', { '--life': ms(7600) }), c.x, c.y);
+      box.style.setProperty('--s', px(small * 0.95));
+      box.style.backgroundImage = 'url(' + galaxyImage() + ')';
+      quake(3, 3000);
+      later(7600 * 0.93, () => glow(back(), c.x, c.y, { c: '#fff', s: 90, life: 800 }));
+    });
+    later(14400, () => {   // "you are here", on an arm two thirds of the way out
+      const a = -0.6, r = small * 0.95 * 0.5 * 0.6, hx = c.x + Math.cos(a) * r, hy = c.y + Math.sin(a) * r;
+      appear(at(fx(back(), 'here-dot'), hx, hy), 0, 300, 2600, 400);
+      appear(at(fx(back(), 'here-label', {}, 'you are here'), hx + 18, hy - 46), 150, 400, 2400, 400);
+      ring(back(), hx, hy, { c: '#ffe08a', to: 3, life: 1200, w: 2 });
     });
     scale('the Milky Way', 11300, 4800);
     const galaxies = Array.from({ length: 34 }, () => [rand(innerWidth * 0.04, innerWidth * 0.96), rand(innerHeight * 0.06, innerHeight * 0.94)]);
     later(16800, () => {
+      const image = 'url(' + galaxyImage() + ')';
       galaxies.forEach(([x, y], i) => {
-        const el = at(fx(back(), 'galaxy mini', { '--life': ms(T - 16800 - 9000 - i * 60), '--delay': ms(i * 60) }), x, y);
-        el.style.setProperty('--s', px(rand(36, 110)));
+        const el = at(fx(back(), 'mini-gal', { '--life': ms(T - 16800 - 9000 - i * 60), '--delay': ms(i * 60) }), x, y);
+        el.style.setProperty('--s', px(rand(70, 170)));
         el.style.setProperty('--tilt', rand(0, 360) + 'deg');
+        el.style.backgroundImage = image;
+        el.style.filter = 'brightness(1.7) hue-rotate(' + rand(-40, 40).toFixed(0) + 'deg)';
       });
     });
     scale('the observable universe', 17200, 7400);
-    // Act 4: the cosmic web joins the galaxies, then every tier is pulled into the card.
+    // Act 4: the cosmic web. Curved threads of light join the galaxies, and pulses run along them.
     later(19600, () => {
       const web = screenSvg(back(), 'web');
       galaxies.forEach(([x, y], i) => {
-        const near = galaxies.map((p, j) => [Math.hypot(p[0] - x, p[1] - y), j]).sort((a, b) => a[0] - b[0]).slice(1, 3);
-        for (const [, j] of near) {
+        const near = galaxies.map((p, j) => [Math.hypot(p[0] - x, p[1] - y), j]).sort((a, b) => a[0] - b[0]).slice(1, 4);
+        for (const [d, j] of near) {
           if (j < i) continue;
-          web.appendChild(svg('path', { d: 'M' + x + ' ' + y + ' L' + galaxies[j][0] + ' ' + galaxies[j][1], pathLength: 1,
-                                        style: '--delay:' + ms(rand(0, 2400)) }));
+          const [x2, y2] = galaxies[j], bend = rand(-0.35, 0.35) * d;
+          const mx = (x + x2) / 2 - (y2 - y) / d * bend, my = (y + y2) / 2 + (x2 - x) / d * bend;
+          const path = 'M' + x.toFixed(1) + ' ' + y.toFixed(1) + ' Q' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1);
+          const delay = rand(0, 2400);
+          web.appendChild(svg('path', { d: path, pathLength: 1, style: '--delay:' + ms(delay) }));
+          web.appendChild(svg('path', { d: path, pathLength: 1, class: 'pulse', style: '--delay:' + ms(delay + 1400) + ';--speed:' + rand(1.2, 2.4).toFixed(2) + 's' }));
         }
+        glow(back(), x, y, { c: '#9fc0ff', s: 40, life: 5600, delay: rand(0, 2400), peak: 0.7 });
       });
       appear(web, 0, 300, 5400, 900);
     });
+    later(T - 3400, () => document.body.classList.remove('fx-cosmos'));   // the page returns as the dark lifts
     later(23400, () => {
       const all = [...BAD_TIERS].reverse().concat(TIERS.slice(0, -1));   // every tier below Infinite, worst first
       const gap = 2250 / all.length;   // all within 2.25 s
@@ -2418,6 +2466,49 @@ Object.assign(TIER_FX, {
   },
 });
 
+// ---------- Infinite's galaxy ----------
+let fxGalaxy = null;
+
+/**
+ * A picture of a spiral galaxy, drawn once on a canvas and kept: a bright yellow core, four
+ * spiral arms of blue-white stars with pink star-forming knots, dark dust lanes along the arms,
+ * and a faint haze. Returns it as an image URL for CSS.
+ */
+function galaxyImage() {
+  if (fxGalaxy) return fxGalaxy;
+  const n = 900, canvas = document.createElement('canvas'), g = canvas.getContext('2d'), mid = n / 2;
+  canvas.width = canvas.height = n;
+  const haze = g.createRadialGradient(mid, mid, 0, mid, mid, mid);
+  haze.addColorStop(0, 'rgba(255,236,200,.5)'); haze.addColorStop(0.35, 'rgba(150,160,230,.16)'); haze.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = haze; g.fillRect(0, 0, n, n);
+  const arm = (k, i) => { const t = Math.random() ** 0.8 * 3.6, a = k * Math.PI / 2 + t * 1.25, r = 26 + t * 104;
+    const spread = 10 + t * 9; return [mid + Math.cos(a) * r + (Math.random() - 0.5) * spread * 2, mid + Math.sin(a) * r + (Math.random() - 0.5) * spread * 2]; };
+  for (let i = 0; i < 9000; i++) {
+    const [x, y] = arm(i % 4, i);
+    g.fillStyle = Math.random() < 0.75 ? 'rgba(200,215,255,' + (0.3 + Math.random() * 0.6).toFixed(2) + ')' : 'rgba(255,240,210,.7)';
+    const size = Math.random() < 0.97 ? 1.2 : 2.6;
+    g.fillRect(x, y, size, size);
+  }
+  for (let i = 0; i < 140; i++) {   // pink knots where stars are being born
+    const [x, y] = arm(i % 4, i), knot = g.createRadialGradient(x, y, 0, x, y, 7);
+    knot.addColorStop(0, 'rgba(255,150,200,.7)'); knot.addColorStop(1, 'rgba(255,120,180,0)');
+    g.fillStyle = knot; g.fillRect(x - 7, y - 7, 14, 14);
+  }
+  g.strokeStyle = 'rgba(20,10,20,.45)'; g.lineWidth = 5;   // dust lanes on the inside of each arm
+  for (let k = 0; k < 4; k++) {
+    g.beginPath();
+    for (let t = 0.2; t < 3.2; t += 0.05) { const a = k * Math.PI / 2 + t * 1.25 - 0.18, r = 26 + t * 104; g.lineTo(mid + Math.cos(a) * r, mid + Math.sin(a) * r); }
+    g.stroke();
+  }
+  const core = g.createRadialGradient(mid, mid, 0, mid, mid, 110);
+  core.addColorStop(0, 'rgba(255,252,240,1)'); core.addColorStop(0.2, 'rgba(255,226,170,.9)'); core.addColorStop(0.6, 'rgba(255,200,140,.25)'); core.addColorStop(1, 'rgba(255,200,140,0)');
+  g.fillStyle = core; g.fillRect(0, 0, n, n);
+  // A short blob: link, not a data: URL: a megabyte of text in every element's style is slow to parse.
+  fxGalaxy = canvas.toDataURL();
+  canvas.toBlob(blob => { fxGalaxy = URL.createObjectURL(blob); });
+  return fxGalaxy;
+}
+
 // ---------- Oblivion's swallowed page ----------
 // Oblivion pulls real parts of the page into its vortex (the title, the tabs, the Roll button).
 // They are not effect elements, so every one is listed here and always put back afterwards.
@@ -2517,6 +2608,7 @@ function clearFx() {
   for (const el of document.querySelectorAll('.fx')) el.remove();
   for (const el of document.querySelectorAll('.fx-card, .fx-number, .dg')) el.style.animation = '';
   for (const el of unswallow()) el.style.animation = '';   // Oblivion: put the page back
+  document.body.classList.remove('fx-cosmos');             // Infinite: and this one too
   if (typeof stopSound === 'function') stopSound();
 }
 

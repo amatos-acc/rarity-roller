@@ -544,6 +544,53 @@ const ART = {
       + '<circle cx="50" cy="50" r="49.4" fill="none" stroke="url(#' + air + ')" stroke-width="1.6"/></svg>';
   },
 
+  /**
+   * Infinite: the Earth from space, lit from the left. Blue oceans, green and tan continents, ice
+   * at the poles, clouds drifting a little faster than the land, a night side on the right where
+   * city lights glow, and a thin blue atmosphere. Land, clouds and lights each roll round as one
+   * tile drawn three times, like Primordial's world.
+   */
+  globe() {
+    const clip = uid('clip'), sea = uid('sea'), night = uid('night'), limb = uid('limb'), air = uid('air'), dark = uid('dark'), land = uid('land');
+    const shapes = [
+      'M8 18 C14 11 27 11 31 18 C33 24 27 28 25 33 C23 38 19 40 16 44 C13 39 9 33 7 27 Z',
+      'M20 48 C26 45 31 51 29 60 C27 70 23 79 20 85 C17 76 15 64 17 54 Z',
+      'M45 19 C51 14 58 16 61 23 C57 26 53 26 50 30 C47 28 45 24 45 19 Z',
+      'M47 35 C56 32 65 37 65 46 C63 56 59 66 54 73 C50 64 47 54 45 45 Z',
+      'M60 15 C72 9 89 11 95 20 C93 28 85 32 77 34 C70 36 64 30 60 23 Z',
+      'M79 61 C86 58 93 61 93 68 C89 73 82 73 79 68 Z'];
+    let lights = '';
+    [[16, 25, 9], [22, 60, 5], [52, 24, 9], [55, 50, 6], [74, 24, 11], [86, 66, 3]].forEach(([x, y, n]) => {
+      for (let i = 0; i < n; i++) lights += '<circle cx="' + r1(x + between(-6, 6)) + '" cy="' + r1(y + between(-5, 5)) + '" r="' + r1(between(0.35, 0.8)) + '"/>';
+    });
+    let clouds = '';
+    for (let i = 0; i < 11; i++) {   // each cloud band is a few soft wisps, thick in the middle
+      const x = between(0, 100), y = between(10, 90);
+      for (let k = 0; k < 4; k++) {
+        const w = between(5, 12), wx = x + between(-5, 5), wy = y + between(-3, 3);
+        clouds += '<path d="M' + r1(wx) + ' ' + r1(wy) + ' q' + r1(w / 2) + ' ' + r1(between(-2.5, 2.5)) + ' ' + r1(w) + ' ' + r1(between(-1.5, 1.5)) + '" stroke-width="' + r1(between(0.5, 1.6)) + '" opacity="' + between(0.35, 0.8).toFixed(2) + '"/>';
+      }
+    }
+    const tile = inner => [-100, 0, 100].map(x => '<g transform="translate(' + x + ' 0)">' + inner + '</g>').join('');
+    return '<svg viewBox="0 0 100 100" overflow="visible"><defs><clipPath id="' + clip + '"><circle cx="50" cy="50" r="50"/></clipPath>'
+      + radial(sea, [[0, '#9fdcff'], [0.3, '#3d8fe0'], [0.7, '#174d9e'], [1, '#0a2456']], 0.3, 0.32, 0.8)
+      + linear(land, [[0, '#7cbf5a'], [0.5, '#4f9a3e'], [1, '#c9b27a']], 0, 0, 1, 1)
+      + radial(night, [[0, 'rgba(0,0,0,0)'], [0.42, 'rgba(0,0,0,0)'], [0.6, 'rgba(2,6,20,.7)'], [0.8, 'rgba(2,6,20,.93)'], [1, 'rgba(2,6,20,.97)']], 0.26, 0.38, 0.95)
+      + radial(dark, [[0, '#000'], [0.45, '#000'], [0.62, '#fff'], [1, '#fff']], 0.26, 0.38, 0.95)
+      + '<mask id="' + dark + 'm"><circle cx="50" cy="50" r="50" fill="url(#' + dark + ')"/></mask>'
+      + radial(limb, [[0, 'rgba(0,0,0,0)'], [0.8, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,20,.5)']])
+      + linear(air, [[0, 'rgba(200,235,255,.95)'], [0.5, 'rgba(110,180,255,.35)'], [0.8, 'rgba(80,140,255,0)']], 0, 0, 1, 1)
+      + '</defs><circle cx="50" cy="50" r="53" fill="rgba(90,160,255,.18)"/><g clip-path="url(#' + clip + ')">'
+      + '<circle cx="50" cy="50" r="50" fill="url(#' + sea + ')"/>'
+      + '<g class="roll" fill="url(#' + land + ')">' + tile(shapes.map(d => '<path d="' + d + '"/>').join('')) + '</g>'
+      + '<ellipse cx="50" cy="2" rx="40" ry="7" fill="#f4faff"/><ellipse cx="50" cy="98" rx="44" ry="8" fill="#f4faff"/>'
+      + '<g class="roll clouds" fill="none" stroke="#fff" stroke-linecap="round">' + tile(clouds) + '</g>'
+      + '<circle cx="50" cy="50" r="50" fill="url(#' + night + ')"/>'
+      + '<g mask="url(#' + dark + 'm)"><g class="roll" fill="#ffd27a">' + tile(lights) + '</g></g>'
+      + '<circle cx="50" cy="50" r="50" fill="url(#' + limb + ')"/></g>'
+      + '<circle cx="50" cy="50" r="49.5" fill="none" stroke="url(#' + air + ')" stroke-width="1.6"/></svg>';
+  },
+
   /** Majestic: a long herald's trumpet pointing right, with a purple banner hanging from it
       that carries a gold fleur-de-lis and a gold fringe. */
   trumpet() {
