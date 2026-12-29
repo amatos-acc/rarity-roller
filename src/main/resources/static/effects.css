@@ -1450,11 +1450,15 @@ body.fx-cosmos :is(main > h1, nav, #view-roll > .muted, #roll, #key-hint, #total
 /* ---------- Zenith: the summit climb ---------- */
 /* The card (you) steps back to the foot of the mountain, climbs (2.3 s to 22.3 s), stands small on
    the peak, and grows when the light hits it (27.3 s). */
+@keyframes zstep { 0%, 100% { rotate: 0deg; } 25% { rotate: -2deg; } 75% { rotate: 2deg; } }
 @keyframes climbcard {
   0%          { transform: none; animation-timing-function: ease-in-out; }
-  5%, 50%     { transform: translate(0, 18vh) scale(.42); animation-timing-function: ease-in-out; }
-  52.5%, 64.5% { transform: translate(0, 10vh) scale(.46); animation-timing-function: cubic-bezier(.3, 1.3, .6, 1); }
-  66.5%       { transform: scale(1.05); }
+  4%          { transform: translate(0, 19.5vh) scale(.4, .44); animation-timing-function: ease-out; }   /* lands with a squash */
+  5%, 50%     { transform: translate(0, 18vh) scale(.42); animation-timing-function: cubic-bezier(.3, 1.35, .6, 1); }
+  52.5%, 63.8% { transform: translate(0, 10vh) scale(.46); animation-timing-function: ease-in; }
+  64.5%       { transform: translate(0, 11vh) scale(.47, .42); animation-timing-function: cubic-bezier(.2, .9, .3, 1.2); }   /* a crouch before it grows */
+  66.5%       { transform: scale(1.06, 1.04); animation-timing-function: ease-in-out; }
+  67.3%       { transform: scale(.98, 1.01); animation-timing-function: ease-in-out; }
   68%, 100%   { transform: none; }
 }
 .zsky { inset: 0; }
@@ -1464,18 +1468,28 @@ body.fx-cosmos :is(main > h1, nav, #view-roll > .muted, #roll, #key-hint, #total
 .zstrip .dawnlit { opacity: 0; }
 .zstrip .dawnlit.on { animation: dawnlit 5s ease-in-out forwards; }
 @keyframes dawnlit { to { opacity: .55; } }
-.zmark { transform: translate(-50%, -50%); padding: 6px 12px; white-space: nowrap; font: 700 13px/1 system-ui, sans-serif; letter-spacing: .14em;
-         text-transform: uppercase; color: var(--c); background: linear-gradient(#4c5058, #2a2d32); border: 2px solid rgba(255, 255, 255, .1);
-         border-radius: 4px; box-shadow: 0 4px 8px rgba(0, 0, 0, .55); filter: brightness(.5) saturate(.4); }
-.zmark::after { content: ''; position: absolute; left: 50%; top: 100%; width: 5px; height: 20px; background: #24272c; transform: translateX(-50%); }
-.zmark.lit { animation: zlit .7s ease-out forwards; }
-@keyframes zlit { 0% { filter: brightness(2.2); } 100% { filter: none; border-color: var(--c); box-shadow: 0 0 16px var(--c), 0 4px 8px rgba(0, 0, 0, .55); } }
+/* Each tier marker is a hand-lettered wooden signpost, a little crooked, dim until the card
+   passes; then it pops (overshooting and settling) and fills with its tier's colour. */
+.zmark { transform: translate(-50%, -50%) rotate(var(--r)); padding: 6px 13px 5px; white-space: nowrap; font: italic 700 15px/1 Georgia, serif; letter-spacing: .06em;
+         color: #2a1c14; background: linear-gradient(#d2a676, #b0814f); border: 2.5px solid #221a2e; border-radius: 4px 9px 5px 8px;
+         box-shadow: inset 0 -3px 0 rgba(60, 35, 20, .3), 2px 3px 0 rgba(34, 26, 46, .45); filter: brightness(.55) saturate(.6); }
+.zmark::after { content: ''; position: absolute; left: 50%; top: 100%; width: 6px; height: 22px; background: #8a5f38; border: 2px solid #221a2e; border-top: 0;
+                transform: translateX(-50%); z-index: -1; }
+.zmark.lit { animation: zlit .8s cubic-bezier(.3, 1.6, .5, 1) forwards; }
+@keyframes zlit {
+  0%   { filter: brightness(1.6); transform: translate(-50%, -50%) rotate(var(--r)) scale(1); }
+  35%  { transform: translate(-50%, -50%) rotate(calc(var(--r) * -1)) scale(1.3); }
+  100% { filter: none; transform: translate(-50%, -50%) rotate(var(--r)) scale(1.08);
+         background: linear-gradient(color-mix(in srgb, var(--c) 70%, #f3ecda), color-mix(in srgb, var(--c) 85%, #6a4a2a));
+         box-shadow: inset 0 -3px 0 rgba(60, 35, 20, .3), 2px 3px 0 rgba(34, 26, 46, .45), 0 0 18px var(--c); }
+}
 .mist { width: var(--s); height: calc(var(--s) * .5); border-radius: 50%; opacity: 0;
         background: radial-gradient(ellipse, rgba(236, 240, 248, .8), rgba(236, 240, 248, 0) 70%); animation: mistfall var(--life) linear var(--delay) forwards; }
 @keyframes mistfall { 0% { opacity: 0; transform: translate(-50%, -110vh); } 15%, 85% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, 60vh); } }
 .zsun { width: var(--s); height: var(--s); border-radius: 50%; transform: translate(-50%, -50%);
-        background: radial-gradient(circle, #fffbe8, #ffe8a0 45%, #ffbe5a 68%, rgba(255, 150, 60, 0) 71%);
-        box-shadow: 0 0 80px 30px rgba(255, 200, 110, .55), 0 0 220px 100px rgba(255, 150, 70, .3); }
+        box-shadow: 0 0 80px 20px rgba(255, 210, 130, .4), 0 0 220px 80px rgba(255, 160, 80, .22); }
+.zsun svg { position: absolute; left: 50%; top: 50%; width: 220%; height: 220%; translate: -50% -50%; animation: zsunspin 90s linear infinite; }
+@keyframes zsunspin { to { rotate: 360deg; } }
 .zbeam { width: var(--w); height: calc(var(--h) * 1.15); transform-origin: top center; opacity: 0;
          background: linear-gradient(90deg, transparent, rgba(255, 246, 215, .4) 50%, transparent);
          -webkit-mask-image: linear-gradient(rgba(0, 0, 0, .2), #000 70%, transparent); mask-image: linear-gradient(rgba(0, 0, 0, .2), #000 70%, transparent);
@@ -1488,7 +1502,8 @@ body.fx-cosmos :is(main > h1, nav, #view-roll > .muted, #roll, #key-hint, #total
                 animation-name: title-infinite; animation-timing-function: ease-out; }
 .zflag { width: 0; height: var(--h); transform: translateY(-100%); }
 .zflag .pole { position: absolute; left: -3px; top: 0; width: 6px; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #8a6a2a, #f6dc8a, #8a6a2a);
-               box-shadow: 0 0 10px rgba(255, 220, 140, .7); transform-origin: bottom; animation: pole-drop .45s cubic-bezier(.5, 0, .9, .5) forwards; }
+               box-shadow: 0 0 10px rgba(255, 220, 140, .7); transform-origin: bottom; animation: pole-drop .45s cubic-bezier(.5, 0, .9, .5) forwards, pole-wobble 1.3s ease-out .45s; }
+@keyframes pole-wobble { 0% { transform: rotate(0); } 15% { transform: rotate(7deg); } 35% { transform: rotate(-4deg); } 55% { transform: rotate(2deg); } 75% { transform: rotate(-1deg); } 100% { transform: rotate(0); } }
 @keyframes pole-drop { from { transform: translateY(-110vh); } to { transform: none; } }
 .zflag .cloth { position: absolute; left: 3px; top: 6px; height: 64px; padding: 0 26px 0 18px; display: flex; align-items: center;
                 background: linear-gradient(90deg, #b8860b, #ffd76a 40%, #e8a92e); clip-path: polygon(0 0, 100% 0, 88% 50%, 100% 100%, 0 100%);

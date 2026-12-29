@@ -34,6 +34,23 @@ function wakeAudio() {
   }
 }
 
+/**
+ * The audio time a sound's "at" counts from: now, or, while a later part of a score is being
+ * scheduled, the moment the score started (so that part lines up exactly with the rest).
+ */
+let anchor = null;
+const clock = () => anchor ?? audio.currentTime;
+/**
+ * Schedules part of a score a little later (after ms), counting its times from now. A long
+ * score sets up hundreds of notes, and doing them all at once stalls the page for a frame or
+ * two just as the effect starts; the far-off notes can wait.
+ */
+function soundLater(ms, part) {
+  const base = audio.currentTime, mine = bus;
+  later(ms, () => { if (bus !== mine) return;   // skipped or replaced meanwhile
+    anchor = base; try { part(); } finally { anchor = null; } });
+}
+
 /** Plays the tier's sound, if it has one and sound is on. */
 function playSound(tier) {
   if (!soundOn || !audio || !SOUNDS[tier]) return;
@@ -83,7 +100,7 @@ function envelope(gainNode, t0, peak, attack, hold, release) {
 function tone({ at = 0, freq, to, type = 'sine', gain = 0.2, attack = 0.01, hold = 0, release = 0.5,
                 filter, vibrato = 0, rate = 5.5 }) {
   [at, attack, hold, release] = slowed(at, attack, hold, release);
-  const t0 = audio.currentTime + at;
+  const t0 = clock() + at;
   const end = t0 + attack + hold + release;
   const osc = audio.createOscillator();
   osc.type = type;
@@ -123,7 +140,7 @@ function noise({ at = 0, gain = 0.2, attack = 0.01, hold = 0, release = 0.5,
     const data = noiseBuffer.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   }
-  const t0 = audio.currentTime + at;
+  const t0 = clock() + at;
   const end = t0 + attack + hold + release;
   const src = audio.createBufferSource();
   src.buffer = noiseBuffer;
@@ -156,7 +173,7 @@ const pluck = (n, at, gain = 0.1, release = 1.2) => tone({ at, freq: note(n), ty
 function voice(n, at, gain = 0.05, hold = 2.2) {
   let attack, release;
   [at, attack, hold, release] = slowed(at, 0.9, hold, 1.8);
-  const t0 = audio.currentTime + at;
+  const t0 = clock() + at;
   const end = t0 + attack + hold + release;
   const osc = audio.createOscillator();
   osc.type = 'sawtooth';
@@ -607,6 +624,7 @@ const SOUNDS = {
     const plan = zenithPlan(), z = plan.zones.map(t => t / 1000), sec = t => t / 1000, [c0, c1] = plan.climb.map(sec);
     noise({ at: 0, gain: 0.08, attack: 1.2, hold: 1.2, release: 1.2, type: 'bandpass', freq: 400, to: 700, q: 1 });
     pad([38, 45, 50, 57], 0.3, 0.02, 1.6, 1.2, 1, 1);
+    soundLater(150, () => {   // the climb, set up a moment later
     for (let t = c0 + 0.3; t < c1; t += 0.6) timpani(t, 0.18 + 0.25 * (t - c0) / (c1 - c0));   // the climb, step by step
     for (let i = 0; i < 5; i++) for (let k = 0; k < 3; k++) tone({ at: c0 + 0.6 + i * 0.8 + k * 0.05, freq: 4600, gain: 0.02, attack: 0.004, release: 0.03 });
     [[c0 + 2, 71], [c0 + 2.4, 67]].forEach(([at, n]) => tone({ at, freq: note(n), gain: 0.04, attack: 0.05, hold: 0.2, release: 0.4 }));   // an owl
@@ -621,6 +639,8 @@ const SOUNDS = {
     // A note for each tier marker, climbing four octaves of a five-note scale.
     plan.markAt.forEach((tm, i) => { const step = Math.floor(i * 20 / plan.markAt.length);
       pluck(43 + 12 * Math.floor(step / 5) + [0, 2, 4, 7, 9][step % 5], sec(tm), 0.035, 0.9); });
+    });
+    soundLater(400, () => {   // the summit, set up a moment later
     choir([50, 57, 62, 66, 69, 74], z[3] + 0.3, 0.04, 5);   // dawn
     [50, 57, 62, 66].forEach(n => brass(n, 22.6, 2.2, 0.05));   // the sun rises
     boom(24.75, 0.5, 0.8);   // the flag strikes the peak
@@ -639,6 +659,7 @@ const SOUNDS = {
     timpani(27.7, 0.6);
     for (let i = 0; i < 49; i++) pop(29 + i * 0.175, 0.07 + i * 0.002);   // a firework for every tier
     pad([50, 57, 62, 66, 73], 37.5, 0.025, 1, 1.8, 2.2, 2);
+    });
   },
   // Infinite: a hush and the stars appearing (high bells), a rising rush as the view pulls back,
   // a deep slow drone for the galaxy, a shimmer as the web lights up, one rising note for each of

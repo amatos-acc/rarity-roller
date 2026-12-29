@@ -26,6 +26,91 @@ function radial(id, stops, cx = 0.5, cy = 0.5, r = 0.5) {
 const glowFilter = (id, blur = 2) => '<filter id="' + id + '" x="-100%" y="-100%" width="300%" height="300%">'
   + '<feGaussianBlur stdDeviation="' + blur + '" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
 
+
+// ---------- Storybook brushes (Zenith) ----------
+// Zenith is painted like a picture book: ink outlines and watercolour washes instead of clean
+// shapes. Three tricks make code-drawn shapes look hand-made:
+//   * wobble: every point is nudged by smooth noise (a value that wanders gently rather than
+//     jumping), so lines waver like a hand, and corners are rounded off with curves;
+//   * ink: each line is drawn twice, slightly apart and at different widths, so it thickens and
+//     thins like a pen;
+//   * wash: each shape is laid down as a few see-through layers, each wobbled a little
+//     differently, so the paint is darker where they overlap and the edges look soft and uneven,
+//     like watercolour that bled into the paper. (This costs nothing per frame, unlike a blur
+//     or displacement filter, which would have to repaint the whole mountain as it moves.)
+const INK = '#221a2e';
+
+/** Smooth noise: a function of x that wanders between -1 and 1 and changes gently as x does. */
+function smoothNoise() {
+  const v = Array.from({ length: 97 }, () => Math.random() * 2 - 1);
+  return x => { const i = Math.floor(x), f = x - i, s = f * f * (3 - 2 * f);
+    const a = v[((i % 97) + 97) % 97], b = v[(((i + 1) % 97) + 97) % 97]; return a + (b - a) * s; };
+}
+/** Path data through points [[x, y], ...], each nudged by up to wob pixels, with soft curves. */
+function brush(pts, wob = 3, closed = true) {
+  const n = smoothNoise(), q = pts.map(([x, y], i) => [x + n(i * 0.8) * wob, y + n(i * 0.8 + 40) * wob]);
+  const mid = (a, b) => r1((a[0] + b[0]) / 2) + ' ' + r1((a[1] + b[1]) / 2);
+  if (q.length < 3) return 'M' + q.map(p => r1(p[0]) + ' ' + r1(p[1])).join(' L');
+  let d = closed ? 'M' + mid(q[q.length - 1], q[0]) : 'M' + r1(q[0][0]) + ' ' + r1(q[0][1]);
+  const last = closed ? q.length : q.length - 1;
+  for (let i = closed ? 0 : 1; i < last; i++) d += ' Q' + r1(q[i][0]) + ' ' + r1(q[i][1]) + ' ' + mid(q[i], q[(i + 1) % q.length]);
+  return closed ? d + ' Z' : d + ' L' + r1(q[q.length - 1][0]) + ' ' + r1(q[q.length - 1][1]);
+}
+/** An ink line along path data d: a main stroke and a thinner second pass beside it. */
+function ink(d, w = 2, op = 0.85, color = INK) {
+  return '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" opacity="' + op + '"/>'
+       + '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="' + r1(w * 0.55) + '" stroke-linecap="round" opacity="' + r1(op * 0.5)
+       + '" transform="translate(' + r1(between(-1.2, 1.2)) + ' ' + r1(between(0.4, 1.4)) + ')"/>';
+}
+/** A watercolour wash over points: a solid base, then see-through layers with looser edges. */
+function wash(pts, fill, wob = 4, layers = 2, op = 0.35) {
+  let out = '<path d="' + brush(pts, wob * 0.5) + '" fill="' + fill + '"/>';
+  for (let k = 1; k <= layers; k++) out += '<path d="' + brush(pts, wob * (1 + k)) + '" fill="' + fill + '" opacity="' + op + '" stroke="' + fill + '" stroke-opacity=".5" stroke-width="2"/>';
+  return out;
+}
+/** Points around a lumpy blob (a rock, a puff) of radius r at (x, y), flatter if squash < 1. */
+function blob(x, y, r, k = 9, squash = 0.75, lump = 0.25) {
+  return Array.from({ length: k }, (_, i) => { const a = (i / k) * 2 * Math.PI, m = 1 + between(-lump, lump);
+    return [x + Math.cos(a) * r * m, y + Math.sin(a) * r * m * squash]; });
+}
+/** A storybook pine at (x, y) (its foot), t tall: stacked drooping tiers with an ink outline. */
+function storyPine(x, y, t, fill, shade) {
+  let out = '<path d="M' + r1(x - t * 0.03) + ' ' + r1(y) + ' l0 ' + r1(-t * 0.14) + ' l' + r1(t * 0.06) + ' 0 l0 ' + r1(t * 0.14) + '" fill="#4a3424" stroke="' + INK + '" stroke-width="1.2"/>';
+  const tiers = 3 + Math.round(Math.random());
+  for (let k = 0; k < tiers; k++) {
+    const base = y - t * 0.12 - k * t * 0.22, top = base - t * 0.42, w = t * (0.36 - k * 0.07) * between(0.9, 1.1);
+    const pts = [[x, top], [x - w * 0.55, base - t * 0.12], [x - w, base], [x - w * 0.4, base + t * 0.05], [x, base - t * 0.01], [x + w * 0.4, base + t * 0.05], [x + w, base], [x + w * 0.55, base - t * 0.12]];
+    const d = brush(pts, t * 0.015);
+    out += '<path d="' + d + '" fill="' + fill + '"/>'
+         + '<path d="' + brush([[x, top], [x - w * 0.55, base - t * 0.12], [x - w, base], [x - w * 0.4, base + t * 0.05], [x - w * 0.05, base]], t * 0.015) + '" fill="' + shade + '" opacity=".55"/>'
+         + '<path d="' + d + '" fill="none" stroke="' + INK + '" stroke-width="' + r1(Math.max(1, t * 0.018)) + '" stroke-linejoin="round" opacity=".8"/>';
+  }
+  return out;
+}
+/**
+ * A small set of hand-varied pines drawn once, for an SVG's defs, and copies of them placed
+ * by <use>: each copy only says which pine, where, how tall and whether it is flipped, so a forest
+ * of a hundred trees costs a hundredth of drawing them all. key names the set in one drawing.
+ */
+function pineSet(key, fills, shade, variants = 5) {
+  let defs = '';
+  for (let k = 0; k < variants; k++) defs += '<g id="' + key + '-' + k + '">' + storyPine(0, 0, 100, fills[k % fills.length], shade) + '</g>';
+  return defs;
+}
+function pineAt(key, x, y, t, variants = 5) {
+  const k = Math.floor(Math.random() * variants), sx = (Math.random() < 0.5 ? -1 : 1) * t / 100;
+  return '<use href="#' + key + '-' + k + '" transform="translate(' + r1(x) + ' ' + r1(y) + ') scale(' + sx.toFixed(3) + ' ' + (t / 100).toFixed(3) + ')"/>';
+}
+/** A few short parallel ink strokes: the hatching a storybook artist uses for shadow. */
+function hatch(x, y, n, len, color = INK, op = 0.45) {
+  let out = '';
+  for (let i = 0; i < n; i++) {
+    const sx = x + i * len * 0.32, sy = y + between(-2, 2);
+    out += '<path d="M' + r1(sx) + ' ' + r1(sy) + ' q' + r1(len * 0.2) + ' ' + r1(len * 0.3) + ' ' + r1(len * 0.45) + ' ' + r1(len * 0.85) + '" fill="none" stroke="' + color + '" stroke-width="1.3" stroke-linecap="round" opacity="' + op + '"/>';
+  }
+  return out;
+}
+
 const ART = {
   // ---------- Good tiers ----------
 
@@ -673,126 +758,152 @@ const ART = {
   },
 
   /**
-   * Zenith: the mountain, as one tall strip w by h pixels (the climb scrolls it down past the
-   * card), with the summit at the top: the peak's tip at peakY, under the card. It fills the middle
-   * of the window, leaving sky at the sides for the far ranges. From the bottom: a dark pine forest,
-   * storm-dark rock, ice with blue crevasses, snowfields and a snow cap. Rock strata run across
-   * it, the left face is in shadow and the right face catches the moonlight. Near the top is a sea
-   * of soft clouds (night-coloured, with a dawn-lit copy in .dawnlit to fade in) that the peak rises
-   * out of. A winding trail runs up the middle. ih is the window height, which sets each zone.
+   * Zenith: the mountain, painted like a picture book, as one tall strip w by h pixels (the climb
+   * scrolls it down past the card), with the summit at the top: the peak's tip at peakY, under the
+   * card. From the bottom: clumps of storybook pines, storm-grey boulders, blue ice with inked
+   * cracks, snowfields and a cream snow cap (the paper colour). Ink outlines, watercolour washes,
+   * hatching on the shadowed left face and a pale moonlit wash on the right. Near the top, a sea of
+   * scalloped storybook clouds (with a dawn-lit copy in .dawnlit to fade in). ih is the window
+   * height, which sets each zone.
    */
-  mountain(w, h, ih, peakY) {
-    const body = uid('mtn'), moon = uid('moonlit'), mid = w / 2;
-    const half = y => Math.min(w * 0.38, (y - peakY) * 0.95);   // half the mountain's width at height y
-    let left = '', right = '', rightUp = '';
-    for (let y = h; y >= peakY; y -= 24) {
-      const jag = y > peakY + 40 ? between(-12, 12) : 0, p = 'L' + r1(mid + half(y) - jag) + ' ' + r1(y) + ' ';
-      left += 'L' + r1(mid - half(y) + jag) + ' ' + r1(y) + ' ';
-      right = p + right;   // the right edge from the top down (for the outline)
-      rightUp += p;        // and from the bottom up (for the lit face)
-    }
-    const outline = 'M' + r1(mid - half(h)) + ' ' + h + ' ' + left + 'L' + mid + ' ' + r1(peakY) + ' ' + right + 'Z';
-    let ridge = '';
-    for (let y = peakY; y <= h; y += 60) ridge += ' L' + r1(mid + Math.sin(y / 170) * 26 + 6) + ' ' + r1(y);
-    const shade = 'M' + r1(mid - half(h)) + ' ' + h + ' ' + left + 'L' + mid + ' ' + r1(peakY) + ridge + ' Z';   // the shadowed left face
-    const lit = 'M' + mid + ' ' + r1(peakY) + ridge + ' ' + rightUp + 'Z';   // the moonlit right face
+  mountain(w, h, ih, peakY) {   // returns { lower, upper() }: the lower half's drawing, and a function that draws the upper half
+    const body = uid('mtn'), mid = w / 2, n = smoothNoise();
+    const half = y => Math.min(w * 0.38, (y - peakY) * 0.95);
+    const edge = (y, side) => mid + side * (half(y) + (y > peakY + 40 ? n(y / 90 + (side > 0 ? 50 : 0)) * 22 : 0));
+    const left = [], right = [];
+    for (let y = h + 20; y >= peakY + 24; y -= 64) { left.push([edge(y, -1), y]); right.unshift([edge(y, 1), y]); }
+    const outline = [...left, [mid, peakY], ...right];
+    const ridge = [];
+    for (let y = peakY; y <= h; y += 70) ridge.push([mid + Math.sin(y / 170) * 26 + 6, y]);
     const stop = (y, c) => '<stop offset="' + Math.min(1, Math.max(0, y / h)).toFixed(4) + '" stop-color="' + c + '"/>';
     const onSlope = (y, k) => mid + between(-k, k) * half(y);
-    let strata = '', trees = '', rocks = '', ice = '', snow = '', trail = 'M' + mid + ' ' + h;
-    for (let i = 0; i < 220; i++) {   // rock strata: short slanting strokes across the face
-      const y = between(peakY + 30, h), x = onSlope(y, 0.92), l = between(20, 70), dir = x < mid ? -1 : 1;
-      strata += '<path d="M' + r1(x) + ' ' + r1(y) + ' l' + r1(dir * l) + ' ' + r1(l * 0.45) + '" stroke="rgba(0,0,0,.22)" stroke-width="' + r1(between(1.5, 3)) + '"/>';
+    const bits = [], put = (y, svgText) => bits.push([y, svgText]);   // small pieces, by height, to split between the halves
+    let art = wash(outline, 'url(#' + body + ')', 5, 2, 0.4);
+    art += wash([...left, [mid, peakY], ...ridge.slice(1)].concat([[ridge[ridge.length - 1][0], h + 20]]), 'rgba(30,28,70,.28)', 6, 1, 0.5);   // the shadowed left face
+    art += wash([[mid, peakY], ...right.slice(0, -1), ...ridge.slice(1).reverse()], 'rgba(220,230,255,.12)', 6, 1, 0.6);   // moonlight on the right
+    // The snow cap: cream paper colour, a ragged lower edge.
+    const capY = peakY + 0.3 * ih, cap = [[mid, peakY]];
+    for (let k = 12; k >= 0; k--) cap.push([mid + half(capY) * (k / 6 - 1) * 0.98, capY + (k % 2 ? 28 : -12) + between(-8, 8)]);
+    art += wash(cap, '#f3ecda', 4, 1, 0.5) + ink(brush(cap.slice(1), 3, false), 1.6, 0.55);
+    for (let i = 0; i < 45; i++) {   // hatching on the shadowed face
+      const y = between(peakY + 60, h - 40);
+      put(y, hatch(mid - half(y) * between(0.25, 0.85), y, 3 + Math.round(Math.random() * 2), between(12, 22), INK, 0.3));
     }
-    for (let i = 0; i < 110; i++) {   // pines
-      const y = between(5.5 * ih, h - 10), x = onSlope(y, 0.95), t = between(40, 110);
-      trees += '<path d="M' + r1(x) + ' ' + r1(y - t) + ' L' + r1(x - t * 0.32) + ' ' + r1(y - t * 0.45) + ' L' + r1(x - t * 0.18) + ' ' + r1(y - t * 0.45)
-             + ' L' + r1(x - t * 0.4) + ' ' + r1(y) + ' L' + r1(x + t * 0.4) + ' ' + r1(y) + ' L' + r1(x + t * 0.18) + ' ' + r1(y - t * 0.45)
-             + ' L' + r1(x + t * 0.32) + ' ' + r1(y - t * 0.45) + ' Z" fill="' + (i % 3 ? '#07120b' : '#0c1c12') + '"/>';
+    for (let i = 0; i < 26; i++) {   // soft snow strokes on the upper slopes
+      const y = between(capY, 2.4 * ih), x = onSlope(y, 0.75), l = between(40, 100);
+      put(y, '<path d="' + brush([[x - l / 2, y], [x, y + between(4, 10)], [x + l / 2, y - 2]], 3, false) + '" fill="none" stroke="#fbf7ec" stroke-width="' + r1(between(5, 9)) + '" stroke-linecap="round" opacity=".6"/>');
     }
-    for (let i = 0; i < 50; i++) {   // storm rocks
-      const y = between(3.9 * ih, 5.5 * ih), x = onSlope(y, 0.9), r = between(16, 46);
-      let d = '';
-      for (let k = 0; k < 6; k++) { const a = Math.PI + (k / 5) * Math.PI; d += (k ? 'L' : 'M') + r1(x + Math.cos(a) * r * between(0.7, 1.2)) + ' ' + r1(y + Math.sin(a) * r * between(0.5, 1)); }
-      rocks += '<path d="' + d + ' Z" fill="#1b2026" stroke="#4a5560" stroke-width="1.5"/>';
+    for (let i = 0; i < 30; i++) {   // cracks in the ice: blue wash, inked
+      const y = between(2.3 * ih, 3.9 * ih), x = onSlope(y, 0.8), l = between(40, 110), pts = [];
+      for (let k = 0; k <= 5; k++) pts.push([x + (k / 5) * l, y + between(-7, 7)]);
+      const d = brush(pts, 3, false);
+      put(y, '<path d="' + d + '" fill="none" stroke="#7fa6d6" stroke-width="7" stroke-linecap="round" opacity=".45"/>' + ink(d, 1.6, 0.7));
     }
-    for (let i = 0; i < 40; i++) {   // crevasses in the ice
-      const y = between(2.3 * ih, 3.9 * ih), x = onSlope(y, 0.85), l = between(40, 120);
-      ice += '<path d="M' + r1(x) + ' ' + r1(y) + ' q' + r1(l / 2) + ' ' + r1(between(-8, 8)) + ' ' + r1(l) + ' ' + r1(between(-4, 4)) + '" stroke="#5f8fc0" stroke-width="' + r1(between(2, 4)) + '" fill="none" stroke-linecap="round"/>';
+    for (let i = 0; i < 34; i++) {   // boulders in the storm zone
+      const y = between(3.9 * ih, 5.5 * ih), x = onSlope(y, 0.85), r = between(18, 44), pts = blob(x, y, r, 8, 0.65);
+      put(y, wash(pts, i % 2 ? '#5a6178' : '#4c5268', 3, 1, 0.4) + ink(brush(pts, 2), 2, 0.8) + hatch(x - r * 0.75, y - r * 0.2, 3, r * 0.5));
     }
-    for (let i = 0; i < 46; i++) {   // snow drifts
-      const y = between(peakY + 60, 2.4 * ih), x = onSlope(y, 0.8);
-      snow += '<ellipse cx="' + r1(x) + '" cy="' + r1(y) + '" rx="' + r1(between(30, 90)) + '" ry="' + r1(between(6, 14)) + '" fill="rgba(255,255,255,.55)"/>';
+    // Pines in clumps, painted from the top of the forest down so lower trees overlap higher ones.
+    const pines = [];
+    for (let g = 0; g < 18; g++) {
+      const cy = between(5.6 * ih, h - 60), cx = onSlope(cy, 0.8), count = 3 + Math.floor(Math.random() * 6);
+      for (let i = 0; i < count; i++) pines.push([cx + between(-70, 70), cy + between(-30, 30), between(55, 115)]);
     }
-    // The snow cap: white down from the tip to a ragged edge.
-    let cap = 'M' + mid + ' ' + r1(peakY);
-    const capY = peakY + 0.3 * ih;
-    for (let k = 0; k <= 12; k++) { const x = mid + half(capY) * (k / 6 - 1); cap += ' L' + r1(x) + ' ' + r1(capY + (k % 2 ? 26 : -10) + between(-8, 8)); }
-    cap += ' Z';
-    for (let y = h; y > peakY + 30; y -= 40) trail += ' L' + r1(mid + Math.sin(y / 120) * 46) + ' ' + r1(y);
-    let clouds = '';
-    for (let i = 0; i < 110; i++) {   // the sea of clouds: soft puffs, densest at the bottom
-      const x = between(-80, w + 80), y = 0.8 * ih + Math.sqrt(Math.random()) * 0.6 * ih, r = between(60, 150);
-      clouds += '<ellipse cx="' + r1(x) + '" cy="' + r1(y) + '" rx="' + r1(r * 1.7) + '" ry="' + r1(r * 0.55) + '"/>';
+    pines.sort((a, b) => a[1] - b[1]).forEach(([x, y, t]) => put(y, pineAt('PINES', x, y, t)));
+    // The trail: a dotted ink path winding up the middle.
+    const trail = [];
+    for (let y = h; y > peakY + 30; y -= 40) trail.push([mid + Math.sin(y / 120) * 46, y]);
+    const over = '<path d="' + brush(trail, 3, false) + '" fill="none" stroke="#3b2a20" stroke-width="4" stroke-dasharray="1 11" stroke-linecap="round" opacity=".55"/>'
+               + ink(brush(outline, 3), 2.6, 0.85);   // the mountain's ink outline, over everything
+    // The sea of clouds: scalloped storybook clouds, back to front. Each is drawn as ink circles,
+    // then the same circles filled on top, so only the cloud's outer outline stays inked.
+    const makeClouds = () => {
+    let clouds = '', dawn = '';
+    const sea = Array.from({ length: 30 }, () => [between(-120, w + 120), 0.8 * ih + Math.sqrt(Math.random()) * 0.6 * ih, between(170, 380)]).sort((a, b) => a[1] - b[1]);
+    for (const [x, y, cw] of sea) {
+      const k = 5 + Math.floor(cw / 70), puffs = [];
+      for (let i = 0; i < k; i++) { const u = i / (k - 1) - 0.5; puffs.push([x + u * cw, y - Math.cos(u * Math.PI) * cw * 0.12 + between(-6, 6), cw * between(0.13, 0.2) * (1 - Math.abs(u) * 0.6)]); }
+      const circles = (attrs, shrink = 0) => puffs.map(([px, py, r]) => '<circle cx="' + r1(px) + '" cy="' + r1(py) + '" r="' + r1(r - shrink) + '" ' + attrs + '/>').join('');
+      clouds += '<g>' + circles('fill="none" stroke="' + INK + '" stroke-width="5" opacity=".75"') + circles('fill="#cdd0e6"')
+              + puffs.map(([px, py, r]) => '<ellipse cx="' + r1(px - r * 0.15) + '" cy="' + r1(py - r * 0.3) + '" rx="' + r1(r * 0.55) + '" ry="' + r1(r * 0.35) + '" fill="#eceef8" opacity=".7"/>').join('') + '</g>';
+      dawn += circles('fill="#ffcf9e"', 3);
     }
-    const puff = uid('puff'), gold = uid('gold');
-    return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '"><defs><linearGradient id="' + body + '" x1="0" y1="0" x2="0" y2="' + h + '" gradientUnits="userSpaceOnUse">'
-      + stop(peakY, '#f4f8ff') + stop(2.2 * ih, '#c9d8e8') + stop(3.8 * ih, '#7d92a8') + stop(4.0 * ih, '#363f48') + stop(5.4 * ih, '#262d27') + stop(5.6 * ih, '#1a3324') + stop(h, '#0e1d13')
-      + '</linearGradient>'
-      + linear(moon, [[0, 'rgba(200,220,255,.22)'], [1, 'rgba(200,220,255,0)']], 0, 0, 1, 0)
-      + radial(puff, [[0, 'rgba(226,222,240,1)'], [0.55, 'rgba(214,210,232,.9)'], [1, 'rgba(214,210,232,0)']])
-      + radial(gold, [[0, 'rgba(255,214,160,1)'], [0.55, 'rgba(255,190,130,.8)'], [1, 'rgba(255,190,130,0)']]) + '</defs>'
-      + '<path d="' + outline + '" fill="url(#' + body + ')"/>'
-      + '<path d="' + cap + '" fill="#f7faff" opacity=".9"/>'
-      + strata + '<path d="' + shade + '" fill="rgba(0,0,25,.32)"/>' + '<path d="' + lit + '" fill="url(#' + moon + ')"/>'
-      + snow + ice + rocks + trees
-      + '<path d="' + trail + '" fill="none" stroke="rgba(255,240,210,.28)" stroke-width="6" stroke-dasharray="2 12" stroke-linecap="round"/>'
-      + '<g fill="url(#' + puff + ')">' + clouds + '</g><g class="dawnlit" fill="url(#' + gold + ')">' + clouds + '</g></svg>';
+    return clouds + '<g class="dawnlit">' + dawn + '</g>';
+    };
+    // Two drawings, split at the line between the storm and the ice, so the page can build the
+    // lower one (in view first) and the upper one a moment later instead of all at once. A piece
+    // near the line goes in both, so nothing is cut off at the seam.
+    const split = Math.round(3.9 * ih), grad = id => '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="' + h + '" gradientUnits="userSpaceOnUse">'
+      + stop(peakY, '#ece6d8') + stop(2.2 * ih, '#c7d2e4') + stop(3.8 * ih, '#93a7c4') + stop(4.0 * ih, '#6a7088') + stop(5.4 * ih, '#585d70') + stop(5.6 * ih, '#3f5a4e') + stop(h, '#2e463c')
+      + '</linearGradient>' + pineSet('PINES', ['#2f5a48', '#3b6a52', '#2f5a48'], '#1d3a30') + '</defs>';
+    const half2 = (y0, y1, extra) => { const id = uid('mtn'), pk = uid('pine');
+      return ('<svg width="' + w + '" height="' + (y1 - y0) + '" viewBox="0 ' + y0 + ' ' + w + ' ' + (y1 - y0) + '" style="position:absolute;left:0;top:' + y0 + 'px">' + grad(id)
+        + art.split(body).join(id) + bits.filter(([y]) => y > y0 - 160 && y < y1 + 160).map(b => b[1]).join('') + over + extra + '</svg>').split('PINES').join(pk); };
+    return { lower: half2(split, h, ''), upper: () => half2(0, split, makeClouds()) };   // the upper half is drawn when asked for
   },
 
   /**
-   * Zenith: the far mountain ranges, w by h, which slide down more slowly than the mountain so
-   * they feel far away. Three ridges, palest and highest at the back (with snowy peaks that show
-   * above the clouds at the summit), darker and lower in front.
+   * Zenith: the far mountain ranges, w by h, which slide down more slowly than the mountain.
+   * Painted as pale watercolour with no ink, the way a picture book fades distant hills: three
+   * ridges, palest and highest at the back with snowy tips, a little darker in front.
    */
   ranges(w, h, ih) {
-    const ridge = (base, rise, color, snowy) => {
-      let d = 'M-20 ' + h, peaks = '';
-      for (let x = -20; x <= w + 40; x += 60) {
-        const y = base - Math.abs(Math.sin(x / 210 + base)) * rise - between(0, rise * 0.25);
-        d += ' L' + r1(x) + ' ' + r1(y);
-        if (snowy && y < base - rise * 0.75) peaks += '<path d="M' + r1(x - 22) + ' ' + r1(y + 26) + ' L' + r1(x) + ' ' + r1(y) + ' L' + r1(x + 22) + ' ' + r1(y + 26) + ' Z" fill="#dfe6f5" opacity=".85"/>';
-      }
-      return '<path d="' + d + ' L' + (w + 40) + ' ' + h + ' Z" fill="' + color + '"/>' + peaks;
+    const ridge = (base, rise, color, snowy, inked) => {
+      const pts = [[-40, h + 20]], n = smoothNoise();
+      for (let x = -40; x <= w + 60; x += 50) pts.push([x, base - Math.abs(Math.sin(x / 210 + base)) * rise - (n(x / 140) + 1) * rise * 0.12]);
+      pts.push([w + 60, h + 20]);
+      let out = wash(pts, color, 6, 2, 0.35);
+      if (snowy) pts.forEach(([x, y], i) => {   // snow on the real peaks only (higher than both neighbours), each cap its own size
+        const prev = pts[i - 1], next = pts[i + 1];
+        if (!prev || !next || y > prev[1] || y > next[1] || y > base - rise * 0.45) return;
+        const sw = between(18, 34), sh = sw * between(0.9, 1.4);
+        out += wash([[x - sw, y + sh], [x - sw * 0.3, y + 3], [x + sw * 0.2, y + 1], [x + sw * 1.1, y + sh * 1.1], [x + sw * 0.4, y + sh * 0.7], [x - sw * 0.2, y + sh * 1.05]], '#e9e6ef', 2, 1, 0.4);
+      });
+      if (inked) out += ink(brush(pts.slice(1, -1), 3, false), 1.4, 0.35);
+      return out;
     };
     return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">'
-      + ridge(0.95 * ih, 0.28 * ih, '#2c3654', true) + ridge(1.5 * ih, 0.3 * ih, '#1d243c', true) + ridge(2.1 * ih, 0.32 * ih, '#121829', false) + '</svg>';
+      + ridge(0.95 * ih, 0.28 * ih, '#56628f', true, false) + ridge(1.5 * ih, 0.3 * ih, '#44507c', true, false) + ridge(2.1 * ih, 0.32 * ih, '#343f66', false, true) + '</svg>';
   },
 
   /**
-   * Zenith: the near foreground, w by h, dark shapes at the window's edges that rush past faster
-   * than the mountain: big pines low down, boulders in the storm, icy crags higher up. Each zone is
-   * given as [top, bottom] on this strip.
+   * Zenith: the near foreground, w by h, big inked shapes at the window's edges that rush past
+   * faster than the mountain: tall storybook pines low down, boulders in the storm, icy crags
+   * higher up. Each zone is given as [top, bottom] on this strip.
    */
   foreground(w, h, forest, storm, iceZone) {
     let shapes = '';
     const edge = () => Math.random() < 0.5 ? between(-60, w * 0.1) : between(w * 0.9, w + 60);
-    for (let i = 0; i < 26; i++) {   // pines
-      const y = between(forest[0], forest[1]), x = edge(), t = between(180, 340);
-      shapes += '<path d="M' + r1(x) + ' ' + r1(y - t) + ' L' + r1(x - t * 0.3) + ' ' + r1(y - t * 0.42) + ' L' + r1(x - t * 0.16) + ' ' + r1(y - t * 0.42)
-              + ' L' + r1(x - t * 0.4) + ' ' + r1(y) + ' L' + r1(x + t * 0.4) + ' ' + r1(y) + ' L' + r1(x + t * 0.16) + ' ' + r1(y - t * 0.42)
-              + ' L' + r1(x + t * 0.3) + ' ' + r1(y - t * 0.42) + ' Z" fill="#020604"/>';
-    }
-    const crag = (zone, n, color, stroke) => {
-      for (let i = 0; i < n; i++) {
-        const y = between(zone[0], zone[1]), x = edge(), r = between(70, 160);
-        let d = '';
-        for (let k = 0; k < 7; k++) { const a = Math.PI + (k / 6) * Math.PI; d += (k ? 'L' : 'M') + r1(x + Math.cos(a) * r * between(0.6, 1.2)) + ' ' + r1(y + Math.sin(a) * r * between(0.6, 1.3)); }
-        shapes += '<path d="' + d + ' Z" fill="' + color + '" stroke="' + stroke + '" stroke-width="2"/>';
+    const trees = Array.from({ length: 22 }, () => [edge(), between(forest[0], forest[1]), between(200, 340)]).sort((a, b) => a[1] - b[1]);
+    const key = uid('fpine');
+    trees.forEach(([x, y, t]) => { shapes += pineAt(key, x, y, t); });
+    const crag = (zone, count, fill, hatchColor) => {
+      for (let i = 0; i < count; i++) {
+        const y = between(zone[0], zone[1]), x = edge(), r = between(70, 150), pts = blob(x, y, r, 10, 1.1, 0.3);
+        shapes += wash(pts, fill, 5, 1, 0.4) + ink(brush(pts, 3), 3, 0.85) + hatch(x - r * 0.6, y - r * 0.3, 5, r * 0.45, hatchColor, 0.5);
       }
     };
-    crag(storm, 16, '#0b0e12', '#262d35');
-    crag(iceZone, 14, '#1c2a3c', '#8fb4d8');
-    return '<svg width="' + w + '" height="' + r1(h) + '" viewBox="0 0 ' + w + ' ' + r1(h) + '">' + shapes + '</svg>';
+    crag(storm, 14, '#33384c', INK);
+    crag(iceZone, 12, '#9db8d8', '#2c4466');
+    return '<svg width="' + w + '" height="' + r1(h) + '" viewBox="0 0 ' + w + ' ' + r1(h) + '"><defs>' + pineSet(key, ['#1f3a30', '#244236'], '#122620') + '</defs>' + shapes + '</svg>';
+  },
+
+  /** Zenith: a storybook sun, s across: a cream-gold disc ringed by wavy inked flames. */
+  storySun(s) {
+    const c = s / 2, R = s * 0.23;
+    let flames = '';
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * 2 * Math.PI, long = i % 2 ? 0.37 : 0.48, a0 = a - 0.19, a1 = a + 0.19;
+      const at = (ang, r) => [c + Math.cos(ang) * r, c + Math.sin(ang) * r];
+      // a flame that curls: wide at the disc, bending to one side towards its tip
+      const pts = [at(a0, R * 0.95), at(a - 0.1, s * long * 0.62), at(a + 0.05, s * long * 0.86), at(a + 0.12, s * long), at(a + 0.1, s * long * 0.7), at(a1, R * 0.95)];
+      const d = brush(pts, s * 0.006);
+      flames += '<path d="' + d + '" fill="' + (i % 2 ? '#ffb85c' : '#ffd36e') + '"/>' + ink(d, s * 0.006, 0.6);
+    }
+    const disc = blob(c, c, R, 14, 1, 0.04);
+    return '<svg viewBox="0 0 ' + s + ' ' + s + '" width="' + s + '" height="' + s + '">' + flames + wash(disc, '#ffe7a6', 3, 2, 0.45)
+      + '<ellipse cx="' + r1(c - R * 0.3) + '" cy="' + r1(c - R * 0.35) + '" rx="' + r1(R * 0.4) + '" ry="' + r1(R * 0.25) + '" fill="#fff8e0" opacity=".7"/>'
+      + ink(brush(disc, s * 0.005), s * 0.008, 0.7) + '</svg>';
   },
 
   // ---------- Bad tiers ----------

@@ -1623,18 +1623,39 @@ const TIER_FX = {
     const H = plan.H;
     // Act 1: night.
     backdrop('linear-gradient(#02040c, #0a1024 60%, #141a33)', 0, 1400, T - 2600, 1200, 1);
+    // The night sky, painted once on a canvas: watercolour blotches, sparkle stars and the Moon.
     const sky = fx(back(), 'zsky');
     sky.innerHTML = '<canvas width="' + W + '" height="' + ih + '"></canvas>';
     const g = sky.firstChild.getContext('2d');
-    for (let i = 0; i < 260; i++) { g.fillStyle = 'rgba(255,255,255,' + rand(0.3, 1).toFixed(2) + ')'; g.fillRect(rand(0, W), rand(0, ih * 0.8), rand(1, 2.2), rand(1, 2.2)); }
-    const mx = W * 0.16, my = ih * 0.15, mr = Math.min(W, ih) * 0.045, halo = g.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 4);
-    halo.addColorStop(0, 'rgba(220,230,255,.35)'); halo.addColorStop(1, 'rgba(220,230,255,0)');
+    storyWash(g, W, ih * 0.9, ['74,88,150', '96,78,150', '40,60,120', '120,130,190'], 46);
+    g.strokeStyle = '#fff4d8'; g.fillStyle = '#fff4d8'; g.lineCap = 'round';
+    for (let i = 0; i < 150; i++) {   // stars: little hand-drawn crosses and dots
+      const x = rand(0, W), y = rand(0, ih * 0.75), r = rand(1.5, 5);
+      g.globalAlpha = rand(0.5, 1);
+      if (r > 3.6) { g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r * 1.2); g.lineTo(x, y + r * 1.2); g.stroke(); }
+      else { g.beginPath(); g.arc(x, y, r * 0.4, 0, 2 * Math.PI); g.fill(); }
+    }
+    g.globalAlpha = 1;
+    const mx = W * 0.16, my = ih * 0.15, mr = Math.min(W, ih) * 0.05, halo = g.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 3.5);
+    halo.addColorStop(0, 'rgba(255,240,210,.3)'); halo.addColorStop(1, 'rgba(255,240,210,0)');
     g.fillStyle = halo; g.fillRect(mx - mr * 4, my - mr * 4, mr * 8, mr * 8);
-    g.fillStyle = '#eef2ff'; g.beginPath(); g.arc(mx, my, mr, 0, 2 * Math.PI); g.fill();   // the Moon
+    const moon = new Path2D(brush(blob(mx, my, mr, 12, 1, 0.04), mr * 0.04));   // the Moon: cream wash, craters, ink
+    g.fillStyle = '#f6eed6'; g.fill(moon);
+    g.fillStyle = 'rgba(190,175,150,.45)';
+    [[-0.3, -0.2, 0.22], [0.25, 0.15, 0.3], [-0.05, 0.45, 0.14]].forEach(([dx, dy, r]) => g.fill(new Path2D(brush(blob(mx + dx * mr, my + dy * mr, r * mr, 8, 1, 0.15), 1))));
+    g.strokeStyle = INK; g.globalAlpha = 0.75; g.lineWidth = 2.2; g.stroke(moon); g.globalAlpha = 1;
     appear(sky, 300, 1500, T - 2600, 1000);
+    // Paper: grain, faint stains and darker edges over the whole picture (but behind the card).
+    const paper = fx(back(), 'zsky');
+    paper.style.zIndex = 6;
+    paper.innerHTML = '<canvas width="' + W + '" height="' + ih + '"></canvas>';
+    storyPaper(paper.firstChild.getContext('2d'), W, ih);
+    appear(paper, 200, 1600, T - 2400, 1000, 0.9);
     document.body.classList.add('fx-cosmos');   // the page fades away (Infinite's rule)
     later(T - 800, () => document.body.classList.remove('fx-cosmos'));
-    move('climbcard ' + (T / 1000).toFixed(1) + 's linear');
+    // The card climbs (climbcard) and rocks from foot to foot as it walks (zstep, the rotate
+    // property, which adds to the transform the climb animates). 16 steps of 1.2 s = the climb.
+    move('climbcard ' + (T / 1000).toFixed(1) + 's linear, zstep 1.2s ease-in-out ' + (plan.climb[0] / 1000) + 's 16');
     caption('The summit waits.', 'divine', 500, 1900);
     // Three layers that scroll at different speeds: far ranges, the mountain, near crags.
     const layer = (cls, z, height, inner) => {
@@ -1646,13 +1667,14 @@ const TIER_FX = {
       return el;
     };
     // Built a few frames apart (each is a big drawing), the mountain first; all fade in together.
-    const strip = layer('zstrip', 3, H, ART.mountain(W, H, ih, plan.peakY));
+    const mtn = ART.mountain(W, H, ih, plan.peakY), strip = layer('zstrip', 3, H, mtn.lower);
+    later(250, () => strip.insertAdjacentHTML('afterbegin', mtn.upper()));   // the upper half, still far off-screen
     let far = null, near = null;
     later(60, () => { far = layer('zstrip', 2, plan.farH, ART.ranges(W, plan.farH, ih)); place(0); });
     later(140, () => { near = layer('zstrip', 4, plan.nearH, ART.foreground(W, plan.nearH, ...plan.nearZones)); place(0); });
     const all = [...BAD_TIERS].reverse().concat(TIERS.slice(0, TIERS.indexOf('Zenith')));   // every tier below Zenith, worst first
     all.forEach((tier, i) => {
-      const m = fx(strip, 'zmark', { '--c': colorOf(tier) }, tier);
+      const m = fx(strip, 'zmark', { '--c': colorOf(tier), '--r': rand(-5, 5).toFixed(1) + 'deg' }, tier);
       m.style.left = px(W / 2 + (i % 2 ? 1 : -1) * plan.off);
       m.style.top = px(plan.markY[i]);
       later(plan.markAt[i], () => m.classList.add('lit'));
@@ -1666,8 +1688,8 @@ const TIER_FX = {
     place(0);
     run(plan.climb[0], plan.climb[1] - plan.climb[0], t => place(plan.climb[0] + t * (plan.climb[1] - plan.climb[0])));
     // The forest: fireflies.
-    spray(front(), 70, () => ({ x: rand(0, W), y: rand(ih * 0.3, ih), dx: rand(-40, 40), dy: rand(-40, 40), s: rand(2.5, 4), c: '#d8ff8a',
-                                life: rand(1800, 3000), delay: rand(2200, plan.zones[0] - 1200), g: 14, cls: 'firefly' }));
+    later(400, () => spray(front(), 70, () => ({ x: rand(0, W), y: rand(ih * 0.3, ih), dx: rand(-40, 40), dy: rand(-40, 40), s: rand(2.5, 4), c: '#d8ff8a',
+                                life: rand(1800, 3000), delay: rand(1800, plan.zones[0] - 1600), g: 14, cls: 'firefly' })));
     // The storm: rain, wind and lightning.
     const storm = [plan.zones[0], plan.zones[1]];
     later(storm[0], () => backdrop('#0a0e14', 0, 500, storm[1] - storm[0] - 800, 600, 0.35, front()));
@@ -1692,15 +1714,19 @@ const TIER_FX = {
       const dawn = fx(back(), 'scene zdawn');
       dawn.style.zIndex = 1;
       dawn.style.background = 'linear-gradient(#1c2a66 0%, #6a4a8c 30%, #e88a6a 58%, #ffd29a 75%, #fff0c8 100%)';
+      dawn.innerHTML = '<canvas width="' + W + '" height="' + ih + '"></canvas>';
+      storyWash(dawn.firstChild.getContext('2d'), W, ih, ['255,170,140', '255,210,150', '200,120,170', '255,235,190'], 40);   // painted, not smooth
       appear(dawn, 0, 2400, T - cloud[1] - 2200, 1000);
       strip.querySelector('.dawnlit').classList.add('on');
     });
     const sunAt = [W * 0.76, ih * 0.2], top = c.y + ih * 0.1 - c.height * 0.23;   // the small card's top, on the peak
     later(22500, () => {   // the sun rises from behind the clouds on the right
-      const sun = at(fx(back(), 'zsun', { '--s': px(Math.min(W, ih) * 0.2) }), sunAt[0], ih * 0.9);
+      const size = Math.min(W, ih) * 0.2, sun = at(fx(back(), 'zsun', { '--s': px(size) }), sunAt[0], ih * 0.9);
       sun.style.zIndex = 1;
-      run(0, 2200, t => { const e = 1 - (1 - t) ** 3; at(sun, sunAt[0], ih * 0.9 + (sunAt[1] - ih * 0.9) * e); });
-      later(2000, () => rays(back(), sunAt[0], sunAt[1], { c: 'rgba(255, 220, 150, .3)', size: Math.max(W, ih) * 2.2, life: T - 24500 - 1000, spin: 20 }).style.zIndex = 1);
+      sun.innerHTML = ART.storySun(Math.round(size * 2.2));
+      // It rises, overshoots a little and settles, like a sun on a stick in a puppet show.
+      run(0, 2600, t => at(sun, sunAt[0], ih * 0.9 + (sunAt[1] - ih * 0.9) * backOut(t, 1.6)));
+      later(2400, () => rays(back(), sunAt[0], sunAt[1], { c: 'rgba(255, 220, 150, .18)', size: Math.max(W, ih) * 2.2, life: T - 24900 - 1000, spin: 20 }).style.zIndex = 1);
     });
     // The flag: dropped onto the peak beside the card, then its banner unfurls.
     later(24300, () => {
@@ -1716,26 +1742,37 @@ const TIER_FX = {
       ring(front(), sunAt[0], sunAt[1], { c: '#ffd27a', to: 30, life: 1400, w: 6 });
       const crown = at(fx(front(), 'zcrown'), sunAt[0], sunAt[1]);
       crown.innerHTML = ART.crown();
-      run(0, 1300, t => { const e = 1 - (1 - t) ** 3;
-        at(crown, sunAt[0] + (c.x - sunAt[0]) * e, sunAt[1] + (top - 40 - sunAt[1]) * e);
-        crown.style.transform = 'translate(-50%, -50%) scale(' + (2.2 - 1.4 * e).toFixed(3) + ') rotate(' + ((1 - e) * 200).toFixed(0) + 'deg)'; });
-      later(1300, () => { ring(front(), c.x, top - 40, { c: '#ffd27a', to: 8, life: 800, w: 4 }); quake(4, 300); });
+      const pose = (x, y, sx, sy, rot) => { at(crown, x, y); crown.style.transform = 'translate(-50%, -50%) rotate(' + rot.toFixed(1) + 'deg) scale(' + sx.toFixed(3) + ', ' + sy.toFixed(3) + ')'; };
+      // Anticipation: it swells and rocks back before it leaps.
+      run(0, 450, t => { const e = Math.sin(t * Math.PI / 2); pose(sunAt[0], sunAt[1] - 10 * e, 1.6 + 0.6 * e, 1.6 + 0.6 * e, -14 * e); });
+      // The leap: an arc (up, then down onto the card), spinning, shrinking as it goes.
+      run(450, 1250, t => { const e = t * t * (3 - 2 * t), x = sunAt[0] + (c.x - sunAt[0]) * e;
+        const y = sunAt[1] + (top - 40 - sunAt[1]) * e - Math.sin(e * Math.PI) * ih * 0.16;
+        pose(x, y, 2.2 - 1.4 * e, 2.2 - 1.4 * e, -14 + e * 374); });
+      // The landing: it squashes, springs back up and settles, wobbling less each time.
+      run(1700, 900, t => { const sq = Math.exp(-5 * t) * Math.cos(t * 14);
+        pose(c.x, top - 40 - sq * 6, 0.8 * (1 + 0.18 * sq), 0.8 * (1 - 0.22 * sq), Math.exp(-5 * t) * Math.sin(t * 11) * 8); });
+      later(1700, () => { ring(front(), c.x, top - 40, { c: '#ffd27a', to: 8, life: 800, w: 4 }); quake(4, 300); });
       // When the card grows, the crown rises with it to sit on its top edge.
-      run(2000, 900, t => { const e = t * t * (3 - 2 * t);
+      run(2100, 900, t => { const e = backOut(t, 1.2);
         at(crown, c.x, top - 40 + (c.top - 46 - top + 40) * e);
         crown.style.transform = 'translate(-50%, -50%) scale(' + (0.8 + 0.5 * e).toFixed(3) + ')'; });
     });
     // The lights of every tier rise out of the clouds and circle the card.
     later(26200, () => {
       const orbs = all.map(tier => fx(front(), 'zorb', { '--c': colorOf(tier) }));
+      // Each light rises in its own time and at its own pace, sways as it floats up, swings a
+      // little past its place in the ring and settles, then bobs gently, never in step.
       const from = orbs.map(() => [rand(0, W), ih + rand(10, 80)]);
+      const lag = orbs.map(() => rand(0, 900)), pace = orbs.map(() => rand(1400, 2300)), sway = orbs.map(() => smoothNoise());
       run(0, T - 26200 - 1200, t => {
         const now = t * (T - 26200 - 1200), r = resultCard().getBoundingClientRect();
         const ox = r.left + r.width / 2, oy = r.top + r.height / 2, rx = r.width * 0.62 + 30, ry = r.height * 0.58 + 30;
         orbs.forEach((o, i) => {
-          const a = (i / orbs.length) * 2 * Math.PI + now / 2600, tx = ox + Math.cos(a) * rx, ty = oy + Math.sin(a) * ry;
-          const u = Math.min(1, Math.max(0, (now - i * 25) / 1800)), e = u * u * (3 - 2 * u);
-          o.style.transform = 'translate(' + (from[i][0] + (tx - from[i][0]) * e).toFixed(1) + 'px, ' + (from[i][1] + (ty - from[i][1]) * e).toFixed(1) + 'px)';
+          const a = (i / orbs.length) * 2 * Math.PI + now / 2600, wob = 1 + sway[i](now / 700) * 0.06;
+          const tx = ox + Math.cos(a) * rx * wob, ty = oy + Math.sin(a) * ry * wob;
+          const u = Math.min(1, Math.max(0, (now - lag[i]) / pace[i])), e = backOut(u, 1.4), drift = Math.sin(u * Math.PI) * sway[i](u * 3 + 9) * 90;
+          o.style.transform = 'translate(' + (from[i][0] + (tx - from[i][0]) * e + drift).toFixed(1) + 'px, ' + (from[i][1] + (ty - from[i][1]) * e).toFixed(1) + 'px)';
         });
       });
       orbs.forEach(o => appear(o, 0, 400, T - 26200 - 2200, 900));
@@ -2694,6 +2731,48 @@ function galaxyImage() {
   fxGalaxy = canvas.toDataURL();
   canvas.toBlob(blob => { fxGalaxy = URL.createObjectURL(blob); });
   return fxGalaxy;
+}
+
+// ---------- Zenith's storybook painting ----------
+/** Ease out with a little overshoot: goes past 1 and settles back (k sets how far past). */
+const backOut = (t, k = 1.7) => 1 + (k + 1) * (t - 1) ** 3 + k * (t - 1) ** 2;
+
+/**
+ * Paints watercolour blotches over a canvas w by h: n soft, uneven patches of the given colours
+ * (each 'r,g,b'), each made of a few overlapping faint circles, so a smooth sky looks painted.
+ */
+function storyWash(g, w, h, colors, n) {
+  for (let i = 0; i < n; i++) {
+    const x = rand(-0.1, 1.1) * w, y = rand(-0.1, 1) * h, r = rand(0.08, 0.22) * Math.max(w, h), col = colors[i % colors.length];
+    for (let k = 0; k < 4; k++) {
+      const cx = x + rand(-0.4, 0.4) * r, cy = y + rand(-0.25, 0.25) * r, cr = r * rand(0.5, 1);
+      const grad = g.createRadialGradient(cx, cy, cr * 0.2, cx, cy, cr);
+      grad.addColorStop(0, 'rgba(' + col + ',' + rand(0.05, 0.1).toFixed(3) + ')');
+      grad.addColorStop(0.85, 'rgba(' + col + ',' + rand(0.04, 0.08).toFixed(3) + ')');   // a faint darker rim, like a dried edge
+      grad.addColorStop(1, 'rgba(' + col + ',0)');
+      g.fillStyle = grad;
+      g.fillRect(cx - cr, cy - cr, cr * 2, cr * 2);
+    }
+  }
+}
+
+/** Paper over a canvas w by h: fine grain, a few faint stains and softly darkened edges. */
+function storyPaper(g, w, h) {
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = 192;
+  const t = tile.getContext('2d'), img = t.createImageData(192, 192), px4 = img.data;
+  for (let i = 0; i < px4.length; i += 4) {   // grain: each pixel a faint light or dark fleck, or nothing
+    const r = Math.random();
+    if (r < 0.06) { px4[i] = 255; px4[i + 1] = 248; px4[i + 2] = 230; px4[i + 3] = 10 + Math.random() * 25; }
+    else if (r < 0.12) { px4[i] = 40; px4[i + 1] = 25; px4[i + 2] = 20; px4[i + 3] = 10 + Math.random() * 22; }
+  }
+  t.putImageData(img, 0, 0);
+  g.fillStyle = g.createPattern(tile, 'repeat');
+  g.fillRect(0, 0, w, h);
+  const v = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.45, w / 2, h / 2, Math.hypot(w, h) * 0.6);
+  v.addColorStop(0, 'rgba(40,25,20,0)'); v.addColorStop(1, 'rgba(40,25,20,.35)');
+  g.fillStyle = v;
+  g.fillRect(0, 0, w, h);
 }
 
 // ---------- Zenith's mountain ----------
