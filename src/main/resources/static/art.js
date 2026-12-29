@@ -1211,6 +1211,165 @@ const ART = {
     return art;
   },
 
+  /**
+   * Primordial: the young world, painted: a molten orange ball lit from the top left, dark crust
+   * plates inked round their edges, glowing lava cracks between them (the glow is magic, so it
+   * stays bright), cross-hatching on the night side and an ink rim. 400 by 400 units. The plates
+   * and lava roll round as one tile shown three times (with <use>), like the old world().
+   */
+  storyWorld() {
+    const clip = uid('clip'), plates = uid('plates'), lava = uid('lava'), night = uid('night');
+    let p = '';
+    for (let i = 0; i < 16; i++) {
+      const x = between(0, 400), y = between(20, 380), r = between(22, 58), b = blob(x, y, r, 9, between(0.6, 1), 0.3);
+      p += wash(b, i % 3 ? '#3a1408' : '#4e1c0c', 2, 1, 0.4) + ink(brush(b, 1.2), 1.8, 0.8)
+        + hatch(x - r * 0.4, y + r * 0.1, 3, r * 0.5, '#1a0602', 0.5);
+    }
+    let l = '';
+    for (let i = 0; i < 10; i++) l += '<path d="' + jagged(between(0, 400), between(0, 400), between(0, 400), between(0, 400), 6, 30).d + '"/>';
+    const use = id => [-400, 0, 400].map(x => '<use href="#' + id + '" x="' + x + '"/>').join('');
+    const ball = blob(200, 200, 199, 40, 1, 0.01);
+    let shade = '';
+    for (let i = 0; i < 26; i++) {   // cross-hatching on the night side (lower right)
+      const a = between(-0.3, 1.6), d = between(120, 190), x = 200 + Math.cos(a) * d, y = 200 + Math.sin(a) * d;
+      shade += hatch(x, y, 4, 22, '#1a0602', 0.5);
+    }
+    return '<svg viewBox="0 0 400 400"><defs><clipPath id="' + clip + '"><circle cx="200" cy="200" r="200"/></clipPath>'
+      + '<g id="' + plates + '">' + p + '</g>'
+      + '<g id="' + lava + '">' + l + '</g>'
+      + radial(night, [[0, 'rgba(0,0,0,0)'], [0.42, 'rgba(0,0,0,0)'], [0.7, 'rgba(30,6,2,.55)'], [1, 'rgba(20,4,2,.85)']], 0.3, 0.25, 0.95) + '</defs>'
+      + '<g clip-path="url(#' + clip + ')">'
+      + wash(ball, '#c8461a', 4, 2, 0.4) + wash(blob(150, 135, 140, 14, 0.9, 0.2), '#f08a34', 6, 1, 0.5) + wash(blob(125, 110, 62, 10, 0.9, 0.3), '#ffd88a', 4, 1, 0.5)
+      + '<g class="roll">' + use(plates) + '</g>'
+      + '<g class="roll lava" fill="none" stroke-linecap="round" stroke-linejoin="round">'
+      + '<g stroke="' + INK + '" stroke-width="7" opacity=".55">' + use(lava) + '</g>'
+      + '<g stroke="#ff6a1a" stroke-width="4">' + use(lava) + '</g>'
+      + '<g stroke="#ffe08a" stroke-width="1.4">' + use(lava) + '</g></g>'
+      + '<circle cx="200" cy="200" r="200" fill="url(#' + night + ')"/>' + shade + '</g>'
+      + ink(brush(ball, 1.5), 3.4, 0.9)
+      + '<path d="M60 120 Q90 60 160 40" fill="none" stroke="#fff3c8" stroke-width="5" stroke-linecap="round" opacity=".5"/></svg>';
+  },
+
+  /**
+   * Primordial: a meteor len by h pixels, flying left: an inked rock at the left end, its front
+   * glowing hot, and a painted tail of fire (yellow, orange, red washes with wavy edges) behind it.
+   */
+  storyMeteor(len, h) {
+    const r = h * 0.34, hx = h * 0.5, hy = h / 2, tail = [];
+    for (let k = 0; k <= 8; k++) { const x = hx + (len - hx) * k / 8, half = r * 1.05 * (1 - k / 8.6) + Math.sin(k * 1.7) * r * 0.15; tail.push([x, hy - half]); }
+    for (let k = 8; k >= 0; k--) { const x = hx + (len - hx) * k / 8, half = r * 1.05 * (1 - k / 8.6) + Math.cos(k * 1.3) * r * 0.15; tail.push([x, hy + half]); }
+    const shrink = (f, g) => tail.map(([x, y]) => [hx + (x - hx) * f, hy + (y - hy) * g]);
+    const rock = blob(hx, hy, r, 8, 0.85, 0.25);
+    return '<svg width="' + r1(len) + '" height="' + r1(h) + '" viewBox="0 0 ' + r1(len) + ' ' + r1(h) + '" style="overflow:visible">'
+      + wash(tail, '#d8401a', 1, 1, 0.45) + wash(shrink(0.7, 0.7), '#ff9a3a', 1, 0) + wash(shrink(0.4, 0.45), '#ffe08a', 1, 0)
+      + ink(brush(tail, 0.6), Math.max(1, h * 0.06), 0.6)
+      + wash(rock, '#5a4438', 0.4, 0) + wash(blob(hx - r * 0.3, hy - r * 0.1, r * 0.55, 6, 0.8, 0.2), '#ffcf7a', 0.3, 0)
+      + ink(brush(rock, 0.4), Math.max(1, h * 0.08), 0.9) + '</svg>';
+  },
+
+  /**
+   * Primordial: the first shore, w by h, across the bottom of the window: dark rocks inked along
+   * their tops, pools of glowing green ooze, domed mats of the first life (stacked, inked layers),
+   * and curling fern fronds.
+   */
+  storyShore(w, h) {
+    let out = '';
+    const ridge = (y0, rise, fill, op) => { const n = smoothNoise(), pts = [[-30, h + 20]];
+      for (let x = -30; x <= w + 30; x += 40) pts.push([x, y0 - (n(x / 200) + 1) * 0.5 * rise]);
+      pts.push([w + 30, h + 20]);
+      return [pts, wash(pts, fill, 3, 1, 0.45) + ink(brush(pts.slice(1, -1), 2, false), 2.2, op)]; };
+    const [back] = ridge(h * 0.8, h * 0.08, '#2c2434', 0.6);
+    out += ridge(h * 0.8, h * 0.08, '#2c2434', 0.6)[1];
+    for (let i = 0; i < 7; i++) {   // pools of glowing ooze
+      const x = between(0.05, 0.95) * w, y = h * between(0.86, 0.95), rx = between(50, 120);
+      const pool = blob(x, y, rx, 12, 0.22, 0.1);
+      out += '<ellipse cx="' + r1(x) + '" cy="' + r1(y) + '" rx="' + r1(rx * 1.3) + '" ry="' + r1(rx * 0.45) + '" fill="#9bd14a" opacity=".18"/>'
+        + wash(pool, '#7cc23a', 2, 1, 0.5) + wash(blob(x - rx * 0.2, y - rx * 0.04, rx * 0.5, 8, 0.2, 0.1), '#d8ff8a', 1, 0)
+        + ink(brush(pool, 0.8), 1.8, 0.8);
+      for (let k = 0; k < 3; k++) out += '<circle cx="' + r1(x + between(-rx * 0.6, rx * 0.6)) + '" cy="' + r1(y + between(-4, 2)) + '" r="' + r1(between(2.5, 5)) + '" fill="none" stroke="' + INK + '" stroke-width="1" opacity=".7"/>';
+    }
+    for (let i = 0; i < 6; i++) {   // stromatolites: domes of stacked layers
+      const x = between(0.03, 0.97) * w, y = h * between(0.84, 0.9), r = between(22, 42);
+      for (let k = 3; k >= 0; k--) { const d = [[x - r * (1 - k * 0.18), y - k * r * 0.22], [x - r * 0.6 * (1 - k * 0.15), y - r * 0.5 - k * r * 0.22], [x, y - r * 0.62 - k * r * 0.22], [x + r * 0.6 * (1 - k * 0.15), y - r * 0.5 - k * r * 0.22], [x + r * (1 - k * 0.18), y - k * r * 0.22]];
+        out += wash(d, k % 2 ? '#6a5a48' : '#7c6a52', 1, 0) + ink(brush(d, 0.6, false), 1.4, 0.8); }
+    }
+    for (let i = 0; i < 9; i++) {   // ferns: a curling stem with leaflets, and a fiddlehead
+      const x = between(0.02, 0.98) * w, y = h * between(0.9, 0.99), t = between(60, 120), lean = between(-0.5, 0.5), stem = [];
+      for (let k = 0; k <= 6; k++) stem.push([x + lean * t * (k / 6) ** 2 + Math.sin(k) * 3, y - t * k / 6]);
+      let fr = '';
+      stem.slice(1, -1).forEach(([sx, sy], k) => { const l = t * 0.32 * (1 - k / 6); [-1, 1].forEach(side => {
+        const leaf = [[sx, sy], [sx + side * l * 0.6, sy - l * 0.45], [sx + side * l, sy - l * 0.25], [sx + side * l * 0.5, sy + 2]];
+        fr += wash(leaf, '#3f7a3a', 0.6, 0) + ink(brush(leaf, 0.4), 1, 0.7); }); });
+      const [tx, ty] = stem[stem.length - 1], curl = [];
+      for (let a = 0; a < 4.5; a += 0.5) curl.push([tx + Math.cos(a) * (9 - a * 1.7) * (lean > 0 ? 1 : -1), ty - 6 + Math.sin(a) * (9 - a * 1.7)]);
+      out += fr + ink(brush(stem, 0.6, false), 2, 0.9) + ink(brush(curl, 0.4, false), 1.8, 0.9);
+    }
+    out += ridge(h * 0.99, h * 0.03, '#1c1622', 0.8)[1];
+    return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + out + '</svg>';
+  },
+
+  /**
+   * Immortal: the phoenix, painted (same viewBox, classes and joints as phoenix(), so the same
+   * flapping, flicking and perching work): flame-shaped feathers washed red to gold and inked,
+   * with a quill line down each, a gold body with a pale breast, plumes trailing from the tail
+   * with inked eye-spots, a cream hooked beak and a white-hot eye (that glow is magic).
+   */
+  storyPhoenix() {
+    const rot = (x, y, a) => { const c = Math.cos(a * Math.PI / 180), s2 = Math.sin(a * Math.PI / 180); return [x * c - y * s2, x * s2 + y * c]; };
+    // A feather from the origin out to len at angle a: wide w, with a flicked tip; tip paints its outer third.
+    const feather = (len, w, a, fill, tip, cls = '') => {
+      const pts = [[0, 0], [len * 0.25, -w], [len * 0.65, -w * 0.9], [len, -w * 0.25], [len * 1.02, w * 0.45], [len * 0.86, w * 0.45], [len * 0.55, w * 0.8], [len * 0.2, w * 0.6]].map(([x, y]) => rot(x, y, a));
+      const outer = [[len * 0.62, -w * 0.9], [len, -w * 0.25], [len * 1.02, w * 0.45], [len * 0.86, w * 0.45], [len * 0.6, w * 0.78]].map(([x, y]) => rot(x, y, a));
+      const q = [rot(len * 0.05, 0, a), rot(len * 0.5, w * 0.05, a), rot(len * 0.88, w * 0.1, a)];
+      return '<g' + (cls ? ' class="' + cls + '"' : '') + '>' + wash(pts, fill, 0.6, 1, 0.4) + (tip ? wash(outer, tip, 0.6, 0) : '')
+        + ink(brush(pts, 0.5), 1.3, 0.85) + '<path d="' + brush(q, 0.3, false) + '" fill="none" stroke="#7a1400" stroke-width="1" opacity=".6"/></g>';
+    };
+    const wing = (cls, tilt, shade) => {
+      let f = '';
+      for (let i = 0; i < 9; i++) f += feather(150 - Math.abs(i - 3) * 9, 13, -168 + i * 12 + tilt, '#c42a12', '#ffb02e');
+      for (let i = 0; i < 8; i++) f += feather(98 - Math.abs(i - 3) * 5, 12, -160 + i * 12 + tilt, '#f0601a', '#ffd04a');
+      for (let i = 0; i < 7; i++) f += feather(54, 11, -150 + i * 13 + tilt, '#ffb43a', '#fff0b0');
+      return '<g class="' + cls + '" transform="translate(150 92)" opacity="' + shade + '">' + f + '</g>';
+    };
+    let tail = '';
+    [[-14, 1], [-4, 0.95], [8, 0.9], [20, 0.85], [-26, 0.8], [32, 0.7], [44, 0.6]].forEach(([bend, op], i) => {
+      const ex = -64 + i * 3, ey = 150 + bend * 2.2, wd = (9 - i * 0.8).toFixed(1);
+      const d = 'M104 108 C70 ' + (118 + bend) + ' 20 ' + (140 + bend * 1.6) + ' ' + ex + ' ' + ey;
+      const tuft = [[ex + 8, ey - 6], [ex - 6, ey - 16], [ex - 14, ey - 2], [ex - 4, ey + 2], [ex - 18, ey + 14], [ex + 8, ey + 4]];
+      tail += '<g class="plume" style="animation-delay:-' + (i * 0.23).toFixed(2) + 's" opacity="' + op + '">'
+        + '<path d="' + d + '" stroke="' + INK + '" stroke-width="' + (+wd + 2.6) + '" fill="none" stroke-linecap="round" opacity=".85"/>'
+        + '<path d="' + d + '" stroke="#ff7a1a" stroke-width="' + wd + '" fill="none" stroke-linecap="round"/>'
+        + '<path d="' + d + '" stroke="#ffd23f" stroke-width="' + (wd * 0.35).toFixed(1) + '" fill="none" stroke-linecap="round" opacity=".8"/>'
+        + '<g class="flick tuft">' + wash(tuft, '#ff7a1a', 0.5, 0) + ink(brush(tuft, 0.4), 1.1, 0.8) + '</g>'
+        + '<ellipse cx="' + ex + '" cy="' + ey + '" rx="8" ry="5.5" fill="#ffd23f" stroke="' + INK + '" stroke-width="1.6"/><ellipse cx="' + ex + '" cy="' + ey + '" rx="4.6" ry="3.2" fill="none" stroke="#c22a00" stroke-width="1.6"/><circle cx="' + ex + '" cy="' + ey + '" r="2.2" fill="' + INK + '"/></g>';
+    });
+    let licks = '';
+    [[112, 92, 16], [126, 84, 20], [140, 80, 18], [100, 100, 14], [156, 78, 14]].forEach(([x, y, h], i) => {
+      const pts = [[x - 6, y], [x - 6, y - h * 0.55], [x - 1, y - h * 0.75], [x, y - h], [x + 5, y - h * 0.6], [x + 7, y - h * 0.3], [x + 6, y]];
+      licks += '<g class="flick lick" style="animation-delay:-' + (i * 0.07).toFixed(2) + 's">' + wash(pts, '#ffd23f', 0.4, 0) + ink(brush(pts, 0.3), 1, 0.7) + '</g>';
+    });
+    let crest = '';
+    for (let i = 0; i < 5; i++) crest += feather(34 - i * 3, 5, -120 + i * 16, '#f0601a', '#ffd04a');
+    const body = pathPoints('M96 108 C104 84 136 74 166 76 C178 66 190 56 204 56 C216 56 222 66 218 76 C212 90 194 98 178 100 C152 114 118 118 96 108 Z', 5);
+    const breast = pathPoints('M120 106 C140 96 166 90 186 92 C176 100 152 110 120 106 Z', 4);
+    const beak = pathPoints('M214 62 C226 60 240 62 248 68 C250 74 246 82 240 86 C242 80 240 76 236 75 C230 76 224 78 216 79 Z', 3);
+    let ruff = '';
+    for (let i = 0; i < 5; i++) ruff += '<g transform="translate(' + (180 + i * 4) + ' ' + (88 - i * 5) + ')">' + feather(26 - i * 2, 6, 150 + i * 6, '#ffb43a', '#fff0b0') + '</g>';
+    return '<svg viewBox="-80 -70 360 260" overflow="visible">'
+      + tail + wing('pw-far', 10, 0.75)
+      + wash(body, '#ff8a2a', 1.2, 2, 0.4) + wash(breast, '#ffe08a', 0.8, 1) + hatch(130, 106, 4, 8, '#7a1400', 0.45) + hatch(160, 98, 3, 7, '#7a1400', 0.4)
+      + ink(brush(body, 0.8), 1.8, 0.9)
+      + licks
+      + '<g transform="translate(200 56)">' + crest + '</g>'
+      + ruff
+      + wash(beak, '#ffe9a0', 0.5, 0) + wash([[236, 75], [248, 68], [246, 80], [240, 86]], '#d9a050', 0.3, 0) + ink(brush(beak, 0.4), 1.6, 0.9)
+      + '<path d="M216 72 Q226 72 236 74" stroke="' + INK + '" stroke-width="1.1" fill="none"/>'
+      + '<circle cx="204" cy="67" r="12" fill="#fff6c0" opacity=".55"/>'
+      + '<path d="M194 68 C198 62 206 61 212 64 C208 70 200 72 194 68 Z" fill="#fff" stroke="' + INK + '" stroke-width="1"/><circle cx="205" cy="66.4" r="2.4" fill="#ff2a00"/><circle cx="205" cy="66.4" r="1" fill="' + INK + '"/>'
+      + '<path d="' + brush([[190, 62], [198, 56.5], [208, 56.5], [216, 62]], 0.4, false) + '" fill="none" stroke="' + INK + '" stroke-width="3.2" stroke-linecap="round"/>'
+      + wing('pw-near', -6, 1) + '</svg>';
+  },
+
   /** Titanic: the stone tablet, painted: washes of stone, hatching, chiselled lines, moss, cracks. */
   storySlab(w, h) {
     const rim = [], b = 16, step = 40;

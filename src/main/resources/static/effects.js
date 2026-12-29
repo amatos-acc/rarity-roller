@@ -231,6 +231,22 @@ function inked(el) { el.classList.add('inked'); return el; }
  * behind the card (z) but under the card itself. The paper is made once and copied after that.
  */
 let paperCache = null;
+/**
+ * Storybook flames: draws n hand-drawn flames once (three frames each) into a hidden SVG and
+ * returns a function that puts one on layer, its foot at x, w wide, bottom px up from the bottom
+ * of the window, at opacity o, living life ms from delay ms. Every flame shows one of the n
+ * drawings with <use>, so a whole fire costs little to make.
+ */
+function storyFire(n = 6) {
+  const ids = Array.from({ length: n }, () => uid('flame'));
+  fx(back(), 'flamedefs').innerHTML = '<svg width="0" height="0"><defs>' + ids.map(id => ART.storyFlame(id)).join('') + '</defs></svg>';
+  return (layer, x, w, bottom, o, life, delay = 0) => {
+    const id = pick(ids), el = fx(layer, 'sflame', { '--w': px(w), '--b': px(bottom), '--o': o, '--p': rand(0, 1).toFixed(2), '--life': ms(life), '--delay': ms(delay) });
+    el.innerHTML = '<svg viewBox="0 0 40 90" preserveAspectRatio="none">' + [0, 1, 2].map(f => '<use class="f' + f + '" href="#' + id + '-' + f + '"/>').join('') + '</svg>';
+    return at(el, x - w / 2, null);
+  };
+}
+
 function storyPage(T, z = 6, start = 200) {
   const W = innerWidth, H = innerHeight;
   if (!paperCache || paperCache.width !== W || paperCache.height !== H) {
@@ -1219,15 +1235,8 @@ const TIER_FX = {
       quake(5, 800);
       // One flame: a hand-drawn storybook flame whose three frames flip like a cartoon. A few
       // are drawn and shared, so the fire costs little to make.
-      const ids = Array.from({ length: 6 }, () => uid('flame'));
-      fx(back(), 'flamedefs').innerHTML = '<svg width="0" height="0"><defs>' + ids.map(id => ART.storyFlame(id)).join('') + '</defs></svg>';
-      const flame = (layer, x, w, bottom, o) => {
-        const delay = rand(0, 1400), id = pick(ids);
-        const el = fx(layer, 'sflame', { '--w': px(w), '--b': px(bottom), '--o': o, '--p': rand(0, 1).toFixed(2),
-                                         '--life': ms(L - delay - rand(0, 1600)), '--delay': ms(delay) });
-        el.innerHTML = '<svg viewBox="0 0 40 90" preserveAspectRatio="none">' + [0, 1, 2].map(f => '<use class="f' + f + '" href="#' + id + '-' + f + '"/>').join('') + '</svg>';
-        at(el, x - w / 2, null);
-      };
+      const put = storyFire(6);
+      const flame = (layer, x, w, bottom, o) => { const delay = rand(0, 1400); put(layer, x, w, bottom, o, L - delay - rand(0, 1600), delay); };
       for (let i = 0; i < 24; i++) flame(back(), rand(0, innerWidth), rand(28, 56), innerHeight * rand(0.16, 0.26), 0.5, 3);   // far
       for (let i = 0; i < 26; i++) flame(back(), rand(-40, innerWidth + 40), rand(60, 120), rand(-40, -10), 0.9, 0);           // near
       for (let i = 0; i < 8; i++) {                                                                                             // in front
@@ -1421,7 +1430,8 @@ const TIER_FX = {
     later(3000, () => seed.remove());
     // Act 2: the big bang.
     later(3000, () => {
-      flash('#fff', 1, 1100);
+      // The light of the bang pours out from the card (behind it, so the page is not washed flat).
+      glow(back(), c.x, c.y, { c: '#fff6d8', s: Math.max(innerWidth, innerHeight) * 0.8, life: 1600, peak: 0.85 });
       at(fx(front(), 'bang'), c.x, c.y);
       for (const delay of [0, 160, 340, 600]) ring(front(), c.x, c.y, { c: '#ffd23f', to: 36, life: 1500, delay, w: 5 });
       quake(18, 1800);
@@ -1446,12 +1456,14 @@ const TIER_FX = {
     later(11800, () => {
       const life = T - 12600, grow = life * 0.45;   // the world reaches full size at 45% of its life
       const wx = c.x, wy = c.y + c.height * 0.25, R = Math.min(innerWidth, innerHeight) * 0.95 / 2;
-      const world = at(inked(fx(back(), 'world', { '--life': ms(life) })), wx, wy);
+      const world = at(fx(back(), 'world story', { '--life': ms(life) }), wx, wy);
       world.style.setProperty('--s', px(R * 2));
-      world.innerHTML = handDrawn(ART.world(), R * 2, 3);
+      world.innerHTML = ART.storyWorld();
+      // Meteors: an inked rock with a painted tail of fire, mh pixels tall.
+      const meteor = (layer, cls, w, mh, vars) => { const el = fx(layer, 'meteor story ' + cls, { ...vars, '--mh': px(mh) }); el.innerHTML = ART.storyMeteor(w, mh); return el; };
       const radiusAt = when => R * (0.15 + 0.85 * Math.min(1, when / grow));
       for (let i = 0; i < 8; i++) {
-        const el = fx(back(), 'meteor far', { '--angle': rand(-40, -25) + 'deg', '--delay': ms(600 + i * 650 + rand(0, 300)) });
+        const el = meteor(back(), 'far', 110, 14, { '--angle': rand(-40, -25) + 'deg', '--delay': ms(600 + i * 650 + rand(0, 300)) });
         back().insertBefore(el, world);
         at(el, rand(innerWidth * 0.3, innerWidth * 1.1), rand(-40, innerHeight * 0.5));
       }
@@ -1465,25 +1477,33 @@ const TIER_FX = {
         } while (++tries < 30 && ((tx > c.left - 20 && tx < c.right + 20 && ty > c.top - 20 && ty < c.bottom + 20)
                                   || tx < 10 || tx > innerWidth - 10 || ty < 10 || ty > innerHeight - 10));
         const angle = rand(-40, -25), dist = rand(260, 480), rad = angle * Math.PI / 180;
-        at(fx(back(), 'meteor hit', { '--angle': angle + 'deg', '--delay': ms(delay), '--dist': px(dist) }),
+        at(meteor(back(), 'hit', 200, 24, { '--angle': angle + 'deg', '--delay': ms(delay), '--dist': px(dist) }),
            tx + Math.cos(rad) * dist, ty + Math.sin(rad) * dist);
         later(delay + 640 / FX_SLOW, () => {
           glow(back(), tx, ty, { c: '#ffe2a0', s: rand(90, 150), life: 900 });
           ring(back(), tx, ty, { c: '#ffb347', to: 3, life: 800, w: 3 });
           spray(back(), 14, () => ({ x: tx, y: ty, dx: rand(-70, 70), dy: rand(-80, 30), s: rand(3, 6), c: pick(['#ffe08a', '#ff9f43']),
                                      life: rand(500, 900), g: 10, fall: true, s0: 1 }));
-          flash('#ff7a1a', 0.18, 400);
           quake(4, 300);
         });
       }
       for (const delay of [1500, 3300, 5000]) {
-        at(fx(front(), 'meteor near', { '--angle': rand(-38, -28) + 'deg', '--delay': ms(delay) }),
+        at(meteor(front(), 'near', 480, 46, { '--angle': rand(-38, -28) + 'deg', '--delay': ms(delay) }),
            rand(innerWidth * 0.7, innerWidth * 1.3), rand(-80, innerHeight * 0.2));
       }
-      later(2600, () => { cracks(back(), 'lava', c.x, c.y, 18, Math.hypot(innerWidth, innerHeight), 0, 900); quake(9, 2500); });
+      later(2600, () => {
+        // The ground splits: each crack gets an ink line under its glow, like the world's lava.
+        const lava = cracks(back(), 'lava story', c.x, c.y, 18, Math.hypot(innerWidth, innerHeight), 0, 900);
+        for (const path of [...lava.children]) { const edge = path.cloneNode(); edge.classList.add('edge'); lava.insertBefore(edge, path); }
+        quake(9, 2500);
+      });
     });
     // Act 5: ooze, life, and the title.
     later(18800, () => {
+      // The first shore rises at the bottom: rocks, glowing pools of ooze, domes of life, ferns.
+      const shore = fx(back(), 'storyhills shore');
+      shore.innerHTML = ART.storyShore(innerWidth, innerHeight);
+      appear(shore, 0, 1400, T - 18800 - 1400 - 2900, 1200);
       spray(back(), 90, () => ({ x: rand(0, innerWidth), y: innerHeight + 30, dx: rand(-50, 50), dy: -rand(innerHeight * 0.5, innerHeight * 1.1),
                                  s: rand(10, 56), c: pick(['rgba(155, 209, 74, .55)', 'rgba(255, 179, 71, .5)']), life: rand(2200, 4000),
                                  delay: rand(0, 3500), g: 0, cls: 'blob' }));
@@ -1511,7 +1531,17 @@ const TIER_FX = {
     move('shiver .07s linear 30 1.6s');
     // Act 2: ignition, flames, ash. The card fades out under the fire and stays gone until rebirth.
     later(4800, () => {
-      flash('#ff9f43', 0.7, 700);
+      // It catches fire: a burst of orange light behind the card, and hand-drawn flames climbing it.
+      glow(back(), c.x, c.y, { c: 'rgba(255, 159, 67, .9)', s: c.width * 2.2, life: 1400, peak: 0.9 });
+      const put = storyFire(5);
+      for (let i = 0; i < 16; i++) {
+        const delay = rand(0, 1500), x = c.left + c.width * (i + rand(0.1, 0.9)) / 16;
+        put(front(), x, rand(50, 90), innerHeight - c.bottom - rand(0, 30), 0.95, rand(3800, 5200) - delay, delay);
+      }
+      for (const side of [c.left, c.right]) for (let i = 0; i < 3; i++) {
+        const delay = rand(400, 1800);
+        put(front(), side + rand(-14, 14), rand(40, 70), innerHeight - c.bottom + c.height * (0.25 + i * 0.22), 0.9, rand(3000, 4200) - delay, delay);
+      }
       quake(9, 1200);
       move('dimcard 12.5s ease-in-out');
       spray(front(), 260, i => ({ x: c.x + rand(-c.width * 0.55, c.width * 0.55), y: c.y + rand(-c.height * 0.4, c.height * 0.55), dx: rand(-50, 50),
@@ -1532,7 +1562,9 @@ const TIER_FX = {
     });
     // Act 4: rebirth.
     later(16200, () => {
-      flash('#fff3c0', 1, 1300);
+      // Rebirth: a blaze of light from the card, behind it, and a smaller one over it.
+      glow(back(), c.x, c.y, { c: '#fff3c0', s: Math.hypot(innerWidth, innerHeight), life: 2000, peak: 1 });
+      glow(front(), c.x, c.y, { c: 'rgba(255, 236, 180, .8)', s: c.width * 1.1, life: 1000, peak: 0.7 });
       for (const delay of [0, 200, 450]) ring(front(), c.x, c.y, { c: '#ffb03b', to: 40, life: 1600, delay, w: 6 });
       quake(16, 1600);
       rays(back(), c.x, c.y, { c: 'rgba(255, 150, 60, .45)', size: 2000, life: 11000, spin: 50 });
@@ -2962,9 +2994,9 @@ function phoenixFlight(c) {
   const rx = Math.min(innerWidth * 0.42, c.width * 0.85), ry = Math.min(innerHeight * 0.4, c.height * 0.75);
   const top = [c.x, c.y - ry], perch = [c.x, c.top - w * 0.2];
   // The giant: rising out of the card, two slow beats of its wings, then shrinking to fly.
-  const giant = inked(fx(front(), 'phoenix giant'));
+  const giant = fx(front(), 'phoenix giant');
   giant.style.width = px(big);
-  giant.innerHTML = handDrawn(ART.phoenix(), big, 4);
+  giant.innerHTML = ART.storyPhoenix();
   glow(back(), c.x, c.y - innerHeight * 0.1, { c: '#ff7a1a', s: Math.max(innerWidth, innerHeight) * 1.1, life: 3200, peak: 0.7 });
   run(0, 3000, t => {
     let x = c.x, y, k;
@@ -2979,9 +3011,9 @@ function phoenixFlight(c) {
                              c: pick(['#ffe08a', '#ffb03b', '#ff7a1a']), life: rand(900, 1600), delay: rand(0, 1800), g: 10, s0: 1, s1: 0.2 }));
   later(3000, () => giant.remove());
   // The flight, from the top of its circle round the card.
-  const bird = inked(fx(front(), 'phoenix flying'));
+  const bird = fx(front(), 'phoenix flying');
   bird.style.width = px(w);
-  bird.innerHTML = handDrawn(ART.phoenix(), w);
+  bird.innerHTML = ART.storyPhoenix();
   bird.style.opacity = 0;
   let last = top, lastEmber = 0;
   run(3000, 3500, t => {
