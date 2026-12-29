@@ -1702,6 +1702,115 @@ const ART = {
     return '<svg viewBox="0 0 100 70" style="overflow:visible">' + art + '</svg>';
   },
 
+  /** Celestial: a hand-drawn star, 100 by 100 units, with n points: a pale gold wash, a brighter middle, ink. */
+  storyStar(n = 5, fill = '#ffe27a', inkOp = 0.85) {
+    const pts = [];
+    for (let k = 0; k < n * 2; k++) { const a = -Math.PI / 2 + k * Math.PI / n, r = k % 2 ? 22 : 46; pts.push([50 + Math.cos(a) * r, 50 + Math.sin(a) * r]); }
+    const star = polyPts(pts, 6);
+    return '<svg viewBox="0 0 100 100" style="overflow:visible">' + wash(star, fill, 1, 1, 0.4) + wash(blob(46, 46, 12, 8, 1, 0.2), '#fff8d8', 0.6, 0)
+      + ink(brush(star, 0.8), 3, inkOp) + '</svg>';
+  },
+
+  /**
+   * Celestial: a shooting star len by h pixels, flying left: a little inked star at the left end
+   * and a painted tail of pale light (white, then blue) streaming behind it.
+   */
+  storyShootingStar(len, h) {
+    const hx = h * 0.5, hy = h / 2, r = h * 0.4, tail = [];
+    for (let k = 0; k <= 8; k++) { const x = hx + (len - hx) * k / 8, half = r * 0.75 * (1 - k / 8.6) + Math.sin(k * 1.7) * r * 0.08; tail.push([x, hy - half]); }
+    for (let k = 8; k >= 0; k--) { const x = hx + (len - hx) * k / 8, half = r * 0.75 * (1 - k / 8.6) + Math.cos(k * 1.3) * r * 0.08; tail.push([x, hy + half]); }
+    const shrink = (f, g) => tail.map(([x, y]) => [hx + (x - hx) * f, hy + (y - hy) * g]);
+    const pts = [];
+    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r; pts.push([hx + Math.cos(a) * rr, hy + Math.sin(a) * rr]); }
+    return '<svg width="' + r1(len) + '" height="' + r1(h) + '" viewBox="0 0 ' + r1(len) + ' ' + r1(h) + '" style="overflow:visible">'
+      + wash(tail, '#9fd0ff', 0.6, 0).replace('<path', '<path opacity=".55"') + wash(shrink(0.6, 0.55), '#f2f8ff', 0.5, 0).replace('<path', '<path opacity=".8"')
+      + wash(pts, '#ffe27a', 0.3, 0) + ink('M' + pts.map(p2 => r1(p2[0]) + ' ' + r1(p2[1])).join(' L') + ' Z', Math.max(1, h * 0.07), 0.85) + '</svg>';
+  },
+
+  /**
+   * Celestial: a little observatory on a hilltop, 160 by 120 units: a stone drum with a lit
+   * window and door, a domed roof with its slit open and a brass telescope poking out at the sky.
+   */
+  storyObservatory() {
+    const drum = boxPts(40, 62, 120, 112, 10), dome = pathPoints('M34 64 C36 18 124 18 126 64 Z', 5);
+    let art = '';
+    const scope = polyPts([[86, 34], [138, 4], [143, 13], [91, 42]], 8);
+    art += wash(scope, '#c99a42', 0.5, 0) + hatch(110, 18, 3, 8, INK, 0.35) + ink(brush(scope, 0.4), 1.6, 0.9);
+    art += wash(drum, '#8f87a6', 1, 1, 0.4) + hatch(100, 74, 5, 12, INK, 0.4);
+    for (let y = 74; y < 112; y += 12) art += '<path d="' + brush([[40, y], [80, y + between(-1, 1)], [120, y]], 0.6, false) + '" stroke="' + INK + '" stroke-width=".9" fill="none" opacity=".45"/>';
+    art += ink(brush(drum, 0.5), 2, 0.9);
+    art += wash(dome, '#c6c2d8', 1, 1, 0.4) + wash(polyPts([[84, 22], [96, 26], [94, 64], [82, 64]], 8), '#2a2442', 0.4, 0) + hatch(104, 40, 4, 12, INK, 0.35) + ink(brush(dome, 0.5), 2, 0.9);
+    const win = boxPts(54, 76, 68, 92, 5), door = polyPts([[84, 112], [84, 90], [90, 84], [96, 90], [96, 112]], 5);
+    art += '<circle cx="61" cy="84" r="14" fill="#ffd27a" opacity=".3"/>' + wash(win, '#ffd27a', 0.3, 0) + ink(brush(win, 0.3), 1.4, 0.9)
+         + wash(door, '#4a3a2a', 0.3, 0) + ink(brush(door, 0.3), 1.4, 0.9);
+    return '<svg viewBox="0 0 160 120" style="overflow:visible">' + art + '</svg>';
+  },
+
+  /**
+   * Ethereal: a band of painted mist, 400 by 140 units: overlapping pale lavender washes, very
+   * faint, with a few curling ink swirls like wind in a picture book.
+   */
+  storyMist() {
+    let art = '';
+    for (let i = 0; i < 6; i++) art += wash(blob(between(60, 340), between(50, 90), between(60, 120), 12, 0.35, 0.3), i % 2 ? '#e6defa' : '#f2ecff', 6, 0).replace('<path', '<path opacity=".16"');
+    for (let i = 0; i < 3; i++) {
+      const x = between(60, 300), y = between(50, 90), pts = [];
+      for (let k = 0; k <= 10; k++) { const t = k / 10; pts.push([x + t * between(80, 110), y + Math.sin(t * Math.PI * 1.5) * 10]); }
+      const cx = pts[10][0], cy = pts[10][1];
+      for (let a = 0; a < 5; a += 0.6) pts.push([cx + Math.sin(a) * (10 - a * 1.8), cy - 10 + Math.cos(a) * (10 - a * 1.8)]);
+      art += '<path d="' + brush(pts, 0.6, false) + '" fill="none" stroke="#f4efff" stroke-width="2" stroke-linecap="round" opacity=".45"/>';
+    }
+    return '<svg viewBox="0 0 400 140" preserveAspectRatio="none" style="overflow:visible">' + art + '</svg>';
+  },
+
+  /** Ethereal: a paper sky lantern, 60 by 80 units, glowing from inside: warm washes, ribs, ink. */
+  storyLantern() {
+    const body = pathPoints('M14 10 C10 30 8 52 16 70 L44 70 C52 52 50 30 46 10 Q30 4 14 10 Z', 4);
+    let art = '<circle cx="30" cy="44" r="40" fill="#ffcf7a" opacity=".18"/>' + wash(body, '#f8b25a', 1, 1, 0.4) + wash(blob(30, 46, 13, 10, 1.2, 0.2), '#fff0b8', 1, 1, 0.5);
+    for (const x of [22, 30, 38]) art += '<path d="' + brush([[x - (x - 30) * 0.4, 8], [x + (x - 30) * 0.3, 40], [x, 70]], 0.4, false) + '" stroke="#a8582a" stroke-width=".9" fill="none" opacity=".55"/>';
+    art += ink(brush(body, 0.4), 1.6, 0.85) + '<path d="M18 70 L42 70" stroke="' + INK + '" stroke-width="2.4"/><circle cx="30" cy="74" r="3" fill="#fff3c0"/>';
+    return '<svg viewBox="0 0 60 80" style="overflow:visible">' + art + '</svg>';
+  },
+
+  /** Ethereal: a weeping willow, 200 by 220 units: an inked trunk and long drooping strands of leaves. */
+  storyWillow() {
+    const trunk = polyPts([[90, 220], [94, 150], [86, 104], [92, 80], [100, 66], [108, 80], [112, 110], [106, 150], [112, 220]], 12);
+    let art = '', strands = '', lines = '';
+    // Arching branches from the top of the trunk; long strands of leaves hang from each.
+    const arches = [[100, 70, 20, 30, 0.9], [100, 70, 180, 24, 1], [98, 78, 46, 14, 0.8], [102, 78, 158, 12, 0.8], [100, 66, 100, 2, 0.6]];
+    for (const [x0, y0, x1, top, op] of arches) {
+      const arc = [];
+      for (let k = 0; k <= 8; k++) { const t = k / 8; arc.push([x0 + (x1 - x0) * t, y0 - Math.sin(t * Math.PI * 0.8) * (y0 - top) + t * t * 30]); }
+      lines += '<path d="' + brush(arc, 0.6, false) + '" stroke="#3a3350" stroke-width="' + (3.4 * op).toFixed(1) + '" fill="none" stroke-linecap="round"/>'
+             + '<path d="' + brush(arc, 0.6, false) + '" stroke="' + INK + '" stroke-width="1" fill="none" opacity=".7"/>';
+      for (let k = 1; k <= 8; k++) {
+        const [sx, sy] = arc[k], len = between(60, 130) * (1 - Math.abs(sx - 100) / 260), sway = between(-6, 6), pts = [];
+        for (let j = 0; j <= 6; j++) { const t = j / 6; pts.push([sx + sway * t * t, sy + len * t]); }
+        const d = brush(pts, 0.6, false), col = ['#9fb8ae', '#b4cabe', '#8aa69a'][k % 3];
+        strands += '<path d="' + d + '" stroke="' + col + '" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-dasharray="6 2" opacity=".85"/>'
+                 + '<path d="' + d + '" stroke="' + INK + '" stroke-width=".8" fill="none" opacity=".4"/>';
+      }
+    }
+    art += wash(trunk, '#4a3f5a', 1, 1) + hatch(100, 160, 4, 14, INK, 0.4) + ink(brush(trunk, 0.6), 2, 0.9);
+    return '<svg viewBox="0 0 200 220" style="overflow:visible">' + art + lines + strands + '</svg>';
+  },
+
+
+  /**
+   * Ethereal: a ribbon of pale light, 1000 by 160 units: a long wavy band washed in two pale
+   * colours, a brighter thread down its middle and a cream line along its edges.
+   */
+  storyRibbon(c1, c2) {
+    const line = [], ph = between(0, 6);
+    for (let x = -20; x <= 1020; x += 40) line.push([x, 80 + Math.sin(x / 150 + ph) * 34 + Math.sin(x / 61) * 6]);
+    const thick = line.map(([x, y], i) => [x, y, 14 + Math.sin(i * 0.5 + ph) * 8]);
+    const outer = thick.map(([x, y, t]) => [x, y - t]).concat(thick.slice().reverse().map(([x, y, t]) => [x, y + t * 0.7]));
+    return '<svg viewBox="0 0 1000 160" preserveAspectRatio="none" style="overflow:visible">'
+      + wash(outer, c1, 3, 0).replace('<path', '<path opacity=".55"') + wash(band(line, 5, 4), c2, 2, 0).replace('<path', '<path opacity=".7"')
+      + '<path d="' + brush(thick.map(([x, y, t]) => [x, y - t]), 1, false) + '" stroke="#fbf7ff" stroke-width="1.6" fill="none" opacity=".6"/>'
+      + '<path d="' + brush(thick.map(([x, y, t]) => [x, y + t * 0.7]), 1, false) + '" stroke="#fbf7ff" stroke-width="1.2" fill="none" opacity=".4"/></svg>';
+  },
+
   /** Titanic: the stone tablet, painted: washes of stone, hatching, chiselled lines, moss, cracks. */
   storySlab(w, h) {
     const rim = [], b = 16, step = 40;

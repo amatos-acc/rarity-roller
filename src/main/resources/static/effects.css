@@ -1588,3 +1588,34 @@ body.fx-cosmos :is(main > h1, nav, #view-roll > .muted, #roll, #key-hint, #total
 .phoenix .mane > g { opacity: 0; animation: fframe .39s steps(1) infinite; }
 .phoenix .mane > g.f1 { animation-delay: -.13s; }
 .phoenix .mane > g.f2 { animation-delay: -.26s; }
+/* Celestial, storybook: inked stars, painted shooting stars, an observatory, a painted dying star. */
+.storystars use { opacity: 0; transform-box: fill-box; transform-origin: center;
+  animation: dot .6s ease-out var(--delay) forwards, twinkle var(--tw) ease-in-out var(--delay) infinite alternate; }
+@keyframes twinkle { from { transform: scale(1) rotate(0deg); } to { transform: scale(.75) rotate(12deg); } }
+.constellation use.cstar { opacity: 0; animation: dot .4s ease-out var(--delay) forwards, fade 1s ease-in 13s forwards; }
+.constellation.story path, .constellation path { stroke: #f6e7b8; stroke-dasharray: none; filter: none; }
+.shooting.story { height: auto; background: none; box-shadow: none; }
+.shooting.story svg { display: block; transform: translateY(-50%); }
+.observatory { position: absolute; }
+.observatory svg, .willow svg, .slantern svg, .emist svg, .ribbon.story svg, .moon.story svg { display: block; width: 100%; }
+.moon.story { box-shadow: 0 0 40px #fffbe866; }
+.porbit.story { border: 1.5px dashed rgba(246, 231, 184, .38); }
+.porbit.story .planet { border: 1.5px solid #221a2e; box-shadow: none;
+  background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, .7) 0 14%, var(--c) 30%, color-mix(in srgb, var(--c) 62%, #221a2e) 100%); }
+.dyingstar.story { background: radial-gradient(circle, rgba(255, 230, 150, .45), transparent 65%); }
+.dyingstar.story::after { display: none; }
+.dyingstar.story .ds { position: absolute; inset: 0; }
+.dyingstar.story .ds svg { width: 100%; display: block; }
+.dyingstar.story .ds.red { opacity: 0; animation: redgiant 2.3s linear 9.8s forwards; }
+/* Ethereal, storybook: painted mist, rising paper lanterns, willows, painted ribbons, inked echoes. */
+.emist { width: var(--w); opacity: 0; animation: emist var(--life) ease-in-out var(--delay) forwards; }
+@keyframes emist { 25%, 70% { opacity: .75; } 100% { opacity: 0; transform: translateX(var(--dx)); } }
+.willow { position: absolute; transform-origin: 50% 100%; }
+.slantern { width: var(--s); opacity: 0; transform: translate(-50%, -50%); filter: drop-shadow(0 0 10px rgba(255, 200, 120, .7));
+  animation: slantern var(--life) ease-in-out var(--delay) forwards; }
+@keyframes slantern { 0% { opacity: 0; } 12%, 80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% - var(--rise))) scale(.6); } }
+.ribbon.story { height: 160px; background: none; filter: none; border-radius: 0; }
+.ribbon.story svg { height: 100%; }
+.echo.story { border: 2px dashed rgba(251, 247, 255, .8); filter: none; box-shadow: 0 0 30px rgba(205, 167, 211, .6);
+  background: rgba(205, 167, 211, .16); text-shadow: 1.5px 1.5px 0 #221a2e; }

@@ -1035,18 +1035,36 @@ const TIER_FX = {
   // Act 3: pale ribbons of light wave across the sky; the card dissolves into light, its echoes
   // rush back from every side, and it forms again with a shockwave: "Not of this world."
   Ethereal(roll) {
-    const c = cardCenter(), T = FX_MS.Ethereal;
-    backdrop('radial-gradient(ellipse at 50% 40%, #2c2642, #0b0a14 72%)', 0, 900, T - 2000, 1100, 0.88);
-    for (let i = 0; i < 14; i++) {
-      const w = rand(420, 900);
-      at(fx(i < 11 ? back() : front(), 'mist', { '--w': px(w), '--dx': px(rand(200, 480) * pick([-1, 1])),
-          '--life': ms(rand(5000, 7000)), '--delay': ms(rand(0, T - 7500)) }),
-         rand(-w / 2, innerWidth - w / 2), rand(0, innerHeight - w * 0.4));
+    const c = cardCenter(), T = FX_MS.Ethereal, W = innerWidth, H = innerHeight;
+    paintSky(['56,48,92', '96,80,136', '32,28,58', '120,104,160'], 0, 900, T - 2000, 1100, 0.97, 32);
+    storyPage(T);
+    // A still, pale dusk: a lake shore with weeping willows at either side.
+    const shore = fx(back(), 'storyhills');
+    const willow = ART.storyWillow(), ww = Math.min(W * 0.3, 320);
+    shore.innerHTML = ART.storyHills(W, H, [{ y: H * 0.86, rise: H * 0.04, color: '#5a5478', inkOp: 0.5 }, { y: H * 0.97, rise: H * 0.03, color: '#443e62', inkOp: 0.6 }])
+      + [[-0.04, 1], [0.86, -1]].map(([x, flip]) => '<div class="willow" style="left:' + px(W * x) + ';top:' + px(H * 0.9 - ww * 1.1) + ';width:' + px(ww)
+        + (flip < 0 ? ';transform:scaleX(-1)' : '') + '">' + willow + '</div>').join('');
+    shore.firstChild.style.position = 'absolute';
+    shore.firstChild.style.inset = '0';
+    appear(shore, 0, 1200, T - 2400, 1200, 0.9);
+    // Painted mist drifting through.
+    const mists = Array.from({ length: 4 }, () => ART.storyMist());
+    for (let i = 0; i < 8; i++) {
+      const w = rand(420, 900), el = at(fx(i < 7 ? back() : front(), 'emist', { '--w': px(w), '--dx': px(rand(200, 480) * pick([-1, 1])),
+          '--life': ms(rand(5000, 7000)), '--delay': ms(rand(0, T - 7500)) }), rand(-w / 2, W - w / 2), rand(H * 0.1, H - w * 0.3));
+      el.innerHTML = mists[i % 4];
+    }
+    // Paper lanterns rising slowly into the sky.
+    const lantern = ART.storyLantern();
+    for (let i = 0; i < 12; i++) {
+      const s2 = rand(26, 54);
+      at(fx(back(), 'slantern', { '--s': px(s2), '--dx': px(rand(-80, 80)), '--rise': px(H * rand(0.7, 1.1)), '--life': ms(rand(9000, 13000)),
+          '--delay': ms(rand(600, T - 11000)) }, ''), rand(0, W), H * rand(0.75, 0.95)).innerHTML = lantern;
     }
     later(1500, () => move('float 7s ease-in-out'));
     // Act 2: echoes of the card drifting off in different directions.
     const echo = (cls, dx, dy, delay) => {
-      const el = at(fx(back(), cls, { '--dx': px(dx), '--dy': px(dy), '--delay': ms(delay) }, roll.display), c.x, c.y);
+      const el = at(fx(back(), cls + ' story', { '--dx': px(dx), '--dy': px(dy), '--delay': ms(delay) }, roll.display), c.x, c.y);
       Object.assign(el.style, { width: px(c.width), height: px(c.height) });
     };
     [[-1, -0.6], [1, -0.4], [0.2, 0.9]].forEach(([dx, dy], i) => later(4000 + i * 700, () => echo('echo', dx * c.width * 0.7, dy * c.height * 0.9, 0)));
@@ -1055,7 +1073,8 @@ const TIER_FX = {
     caption('...', 'whisper pale', 5200, 2400);
     // Act 3: the ribbons.
     later(7600, () => {
-      for (let i = 0; i < 3; i++) fx(back(), 'ribbon', { '--i': i, '--life': ms(T - 8000) });
+      for (let i = 0; i < 3; i++) fx(back(), 'ribbon story', { '--i': i, '--life': ms(T - 8000) }).innerHTML =
+        ART.storyRibbon(['#b7ffe6', '#cda7d3', '#a8c8ff'][i], ['#f4fffb', '#fbefff', '#eef4ff'][i]);
       glow(back(), c.x, c.y, { c: '#e8dcff', s: 900, life: T - 7800, peak: 0.6 });
     });
     // The card dissolves into light...
@@ -1075,7 +1094,7 @@ const TIER_FX = {
     });
     // ...and it forms again with a shockwave.
     later(9950, () => {
-      flash('#f4efff', 0.6, 700);
+      glow(back(), c.x, c.y, { c: 'rgba(244,239,255,.95)', s: Math.max(c.width, c.height) * 2.2, life: 1400, peak: 0.8 });
       for (const [color, delay] of [['#ffffff', 0], ['#cda7d3', 140], ['#a8c8ff', 280]]) ring(front(), c.x, c.y, { c: color, to: 34, life: 1500, delay, w: 5 });
       glow(front(), c.x, c.y, { c: '#f4efff', s: 700, life: 1400, peak: 0.8 });
       quake(4, 500);
@@ -1089,15 +1108,28 @@ const TIER_FX = {
   // into a red giant, shudders, collapses... and goes supernova: a blinding flash, shells of
   // coloured light, and a glowing nebula left where it was.
   Celestial() {
-    const c = cardCenter(), T = FX_MS.Celestial;
-    backdrop('radial-gradient(ellipse at 50% 30%, #0d1a3a, #01030a 72%)', 0, 900, T - 2000, 1100, 0.96);
+    const c = cardCenter(), T = FX_MS.Celestial, W = innerWidth, H = innerHeight;
+    paintSky(['20,30,80', '40,50,110', '8,12,40', '60,40,100'], 0, 900, T - 2000, 1100, 0.96, 36);
+    storyPage(T);
     appear(fx(back(), 'milky'), 600, 2500, T - 4600, 1500);
-    spray(back(), 300, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), s: rand(1, 3.4), c: '#fff', op: rand(0.4, 1),
-                                life: T - 1200, delay: rand(0, 3500), g: 5, cls: 'starry' }));
-    for (let i = 0; i < 4; i++) {
-      at(fx(back(), 'shooting', { '--angle': rand(-38, -22) + 'deg', '--delay': ms(800 + i * 900) }),
-         rand(innerWidth * 0.3, innerWidth * 1.1), rand(-20, innerHeight * 0.4));
-    }
+    spray(back(), 200, () => ({ x: rand(0, W), y: rand(0, H), s: rand(1, 3), c: '#fff4d6', op: rand(0.4, 1),
+                                life: T - 1200, delay: rand(0, 3500), g: 3, cls: 'starry' }));
+    // Hand-drawn stars, one drawing shared by all of them, twinkling.
+    const sky = screenSvg(back(), 'storystars');
+    sky.innerHTML = '<defs><symbol id="sstar" viewBox="0 0 100 100" overflow="visible">' + ART.storyStar(5).replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</symbol>'
+      + '<symbol id="sstar4" viewBox="0 0 100 100" overflow="visible">' + ART.storyStar(4, '#fff1b8').replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</symbol></defs>'
+      + Array.from({ length: 22 }, (_, i) => { const s2 = rand(14, 34), x = rand(0, W), y = rand(0, H * 0.7);
+          return '<use href="#sstar' + (i % 3 ? '' : '4') + '" x="' + (x - s2 / 2) + '" y="' + (y - s2 / 2) + '" width="' + s2 + '" height="' + s2
+            + '" style="--delay:' + ms(rand(200, 3400)) + ';--tw:' + rand(1.6, 3.2).toFixed(2) + 's"/>'; }).join('');
+    // A little observatory on a hill, its telescope pointed at the sky.
+    const hill = fx(back(), 'storyhills'), ow = Math.min(W * 0.2, 190);
+    hill.innerHTML = ART.storyHills(W, H, [{ y: H * 0.9, rise: H * 0.05, color: '#2a2a4e', inkOp: 0.9 }, { y: H * 0.99, rise: H * 0.02, color: '#1c1c38', inkOp: 0.9 }])
+      + '<div class="observatory" style="left:' + px(W * 0.04) + ';top:' + px(H * 0.875 - ow * 0.7) + ';width:' + px(ow) + '">' + ART.storyObservatory() + '</div>';
+    hill.firstChild.style.position = 'absolute';
+    hill.firstChild.style.inset = '0';
+    appear(hill, 0, 1200, T - 2400, 1200);
+    const shooter = (cls, angle, delay, len, h, x, y) => at(fx(back(), cls + ' story', { '--angle': angle + 'deg', '--delay': ms(delay) }), x, y).innerHTML = ART.storyShootingStar(len, h);
+    for (let i = 0; i < 4; i++) shooter('shooting', rand(-38, -22), 800 + i * 900, 160, 16, rand(W * 0.3, W * 1.1), rand(-20, H * 0.4));
     // Act 2: the constellation, planets and moon.
     const lines = screenSvg(back(), 'constellation');
     const points = Array.from({ length: 8 }, (_, i) => {
@@ -1107,24 +1139,22 @@ const TIER_FX = {
     points.forEach(([x, y], i) => {
       const [nx, ny] = points[(i + 1) % points.length];
       lines.appendChild(svg('path', { d: 'M' + x + ' ' + y + ' L' + nx + ' ' + ny, pathLength: 1, style: '--delay:' + ms(4500 + i * 260) }));
-      lines.appendChild(svg('circle', { cx: x, cy: y, r: 3.5, style: '--delay:' + ms(4400 + i * 260) }));
+      lines.appendChild(svg('use', { href: '#sstar', x: x - 11, y: y - 11, width: 22, height: 22, class: 'cstar', style: '--delay:' + ms(4400 + i * 260) }));
     });
     for (const [r, size, color, speed, delay] of [[c.width * 0.62, 18, '#ffb347', 6, 5200], [c.width * 0.8, 26, '#7fb8ff', 9, 5600],
                                                   [c.width * 1.0, 14, '#ff6b8a', 12, 6000]]) {
-      const orbit = at(fx(back(), 'porbit', { '--r': px(r), '--speed': speed + 's', '--delay': ms(delay), '--life': ms(T - delay - 800) }), c.x, c.y);
+      const orbit = at(fx(back(), 'porbit story', { '--r': px(r), '--speed': speed + 's', '--delay': ms(delay), '--life': ms(T - delay - 800) }), c.x, c.y);
       fx(orbit, 'planet', { '--s': px(size), '--c': color });
     }
-    appear(at(fx(back(), 'moon'), innerWidth * 0.15, innerHeight * 0.25), 5000, 2000, T - 8200, 1000).innerHTML = ART.moon();
+    appear(at(fx(back(), 'moon story'), W * 0.15, H * 0.25), 5000, 2000, T - 8200, 1000).innerHTML = ART.storyMoon();
     // Act 3: meteors, and the dying star.
-    for (let i = 0; i < 24; i++) {
-      at(fx(back(), 'shooting big', { '--angle': rand(-40, -25) + 'deg', '--delay': ms(9300 + i * 120 + rand(0, 200)) }),
-         rand(innerWidth * 0.3, innerWidth * 1.2), rand(-40, innerHeight * 0.4));
-    }
+    for (let i = 0; i < 24; i++) shooter('shooting big', rand(-40, -25), 9300 + i * 120 + rand(0, 200), 240, 22, rand(W * 0.3, W * 1.2), rand(-40, H * 0.4));
     const sx = Math.min(innerWidth - 90, c.right + Math.max(70, (innerWidth - c.right) * 0.4)), sy = Math.max(90, c.top + 20);
-    at(fx(back(), 'dyingstar'), sx, sy);
+    // The dying star: a painted yellow star that swells, turns into a red giant, then collapses.
+    at(fx(back(), 'dyingstar story'), sx, sy).innerHTML = '<div class="ds">' + ART.storyStar(8, '#ffe27a') + '</div><div class="ds red">' + ART.storyStar(8, '#e8502a') + '</div>';
     later(12100, () => {
-      flash('#fff8e8', 0.95, 1100);
-      glow(front(), sx, sy, { c: '#fff4d6', s: 900, life: 1800 });
+      glow(back(), sx, sy, { c: 'rgba(255,244,214,.95)', s: Math.max(W, H) * 0.9, life: 1800, peak: 0.9 });
+      glow(front(), sx, sy, { c: '#fff4d6', s: 500, life: 1400, peak: 0.8 });
       [['#ffffff', 0, 46], ['#ffe07a', 120, 40], ['#ff8a5a', 240, 34], ['#7fe3ff', 380, 28], ['#c58bff', 520, 22]]
         .forEach(([color, delay, to]) => ring(back(), sx, sy, { c: color, to, life: 1900, delay, w: 7 }));
       [['#ffffff', 0], ['#ffd27a', 180], ['#7fe3ff', 360], ['#ff8fb8', 540]].forEach(([color, delay]) => firework(sx, sy, color, 70, 260 + delay * 0.5, delay));
