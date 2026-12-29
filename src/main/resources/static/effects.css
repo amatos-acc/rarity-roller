@@ -1563,3 +1563,20 @@ body.fx-cosmos :is(main > h1, nav, #view-roll > .muted, #roll, #key-hint, #total
 .tesseract line.halo { stroke: rgba(170, 140, 255, .35); stroke-width: 12; filter: none; }
 .isle .fall { animation: isle-fall .5s linear infinite; }
 @keyframes isle-fall { to { stroke-dashoffset: -24; } }
+/* Infinite, storybook: a painted Earth (400-unit tile), inked planets, orbits and comet, a hand-drawn arrow, an inked ∞. */
+.globe.story .roll { animation: roll4 40s linear infinite; }
+.globe.story .clouds { animation: roll4 26s linear infinite; }
+.sun.story { background: none; }
+.sun.story svg { position: absolute; left: 50%; top: 50%; width: 217%; height: auto; transform: translate(-50%, -50%); overflow: visible; }
+.cosmos-scene.story .planet { border: 1.5px solid #221a2e;
+  background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, .7) 0 14%, var(--c) 30%, color-mix(in srgb, var(--c) 62%, #221a2e) 100%); }
+.cosmos-scene.story .sorbit2 { border: 1.5px dashed rgba(235, 225, 255, .38); }
+.comet.story { width: 150px; height: 16px; background: none; box-shadow: none; border-radius: 0; transform: translate(-10%, -50%) rotate(13deg) scaleX(-1); }
+.comet.story::after { display: none; }
+.comet.story svg { display: block; }
+.here-arrow { width: 60px; }
+.here-arrow svg { display: block; width: 100%; }
+.here-label.story { border: none; padding: 0; font: italic 600 1.15rem/1 Georgia, serif; letter-spacing: .04em; }
+.here-label.story::after { display: none; }
+.infribbon .inkline { stroke: #221a2e; stroke-linecap: round; opacity: 0; animation: band-in .5s ease-out var(--delay) forwards; }
+.infribbon .inkline.paper { stroke: #f3ead6; }

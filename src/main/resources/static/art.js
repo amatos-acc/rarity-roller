@@ -1497,6 +1497,81 @@ const ART = {
     return '<svg viewBox="0 -70 200 330" style="overflow:visible">' + art + '</svg>';
   },
 
+  /**
+   * Infinite: the Earth, painted, 400 by 400 units: a blue watercolour ocean lit from the top
+   * left, green and tan continents inked round their coasts, cream ice caps, white cloud washes
+   * that roll faster than the land, hatching and shade on the night side where city lights glow
+   * (the lights are magic, so they stay bright), and an ink rim. Land, clouds and lights each roll
+   * round as one tile shown three times with <use>, like the old globe().
+   */
+  storyGlobe() {
+    const clip = uid('clip'), landId = uid('land'), cloudId = uid('cloud'), lightId = uid('lights'), night = uid('night'), dark = uid('dark');
+    const shapes = [
+      'M8 18 C14 11 27 11 31 18 C33 24 27 28 25 33 C23 38 19 40 16 44 C13 39 9 33 7 27 Z',
+      'M20 48 C26 45 31 51 29 60 C27 70 23 79 20 85 C17 76 15 64 17 54 Z',
+      'M45 19 C51 14 58 16 61 23 C57 26 53 26 50 30 C47 28 45 24 45 19 Z',
+      'M47 35 C56 32 65 37 65 46 C63 56 59 66 54 73 C50 64 47 54 45 45 Z',
+      'M60 15 C72 9 89 11 95 20 C93 28 85 32 77 34 C70 36 64 30 60 23 Z',
+      'M79 61 C86 58 93 61 93 68 C89 73 82 73 79 68 Z'];
+    const x4 = d => d.replace(/-?\d*\.?\d+/g, n => String(+n * 4));
+    let land = '';
+    shapes.forEach((d, i) => {
+      const pts = pathPoints(x4(d), 8), cx = pts.reduce((a, p2) => a + p2[0], 0) / pts.length, cy = pts.reduce((a, p2) => a + p2[1], 0) / pts.length;
+      land += wash(pts, '#5f9e48', 2, 1, 0.4) + wash(pts.map(([x, y]) => [cx + (x - cx) * 0.5 + 8, cy + (y - cy) * 0.5 + 6]), i % 2 ? '#c9b27a' : '#8cbf5e', 2, 0).replace('<path', '<path opacity=".7"')
+        + hatch(cx - 8, cy, 3, 10, '#2f4a24', 0.35) + ink(brush(pts, 1.2), 2, 0.85);
+    });
+    let clouds = '';
+    for (let i = 0; i < 12; i++) {
+      const x = between(0, 400), y = between(40, 360), w = between(40, 90), pts = [];
+      for (let k = 0; k <= 6; k++) pts.push([x + w * k / 6, y + Math.sin(k * 1.3 + i) * 4 - (k === 0 || k === 6 ? 0 : between(4, 9))]);
+      for (let k = 6; k >= 0; k--) pts.push([x + w * k / 6, y + between(2, 5)]);
+      clouds += wash(pts, '#f6f9ff', 2, 0).replace('<path', '<path opacity=".85"') + '<path d="' + brush(pts.slice(0, 7), 0.8, false) + '" stroke="#9fb6d8" stroke-width="1.2" fill="none" opacity=".7"/>';
+    }
+    let lights = '';
+    [[16, 25, 9], [22, 60, 5], [52, 24, 9], [55, 50, 6], [74, 24, 11], [86, 66, 3]].forEach(([x, y, n]) => {
+      for (let i = 0; i < n; i++) lights += '<circle cx="' + r1((x + between(-6, 6)) * 4) + '" cy="' + r1((y + between(-5, 5)) * 4) + '" r="' + r1(between(1.4, 3)) + '"/>';
+    });
+    const use = id => [-400, 0, 400].map(x => '<use href="#' + id + '" x="' + x + '"/>').join('');
+    const ball = blob(200, 200, 199, 40, 1, 0.01);
+    let shade = '';
+    for (let i = 0; i < 24; i++) { const a = between(-0.2, 1.4), d = between(130, 190); shade += hatch(200 + Math.cos(a) * d, 200 + Math.sin(a) * d, 4, 20, '#0a1430', 0.5); }
+    const ice = (y, ry) => { const e = blob(200, y, 96, 14, ry / 96, 0.12); return wash(e, '#f4efe2', 2, 0) + ink(brush(e, 1), 1.6, 0.6); };
+    return '<svg viewBox="0 0 400 400" overflow="visible"><defs><clipPath id="' + clip + '"><circle cx="200" cy="200" r="200"/></clipPath>'
+      + '<g id="' + landId + '">' + land + '</g><g id="' + cloudId + '">' + clouds + '</g><g id="' + lightId + '" fill="#ffd27a">' + lights + '</g>'
+      + radial(night, [[0, 'rgba(0,0,0,0)'], [0.44, 'rgba(0,0,0,0)'], [0.66, 'rgba(6,12,40,.6)'], [1, 'rgba(4,8,28,.88)']], 0.28, 0.36, 0.95)
+      + radial(dark, [[0, '#000'], [0.48, '#000'], [0.64, '#fff'], [1, '#fff']], 0.28, 0.36, 0.95)
+      + '<mask id="' + dark + 'm"><circle cx="200" cy="200" r="200" fill="url(#' + dark + ')"/></mask></defs>'
+      + '<g clip-path="url(#' + clip + ')">'
+      + wash(ball, '#2f6fc4', 4, 2, 0.4) + wash(blob(150, 140, 130, 14, 0.9, 0.2), '#5aa0e8', 6, 1, 0.5) + wash(blob(125, 115, 50, 10, 0.9, 0.3), '#a8d8ff', 4, 1, 0.5)
+      + '<g class="roll">' + use(landId) + '</g>' + ice(6, 18) + ice(396, 22)
+      + '<g class="roll clouds">' + use(cloudId) + '</g>'
+      + '<circle cx="200" cy="200" r="200" fill="url(#' + night + ')"/>' + shade
+      + '<g mask="url(#' + dark + 'm)"><g class="roll">' + use(lightId) + '</g></g></g>'
+      + ink(brush(ball, 1.5), 3.4, 0.9)
+      + '<path d="M54 130 Q84 62 156 40" fill="none" stroke="#e8f6ff" stroke-width="5" stroke-linecap="round" opacity=".55"/></svg>';
+  },
+
+  /** Infinite: the Moon, painted: a cream wash, inked craters with a shaded side, hatching, an ink rim. */
+  storyMoon() {
+    const disc = blob(50, 50, 46, 18, 1, 0.03);
+    let art = wash(disc, '#ece4cc', 1.5, 2, 0.4) + wash(blob(64, 60, 30, 10, 0.9, 0.2), '#c9bfa2', 2, 0).replace('<path', '<path opacity=".6"');
+    art += wash([[24, 40], [34, 28], [48, 36], [52, 48], [40, 50], [28, 52]], '#bdb294', 1, 0).replace('<path', '<path opacity=".6"');
+    for (const [x, y, r] of [[38, 34, 8], [62, 52, 6], [44, 66, 7], [66, 30, 4], [30, 56, 4], [72, 66, 3.5]]) {
+      const cr = blob(x, y, r, 8, 0.85, 0.08);
+      art += wash(cr, '#b3a88a', 0.4, 0) + '<path d="' + brush(cr.slice(1, 5), 0.3, false) + '" stroke="' + INK + '" stroke-width="1" fill="none" opacity=".7"/>';
+    }
+    art += hatch(70, 60, 4, 9, INK, 0.35) + hatch(60, 78, 3, 8, INK, 0.3) + ink(brush(disc, 0.6), 1.8, 0.9);
+    return '<svg viewBox="0 0 100 100" style="overflow:visible">' + art + '</svg>';
+  },
+
+  /** Infinite: a hand-drawn curly arrow, 60 by 50 units, pointing down-left to its tip at (4, 46). */
+  storyArrow(color = '#ffe9b0') {
+    const d = brush([[56, 6], [40, 4], [30, 14], [36, 24], [26, 30], [12, 38], [5, 45]], 0.5, false);
+    return '<svg viewBox="0 0 60 50" style="overflow:visible"><path d="' + d + '" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round"/>'
+      + '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2.2" stroke-linecap="round"/>'
+      + '<path d="M3 46 L6 33 M3 46 L16 44" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round"/><path d="M3 46 L6 33 M3 46 L16 44" fill="none" stroke="' + color + '" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  },
+
   /** Titanic: the stone tablet, painted: washes of stone, hatching, chiselled lines, moss, cracks. */
   storySlab(w, h) {
     const rim = [], b = 16, step = 40;

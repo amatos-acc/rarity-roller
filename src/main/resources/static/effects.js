@@ -2039,22 +2039,24 @@ const TIER_FX = {
     // The Earth, with its Moon going round it.
     later(3500, () => {
       const box = scene(3500, 3600), g = small * 0.62;
-      const earth = at(inked(fx(box, 'globe')), 0, 0);
+      const earth = at(fx(box, 'globe story'), 0, 0);
       earth.style.width = px(g);
-      earth.innerHTML = handDrawn(ART.globe(), g, 3);
+      earth.innerHTML = ART.storyGlobe();
       const orbit = at(fx(box, 'moon-orbit'), 0, 0);
       orbit.style.width = orbit.style.height = px(g * 1.55);
-      const moon = inked(fx(orbit, 'gmoon'));
+      const moon = fx(orbit, 'gmoon');
       moon.style.width = px(g * 0.16);
-      moon.innerHTML = handDrawn(ART.moon(), g * 0.16);
+      moon.innerHTML = ART.storyMoon();
     });
     scale('the Earth', 3700, 3200);
     // The Solar System: the Sun and its corona, eight planets on their orbits (Saturn with rings),
     // the asteroid belt, and a comet going by.
     later(7000, () => {
       const box = scene(7000, 3800), R = small * 0.068;
-      const sun = at(fx(box, 'sun'), 0, 0);
+      box.classList.add('story');   // inked planets and orbits
+      const sun = at(fx(box, 'sun story'), 0, 0);
       sun.style.setProperty('--s', px(R * 1.3));
+      sun.innerHTML = ART.storySun(Math.round(R * 1.3 / 0.46));   // the painted sun with curling flames (its glow stays)
       [[1, 4, '#c9b79c', 2], [1.4, 7, '#ffcf8a', 3.4], [1.85, 8, '#6fb7ff', 5], [2.3, 6, '#ff7b5c', 7],
        [3.4, 20, '#e8c08f', 12], [4.15, 17, '#f2dca6', 17, true], [4.85, 12, '#9fe6f0', 24], [5.45, 12, '#5a7dff', 30]].forEach(([k, size, color, speed, ringed]) => {
         const orbit = at(fx(box, 'sorbit2', { '--r': px(R * k) }), 0, 0);
@@ -2063,8 +2065,12 @@ const TIER_FX = {
       });
       const belt = at(fx(box, 'belt'), 0, 0);
       belt.style.width = belt.style.height = px(R * 2.85 * 2);
-      const comet = fx(box, 'comet');
-      run(600, 3000, t => { at(comet, -small * 0.75 + t * small * 1.3, -small * 0.42 + t * small * 0.3); });
+      const comet = fx(box, 'comet story');
+      comet.innerHTML = ART.storyMeteor(150, 16);   // an inked comet, its tail streaming behind it
+      // It waits off to the side, hidden, until it sets off (it used to wait on top of the Sun).
+      at(comet, -small * 0.75, -small * 0.42);
+      comet.style.opacity = 0;
+      run(600, 3000, t => { comet.style.opacity = 1; at(comet, -small * 0.75 + t * small * 1.3, -small * 0.42 + t * small * 0.3); });
     });
     scale('the Solar System', 7200, 3400);
     // Act 3: the Milky Way. We fly out of it backwards: stars all round at first, then the whole
@@ -2079,7 +2085,10 @@ const TIER_FX = {
     later(14400, () => {   // "you are here", on an arm two thirds of the way out
       const a = -0.6, r = small * 0.95 * 0.5 * 0.6, hx = c.x + Math.cos(a) * r, hy = c.y + Math.sin(a) * r;
       appear(at(fx(back(), 'here-dot'), hx, hy), 0, 300, 2600, 400);
-      appear(at(fx(back(), 'here-label', {}, 'you are here'), hx + 18, hy - 46), 150, 400, 2400, 400);
+      const arrow = at(fx(back(), 'here-arrow'), hx - 4, hy - 46);   // a hand-drawn arrow, its tip on the dot
+      arrow.innerHTML = ART.storyArrow();
+      appear(arrow, 100, 400, 2500, 400);
+      appear(at(fx(back(), 'here-label story', {}, 'you are here'), hx + 58, hy - 50), 150, 400, 2400, 400);
       ring(back(), hx, hy, { c: '#ffe08a', to: 3, life: 1200, w: 2 });
     });
     scale('the Milky Way', 11300, 4800);
@@ -2141,12 +2150,15 @@ const TIER_FX = {
     const along = u => points[Math.floor((((u % 1) + 1) % 1) * 600)];   // u from 0 to 1 round the loop
     const tierAt = u => all[Math.min(all.length - 1, Math.floor((((u % 1) + 1) % 1) * all.length))];
     later(26400, () => {
-      flash('#fff', 1, 1600);
+      glow(back(), c.x, c.y, { c: '#fff', s: Math.max(innerWidth, innerHeight) * 0.9, life: 1800, peak: 0.9 });   // the burst, from behind the card
       quake(12, 1600);
       const d = points.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
       const sign = screenSvg(back(), 'infribbon');
       const thick = Math.max(16, Math.min(30, w * 0.05)), seg = 1 / all.length;
       sign.appendChild(svg('path', { d, class: 'halo', style: 'stroke-width:' + (thick * 2.6).toFixed(0) }));
+      // An ink outline round the ribbon, with a thin cream edge outside it so it shows against black space.
+      sign.appendChild(svg('path', { d, class: 'inkline paper', style: 'stroke-width:' + (thick + 12).toFixed(0) + ';--delay:' + ms(200) }));
+      sign.appendChild(svg('path', { d, class: 'inkline', style: 'stroke-width:' + (thick + 7).toFixed(0) + ';--delay:' + ms(200) }));
       all.forEach((tier, i) => sign.appendChild(svg('path', { d, pathLength: 1, class: 'band',
         style: 'stroke:' + colorOf(tier) + ';stroke-width:' + thick + ';stroke-dasharray:' + (seg + 0.003).toFixed(4) + ' 1;stroke-dashoffset:' + (-i * seg).toFixed(4) + ';--delay:' + ms(200 + i * 40) })));
       sign.appendChild(svg('path', { d, class: 'shine', style: 'stroke-width:' + (thick * 0.18).toFixed(1) + ';--delay:' + ms(2200) }));
@@ -2185,11 +2197,11 @@ const TIER_FX = {
       later(800, () => {
         const earth = at(fx(back(), 'rush', { '--life': ms(800) }), c.x, c.y);
         earth.style.setProperty('--s', px(small * 0.5));
-        earth.innerHTML = ART.globe();
+        earth.innerHTML = ART.storyGlobe();
       });
     });
     later(33600, () => {   // the card lands
-      flash('#fff', 0.9, 900);
+      glow(back(), c.x, c.y, { c: '#fff', s: c.width * 1.8, life: 1000, peak: 0.9 });
       quake(6, 700);
       glow(back(), c.x, c.y, { c: '#d9c9ff', s: 700, life: 1800, peak: 0.8 });
       TIERS.slice(TIERS.indexOf('Infinite') - 7, TIERS.indexOf('Infinite')).reverse().forEach((tier, i) => ring(front(), c.x, c.y, { c: colorOf(tier), to: 24, life: 1500, w: 3, delay: i * 90 }));
