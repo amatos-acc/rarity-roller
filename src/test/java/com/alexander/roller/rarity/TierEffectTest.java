@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 
-/** Effect lengths: 4 s to 60 s by rarity, and the page's table agrees with the server's. */
+/** Effect lengths: 4 s to 75.4 s by rarity, and the page's table agrees with the server's. */
 class TierEffectTest {
 
     @Test
@@ -22,8 +22,9 @@ class TierEffectTest {
         assertEquals(10_000, Tier.EXCEPTIONAL.effectMillis());
         assertEquals(20_000, Tier.ENCHANTED.effectMillis());
         assertEquals(60_000, Tier.MYTHIC.effectMillis());
+        assertEquals(75_400, Tier.INFINITE.effectMillis());   // the same curve, one step past Mythic
         assertEquals(5_400, Tier.BLAND.effectMillis());
-        assertEquals(34_400, Tier.OBLIVION.effectMillis());   // from its real odds, about 1 in 1.75 million
+        assertEquals(56_800, Tier.OBLIVION.effectMillis());   // from its real odds, 28 rolls: about 1 in 36 million
     }
 
     @Test
@@ -37,7 +38,7 @@ class TierEffectTest {
     @Test
     void eachRarerTierPlaysLonger() {
         long last = 0;
-        for (Tier t : Tier.values()) {   // good tiers, Notable up to Mythic
+        for (Tier t : Tier.values()) {   // good tiers, Notable up to Infinite
             if (t.isBad() || t.effectMillis() == 0) continue;
             assertTrue(t.effectMillis() > last, t.label());
             last = t.effectMillis();
@@ -68,6 +69,6 @@ class TierEffectTest {
         for (Tier t : Tier.values()) {
             assertEquals(t.effectMillis(), page.getOrDefault(t.label(), 0L) * fxSlow, t.label());
         }
-        assertEquals(38, page.size());
+        assertEquals(39, page.size());
     }
 }

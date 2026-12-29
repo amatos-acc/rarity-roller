@@ -1,8 +1,8 @@
 package com.alexander.roller.rarity;
 
 /**
- * The 41 tiers, from worst to best: 15 "bad" tiers for unusually low-scoring rolls, then
- * Common, then 25 rarity tiers. They follow "even steps" of 2: each tier is about twice as
+ * The 42 tiers, from worst to best: 15 "bad" tiers for unusually low-scoring rolls, then
+ * Common, then 26 rarity tiers. They follow "even steps" of 2: each tier is about twice as
  * hard to reach as the one before it, so no jump is much bigger than another. They are
  * used in three ways:
  *
@@ -14,7 +14,8 @@ package com.alexander.roller.rarity;
  * <li><b>Rolls</b> get a tier from their points: a roll reaches a tier when at most 1 roll
  *     in X (the roll target) scores as many points. Uncommon is the top half of all
  *     rolls, and each target after it is twice the one before, up to Primordial at 1 in
- *     16,777,216 (2<sup>24</sup>). Mythic, at 1 in 50,000,000, holds only the very top.</li>
+ *     16,777,216 (2<sup>24</sup>). Mythic, at 1 in 50,000,000, holds the very top, and Infinite
+ *     (1 in 200,000,000, added for the ±5,000,000.00 range) only the top five rolls.</li>
  * <li><b>Bad rolls</b> get a bad tier when at most 1 roll in X (the bad tier's target)
  *     scores as few points or fewer, again twice apart: Dull is the bottom 1 in 11,
  *     Forsaken the bottom 1 in 90,112. Oblivion, the worst, holds only the lowest score
@@ -70,7 +71,8 @@ public enum Tier {
     LEGENDARY("Legendary", 60_000_000, 4_194_304),
     TITANIC("Titanic", 0, 8_388_608),
     PRIMORDIAL("Primordial", 220_000_000, 16_777_216),
-    MYTHIC("Mythic", Double.POSITIVE_INFINITY, 50_000_000);
+    MYTHIC("Mythic", Double.POSITIVE_INFINITY, 50_000_000),
+    INFINITE("Infinite", 0, 200_000_000);   // roll-only: the top five rolls
 
     private final String label;
     private final double maxOneIn;
@@ -121,12 +123,11 @@ public enum Tier {
     }
 
     /**
-     * The odds that set Oblivion's effect length: 114 of the 200,000,001 rolls of the old
-     * ±1,000,000.00 range got the lowest score (34.4 s). On ±5,000,000.00 it is 28 of
-     * 1,000,000,001 (1 in 36 million, which would mean about 57 s); the effect keeps its old
-     * length until it is retimed.
+     * The odds that set Oblivion's effect length: 28 of the 1,000,000,001 rolls share the
+     * lowest score (1 in 36 million, 56.8 s). On the old ±1,000,000.00 range it was 114 of
+     * 200,000,001 (34.4 s).
      */
-    static final double OBLIVION_ONE_IN = 200_000_001.0 / 114;
+    static final double OBLIVION_ONE_IN = (double) com.alexander.roller.roll.Roll.OUTCOMES / 28;
 
     /** Every effect plays this many times slower than its script (FX_SLOW in effects.js). */
     static final int EFFECT_SLOWDOWN = 2;
@@ -135,8 +136,8 @@ public enum Tier {
      * How long this tier's effect plays on the page, in milliseconds. Its script runs from 2 s
      * for Notable (1 in 4), rising evenly with each doubling of rarity, to 30 s for Mythic (1 in
      * 50 million), rounded to a tenth of a second; the page plays every script EFFECT_SLOWDOWN
-     * times slower, so 4 s to 60 s. Bad tiers use the same scale, and Oblivion uses its real
-     * odds (34.4 s). Common, Uncommon and Dull have no effect (0). The page's FX_MS table in
+     * times slower, so 4 s to 60 s. Infinite carries on up the same curve (75.4 s). Bad tiers
+     * use the same scale, and Oblivion uses its real odds (56.8 s). Common, Uncommon and Dull have no effect (0). The page's FX_MS table in
      * effects.js holds the script lengths.
      */
     public long effectMillis() {

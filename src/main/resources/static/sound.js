@@ -491,6 +491,36 @@ const SOUNDS = {
     timpani(19.4, 0.7);
     timpani(19.7, 0.5);
   },
+  // Infinite: a hush and the stars appearing (high bells), a rising rush as the view pulls back,
+  // a deep slow drone for the galaxy, a shimmer as the web lights up, one rising note for each of
+  // the 41 tiers falling in, then the biggest moment of all: the flash, the whole choir, brass,
+  // fireworks, and a long fading chord.
+  Infinite() {
+    for (let i = 0; i < 16; i++) bell(note(pick([88, 91, 93, 96, 98, 100])), 0.5 + i * 0.2, 0.025, 2.2);
+    pad([48, 55, 60, 67], 0.3, 0.02, 2.5, 1, 1.5, 1);
+    whoosh(3.5, 7, 300, 6000, 0.12, 1);
+    noise({ at: 3.5, gain: 0.12, attack: 6, hold: 0.5, release: 1, type: 'bandpass', freq: 300, to: 3000, q: 1.5 });
+    tone({ at: 11, freq: 41, to: 55, gain: 0.18, attack: 2, hold: 4, release: 2 });
+    pad([36, 43, 48, 55, 62], 11, 0.03, 2, 4, 2, 1);
+    for (let i = 0; i < 30; i++) bell(note(pick([84, 86, 88, 91, 93, 95])), 16.8 + i * 0.09, 0.02, 1.4);
+    noise({ at: 19.6, gain: 0.05, attack: 1.5, hold: 2.5, release: 1.5, type: 'highpass', freq: 5000 });
+    // One rising note per tier as it reaches the card (41 of them, 55 ms apart).
+    for (let i = 0; i < 41; i++) {
+      const step = Math.floor(i * 20 / 41);   // four octaves of a five-note scale
+      pluck(55 + 12 * Math.floor(step / 5) + [0, 2, 4, 7, 9][step % 5], 23.4 + i * 0.055 + 1.35, 0.045, 0.8);
+    }
+    boom(26.4, 1, 3.5);
+    noise({ at: 26.4, gain: 0.5, attack: 0.005, release: 3, type: 'lowpass', freq: 6000, to: 80 });
+    choir([36, 48, 55, 60, 64, 67, 72, 76, 79, 84], 26.6, 0.055, 5);
+    [48, 55, 60, 64, 67, 72].forEach(n => brass(n, 27.4, 5, 0.06));
+    timpani(26.5, 0.8);
+    timpani(26.8, 0.6);
+    timpani(27.1, 0.8);
+    fanfare(27.8, 76, 0.13);
+    for (let i = 0; i < 14; i++) pop(27.6 + i * 0.38, 0.2);
+    [96, 100, 103, 108].forEach((n, i) => bell(note(n), 28 + i * 0.35, 0.05, 3));
+    pad([48, 55, 60, 64, 71], 33.5, 0.025, 1, 1.5, 2.2, 2);
+  },
   // Mythic: the storm (thunder with every strike, driving rain), heaven opens (choir and bells),
   // a rising note for every tier spiralling in, ascension on the horns, fireworks, the grand
   // finale, and a last golden bell.
@@ -625,13 +655,15 @@ const SOUNDS = {
   },
   // Oblivion: a vortex rising to a roar, the number crumbling, everything sinking into total
   // silence, and one faint tone as the world comes back.
+  // Stretched by the same K as its effect (OBLIVION_STRETCH in effects.js).
   Oblivion() {
-    tone({ freq: 700, to: 60, type: 'triangle', gain: 0.1, attack: 0.05, hold: 0.2, release: 1.6 });
-    noise({ at: 2.2, gain: 0.25, attack: 4, hold: 0.6, release: 2.6, type: 'bandpass', freq: 200, to: 1600, q: 2 });
-    tone({ at: 2.2, freq: 50, to: 30, gain: 0.25, attack: 3, hold: 2, release: 2.4 });
-    for (let i = 0; i < 24; i++) click(6.8 + Math.random() * 2.2, 0.06, 600 + Math.random() * 1600);
-    tone({ at: 7, freq: 400, to: 30, type: 'sawtooth', gain: 0.07, attack: 0.3, hold: 1.5, release: 1.2, filter: 600 });
-    tone({ at: 14.8, freq: note(69), gain: 0.025, attack: 1.2, hold: 0.4, release: 1.4 });
+    const K = OBLIVION_STRETCH;
+    tone({ freq: 700, to: 60, type: 'triangle', gain: 0.1, attack: 0.05, hold: 0.2 * K, release: 1.6 * K });
+    noise({ at: 2.2 * K, gain: 0.25, attack: 4 * K, hold: 0.6 * K, release: 2.6 * K, type: 'bandpass', freq: 200, to: 1600, q: 2 });
+    tone({ at: 2.2 * K, freq: 50, to: 30, gain: 0.25, attack: 3 * K, hold: 2 * K, release: 2.4 * K });
+    for (let i = 0; i < 36; i++) click((6.8 + Math.random() * 2.2) * K, 0.06, 600 + Math.random() * 1600);
+    tone({ at: 7 * K, freq: 400, to: 30, type: 'sawtooth', gain: 0.07, attack: 0.3, hold: 1.5 * K, release: 1.2 * K, filter: 600 });
+    tone({ at: 14.8 * K, freq: note(69), gain: 0.025, attack: 1.2 * K, hold: 0.4 * K, release: 1.4 * K });
   },
 };
 

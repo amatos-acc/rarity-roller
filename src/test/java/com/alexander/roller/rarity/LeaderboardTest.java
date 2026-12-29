@@ -33,7 +33,9 @@ class LeaderboardTest {
         assertEquals(67_597_209, board.minPoints(Tier.RELIC));       // 675,972.09
         assertEquals(168_519_052, board.minPoints(Tier.TITANIC));    // 1,685,190.52
         assertEquals(285_883_436, board.minPoints(Tier.MYTHIC));     // 2,858,834.36
-        assertEquals(20, board.rollsInTier(Tier.MYTHIC));
+        assertEquals(15, board.rollsInTier(Tier.MYTHIC));
+        assertEquals(308_307_943, board.minPoints(Tier.INFINITE));   // 3,083,079.43: -343.00, #5
+        assertEquals(5, board.rollsInTier(Tier.INFINITE));          // the top five
         assertEquals(39, board.rollsInTier(Tier.PRIMORDIAL));
         assertEquals(60, board.rollsInTier(Tier.TITANIC));
         assertEquals(119, board.rollsInTier(Tier.LEGENDARY));
@@ -120,7 +122,9 @@ class LeaderboardTest {
         assertEquals(Tier.UNCOMMON, board.tier(108_557));
         assertEquals(Tier.CELESTIAL, board.tier(67_597_208));
         assertEquals(Tier.RELIC, board.tier(67_597_209));
-        assertEquals(Tier.MYTHIC, board.tier(416_956_373)); // 0.00, the top roll
+        assertEquals(Tier.MYTHIC, board.tier(308_307_942));
+        assertEquals(Tier.INFINITE, board.tier(308_307_943));
+        assertEquals(Tier.INFINITE, board.tier(416_956_373)); // 0.00, the top roll
         // More points never means a lower tier.
         Tier previous = Tier.values()[0];
         for (long p = 0; p <= 420_000_000; p += 997) {

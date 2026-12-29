@@ -26,12 +26,13 @@ class RollControllerTest {
     private final RollController controller = new RollController(new RollService(), ENGINE, BOARD, new RollViews(ENGINE, new NearMisses(ENGINE)));
 
     @Test
-    void tiersListAll41WorstFirst() {
+    void tiersListAll42WorstFirst() {
         List<TierView> tiers = controller.tiers();
-        assertEquals(41, tiers.size());
+        assertEquals(42, tiers.size());
         assertEquals("Oblivion", tiers.get(0).name());
         assertEquals("Common", tiers.get(15).name());
         assertEquals("Mythic", tiers.get(40).name());
+        assertEquals("Infinite", tiers.get(41).name());
         assertEquals(15, tiers.stream().filter(TierView::bad).count());
         assertEquals(16, tiers.stream().filter(TierView::categoryTier).count());
     }
@@ -62,9 +63,14 @@ class RollControllerTest {
 
         TierView mythic = tiers.get(40);
         assertEquals(2_858_834.36, mythic.minPoints());
-        assertNull(mythic.maxPoints());          // no top
-        assertNull(mythic.categoryMaxOneIn());   // no limit
-        assertEquals(20, mythic.rolls());
+        assertEquals(3_083_079.42, mythic.maxPoints());   // just below Infinite
+        assertNull(mythic.categoryMaxOneIn());   // the top category tier: no limit
+        assertEquals(15, mythic.rolls());
+        TierView infinite = tiers.get(41);
+        assertEquals(3_083_079.43, infinite.minPoints());
+        assertNull(infinite.maxPoints());        // no top
+        assertFalse(infinite.categoryTier());    // rolls only
+        assertEquals(5, infinite.rolls());
 
         TierView oblivion = tiers.get(0);
         assertNull(oblivion.rollOneIn());        // only the lowest score possible

@@ -3,7 +3,8 @@
 //
 // The guiding rule: each tier is twice as rare as the one before it, so its effect should feel
 // about twice as good. Every step up therefore:
-//   - lasts about 12.5% longer (4 s for Notable, rising with rarity to 60 s for Mythic),
+//   - lasts about 12.5% longer (4 s for Notable, rising with rarity to 60 s for Mythic and
+//     75 s for Infinite),
 //   - reaches further: the card, then the space around it, then the whole page,
 //   - adds a layer: more particles, a backdrop, a bigger sound, then a second, third... act.
 // Ten steps up, a two-second flourish has become a full show; the last few are small films.
@@ -21,18 +22,21 @@ const FX_SLOW = 2;
 
 /**
  * Each effect's length as its script is written, in milliseconds (2 s for Notable up to 30 s
- * for Mythic). It really plays for FX_SLOW times this: fxLength gives that, and the server's
+ * for Mythic, and 37.7 s for Infinite, one step further up the same curve). It really plays
+ * for FX_SLOW times this: fxLength gives that, and the server's
  * Tier.effectMillis() matches it.
  */
 const FX_MS = {
   Notable: 2000, Unusual: 2200, Curious: 2500, Scarce: 2800, Rare: 3200, Prized: 3600, Remarkable: 4000,
   Splendid: 4500, Exceptional: 5000, Majestic: 5600, Epic: 6300, Heroic: 7100, Storied: 7900, Fabled: 8900,
   Enchanted: 10000, Arcane: 11200, Ethereal: 12600, Celestial: 14100, Relic: 15800, Exalted: 17700,
-  Legendary: 19900, Titanic: 22300, Primordial: 25000, Mythic: 30000,
+  Legendary: 19900, Titanic: 22300, Primordial: 25000, Mythic: 30000, Infinite: 37700,
   Bland: 2700, Drab: 3000, Flat: 3300, Dud: 3700, Bleak: 4200, Gloomy: 4700, Dismal: 5300, Grim: 5900,
-  Doomed: 6600, Haunted: 7500, Cursed: 8400, Abyssal: 9400, Forsaken: 10500, Oblivion: 17200,
+  Doomed: 6600, Haunted: 7500, Cursed: 8400, Abyssal: 9400, Forsaken: 10500, Oblivion: 28400,
 };
 const fxLength = tier => (FX_MS[tier] || 0) * FX_SLOW;   // how long it really plays
+// Oblivion's script was written for 17,200 ms; this stretches all of it to its length now.
+const OBLIVION_STRETCH = FX_MS.Oblivion / 17200;
 
 // ---------- Tools ----------
 
@@ -1298,7 +1302,7 @@ const TIER_FX = {
       runeCircle('#ffe9a8', Math.min(1300, innerWidth * 2), ZODIAC, 0.9, (T - 11200) / 1000);
       runeCircle('#ffffff', Math.min(760, innerWidth * 1.2), RUNES, 0.6, (T - 11600) / 1000, 300)
         .querySelector('svg').style.animation = 'turn 9s linear infinite reverse';
-      const all = [...BAD_TIERS].reverse().concat(TIERS.slice(0, -1));
+      const all = [...BAD_TIERS].reverse().concat(TIERS.slice(0, TIERS.indexOf('Mythic')));
       all.forEach((tier, i) => {
         const a = (i / all.length) * 2 * Math.PI, d = Math.max(innerWidth, innerHeight) * 0.6;
         bit(back(), c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, { s: 14, c: colorOf(tier), dx: -Math.cos(a) * d, dy: -Math.sin(a) * d,
@@ -1332,6 +1336,123 @@ const TIER_FX = {
     // Act 6: peace.
     later(27200, () => spray(back(), 80, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), dx: rand(-20, 20), dy: -rand(40, 120),
                                                    s: 5, c: '#ffe9a8', life: rand(2000, 2700), g: 12 })));
+  },
+
+  // Infinite (75.4 s): the whole universe, in six acts. It plays only for the top five rolls.
+  //   1. Hush: the page goes black and the stars come out one by one.
+  //   2. Pulling back: the stars stream past as the view pulls away from the Earth, then the
+  //      Solar System, each one shrinking to a point.
+  //   3. The galaxy: the Milky Way spins up around the card, shrinks, and becomes one of countless
+  //      galaxies.
+  //   4. The cosmic web: threads of light join the galaxies, then every tier's colour (all 41
+  //      below this one) is pulled into the card.
+  //   5. Infinity: a flash, rings in every tier's colour, a huge ∞ traced in light, "INFINITE".
+  //   6. Stillness: the stars stay a while, then fade.
+  Infinite() {
+    const c = cardCenter(), T = FX_MS.Infinite, far = Math.hypot(innerWidth, innerHeight);
+    backdrop('radial-gradient(ellipse at 50% 50%, #0a0b1e, #000 70%)', 0, 1800, T - 3400, 1600, 0.99);
+    move('gleam 3s ease-in-out');
+    spray(back(), 320, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), s: rand(1, 3), c: pick(['#fff', '#dfe8ff', '#ffeedd']),
+                                op: rand(0.3, 1), life: T - 1500, delay: rand(300, 3800), g: 5, cls: 'starry' }));
+    caption('Everything goes quiet.', 'divine', 900, 2600);
+    // A word at the bottom of the screen for each step out, like a map's scale.
+    const scale = (text, start, life) => appear(at(fx(front(), 'scale-label', {}, text), '50%', null), start, 500, life - 1000, 500);
+    // Act 2: pulling back. Stars stream outward faster and faster as the view pulls away.
+    later(3500, () => {
+      spray(back(), 260, i => {
+        const a = rand(0, 2 * Math.PI), d0 = rand(10, 160);
+        return { x: c.x + Math.cos(a) * d0, y: c.y + Math.sin(a) * d0, dx: Math.cos(a) * far, dy: Math.sin(a) * far,
+                 s: rand(1.5, 3.5), c: '#e8f0ff', life: rand(900, 1500), delay: (i / 260) ** 0.7 * 7000, g: 6, s0: 0.4, s1: 1.6, cls: 'inward' };
+      });
+      const earth = at(fx(back(), 'earth', { '--life': ms(3600) }), c.x, c.y);
+      earth.style.setProperty('--s', px(Math.min(innerWidth, innerHeight) * 0.9));
+    });
+    scale('the Earth', 3700, 3200);
+    later(7000, () => {
+      [[0.5, 9, '#c9b79c', 3], [0.75, 14, '#ffcf8a', 5], [1, 15, '#6fb7ff', 7], [1.3, 11, '#ff7b5c', 9],
+       [1.9, 30, '#e8c08f', 14], [2.5, 26, '#f2dca6', 20]].forEach(([k, size, color, speed], i) => {
+        const r = Math.min(innerWidth, innerHeight) * 0.16 * k;
+        const orbit = at(fx(back(), 'sorbit', { '--r': px(r), '--life': ms(3800), '--delay': ms(i * 80) }), c.x, c.y);
+        fx(orbit, 'planet', { '--s': px(size), '--c': color, '--speed': speed / 2 + 's' });
+      });
+      glow(back(), c.x, c.y, { c: '#fff2c0', s: 200, life: 3800, peak: 0.8 });
+    });
+    scale('the Solar System', 7200, 3400);
+    // Act 3: the galaxy spins up, shrinks to a speck, and countless others appear.
+    later(11000, () => {
+      const g = at(fx(back(), 'galaxy', { '--life': ms(7600), '--delay': '0ms' }), c.x, c.y);
+      g.style.setProperty('--s', px(Math.max(innerWidth, innerHeight) * 2.2));   // big enough that the arms reach past the card
+      quake(3, 4000);
+    });
+    scale('the Milky Way', 11300, 4800);
+    const galaxies = Array.from({ length: 34 }, () => [rand(innerWidth * 0.04, innerWidth * 0.96), rand(innerHeight * 0.06, innerHeight * 0.94)]);
+    later(16800, () => {
+      galaxies.forEach(([x, y], i) => {
+        const el = at(fx(back(), 'galaxy mini', { '--life': ms(T - 16800 - 9000 - i * 60), '--delay': ms(i * 60) }), x, y);
+        el.style.setProperty('--s', px(rand(36, 110)));
+        el.style.setProperty('--tilt', rand(0, 360) + 'deg');
+      });
+    });
+    scale('the observable universe', 17200, 7400);
+    // Act 4: the cosmic web joins the galaxies, then every tier is pulled into the card.
+    later(19600, () => {
+      const web = screenSvg(back(), 'web');
+      galaxies.forEach(([x, y], i) => {
+        const near = galaxies.map((p, j) => [Math.hypot(p[0] - x, p[1] - y), j]).sort((a, b) => a[0] - b[0]).slice(1, 3);
+        for (const [, j] of near) {
+          if (j < i) continue;
+          web.appendChild(svg('path', { d: 'M' + x + ' ' + y + ' L' + galaxies[j][0] + ' ' + galaxies[j][1], pathLength: 1,
+                                        style: '--delay:' + ms(rand(0, 2400)) }));
+        }
+      });
+      appear(web, 0, 300, 5400, 900);
+    });
+    later(23400, () => {
+      const all = [...BAD_TIERS].reverse().concat(TIERS.slice(0, -1));   // every tier below Infinite, worst first
+      all.forEach((tier, i) => {
+        const a = (i / all.length) * 4 * Math.PI, d = far * 0.6;   // two turns of a spiral
+        bit(back(), c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, { s: 13, c: colorOf(tier), dx: -Math.cos(a) * d, dy: -Math.sin(a) * d,
+            life: 1400, delay: i * 55, s0: 1, s1: 0.2, g: 16, cls: 'inward' });
+        later(i * 55 + 1350, () => glow(back(), c.x, c.y, { c: colorOf(tier), s: 220, life: 420 }));
+      });
+      move('dimcard 3.4s ease-in-out');
+    });
+    // Act 5: infinity.
+    later(26400, () => {
+      flash('#fff', 1, 1800);
+      quake(16, 2000);
+      [...TIERS].reverse().forEach((tier, i) => ring(front(), c.x, c.y, { c: colorOf(tier), to: 44, life: 2200, delay: i * 70, w: 4 }));
+      // A lemniscate (∞), traced in light behind the card.
+      const w = Math.min(innerWidth * 0.46, 760), path = [];
+      for (let i = 0; i <= 160; i++) {
+        const t = (i / 160) * 2 * Math.PI, k = 1 + Math.sin(t) ** 2;
+        path.push((i ? 'L' : 'M') + (c.x + w * Math.cos(t) / k).toFixed(1) + ' ' + (c.y + w * Math.sin(t) * Math.cos(t) / k).toFixed(1));
+      }
+      const sign = screenSvg(back(), 'infinity');
+      const line = svg('path', { d: path.join(' '), pathLength: 1, style: '--delay:' + ms(600) });
+      sign.appendChild(line);
+      appear(sign, 0, 200, T - 26400 - 3200, 1600);
+      // Stars ride along the sign as it is drawn.
+      const total = line.getTotalLength();
+      for (let i = 0; i < 70; i++) {
+        later(600 + (i / 70) * 3000, () => {
+          const p = line.getPointAtLength((i / 70) * total);
+          bit(back(), p.x, p.y, { s: rand(3, 6), c: pick(['#fff', '#d9c9ff', '#9fd8ff']), life: rand(1600, 2600),
+                                  dx: rand(-30, 30), dy: rand(-30, 30), g: 12, s0: 1.4, s1: 0.2 });
+        });
+      }
+      later(1200, () => move('dimcard 7.6s ease-in-out'));   // the card steps aside so the title stands alone
+      title('INFINITE', 'infinite', 1400, 6400);
+      title('top 5 of 1,000,000,001', 'infinite-sub', 2300, 5600, null, cardCenter().y + Math.min(110, innerWidth * 0.15));
+      for (let i = 0; i < 14; i++) {
+        firework(rand(innerWidth * 0.05, innerWidth * 0.95), rand(innerHeight * 0.05, innerHeight * 0.55), 'rainbow', 70, 260, 1200 + i * 380);
+      }
+      spray(front(), 200, () => ({ x: rand(0, innerWidth), y: -20, dx: rand(-80, 80), dy: innerHeight + 60, s: rand(12, 22), c: pick(['#fff', '#d9c9ff', '#9fd8ff', '#ffe9a8']),
+                                   spin: rand(-400, 400), life: rand(3500, 5500), delay: rand(1400, 5000), fall: true, s0: 1, g: 10 }), '✦');
+    });
+    // Act 6: stillness.
+    later(34200, () => spray(back(), 90, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), dx: rand(-15, 15), dy: rand(-15, 15),
+                                                   s: rand(2, 5), c: '#e6dcff', life: rand(2400, 3200), g: 10 })));
   },
 };
 
@@ -1609,37 +1730,38 @@ Object.assign(TIER_FX, {
     });
   },
 
-  // Oblivion (34.4 s): nothing, in five acts. Act 1: blackout. Act 2: a vortex opens behind the
+  // Oblivion (56.8 s): nothing, in five acts. Act 1: blackout. Act 2: a vortex opens behind the
   // card and pulls in everything around it. Act 3: the number crumbles into it, the card shrinks,
   // and the void takes the screen. Act 4: total darkness and silence: "OBLIVION". Act 5: very
-  // slowly, the world comes back.
+  // slowly, the world comes back. It was written for 34.4 s (17.2 s of script); when the wider
+  // range made the lowest score rarer it was stretched evenly by K, so every act lasts longer.
   Oblivion(roll) {
-    const c = cardCenter();
-    backdrop('#000', 0, 1200, 14000, 1600, 1);
+    const c = cardCenter(), K = OBLIVION_STRETCH, s = n => (n * K).toFixed(2) + 's';
+    backdrop('#000', 0, 1200 * K, 14000 * K, 1600 * K, 1);
     // Act 2: the vortex.
-    later(2200, () => {
-      at(fx(back(), 'vortex'), c.x, c.y);
-      at(fx(back(), 'vortex inner'), c.x, c.y);
-      quake(2, 4500);
+    later(2200 * K, () => {
+      at(fx(back(), 'vortex'), c.x, c.y).style.animationDuration = ms(9000 * K);
+      at(fx(back(), 'vortex inner'), c.x, c.y).style.animationDuration = ms(8400 * K);
+      quake(2, 4500 * K);
     });
-    gather(back(), 140, c.x, c.y, 2400, 5000, { c: () => '#c8c4d8', s: 3 });
+    gather(back(), 200, c.x, c.y, 2400 * K, 5000 * K, { c: () => '#c8c4d8', s: 3 });
     // Act 3: the number crumbles in, the card shrinks, the void takes the screen.
-    later(6800, () => {
+    later(6800 * K, () => {
       digits().forEach(d => {
         d.style.setProperty('--fall', px(rand(140, 260)));
         d.style.setProperty('--spin', rand(-200, 200) + 'deg');
-        move('fxcrumble 1.8s cubic-bezier(.55, 0, .9, .4) ' + ms(rand(0, 900)) + ' forwards', d);
+        move('fxcrumble ' + s(1.8) + ' cubic-bezier(.55, 0, .9, .4) ' + ms(rand(0, 900 * K)) + ' forwards', d);
       });
-      move('fxshrink 8s ease-in-out forwards');
+      move('fxshrink ' + s(8) + ' ease-in-out forwards');
     });
-    backdrop('#000', 9600, 1400, 3600, 1800, 1, front());
+    backdrop('#000', 9600 * K, 1400 * K, 3600 * K, 1800 * K, 1, front());
     // Act 4: silence and the word.
-    title('OBLIVION', 'oblivion', 11200, 3200);
+    title('OBLIVION', 'oblivion', 11200 * K, 3200 * K);
     // Act 5: the world comes back.
-    later(14800, () => {
+    later(14800 * K, () => {
       const number = fxPart('number');
       number.textContent = roll.display;
-      move('fxreturn 2.4s ease-out', number);
+      move('fxreturn ' + s(2.4) + ' ease-out', number);
     });
   },
 });
@@ -1690,7 +1812,7 @@ if (new URLSearchParams(location.search).has('effects')) {
       + '<label><input type="checkbox" id="full-spin"> Full-length spin</label>'
       + '<div id="preview-tiers"></div>';
   $('view-roll').appendChild(panel);
-  const groups = [[...BAD_TIERS].reverse(), TIERS];   // worst first, then Common up to Mythic
+  const groups = [[...BAD_TIERS].reverse(), TIERS];   // worst first, then Common up to Infinite
   for (const group of groups) {
     for (const tier of group) {
       const button = document.createElement('button');
@@ -1708,6 +1830,7 @@ if (new URLSearchParams(location.search).has('effects')) {
 
 // One line about each tier's effect, for the Details tab.
 const EFFECT_NOTES = {
+  Infinite: 'Pull back past the Earth, the Sun and the galaxy, every tier falls in, ∞ in light',
   Mythic: 'Storm, heaven breaks, every tier spirals in, wings, the title',
   Primordial: 'Darkness, the big bang, nebulas, a molten world, first life',
   Titanic: "A giant's footsteps, a stone tablet slams down, columns and lightning",

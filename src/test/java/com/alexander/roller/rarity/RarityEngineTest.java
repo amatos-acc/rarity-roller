@@ -123,11 +123,12 @@ class RarityEngineTest {
         assertEquals(2_813_973.75, pi.points());
         assertEquals(Tier.PRIMORDIAL, pi.tier());
 
-        // Three of the 20 Mythic rolls: 0.00, -40.00 (where Celsius meets Fahrenheit) and
-        // -273.15 (absolute zero).
-        assertEquals(Tier.MYTHIC, roll("0.00").tier());     // #1 of all 1,000,000,001 rolls
-        assertEquals(Tier.MYTHIC, roll("-40.00").tier());   // #2
-        assertEquals(Tier.MYTHIC, roll("-273.15").tier());  // #3
+        // Three of the five Infinite rolls: 0.00, -40.00 (where Celsius meets Fahrenheit) and
+        // -273.15 (absolute zero). -1.62 (#6, minus the golden ratio) is the best Mythic roll.
+        assertEquals(Tier.INFINITE, roll("0.00").tier());     // #1 of all 1,000,000,001 rolls
+        assertEquals(Tier.INFINITE, roll("-40.00").tier());   // #2
+        assertEquals(Tier.INFINITE, roll("-273.15").tier());  // #3
+        assertEquals(Tier.MYTHIC, roll("-1.62").tier());      // #6
         // Tiny numbers no longer win just by matching many categories at once.
         assertEquals(Tier.TITANIC, roll("1.00").tier());   // one of the 60 Titanic rolls
 

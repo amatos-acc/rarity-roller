@@ -72,7 +72,7 @@ public class RollController {
 
     /**
      * One tier for the Details tab, as both a category tier and a roll tier. A null number
-     * means "no limit" or "none": Mythic has no top, Oblivion no roll target, and bad tiers
+     * means "no limit" or "none": Infinite has no top, Oblivion no roll target, and bad tiers
      * and roll-only tiers no categories.
      *
      * @param categoryTier     whether categories can get this tier (16 tiers; the rest are roll-only)
@@ -163,7 +163,7 @@ public class RollController {
                 .toList();
     }
 
-    /** GET /api/tiers → all 41 tiers, worst first, with their cutoffs and counts. */
+    /** GET /api/tiers → all 42 tiers, worst first, with their cutoffs and counts. */
     @GetMapping("/tiers")
     public List<TierView> tiers() {
         Tier[] all = Tier.values();
