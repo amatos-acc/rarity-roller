@@ -163,7 +163,7 @@ public class RollController {
                 .toList();
     }
 
-    /** GET /api/tiers → all 42 tiers, worst first, with their cutoffs and counts. */
+    /** GET /api/tiers → all 50 tiers, worst first, with their cutoffs and counts. */
     @GetMapping("/tiers")
     public List<TierView> tiers() {
         Tier[] all = Tier.values();

@@ -264,7 +264,7 @@ class RoomTest {
     void rarerRoundsSpinLongerAndTheRoomWaitsForTheWholeShow() {
         assertEquals(Room.SPIN_MILLIS, Room.spinMillis(List.of(roll(30, "Common"), roll(50, "Rare"))));
         assertEquals(9_000, Room.spinMillis(List.of(roll(30, "Common"), roll(60_000, "Mythic"))));
-        assertEquals(7_000, Room.spinMillis(List.of(roll(8, "Oblivion"), roll(50, "Uncommon"))), "rare bad rolls too");
+        assertEquals(9_000, Room.spinMillis(List.of(roll(8, "Oblivion"), roll(50, "Uncommon"))), "rare bad rolls too");
 
         room.join("a", "Alex");
         room.join("s", "Sam");
@@ -317,7 +317,7 @@ class RoomTest {
         room.start("a");
         assertEquals(now + Room.GAMBLE_MILLIS, view().deadline(), "more time to decide");
 
-        load(roll(500, "Notable"), roll(80, "Common"), roll(20, "Dull"));
+        load(roll(500, "Noted"), roll(80, "Common"), roll(20, "Dull"));
         room.roll("a");
         assertEquals(500, room.pendingRoll("a").points(), "Alex sees his first roll");
         assertNull(room.pendingRoll("s"), "Sam doesn't");
@@ -342,7 +342,7 @@ class RoomTest {
         room.join("s", "Sam");
         room.configure("a", Mode.GAMBLE, 1);
         room.start("a");
-        load(roll(500, "Notable"), roll(80, "Common"));
+        load(roll(500, "Noted"), roll(80, "Common"));
         room.roll("a");                    // looks, but never decides; Sam never rolls
         room.timeUp(room.stamp());
         assertEquals(500, view().lastRound().rolls().get(0).roll().points(), "kept");

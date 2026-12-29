@@ -1,8 +1,8 @@
 package com.alexander.roller.rarity;
 
 /**
- * The 42 tiers, from worst to best: 15 "bad" tiers for unusually low-scoring rolls, then
- * Common, then 26 rarity tiers. They follow "even steps" of 2: each tier is about twice as
+ * The 50 tiers, from worst to best: 21 "bad" tiers for unusually low-scoring rolls, then
+ * Common, then 28 rarity tiers. They follow "even steps" of 2: each tier is about twice as
  * hard to reach as the one before it, so no jump is much bigger than another. They are
  * used in three ways:
  *
@@ -14,17 +14,24 @@ package com.alexander.roller.rarity;
  * <li><b>Rolls</b> get a tier from their points: a roll reaches a tier when at most 1 roll
  *     in X (the roll target) scores as many points. Uncommon is the top half of all
  *     rolls, and each target after it is twice the one before, up to Primordial at 1 in
- *     16,777,216 (2<sup>24</sup>). Mythic, at 1 in 50,000,000, holds the very top, and Infinite
- *     (1 in 200,000,000, added for the ±5,000,000.00 range) only the top five rolls.</li>
+ *     16,777,216 (2<sup>24</sup>) and Immortal at 1 in 33,554,432. Mythic, at 1 in 50,000,000,
+ *     holds the very top; above it are Transcendent (1 in 100,000,000) and Infinite (1 in
+ *     200,000,000), the top ten and top five rolls.</li>
  * <li><b>Bad rolls</b> get a bad tier when at most 1 roll in X (the bad tier's target)
- *     scores as few points or fewer, again twice apart: Dull is the bottom 1 in 11,
- *     Forsaken the bottom 1 in 90,112. Oblivion, the worst, holds only the lowest score
- *     possible.</li>
+ *     scores as few points or fewer, again twice apart: Meh is the bottom 1 in 5.5,
+ *     Blighted the bottom 1 in 2,883,584. Oblivion, the worst, holds only the lowest score
+ *     possible. (The lowest scores come in big ties: after Oblivion's 28 rolls the next
+ *     score is shared by 202, so no bad tier can be smaller than Blighted.)</li>
  * </ul>
  */
 public enum Tier {
     // Bad tiers, worst first:      label          bottom 1 in X
     OBLIVION("Oblivion", Double.POSITIVE_INFINITY),   // only the lowest score possible
+    BLIGHTED("Blighted", 2_883_584),
+    DAMNED("Damned", 1_441_792),
+    PLAGUED("Plagued", 720_896),
+    WRETCHED("Wretched", 360_448),
+    SHATTERED("Shattered", 180_224),
     FORSAKEN("Forsaken", 90_112),
     ABYSSAL("Abyssal", 45_056),
     CURSED("Cursed", 22_528),
@@ -32,13 +39,14 @@ public enum Tier {
     DOOMED("Doomed", 5_632),
     GRIM("Grim", 2_816),
     DISMAL("Dismal", 1_408),
-    GLOOMY("Gloomy", 704),
+    AWKWARD("Awkward", 704),
     BLEAK("Bleak", 352),
     DUD("Dud", 176),
     FLAT("Flat", 88),
-    DRAB("Drab", 44),
+    WILTED("Wilted", 44),
     BLAND("Bland", 22),
     DULL("Dull", 11),
+    MEH("Meh", 5.5),
 
     //           label            category limit    roll target
     // (a category limit of 0 means a roll-only tier: no category ever gets it)
@@ -48,14 +56,14 @@ public enum Tier {
     // barely move (10 → 12); the rarest grow about 4.4 times (50 million → 220 million).
     COMMON("Common", 12, 1),
     UNCOMMON("Uncommon", 40, 2),
-    NOTABLE("Notable", 0, 4),
+    NOTED("Noted", 0, 4),
     UNUSUAL("Unusual", 150, 8),
     CURIOUS("Curious", 0, 16),
     SCARCE("Scarce", 500, 32),
     RARE("Rare", 1_800, 64),
     PRIZED("Prized", 0, 128),
     REMARKABLE("Remarkable", 4_800, 256),
-    SPLENDID("Splendid", 0, 512),
+    DAZZLING("Dazzling", 0, 512),
     EXCEPTIONAL("Exceptional", 16_000, 1_024),
     MAJESTIC("Majestic", 0, 2_048),
     EPIC("Epic", 60_000, 4_096),
@@ -71,8 +79,10 @@ public enum Tier {
     LEGENDARY("Legendary", 60_000_000, 4_194_304),
     TITANIC("Titanic", 0, 8_388_608),
     PRIMORDIAL("Primordial", 220_000_000, 16_777_216),
+    IMMORTAL("Immortal", 0, 33_554_432),
     MYTHIC("Mythic", Double.POSITIVE_INFINITY, 50_000_000),
-    INFINITE("Infinite", 0, 200_000_000);   // roll-only: the top five rolls
+    TRANSCENDENT("Transcendent", 0, 100_000_000),   // roll-only: the top ten rolls
+    INFINITE("Infinite", 0, 200_000_000);           // roll-only: the top five rolls
 
     private final String label;
     private final double maxOneIn;
@@ -94,7 +104,7 @@ public enum Tier {
         this.bad = true;
     }
 
-    /** Whether this is a bad tier (Dull to Oblivion), which only low-scoring rolls get. */
+    /** Whether this is a bad tier (Meh to Oblivion), which only low-scoring rolls get. */
     public boolean isBad() {
         return bad;
     }
@@ -134,16 +144,17 @@ public enum Tier {
 
     /**
      * How long this tier's effect plays on the page, in milliseconds. Its script runs from 2 s
-     * for Notable (1 in 4), rising evenly with each doubling of rarity, to 30 s for Mythic (1 in
+     * for Noted (1 in 4), rising evenly with each doubling of rarity, to 30 s for Mythic (1 in
      * 50 million), rounded to a tenth of a second; the page plays every script EFFECT_SLOWDOWN
-     * times slower, so 4 s to 60 s. Infinite carries on up the same curve (75.4 s). Bad tiers
-     * use the same scale, and Oblivion uses its real odds (56.8 s). Common, Uncommon and Dull have no effect (0). The page's FX_MS table in
+     * times slower, so 4 s to 60 s. Immortal, Transcendent and Infinite sit on the same curve
+     * (56.2 s, 67.4 s, 75.4 s). Bad tiers use the same scale, and Oblivion uses its real odds
+     * (56.8 s). Common, Uncommon, Meh and Dull have no effect (0). The page's FX_MS table in
      * effects.js holds the script lengths.
      */
     public long effectMillis() {
-        if (this == COMMON || this == UNCOMMON || this == DULL) return 0;
+        if (this == COMMON || this == UNCOMMON || this == MEH || this == DULL) return 0;
         double oneIn = this == OBLIVION ? OBLIVION_ONE_IN : rollOneIn;
-        double t = (log2(oneIn) - 2) / (log2(MYTHIC.rollOneIn) - 2);   // Notable 0 ... Mythic 1
+        double t = (log2(oneIn) - 2) / (log2(MYTHIC.rollOneIn) - 2);   // Noted 0 ... Mythic 1
         return Math.round(2000 * Math.pow(15, t) / 100) * 100 * EFFECT_SLOWDOWN;
     }
 

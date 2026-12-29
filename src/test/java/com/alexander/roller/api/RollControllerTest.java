@@ -26,14 +26,18 @@ class RollControllerTest {
     private final RollController controller = new RollController(new RollService(), ENGINE, BOARD, new RollViews(ENGINE, new NearMisses(ENGINE)));
 
     @Test
-    void tiersListAll42WorstFirst() {
+    void tiersListAll50WorstFirst() {
         List<TierView> tiers = controller.tiers();
-        assertEquals(42, tiers.size());
+        assertEquals(50, tiers.size());
         assertEquals("Oblivion", tiers.get(0).name());
-        assertEquals("Common", tiers.get(15).name());
-        assertEquals("Mythic", tiers.get(40).name());
-        assertEquals("Infinite", tiers.get(41).name());
-        assertEquals(15, tiers.stream().filter(TierView::bad).count());
+        assertEquals("Blighted", tiers.get(1).name());
+        assertEquals("Meh", tiers.get(20).name());
+        assertEquals("Common", tiers.get(21).name());
+        assertEquals("Immortal", tiers.get(46).name());
+        assertEquals("Mythic", tiers.get(47).name());
+        assertEquals("Transcendent", tiers.get(48).name());
+        assertEquals("Infinite", tiers.get(49).name());
+        assertEquals(21, tiers.stream().filter(TierView::bad).count());
         assertEquals(16, tiers.stream().filter(TierView::categoryTier).count());
     }
 
@@ -47,26 +51,30 @@ class RollControllerTest {
     @Test
     void tierCutoffsMatchTheLeaderboard() {
         List<TierView> tiers = controller.tiers();
-        TierView uncommon = tiers.get(16);
+        TierView uncommon = tiers.get(22);
         assertEquals("Uncommon", uncommon.name());
         assertEquals(1_085.57, uncommon.minPoints());
         assertEquals(40.0, uncommon.categoryMaxOneIn());
         assertEquals(2.0, uncommon.rollOneIn());
-        assertEquals(624.25, tiers.get(14).maxPoints());  // Dull ends just below Common's 624.26
+        assertEquals(624.25, tiers.get(19).maxPoints());  // Dull ends just below Meh's 624.26
+        assertEquals(733.22, tiers.get(20).maxPoints());  // Meh ends just below Common's 733.23
 
-        TierView notable = tiers.get(17);                  // a roll-only tier: no categories
-        assertEquals("Notable", notable.name());
-        assertFalse(notable.categoryTier());
-        assertNull(notable.categoryMaxOneIn());
-        assertEquals(0, notable.categories());
-        assertEquals(4.0, notable.rollOneIn());
+        TierView noted = tiers.get(23);                    // a roll-only tier: no categories
+        assertEquals("Noted", noted.name());
+        assertFalse(noted.categoryTier());
+        assertNull(noted.categoryMaxOneIn());
+        assertEquals(0, noted.categories());
+        assertEquals(4.0, noted.rollOneIn());
 
-        TierView mythic = tiers.get(40);
+        TierView mythic = tiers.get(47);
         assertEquals(2_858_834.36, mythic.minPoints());
-        assertEquals(3_083_079.42, mythic.maxPoints());   // just below Infinite
+        assertEquals(2_970_712.77, mythic.maxPoints());   // just below Transcendent
         assertNull(mythic.categoryMaxOneIn());   // the top category tier: no limit
-        assertEquals(15, mythic.rolls());
-        TierView infinite = tiers.get(41);
+        assertEquals(10, mythic.rolls());
+        TierView transcendent = tiers.get(48);
+        assertEquals(2_970_712.78, transcendent.minPoints());
+        assertEquals(5, transcendent.rolls());
+        TierView infinite = tiers.get(49);
         assertEquals(3_083_079.43, infinite.minPoints());
         assertNull(infinite.maxPoints());        // no top
         assertFalse(infinite.categoryTier());    // rolls only

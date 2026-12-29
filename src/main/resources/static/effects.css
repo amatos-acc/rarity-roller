@@ -1,4 +1,4 @@
-/* Tier effects (effects.js). Every tier from Notable up and from Bland down has its own effect,
+/* Tier effects (effects.js). Every tier from Noted up and from Bland down has its own effect,
    themed on the tier's name, and each is about twice as big as the one below it.
    #fx-back sits above the dimming veil but below the card; #fx-front sits above everything.
    Every effect element has the class fx, so clearFx() can sweep them all away.
@@ -299,14 +299,16 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 
 /* ---------- Good tiers ---------- */
 
-/* Notable: a highlighter swipe and a tick. */
-.highlight { border-radius: 4px; background: rgba(255, 232, 90, .32); transform-origin: left; transform: scaleX(0);
-             animation: highlight 1.9s ease-out .05s forwards; }
-@keyframes highlight { 25% { transform: scaleX(1); } 80% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
-.tick { width: 30px; height: 24px; }
-.tick svg { width: 100%; height: 100%; overflow: visible; }
-.tick path { fill: none; stroke: #69ca91; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1;
-             filter: drop-shadow(0 0 5px #69ca91); animation: draw .35s ease-out .5s forwards, fade .4s ease-in 1.6s forwards; }
+/* Noted: a sticky note with a doodled star. */
+.sticky { right: -30px; top: -38px; width: 52px; height: 52px; border-radius: 2px 2px 10px 2px; opacity: 0;
+          background: linear-gradient(160deg, #fff7a8, #f5df52); box-shadow: 2px 4px 10px #0007;
+          transform: rotate(9deg) scale(1.7); animation: sticky 1.95s ease-out forwards; }
+.sticky svg { width: 100%; height: 100%; padding: 8px; box-sizing: border-box; overflow: visible; }
+.sticky path { fill: none; stroke: #2f7a52; stroke-width: 2.6; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1;
+               animation: draw .55s ease-in-out .4s forwards; }
+@keyframes sticky { 0% { opacity: 0; transform: rotate(9deg) scale(1.7); } 12% { opacity: 1; transform: rotate(9deg) scale(.94); }
+                    17% { transform: rotate(9deg) scale(1); } 78% { opacity: 1; transform: rotate(9deg); }
+                    100% { opacity: 0; transform: translate(10px, 36px) rotate(28deg); } }
 
 /* Unusual: "!?" pops up. */
 .huh { color: #4fc3a1; font: 900 1.8rem/1 system-ui, sans-serif; text-shadow: 0 0 10px rgba(79, 195, 161, .6); opacity: 0;
@@ -394,17 +396,21 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 #fx-front > .remark { transform-origin: 18px 100%; translate: -50% -100%; }
 @keyframes remark { 15% { opacity: 1; transform: scale(1.1) rotate(-3deg); } 25%, 80% { opacity: 1; transform: scale(1) rotate(0); } 100% { opacity: 0; transform: translateY(-14px); } }
 
-/* Splendid: a fan of light and a ring of sparkles. */
-.fan { width: 1400px; height: 1400px; transform: translate(-50%, -50%) rotate(-90deg) scale(.2); opacity: 0; border-radius: 50%;
-       background: repeating-conic-gradient(rgba(170, 150, 255, .35) 0 8deg, transparent 8deg 22deg);
-       -webkit-mask: radial-gradient(circle, #000 10%, transparent 65%); mask: radial-gradient(circle, #000 10%, transparent 65%);
-       animation: fan 4.3s ease-out forwards; }
-@keyframes fan { 20% { opacity: 1; transform: translate(-50%, -50%) rotate(0) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) rotate(40deg) scale(1.05); } }
-.orbit { width: 0; height: 0; opacity: 0; animation: orbit 4.2s linear forwards; }
-.orbit i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #fff;
-           box-shadow: 0 0 8px #8c81ff, 0 0 18px #8c81ff; }
-@keyframes orbit { 0% { opacity: 0; transform: rotate(0) scale(.5); } 15% { opacity: 1; transform: rotate(40deg) scale(1); } 85% { opacity: 1; }
-                   100% { opacity: 0; transform: rotate(260deg) scale(1.1); } }
+/* Dazzling: a disco ball and sweeping spots of light. */
+.disco { width: 74px; height: 74px; transform: translate(-50%, -50%); opacity: 0; animation: disco var(--life) ease-out forwards; }
+.disco::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: 2px; height: 100vh; background: #8a8aa0; }
+.disco i { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 30px #c8bfff, 0 0 80px #8c81ff80;
+           background: radial-gradient(circle at 35% 30%, #fff 0 6%, transparent 30%),
+                       repeating-linear-gradient(90deg, #d8d8e8 0 6px, #6a6a80 6px 7px),
+                       repeating-linear-gradient(0deg, transparent 0 6px, #50506a 6px 7px);
+           background-blend-mode: screen, normal, multiply; animation: discospin .9s linear infinite; }
+@keyframes discospin { to { background-position: 0 0, 14px 0, 0 0; } }
+@keyframes disco { 0% { opacity: 1; transform: translate(-50%, -60vh); } 14% { transform: translate(-50%, -50%); } 17% { transform: translate(-50%, -46%); }
+                   20%, 88% { opacity: 1; transform: translate(-50%, -50%); } 100% { opacity: 0; transform: translate(-50%, -60vh); } }
+.discospots { width: 0; height: 0; opacity: 0; animation: discospots var(--life) linear forwards; }
+.discospots i { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%;
+                background: var(--c); filter: blur(3px); opacity: .7; box-shadow: 0 0 18px var(--c); }
+@keyframes discospots { 0%, 14% { opacity: 0; transform: rotate(0); } 22% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: rotate(220deg); } }
 
 /* Exceptional: an exception, glitches and toasts. */
 .exception { left: 50%; top: 0; font: 600 .9rem/1.4 ui-monospace, Menlo, monospace; color: #ffb3c0; text-align: left; z-index: 1;
@@ -560,7 +566,6 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 /* Ethereal: mist, echoes and ribbons. */
 .mist { width: var(--w); height: calc(var(--w) * .45); border-radius: 50%; opacity: 0; filter: blur(36px);
         background: radial-gradient(ellipse, rgba(230, 222, 255, .4), transparent 70%); animation: mist var(--life) ease-in-out var(--delay) forwards; }
-.mist.grey { background: radial-gradient(ellipse, rgba(170, 176, 186, .45), transparent 70%); }
 @keyframes mist { 25%, 70% { opacity: 1; } 100% { opacity: 0; transform: translateX(var(--dx)); } }
 .echo { transform: translate(-50%, -50%); border-radius: 16px; border: 2px solid #cda7d3; color: #f4efff; display: flex; align-items: center;
         justify-content: center; font-size: 2.4rem; font-weight: 600; opacity: 0; filter: blur(1px);
@@ -807,11 +812,30 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 .pfft.big { font-size: 1.4rem; color: #c8b48a; animation-delay: 0s; }
 @keyframes pfft { 15%, 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(14px); } }
 
-/* Drab: a grey-beige wash. */
-.wash { position: absolute; left: 0; right: 0; top: -100%; height: 100%;
-        background: linear-gradient(to bottom, transparent, rgba(150, 140, 115, .5) 45%, rgba(150, 140, 115, .5) 55%, transparent);
-        animation: wash 1.4s ease-in-out 2 forwards; }
-@keyframes wash { to { transform: translateY(200%); } }
+/* Wilted: a flower that droops and drops its petals. */
+.wilt { width: 40px; height: 80px; transform: translate(-50%, -100%) scaleY(0); transform-origin: 50% 100%; animation: wilt 2.9s ease-in-out forwards; }
+.wilt svg { width: 100%; height: 100%; overflow: visible; }
+.wilt .stem { fill: none; stroke: #6f8a4a; stroke-width: 2.5; stroke-linecap: round; animation: wilt-stem 2.9s ease-in-out forwards; }
+.wilt .leaf { fill: #7f9a55; animation: wilt-stem 2.9s ease-in-out forwards; }
+.wilt ellipse { fill: #e8a0b4; animation: wilt-petal 2.9s ease-in-out forwards; }
+.wilt circle { fill: #e8c25a; animation: wilt-stem 2.9s ease-in-out forwards; }
+@keyframes wilt { 0% { transform: translate(-50%, -100%) scaleY(0); } 18% { transform: translate(-50%, -100%) scaleY(1); }
+                  36% { transform: translate(-50%, -100%) rotate(0); } 60%, 88% { transform: translate(-50%, -100%) rotate(40deg) scaleY(.92); opacity: 1; }
+                  100% { transform: translate(-50%, -100%) rotate(44deg) scaleY(.9); opacity: 0; } }
+@keyframes wilt-stem { 40% { filter: none; } 80%, 100% { filter: saturate(.25) brightness(.7) sepia(.5); } }
+@keyframes wilt-petal { 40% { opacity: 1; fill: #e8a0b4; } 75% { fill: #a8806e; } 90%, 100% { opacity: 0; fill: #8a6a5a; } }
+.bit.petal { border-radius: 60% 0; box-shadow: none; height: calc(var(--s) * 1.4); }
+
+/* Awkward: crickets and a tumbleweed. */
+.tumbleweed { width: 64px; height: 64px; transform: translate(-120px, -50%); opacity: 0; }
+.tumbleweed.go { animation: tumble var(--life) linear forwards; }
+.tumbleweed svg { width: 100%; height: 100%; overflow: visible; animation: tumble-spin .9s linear infinite; }
+.tumbleweed ellipse, .tumbleweed circle { fill: none; stroke: #a8916a; stroke-width: 2; opacity: .85; }
+@keyframes tumble-spin { to { transform: rotate(360deg); } }
+@keyframes tumble { 0% { opacity: 1; transform: translate(-120px, -50%); } 20% { transform: translate(18vw, calc(-50% - 26px)); }
+                    35% { transform: translate(34vw, -50%); } 55% { transform: translate(54vw, calc(-50% - 18px)); } 70% { transform: translate(70vw, -50%); }
+                    85% { transform: translate(88vw, calc(-50% - 8px)); } 100% { opacity: 1; transform: translate(calc(100vw + 120px), -50%); } }
+
 
 /* Dud: a firework that fizzles. */
 .skyrocket { width: 6px; height: 22px; border-radius: 3px; background: linear-gradient(#d84a3a, #8a2a1a); transform: translate(-50%, 0);
@@ -943,6 +967,58 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
         background: radial-gradient(circle, rgba(190, 200, 230, .18), transparent 65%); animation: spot 10s ease-in-out forwards; }
 @keyframes spot { 15% { opacity: 1; } 50% { opacity: .7; transform: translate(-50%, -50%) scale(.85); } 85% { opacity: .4; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } }
 
+/* Shattered: cracks in the glass, and falling shards. */
+.glasscrack { inset: 0; width: 100%; height: 100%; overflow: visible; }
+.glasscrack path { fill: none; stroke: #e8f4ff; stroke-width: 2.2; stroke-dasharray: 1; stroke-dashoffset: 1; stroke-linecap: round; stroke-linejoin: round;
+                   filter: drop-shadow(0 0 2px #9fd0ff) drop-shadow(0 0 6px #4a8acc);
+                   animation: draw .35s ease-out var(--delay) forwards, fade .5s ease-in 2.4s forwards; }
+.glasscrack.thin path { stroke-width: 1.3; animation: draw .3s ease-out var(--delay) forwards, fade .5s ease-in 1.4s forwards; }
+.bit.shard { border-radius: 0; box-shadow: none; animation-timing-function: cubic-bezier(.35, 0, .85, .55);
+             background: linear-gradient(135deg, rgba(235, 246, 255, .85), rgba(140, 180, 220, .3) 60%, rgba(255, 255, 255, .7)); }
+
+/* Wretched: the swamp. */
+.mist.swamp { background: radial-gradient(ellipse, rgba(110, 140, 70, .45), transparent 70%); }
+@keyframes sink { 0%, 100% { transform: none; } 30%, 75% { transform: translateY(26px) rotate(-1deg); filter: sepia(.4) hue-rotate(40deg) brightness(.85); } }
+.fly { width: 5px; height: 5px; border-radius: 50%; background: #0c0c08; transform: translate(-50%, -50%); opacity: 0;
+       box-shadow: -3px -2px 0 -1px rgba(220, 230, 255, .5), 3px -2px 0 -1px rgba(220, 230, 255, .5); }
+.bit.drip { box-shadow: none; }
+.caption.whisper.swamp { color: #b8c98a; text-shadow: 0 0 6px #000, 0 0 12px #3a4a1a; }
+
+/* Plagued: locusts, boils and flies. */
+.bit.locust { width: calc(var(--s) * 2.4); border-radius: 50% 40% 40% 50%; box-shadow: none; animation-timing-function: linear;
+              background: linear-gradient(90deg, #3a3018, #1a160a); }
+.bit.boil { box-shadow: inset -2px -2px 3px #0005, 0 0 var(--g) var(--c); animation-name: bit-bloom; }
+.bit.buzz { box-shadow: none; animation-timing-function: ease-in-out; }
+.caption.whisper.plague { color: #d4cf7a; text-shadow: 0 0 6px #000, 0 0 12px #5a5a10; }
+
+/* Damned: hellfire and chains. */
+.hellfire { left: 0; right: 0; bottom: 0; height: 55vh; opacity: 0; animation: hellfire var(--life) ease-in-out forwards;
+            background: radial-gradient(ellipse 70% 100% at 50% 100%, rgba(255, 90, 20, .7), rgba(194, 26, 0, .35) 45%, transparent 75%); }
+@keyframes hellfire { 10% { opacity: 1; } 30% { opacity: .75; } 50% { opacity: 1; } 70% { opacity: .8; } 90% { opacity: 1; } 100% { opacity: 0; } }
+.chain { height: 22px; display: flex; align-items: center; opacity: 0; transform: translate(-50%, -50%) rotate(var(--a)) translateX(-140vw);
+         filter: drop-shadow(0 3px 4px #000) drop-shadow(0 0 8px #ff3a1a80);
+         animation: chain-slam .5s cubic-bezier(.3, 1.4, .5, 1) var(--delay) forwards, fade 1s ease-in calc(var(--delay) + 12s) forwards; }
+.chain i { flex: none; width: 30px; height: 18px; margin-right: -4px; border: 5px solid #9aa0a8; border-radius: 50%; box-sizing: border-box;
+           background: none; box-shadow: inset 0 0 0 1px #4a4f58, 0 0 0 1px #4a4f58; }
+.chain i:nth-child(even) { height: 7px; border-width: 3px; background: #9aa0a8; }
+@keyframes chain-slam { 0% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--a)) translateX(-140vw); }
+                        100% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--a)); } }
+.caption.whisper.damned { color: #ff8a6a; text-shadow: 0 0 6px #000, 0 0 14px #c21a00; }
+
+/* Blighted: black rot, spores and dead leaves. */
+.rot { inset: 0; width: 100%; height: 100%; overflow: visible; }
+.rot path { fill: none; stroke: #12160c; stroke-width: var(--w); stroke-dasharray: 1; stroke-dashoffset: 1; stroke-linecap: round; stroke-linejoin: round;
+            filter: drop-shadow(0 0 4px #3a4a1a) drop-shadow(0 0 12px #1a2208);
+            animation: draw 4s ease-in var(--delay) forwards, fade 1.6s ease-in 15.5s forwards; }
+.rotspread { inset: 0; opacity: 0; animation: rotspread var(--life) ease-in forwards;
+             background: radial-gradient(circle at 0 0, #12160cf0, transparent 55%), radial-gradient(circle at 100% 100%, #12160cf0, transparent 55%),
+                         radial-gradient(circle at 100% 0, #1a2210d0, transparent 45%), radial-gradient(circle at 0 100%, #1a2210d0, transparent 45%); }
+@keyframes rotspread { 0% { opacity: 0; background-size: 40% 40%, 40% 40%, 30% 30%, 30% 30%; background-repeat: no-repeat; }
+                       40% { opacity: 1; } 90% { opacity: 1; background-size: 200% 200%, 200% 200%, 200% 200%, 200% 200%; } 100% { opacity: 0; } }
+@keyframes wither { 0%, 100% { transform: none; filter: none; } 30%, 75% { transform: translateY(6px) rotate(6deg) scaleY(.85); filter: sepia(1) brightness(.5); } }
+.bit.deadleaf { height: calc(var(--s) * .6); border-radius: 70% 10% 70% 10%; box-shadow: none; animation-timing-function: linear; }
+.caption.whisper.blight { color: #a8b08a; text-shadow: 0 0 6px #000, 0 0 12px #2a3a12; }
+
 /* Oblivion: a vortex. */
 .vortex { width: 1500px; height: 1500px; border-radius: 50%; opacity: 0;
           background: repeating-conic-gradient(rgba(140, 130, 170, .35) 0deg 10deg, transparent 10deg 30deg);
@@ -970,3 +1046,27 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
   .fairy .fwings, .castle .flag, .castle .lit, .world .roll, .dragon .dhead, .dragon .dtail, .dragon .dlit, .trees svg, .page i,
   .flame i, .flame b, .crowd .person { animation: none; }
 }
+
+/* Immortal: the phoenix. */
+.wing.phoenix { filter: drop-shadow(0 0 12px #ffb03b) drop-shadow(0 0 30px #ff5e1a) drop-shadow(0 0 60px #c22a00); }
+.title.immortal { font: 900 clamp(2.8rem, 14vw, 8.5rem)/1 Georgia, serif; letter-spacing: .14em; color: transparent;
+                  background: linear-gradient(0deg, #c21a00, #ff7a1a 40%, #ffe08a 75%, #fff8e0) 0 0 / 100% 200%;
+                  -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 14px #ff7a1a) drop-shadow(0 0 4px #000);
+                  animation: title var(--life) ease-out forwards, rise-fire 1.4s linear infinite; }
+@keyframes rise-fire { to { background-position: 0 -200%; } }
+
+/* Transcendent: a beacon, sacred geometry and a tesseract. */
+.beacon { width: 8px; height: 8px; border-radius: 50%; background: #fff; transform: translate(-50%, -50%); opacity: 0;
+          box-shadow: 0 0 12px #fff, 0 0 40px #d9c9ff, 0 0 80px #8c6bff; animation: beacon var(--life) ease-in-out forwards; }
+@keyframes beacon { 20%, 75% { opacity: 1; transform: translate(-50%, -50%) scale(1.4); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(.2); } }
+.sacred { width: var(--s); height: var(--s); transform: translate(-50%, -50%); opacity: 0; animation: sacred var(--life) ease-in-out forwards; }
+.sacred svg { width: 100%; height: 100%; overflow: visible; }
+.sacred g { transform-origin: 0 0; animation: sacred-turn 60s linear forwards; }
+.sacred circle, .sacred polygon { fill: none; stroke: #d9c9ff; stroke-width: .5; stroke-dasharray: 1; stroke-dashoffset: 1;
+                                  filter: drop-shadow(0 0 1.5px #b9a0ff); animation: draw 1.6s ease-in-out var(--d) forwards; }
+@keyframes sacred { 4% { opacity: 1; } 22% { opacity: .9; } 30% { opacity: .35; } 88% { opacity: .35; } 100% { opacity: 0; } }
+@keyframes sacred-turn { to { transform: rotate(120deg); } }
+.tesseract { inset: 0; width: 100%; height: 100%; overflow: visible; opacity: 0; }
+.tesseract line { stroke: #ece4ff; stroke-width: 2; stroke-linecap: round; filter: drop-shadow(0 0 4px #b9a0ff) drop-shadow(0 0 12px #8c6bff); }
+.title.transcendent { font: 200 clamp(1.8rem, 9vw, 6.5rem)/1 system-ui, sans-serif; letter-spacing: .32em; padding-left: .32em; color: #fff;
+                      text-shadow: 0 0 4px #000, 0 0 18px #d9c9ff, 0 0 50px #8c6bff; -webkit-text-stroke: 1px #2a1a6a; }

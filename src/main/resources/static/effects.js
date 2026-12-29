@@ -1,9 +1,9 @@
-// Tier effects: one for every tier from Notable up and from Bland down, each themed on the
-// tier's name. Common, Uncommon and Dull have none.
+// Tier effects: one for every tier from Noted up and from Bland down, each themed on the
+// tier's name. Common, Uncommon, Meh and Dull have none.
 //
 // The guiding rule: each tier is twice as rare as the one before it, so its effect should feel
 // about twice as good. Every step up therefore:
-//   - lasts about 12.5% longer (4 s for Notable, rising with rarity to 60 s for Mythic and
+//   - lasts about 12.5% longer (4 s for Noted, rising with rarity to 60 s for Mythic and
 //     75 s for Infinite),
 //   - reaches further: the card, then the space around it, then the whole page,
 //   - adds a layer: more particles, a backdrop, a bigger sound, then a second, third... act.
@@ -21,18 +21,20 @@
 const FX_SLOW = 2;
 
 /**
- * Each effect's length as its script is written, in milliseconds (2 s for Notable up to 30 s
- * for Mythic, and 37.7 s for Infinite, one step further up the same curve). It really plays
+ * Each effect's length as its script is written, in milliseconds (2 s for Noted up to 30 s
+ * for Mythic; Transcendent and Infinite carry on up the same curve to 37.7 s). It really plays
  * for FX_SLOW times this: fxLength gives that, and the server's
  * Tier.effectMillis() matches it.
  */
 const FX_MS = {
-  Notable: 2000, Unusual: 2200, Curious: 2500, Scarce: 2800, Rare: 3200, Prized: 3600, Remarkable: 4000,
-  Splendid: 4500, Exceptional: 5000, Majestic: 5600, Epic: 6300, Heroic: 7100, Storied: 7900, Fabled: 8900,
+  Noted: 2000, Unusual: 2200, Curious: 2500, Scarce: 2800, Rare: 3200, Prized: 3600, Remarkable: 4000,
+  Dazzling: 4500, Exceptional: 5000, Majestic: 5600, Epic: 6300, Heroic: 7100, Storied: 7900, Fabled: 8900,
   Enchanted: 10000, Arcane: 11200, Ethereal: 12600, Celestial: 14100, Relic: 15800, Exalted: 17700,
-  Legendary: 19900, Titanic: 22300, Primordial: 25000, Mythic: 30000, Infinite: 37700,
-  Bland: 2700, Drab: 3000, Flat: 3300, Dud: 3700, Bleak: 4200, Gloomy: 4700, Dismal: 5300, Grim: 5900,
-  Doomed: 6600, Haunted: 7500, Cursed: 8400, Abyssal: 9400, Forsaken: 10500, Oblivion: 28400,
+  Legendary: 19900, Titanic: 22300, Primordial: 25000, Immortal: 28100, Mythic: 30000, Transcendent: 33700,
+  Infinite: 37700,
+  Bland: 2700, Wilted: 3000, Flat: 3300, Dud: 3700, Bleak: 4200, Awkward: 4700, Dismal: 5300, Grim: 5900,
+  Doomed: 6600, Haunted: 7500, Cursed: 8400, Abyssal: 9400, Forsaken: 10500,
+  Shattered: 11800, Wretched: 13200, Plagued: 14900, Damned: 16700, Blighted: 18700, Oblivion: 28400,
 };
 const fxLength = tier => (FX_MS[tier] || 0) * FX_SLOW;   // how long it really plays
 // Oblivion's script was written for 17,200 ms; this stretches all of it to its length now.
@@ -427,14 +429,12 @@ const MYTHIC_STRIKES = [200, 900, 1500, 2300, 3000, 3700, 4700];
 // ---------- Good tiers ----------
 
 const TIER_FX = {
-  // Notable (4 s): worth a note. A highlighter swipes under the number and a pen ticks it off.
-  Notable() {
-    const b = numberBox();
-    const mark = fx(resultCard(), 'highlight');
-    Object.assign(mark.style, { left: px(b.x - 6), top: px(b.y + b.h * 0.5), width: px(b.w + 12), height: px(b.h * 0.42) });
-    const tick = at(fx(resultCard(), 'tick'), b.x + b.w + 14, b.y + b.h * 0.2);
-    tick.innerHTML = '<svg viewBox="0 0 30 24"><path d="M3 13 L11 20 L27 3" pathLength="1"/></svg>';
-    move('nudge .5s ease-out');
+  // Noted (4 s): duly noted. A sticky note slaps onto the card's corner, a pen doodles a star on
+  // it, and it peels off.
+  Noted() {
+    const note = fx(resultCard(), 'sticky');
+    note.innerHTML = '<svg viewBox="0 0 40 40"><path pathLength="1" d="M20 7 L23.5 16 L33 16.5 L25.5 22.5 L28 32 L20 26.5 L12 32 L14.5 22.5 L7 16.5 L16.5 16 Z"/></svg>';
+    move('nudge .5s ease-out .12s');
   },
 
   // Unusual (4.4 s): huh, that's odd. The card tilts its head, "!?" pops up, and the digits wobble.
@@ -586,21 +586,24 @@ const TIER_FX = {
     }
   },
 
-  // Splendid (9 s): a splendid sight. A fan of light opens behind the card, a ring of sparkles
-  // circles it, and it glows twice.
-  Splendid() {
-    const c = cardCenter();
-    at(fx(back(), 'fan'), c.x, c.y);
-    move('gleam 2s ease-out, gleam 2s ease-out 2s');
-    const r = Math.max(c.width, c.height) / 2 + 40;
-    const orbit = at(fx(back(), 'orbit', { '--r': px(r) }), c.x, c.y);
-    for (let i = 0; i < 26; i++) {
-      const dot = document.createElement('i');
-      dot.style.transform = 'rotate(' + (i * 360 / 26) + 'deg) translateY(' + px(-r) + ')';
-      orbit.appendChild(dot);
+  // Dazzling (9 s): the lights go down and a disco ball drops in above the card. Spots of
+  // coloured light sweep the whole page, sparkles pop on the card, and it shines.
+  Dazzling() {
+    const c = cardCenter(), T = FX_MS.Dazzling;
+    backdrop('#0b0a14', 0, 400, T - 1300, 700, 0.6);
+    const ball = at(fx(back(), 'disco', { '--life': ms(T - 200) }), c.x, Math.max(70, c.top - 80));
+    const spots = at(fx(back(), 'discospots', { '--life': ms(T - 400) }), c.x, Math.max(70, c.top - 80));
+    const far = Math.hypot(innerWidth, innerHeight) * 0.6;
+    for (let i = 0; i < 34; i++) {
+      const spot = document.createElement('i');
+      spot.style.setProperty('--c', pick(['#ff6bd6', '#5cc8ff', '#ffd23f', '#9dff7a', '#c58bff', '#fff']));
+      spot.style.transform = 'rotate(' + rand(0, 360) + 'deg) translateY(' + px(rand(90, far)) + ')';
+      spots.appendChild(spot);
     }
-    spray(back(), 14, i => ({ x: c.x + rand(-c.width, c.width), y: c.y + rand(-c.height, c.height), c: '#c8bfff', s: 24,
-                              delay: 400 + i * 240, life: 1100, spin: 180, g: 12, cls: 'pop' }), '✦');
+    ball.innerHTML = '<i></i>';
+    later(700, () => move('gleam 1.4s ease-out, gleam 1.4s ease-out 1.6s, gleam 1.2s ease-out 3s'));
+    spray(back(), 18, i => ({ x: c.x + rand(-c.width * 0.8, c.width * 0.8), y: c.y + rand(-c.height, c.height), c: pick(['#e6dcff', '#fff', '#ffd6f4']),
+                              s: rand(16, 28), delay: 600 + i * 190, life: 1000, spin: 180, g: 12, cls: 'pop' }), '✦');
   },
 
   // Exceptional (10 s): the program can't cope. An exception is thrown, the whole screen tears
@@ -1273,6 +1276,57 @@ const TIER_FX = {
     });
   },
 
+  // Immortal (56.2 s): the phoenix, in five acts. Act 1: darkness, rising embers, the card glows
+  // with heat. Act 2: it bursts into flame and burns to ash. Act 3: the ash swirls back together
+  // and a heart beats inside it. Act 4: rebirth: a blinding flash, the card returns, and fiery
+  // wings unfold behind it. Act 5: "IMMORTAL".
+  Immortal() {
+    const c = cardCenter(), T = FX_MS.Immortal;
+    backdrop('#060302', 0, 800, T - 2200, 1400, 0.96);
+    glow(back(), c.x, c.y, { c: '#ff7a1a', s: 520, life: 5200, peak: 0.6 });
+    spray(back(), 90, () => ({ x: rand(c.left - 140, c.right + 140), y: rand(c.bottom - 20, innerHeight + 20), dx: rand(-40, 40), dy: -rand(160, 420),
+                               s: rand(2, 5), c: pick(['#ffb03b', '#ff7a1a', '#ffe08a']), life: rand(1800, 2800), delay: rand(0, 4400), g: 8, s0: 1, s1: 0.3 }));
+    move('shiver .07s linear 30 1.6s');
+    // Act 2: ignition, flames, ash. The card fades out under the fire and stays gone until rebirth.
+    later(4800, () => {
+      flash('#ff9f43', 0.7, 700);
+      quake(9, 1200);
+      move('dimcard 12.5s ease-in-out');
+      spray(front(), 260, i => ({ x: c.x + rand(-c.width * 0.55, c.width * 0.55), y: c.y + rand(-c.height * 0.4, c.height * 0.55), dx: rand(-50, 50),
+                                  dy: -rand(140, 420), s: rand(10, 26), c: pick(['#ff3a1a', '#ff7a1a', '#ffb03b', '#ffe08a']), life: rand(900, 1700),
+                                  delay: rand(0, 3600), g: 16, s0: 1, s1: 0.2, cls: 'wisp', op: i % 2 ? 1 : 0.6 }));
+      later(2600, () => spray(back(), 120, () => {
+        const a = rand(0, 2 * Math.PI), d = rand(120, 420);
+        return { x: c.x + rand(-c.width / 2, c.width / 2), y: c.y + rand(-c.height / 2, c.height / 2), dx: Math.cos(a) * d, dy: Math.sin(a) * d - 80,
+                 s: rand(2, 5), c: pick(['#8a8580', '#6a6560', '#b0a8a0']), life: rand(2400, 3400), delay: rand(0, 1800), g: 0, s0: 1, s1: 0.6 };
+      }));
+    });
+    // Act 3: the ash returns, and a heartbeat.
+    later(10400, () => {
+      gather(back(), 160, c.x, c.y, 0, 2600, { c: () => pick(['#8a8580', '#b0a8a0', '#ff7a1a', '#ffb03b']), s: rand(3, 6), life: 1700 });
+      for (const [k, at] of [[0, 3000], [1, 3900], [2, 4600], [3, 5150]]) {
+        later(at, () => { glow(back(), c.x, c.y, { c: '#ff5e1a', s: 180 + k * 110, life: 500 }); quake(2 + k * 2, 300); });
+      }
+    });
+    // Act 4: rebirth.
+    later(16200, () => {
+      flash('#fff3c0', 1, 1300);
+      for (const delay of [0, 200, 450]) ring(front(), c.x, c.y, { c: '#ffb03b', to: 40, life: 1600, delay, w: 6 });
+      quake(16, 1600);
+      rays(back(), c.x, c.y, { c: 'rgba(255, 150, 60, .45)', size: 2000, life: 11000, spin: 50 });
+      wings('phoenix', 11000, '#ff9f43');
+      spray(front(), 70, () => ({ x: c.x + rand(-c.width, c.width), y: c.top - 20, dx: rand(-140, 140), dy: rand(140, 380), s: rand(4, 8),
+                                  c: pick(['#ffe08a', '#ffb03b', '#ff7a1a']), life: rand(1800, 3000), delay: rand(300, 6000), g: 12, fall: true, s0: 1, s1: 0.3 }));
+      move('exalt 9s ease-in-out .4s');
+    });
+    // Act 5: the title.
+    later(21800, () => {
+      title('IMMORTAL', 'immortal', 0, 5400);
+      caption('it cannot die.', 'divine', 900, 4400);
+      for (let i = 0; i < 6; i++) firework(rand(innerWidth * 0.1, innerWidth * 0.9), rand(innerHeight * 0.1, innerHeight * 0.45),
+                                           pick(['#ffb03b', '#ff7a1a', '#ffe08a']), 50, 170, 600 + i * 650);
+    });
+  },
   // Mythic (60 s): the gods themselves, in six acts.
   //   1. The storm: black sky, driving rain, seven lightning strikes on the card.
   //   2. Heaven breaks: a beam of light, a halo, a rainbow aurora and a choir.
@@ -1303,13 +1357,14 @@ const TIER_FX = {
       runeCircle('#ffffff', Math.min(760, innerWidth * 1.2), RUNES, 0.6, (T - 11600) / 1000, 300)
         .querySelector('svg').style.animation = 'turn 9s linear infinite reverse';
       const all = [...BAD_TIERS].reverse().concat(TIERS.slice(0, TIERS.indexOf('Mythic')));
+      const gap = 4800 / all.length;   // they all arrive within 4.8 s, however many tiers there are
       all.forEach((tier, i) => {
         const a = (i / all.length) * 2 * Math.PI, d = Math.max(innerWidth, innerHeight) * 0.6;
         bit(back(), c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, { s: 14, c: colorOf(tier), dx: -Math.cos(a) * d, dy: -Math.sin(a) * d,
-            life: 1500, delay: i * 120, s0: 1, s1: 0.2, g: 16, cls: 'inward' });
-        later(i * 120 + 1450, () => glow(back(), c.x, c.y, { c: colorOf(tier), s: 260, life: 500 }));
+            life: 1500, delay: i * gap, s0: 1, s1: 0.2, g: 16, cls: 'inward' });
+        later(i * gap + 1450, () => glow(back(), c.x, c.y, { c: colorOf(tier), s: 260, life: 500 }));
       });
-      later(all.length * 120 + 1500, () => { flash('#fff', 0.8, 900); move('gleam 1.6s ease-out'); quake(8, 900); });
+      later(4800 + 1500, () => { flash('#fff', 0.8, 900); move('gleam 1.6s ease-out'); quake(8, 900); });
     });
     // Act 4: ascension.
     later(16500, () => {
@@ -1338,13 +1393,94 @@ const TIER_FX = {
                                                    s: 5, c: '#ffe9a8', life: rand(2000, 2700), g: 12 })));
   },
 
+  // Transcendent (67.4 s): beyond, in five acts. Act 1: stillness, deep indigo, and everything
+  // starts to float upwards. Act 2: sacred geometry draws itself around the card. Act 3: a
+  // tesseract, a four-dimensional cube, turns through itself. Act 4: every tier below rises past
+  // the card as a stream of light, and the card lifts. Act 5: white light, "TRANSCENDENT".
+  Transcendent() {
+    const c = cardCenter(), T = FX_MS.Transcendent;
+    // Big enough that the geometry's outer rings (and the tesseract) reach well past the card.
+    const size = Math.max(Math.min(innerWidth, innerHeight) * 0.95, Math.hypot(c.width, c.height) * 1.35);
+    backdrop('radial-gradient(circle at 50% 45%, #1b1440, #07051a 70%)', 0, 1600, T - 3200, 1600, 0.97);
+    at(fx(front(), 'beacon', { '--life': ms(5200) }), c.x, Math.max(40, c.top - 50));
+    spray(back(), 160, () => ({ x: rand(0, innerWidth), y: rand(innerHeight * 0.2, innerHeight + 20), dy: -rand(140, 420), s: rand(1.5, 3.5), c: '#e6dcff',
+                                op: rand(0.4, 1), life: rand(3000, 5000), delay: rand(0, T - 8000), g: 6 }));
+    // Act 2: sacred geometry.
+    later(4600, () => {
+      const geo = at(fx(back(), 'sacred', { '--life': ms(T - 6600) }), c.x, c.y);
+      geo.style.setProperty('--s', px(size));
+      const r = 22, circles = [[0, 0]];
+      for (let k = 0; k < 6; k++) {
+        const a = k * Math.PI / 3;
+        circles.push([Math.cos(a) * r, Math.sin(a) * r]);
+        circles.push([Math.cos(a) * r * 2, Math.sin(a) * r * 2]);
+        circles.push([Math.cos(a + Math.PI / 6) * r * Math.sqrt(3), Math.sin(a + Math.PI / 6) * r * Math.sqrt(3)]);
+      }
+      const hex = turn => [0, 1, 2].map(k => {
+        const a = turn + k * 2 * Math.PI / 3;
+        return (Math.cos(a) * 66).toFixed(1) + ',' + (Math.sin(a) * 66).toFixed(1);
+      }).join(' ');
+      geo.innerHTML = '<svg viewBox="-100 -100 200 200"><g>'
+          + circles.map(([x, y], i) => '<circle pathLength="1" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r + '" style="--d:' + ms(i * 110) + '"/>').join('')
+          + '<circle pathLength="1" r="66" style="--d:' + ms(2400) + '"/><circle pathLength="1" r="70" style="--d:' + ms(2600) + '"/>'
+          + '<polygon pathLength="1" points="' + hex(-Math.PI / 2) + '" style="--d:' + ms(2900) + '"/>'
+          + '<polygon pathLength="1" points="' + hex(Math.PI / 2) + '" style="--d:' + ms(3100) + '"/></g></svg>';
+    });
+    // Act 3: the tesseract. Its 16 corners turn in two planes at once (x-w and y-z), then are
+    // projected from four dimensions to three, and from three to the screen.
+    later(10600, () => {
+      const cube = screenSvg(back(), 'tesseract'), R = size * 0.3;
+      const corners = [];
+      for (let i = 0; i < 16; i++) corners.push([0, 1, 2, 3].map(b => (i >> b & 1) ? 1 : -1));
+      const edges = [];
+      for (let i = 0; i < 16; i++) for (let b = 0; b < 4; b++) if (!(i >> b & 1)) edges.push([i, i | 1 << b]);
+      const lines = edges.map(() => cube.appendChild(svg('line')));
+      appear(cube, 0, 1200, 9600, 1400);
+      run(0, 12200, t => {
+        const a = t * 2.4 * Math.PI, b = t * 1.3 * Math.PI;
+        const p = corners.map(([x, y, z, w]) => {
+          [x, w] = [x * Math.cos(a) - w * Math.sin(a), x * Math.sin(a) + w * Math.cos(a)];
+          [y, z] = [y * Math.cos(b) - z * Math.sin(b), y * Math.sin(b) + z * Math.cos(b)];
+          const k4 = 2.6 / (3.2 - w), k3 = 3.4 / (4.4 - z * k4);
+          return [c.x + x * k4 * k3 * R, c.y + y * k4 * k3 * R];
+        });
+        lines.forEach((ln, i) => {
+          const [u, v] = edges[i];
+          ln.setAttribute('x1', p[u][0].toFixed(1)); ln.setAttribute('y1', p[u][1].toFixed(1));
+          ln.setAttribute('x2', p[v][0].toFixed(1)); ln.setAttribute('y2', p[v][1].toFixed(1));
+        });
+      });
+    });
+    // Act 4: every tier below rises past the card, worst first, and the card lifts.
+    later(22000, () => {
+      const all = [...BAD_TIERS].reverse().concat(TIERS.slice(0, TIERS.indexOf('Transcendent')));
+      const gap = 3600 / all.length;
+      all.forEach((tier, i) => {
+        const x = innerWidth * (0.06 + 0.88 * ((i * 0.618) % 1));
+        bit(back(), x, innerHeight + 20, { s: 12, c: colorOf(tier), dy: -innerHeight - 60, life: 1800, delay: i * gap, g: 18, s0: 1, s1: 0.5 });
+      });
+      later(800, () => move('exalt 6s ease-in-out'));
+      later(3600, () => rays(back(), c.x, c.y, { c: 'rgba(220, 205, 255, .4)', size: 2200, life: 8000, spin: 25 }));
+    });
+    // Act 5: white light and the title.
+    later(27000, () => {
+      flash('#fff', 1, 1500);
+      for (const delay of [0, 250, 550]) ring(front(), c.x, c.y, { c: '#ece4ff', to: 44, life: 1800, delay, w: 4 });
+      quake(10, 1400);
+      move('dimcard 7.6s ease-in-out .3s');   // the card steps back so the title can be read
+      title('TRANSCENDENT', 'transcendent', 500, 5600);
+      title('top 10 of 1,000,000,001', 'infinite-sub', 1500, 4600, null, c.y + Math.min(110, innerWidth * 0.14));
+      spray(front(), 60, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), s: rand(12, 22), c: pick(['#ece4ff', '#fff', '#d9c9ff']),
+                                  life: rand(900, 1400), delay: rand(600, 5600), spin: 90, g: 12, cls: 'pop' }), '✦');
+    });
+  },
   // Infinite (75.4 s): the whole universe, in six acts. It plays only for the top five rolls.
   //   1. Hush: the page goes black and the stars come out one by one.
   //   2. Pulling back: the stars stream past as the view pulls away from the Earth, then the
   //      Solar System, each one shrinking to a point.
   //   3. The galaxy: the Milky Way spins up around the card, shrinks, and becomes one of countless
   //      galaxies.
-  //   4. The cosmic web: threads of light join the galaxies, then every tier's colour (all 41
+  //   4. The cosmic web: threads of light join the galaxies, then every tier's colour (all 49
   //      below this one) is pulled into the card.
   //   5. Infinity: a flash, rings in every tier's colour, a huge ∞ traced in light, "INFINITE".
   //   6. Stillness: the stars stay a while, then fade.
@@ -1409,11 +1545,12 @@ const TIER_FX = {
     });
     later(23400, () => {
       const all = [...BAD_TIERS].reverse().concat(TIERS.slice(0, -1));   // every tier below Infinite, worst first
+      const gap = 2250 / all.length;   // all within 2.25 s
       all.forEach((tier, i) => {
         const a = (i / all.length) * 4 * Math.PI, d = far * 0.6;   // two turns of a spiral
         bit(back(), c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, { s: 13, c: colorOf(tier), dx: -Math.cos(a) * d, dy: -Math.sin(a) * d,
-            life: 1400, delay: i * 55, s0: 1, s1: 0.2, g: 16, cls: 'inward' });
-        later(i * 55 + 1350, () => glow(back(), c.x, c.y, { c: colorOf(tier), s: 220, life: 420 }));
+            life: 1400, delay: i * gap, s0: 1, s1: 0.2, g: 16, cls: 'inward' });
+        later(i * gap + 1350, () => glow(back(), c.x, c.y, { c: colorOf(tier), s: 220, life: 420 }));
       });
       move('dimcard 3.4s ease-in-out');
     });
@@ -1467,12 +1604,20 @@ Object.assign(TIER_FX, {
     at(fx(resultCard(), 'pfft', {}, 'meh.'), '80%', '30%');
   },
 
-  // Drab (6 s): dreary. A beige-grey wash slides down the card twice, dust settles, it sags.
-  Drab() {
-    fx(fx(resultCard(), 'fx-clip'), 'wash');
-    later(200, () => move('droop 2.6s ease-in-out'));
-    spray(resultCard(), 10, () => ({ x: rand(5, 95) + '%', y: '5%', dy: rand(80, 160), dx: rand(-10, 10), s: rand(2, 4),
-                                     c: '#a69f8a', life: rand(1800, 2600), delay: rand(200, 900), g: 0, fall: true }));
+  // Wilted (6 s): a little flower sprouts on the card's edge, droops, and drops its petals one
+  // by one. The card sags with it.
+  Wilted() {
+    const card = resultCard(), w = card.clientWidth, h = card.clientHeight, bx = w * 0.84, by = h;
+    const flower = at(fx(card, 'wilt'), bx, by);
+    flower.innerHTML = '<svg viewBox="0 0 40 80"><path class="stem" d="M20 80 C20 60 18 45 20 22"/>'
+        + '<path class="leaf" d="M20 58 C10 52 8 46 6 42 C14 44 18 50 20 58Z"/><path class="leaf" d="M20 48 C30 42 33 37 34 33 C26 35 22 40 20 48Z"/>'
+        + '<g class="head">' + [0, 60, 120, 180, 240, 300].map(a =>
+              '<ellipse cx="20" cy="12" rx="5" ry="9" transform="rotate(' + a + ' 20 21)"/>').join('')
+        + '<circle cx="20" cy="21" r="4.5"/></g></svg>';
+    // Once it has drooped (about 40 degrees), the head is up and to the right of the stem's foot.
+    spray(card, 6, i => ({ x: bx + 38, y: by - 50, dx: rand(-40, 10), dy: rand(40, 90), s: rand(7, 10), c: pick(['#c98a9a', '#b88a6a', '#a8806e']),
+                           life: rand(1300, 1700), delay: 1300 + i * 230, spin: rand(-200, 200), g: 0, s0: 1, s1: 0.8, fall: true, cls: 'petal' }));
+    later(1100, () => move('droop 2.6s ease-in-out'));
   },
 
   // Flat (6.6 s): all the air goes out of it. The number deflates and lies flat with a hiss,
@@ -1520,18 +1665,21 @@ Object.assign(TIER_FX, {
     }
   },
 
-  // Gloomy (9.4 s): the gloom rolls in. The lights dim to grey, banks of fog drift past, the card
-  // droops, and: sigh...
-  Gloomy() {
-    backdrop('#23272d', 0, 600, 3200, 900, 0.55);
-    later(900, () => tint(front(), '#000', 'flick', 0.25, 700));
-    move('droop 3.6s ease-in-out .3s');
-    for (let i = 0; i < 12; i++) {
-      const w = rand(420, 900);
-      at(fx(i < 8 ? back() : front(), 'mist grey', { '--w': px(w), '--dx': px(rand(200, 480) * pick([-1, 1])),
-          '--life': ms(rand(3800, 4600)), '--delay': ms(rand(0, 700)) }), rand(-w / 2, innerWidth - w / 2), rand(innerHeight * 0.1, innerHeight - w * 0.3));
+  // Awkward (9.4 s): ...nobody says anything. The lights dip, crickets chirp, a tumbleweed rolls
+  // past under the card, and someone clears their throat.
+  Awkward() {
+    const c = cardCenter(), T = FX_MS.Awkward;
+    backdrop('#15181c', 0, 500, T - 1300, 700, 0.4);
+    for (const [delay, side] of [[400, -1], [800, -1], [2300, 1], [2650, 1], [3900, -1]]) {
+      bit(resultCard(), side < 0 ? '-14%' : '104%', rand(25, 70) + '%', { s: 15, c: '#9fbf8a', life: 900, delay, dy: -14, g: 4, cls: 'pop' }, 'chirp');
     }
-    caption('sigh...', 'whisper grey', 1200, 3000);
+    const weed = at(fx(front(), 'tumbleweed', { '--life': ms(3800) }), 0, Math.min(innerHeight - 40, c.bottom + 60));
+    weed.innerHTML = '<svg viewBox="-30 -30 60 60">' + [0, 30, 60, 90, 120, 150].map(a =>
+        '<ellipse rx="26" ry="11" transform="rotate(' + a + ')"/>').join('') + '<circle r="18"/><circle r="9"/></svg>';
+    later(450, () => weed.classList.add('go'));
+    caption('...', 'whisper grey', 1100, 2300);
+    caption('*ahem*', 'whisper grey', 3500, 1100);
+    later(3600, () => move('shiver .07s linear 4'));
   },
 
   // Dismal (10.6 s): a dismal day. A storm cloud parks over the card, the page goes grey, rain pours
@@ -1730,6 +1878,193 @@ Object.assign(TIER_FX, {
     });
   },
 
+  // Shattered (23.6 s): broken, in three acts. Act 1: the card trembles and a crack runs across
+  // the glass of the screen. Act 2: the glass gives way and falls in shards. Act 3: glints in
+  // the dark, and "SHATTERED...".
+  Shattered() {
+    const c = cardCenter();
+    backdrop('#07090c', 0, 900, 9600, 1200, 0.75);
+    move('shiver .07s linear 12');
+    later(1300, () => {
+      flash('#dff1ff', 0.5, 300);
+      cracks(front(), 'glasscrack', c.x + rand(-30, 30), c.y + rand(-20, 20), 16, Math.hypot(innerWidth, innerHeight), 0, 500);
+      quake(5, 400);
+    });
+    later(2300, () => cracks(front(), 'glasscrack thin', rand(innerWidth * 0.2, innerWidth * 0.8), rand(innerHeight * 0.2, innerHeight * 0.8), 9, 500, 0, 300));
+    // Act 2: the screen falls apart.
+    later(3800, () => {
+      flash('#fff', 0.6, 500);
+      quake(10, 900);
+      for (let i = 0; i < 90; i++) {
+        // One corner in each of three regions of the square, so every shard is a wide triangle, never a sliver.
+        const s = rand(30, 100), pts = [[rand(0, 35), rand(0, 40)], [rand(65, 100), rand(10, 50)], [rand(20, 80), rand(70, 100)]]
+            .map(([x, y]) => x.toFixed(0) + '% ' + y.toFixed(0) + '%');
+        const el = bit(front(), rand(0, innerWidth), rand(0, innerHeight * 0.9), { s, c: '#cfe6ff', life: rand(1600, 2600), delay: rand(0, 700),
+            dx: rand(-120, 120), dy: innerHeight * rand(0.7, 1.2), spin: rand(-540, 540), s0: 1, s1: 0.9, g: 0, fall: true, cls: 'shard' });
+        if (el) el.style.clipPath = 'polygon(' + pts.join(', ') + ')';
+      }
+      move('droop 3s ease-in-out .4s');
+    });
+    // Act 3.
+    later(6600, () => {
+      banner('Shattered', false, 'gloom', 'SHATTERED...');
+      spray(back(), 30, () => ({ x: rand(0, innerWidth), y: rand(innerHeight * 0.75, innerHeight), s: rand(14, 22), c: '#dff1ff',
+                                 life: rand(700, 1100), delay: rand(0, 3500), spin: 90, g: 10, cls: 'pop' }), '✦');
+      caption("it can't be put back together.", 'whisper grey', 1200, 3400);
+    });
+  },
+  // Wretched (26.4 s): stuck in the swamp, in three acts. Act 1: murky green water rises, fog
+  // rolls in, bubbles burble up and the card sinks. Act 2: flies circle it. Act 3: mud drips
+  // down the card, and "WRETCHED...".
+  Wretched() {
+    const c = cardCenter(), T = FX_MS.Wretched;
+    backdrop('linear-gradient(#0c1208, #1d2a12 60%, #2c3a16)', 0, 1200, T - 2700, 1200, 0.85);
+    for (let i = 0; i < 9; i++) {
+      const w = rand(420, 900);
+      at(fx(i < 6 ? back() : front(), 'mist swamp', { '--w': px(w), '--dx': px(rand(160, 380) * pick([-1, 1])),
+          '--life': ms(rand(5200, 6400)), '--delay': ms(rand(0, 2400)) }), rand(-w / 2, innerWidth - w / 2), rand(innerHeight * 0.35, innerHeight - w * 0.3));
+    }
+    spray(back(), 46, () => ({ x: rand(0, innerWidth), y: innerHeight + 10, dy: -rand(80, innerHeight * 0.45), dx: rand(-20, 20), s: rand(6, 18),
+                               c: 'rgba(160, 190, 90, .7)', life: rand(1600, 2600), delay: rand(300, T - 4000), g: 0, cls: 'bubble' }));
+    move('sink 6s ease-in-out .6s');
+    // Act 2: flies.
+    later(3600, () => {
+      const flies = Array.from({ length: 9 }, () => fx(front(), 'fly'));
+      const seeds = flies.map(() => ({ a: rand(0, 6.3), b: rand(0, 6.3), sa: rand(2.5, 4.5), sb: rand(3, 6), r: rand(0.55, 0.85) }));
+      run(0, 5600, t => flies.forEach((f, i) => {
+        const s = seeds[i], k = t * 5600 / 1000;
+        f.style.opacity = t < 0.05 ? t * 20 : t > 0.92 ? (1 - t) * 12 : 1;
+        at(f, c.x + Math.cos(s.a + k * s.sa) * c.width * s.r + Math.sin(k * 11 + i) * 6,
+              c.y + Math.sin(s.b + k * s.sb) * c.height * s.r * 1.1 + Math.cos(k * 13 + i) * 5);
+      }));
+    });
+    // Act 3.
+    later(7400, () => {
+      banner('Wretched', false, 'gloom', 'WRETCHED...');
+      spray(resultCard(), 16, () => ({ x: rand(4, 96) + '%', y: '0%', dy: rand(30, 110), s: rand(6, 12), c: '#4a3d22',
+                                       life: rand(1800, 2800), delay: rand(0, 1400), g: 0, fall: true, s0: 1, s1: 1.1, cls: 'drip' }));
+      caption('what a miserable roll.', 'whisper swamp', 1300, 3600);
+    });
+  },
+  // Plagued (29.8 s): a plague, in three acts. Act 1: a sickly yellow haze, and the card coughs.
+  // Act 2: a locust swarm crosses the page in waves, blotting out the light. Act 3: boils come up
+  // on the card, flies gather, and "PLAGUED...".
+  Plagued() {
+    const c = cardCenter(), T = FX_MS.Plagued;
+    backdrop('radial-gradient(circle at 50% 45%, #3a3a12, #16160a 70%)', 0, 1200, T - 2700, 1200, 0.8);
+    later(600, () => tint(front(), '#a8a82a', 'flick', 0.18, 1600));
+    for (const delay of [900, 1500, 2300]) later(delay, () => move('shiver .07s linear 5'));
+    // Act 2: three waves of locusts, each one thicker.
+    later(3200, () => {
+      for (const [wave, n] of [[0, 70], [1700, 120], [3400, 200]]) {
+        later(wave, () => tint(back(), '#000', 'pulse', 0.35 + n / 800, 1800));
+        spray(front(), n, () => {
+          const y = rand(-40, innerHeight + 40);
+          return { x: -30, y, dx: innerWidth + 60, dy: rand(-120, 120), s: rand(8, 13), c: '#2a2414', life: rand(1300, 2100),
+                   delay: wave + rand(0, 900), g: 0, s0: 1, s1: 1, op: 0.95, cls: 'locust' };
+        });
+      }
+      quake(3, 4000);
+    });
+    // Act 3: boils, flies, and the title.
+    later(8400, () => {
+      banner('Plagued', false, 'gloom', 'PLAGUED...');
+      spray(resultCard(), 14, i => ({ x: rand(8, 92) + '%', y: rand(10, 90) + '%', s: rand(8, 16), c: pick(['#b8b23a', '#9aa83a', '#c9a640']),
+                                      life: 4200, delay: i * 160, g: 6, s0: 0, s1: 1.1, cls: 'boil' }));
+      spray(back(), 26, () => {
+        const a = rand(0, 2 * Math.PI), d = rand(c.width * 0.6, c.width);
+        return { x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d, dx: rand(-60, 60), dy: rand(-60, 60), s: 4, c: '#141410',
+                 life: rand(1400, 2400), delay: rand(0, 3500), g: 0, op: 0.9, cls: 'buzz' };
+      });
+      caption('keep your distance.', 'whisper plague', 1300, 3600);
+    });
+  },
+  // Damned (33.4 s): damned, in four acts. Act 1: the ground splits under the card and glows red.
+  // Act 2: hellfire roars up from below. Act 3: two great chains slam across the card. Act 4: a
+  // bell tolls, embers fall like snow, and "DAMNED...".
+  Damned() {
+    const c = cardCenter(), T = FX_MS.Damned;
+    backdrop('linear-gradient(#0a0202, #2a0505 65%, #5a0d02)', 0, 1000, T - 2400, 1200, 0.9);
+    later(500, () => { cracks(back(), 'rift', c.x, innerHeight, 12, innerHeight * 0.9, 0, 900); quake(6, 1200); });
+    // Act 2: hellfire.
+    later(2600, () => {
+      tint(front(), '#ff3a1a', 'pulse', 0.35, 900);
+      fx(back(), 'hellfire', { '--life': ms(T - 4200) });
+      spray(back(), 240, () => ({ x: rand(-20, innerWidth + 20), y: innerHeight + 20, dx: rand(-40, 40), dy: -rand(innerHeight * 0.3, innerHeight * 0.75),
+                                  s: rand(8, 22), c: pick(['#ff3a1a', '#ff7a1a', '#ffb03b', '#c21a00']), life: rand(1200, 2200),
+                                  delay: rand(0, 6000), g: 14, s0: 1, s1: 0.2, cls: 'wisp' }));
+      quake(4, 2000);
+    });
+    // Act 3: the chains.
+    later(6200, () => {
+      const len = Math.hypot(c.width, c.height) + 260;
+      [-24, 24].forEach((angle, k) => {
+        const chain = at(fx(front(), 'chain', { '--a': angle + 'deg', '--delay': ms(k * 650) }), c.x, c.y);
+        chain.style.width = px(len);
+        for (let i = 0; i < Math.ceil(len / 26); i++) chain.appendChild(document.createElement('i'));
+        later(k * 650 + 260, () => { quake(12, 600); flash('#ff3a1a', 0.3, 300); move('shiver .07s linear 6'); });
+      });
+    });
+    // Act 4.
+    later(9600, () => {
+      banner('Damned', false, 'doom', 'DAMNED...');
+      spray(back(), 80, () => ({ x: rand(0, innerWidth), y: -10, dx: rand(-40, 40), dy: innerHeight + 30, s: rand(2, 5), c: pick(['#ff7a1a', '#ffb03b', '#6a6060']),
+                                 life: rand(3200, 4800), delay: rand(0, 3000), g: 6, fall: true, s0: 1 }));
+      caption('abandon all hope.', 'whisper damned', 1400, 3800);
+    });
+  },
+  // Blighted (37.4 s): the blight, in three acts. Act 1: the colour drains and black rot creeps
+  // in from the edges of the page. Act 2: it reaches the card, spreads across it, and spores
+  // drift up. Act 3: the digits wither, dead leaves fall, and "BLIGHTED...".
+  Blighted() {
+    const c = cardCenter(), T = FX_MS.Blighted;
+    backdrop('#0b0d08', 0, 1500, T - 3000, 1400, 0.85);
+    later(400, () => tint(front(), '#2f3a24', 'pulse', 0.4, 2400));
+    // Act 1: rot creeps in from every edge towards the card.
+    later(900, () => {
+      const rot = screenSvg(back(), 'rot');
+      // A vein: a smooth curve through a few wandering points (each corner rounded off), so it
+      // creeps like roots rather than zigzagging like lightning.
+      const vein = (x0, y0, x1, y1, delay, width) => {
+        const { points } = jagged(x0, y0, x1, y1, 7, 90);
+        let d = 'M' + points[0][0].toFixed(1) + ' ' + points[0][1].toFixed(1);
+        for (let k = 1; k < points.length - 1; k++) {
+          const [x, y] = points[k], [nx, ny] = points[k + 1];
+          d += ' Q' + x.toFixed(1) + ' ' + y.toFixed(1) + ' ' + ((x + nx) / 2).toFixed(1) + ' ' + ((y + ny) / 2).toFixed(1);
+        }
+        const last = points[points.length - 1];
+        d += ' L' + last[0].toFixed(1) + ' ' + last[1].toFixed(1);
+        rot.appendChild(svg('path', { pathLength: 1, d, style: '--delay:' + ms(delay) + ';--w:' + width.toFixed(1) }));
+        return points;
+      };
+      for (let i = 0; i < 18; i++) {
+        const side = i % 4, x0 = side === 0 ? 0 : side === 1 ? innerWidth : rand(0, innerWidth),
+              y0 = side === 2 ? 0 : side === 3 ? innerHeight : rand(0, innerHeight);
+        const tx = c.x + rand(-c.width * 0.45, c.width * 0.45), ty = c.y + rand(-c.height * 0.45, c.height * 0.45);
+        const delay = rand(0, 2200), points = vein(x0, y0, tx, ty, delay, rand(6, 12));
+        for (let b = 0; b < 2; b++) {   // two thinner side shoots
+          const k = 2 + Math.floor(rand(0, points.length - 4)), [bx, by] = points[k];
+          vein(bx, by, bx + rand(-180, 180), by + rand(-180, 180), delay + k * 450, rand(2, 5));
+        }
+      }
+    });
+    // Act 2: across the card, and spores.
+    later(5200, () => {
+      fx(fx(resultCard(), 'fx-clip'), 'rotspread', { '--life': ms(T - 6600) });
+      move('shiver .07s linear 8');
+      spray(back(), 70, () => ({ x: rand(c.left - 80, c.right + 80), y: rand(c.top, c.bottom + 60), dx: rand(-60, 60), dy: -rand(120, 360),
+                                 s: rand(6, 14), c: 'rgba(130, 140, 100, .55)', life: rand(2600, 4200), delay: rand(0, 4500), g: 0, cls: 'puffball' }));
+    });
+    // Act 3: wither, leaves, and the title.
+    later(10400, () => {
+      digits().forEach((d, i) => d.style.animation = slowAnimation('wither 6s ease-in-out ' + (i * 0.08).toFixed(2) + 's'));
+      spray(back(), 50, () => ({ x: rand(0, innerWidth), y: -20, dx: rand(-120, 60), dy: innerHeight + 40, s: rand(8, 14),
+                                 c: pick(['#5a4a2a', '#4a3a22', '#3a3a22']), life: rand(4200, 6000), delay: rand(0, 4000),
+                                 spin: rand(-500, 500), g: 0, fall: true, s0: 1, s1: 1, cls: 'deadleaf' }));
+      banner('Blighted', false, 'gloom', 'BLIGHTED...');
+      caption('nothing grows here anymore.', 'whisper blight', 1500, 4200);
+    });
+  },
   // Oblivion (56.8 s): nothing, in five acts. Act 1: blackout. Act 2: a vortex opens behind the
   // card and pulls in everything around it. Act 3: the number crumbles into it, the card shrinks,
   // and the void takes the screen. Act 4: total darkness and silence: "OBLIVION". Act 5: very
@@ -1831,7 +2166,9 @@ if (new URLSearchParams(location.search).has('effects')) {
 // One line about each tier's effect, for the Details tab.
 const EFFECT_NOTES = {
   Infinite: 'Pull back past the Earth, the Sun and the galaxy, every tier falls in, ∞ in light',
+  Transcendent: 'Sacred geometry, a turning tesseract, every tier rises, white light',
   Mythic: 'Storm, heaven breaks, every tier spirals in, wings, the title',
+  Immortal: 'Embers, the card burns to ash, a heartbeat, rebirth on wings of fire',
   Primordial: 'Darkness, the big bang, nebulas, a molten world, first life',
   Titanic: "A giant's footsteps, a stone tablet slams down, columns and lightning",
   Legendary: 'Embers, a wall of fire, a dragon, a crown and fireworks',
@@ -1847,20 +2184,20 @@ const EFFECT_NOTES = {
   Epic: 'Movie title, widescreen bars, lens flares, sparks',
   Majestic: 'Velvet curtains open, a royal banner, gold glitter',
   Exceptional: 'An exception, screen glitches, error toasts, handled',
-  Splendid: 'A fan of light and a ring of sparkles',
+  Dazzling: 'A disco ball drops in and spots of light sweep the page',
   Remarkable: 'Bystanders remark and cameras flash',
   Prized: 'A gold rosette and a pop of confetti',
   Rare: 'A gem rises and splits light into a rainbow',
   Scarce: 'The lights cut out, eyes in the dark',
   Curious: 'A magnifying glass takes a closer look',
   Unusual: 'The card tilts its head: !?',
-  Notable: 'A highlighter and a tick',
+  Noted: 'A sticky note slaps on and a star is doodled',
   Bland: 'Prints plain, like a receipt: meh.',
-  Drab: 'A dreary grey wash',
+  Wilted: 'A little flower droops and drops its petals',
   Flat: 'The number deflates: ssss...',
   Dud: 'A firework that fizzles: pfft.',
   Bleak: 'Frost, snow, a shiver',
-  Gloomy: 'Grey fog and a sigh',
+  Awkward: 'Crickets chirp, a tumbleweed rolls past... *ahem*',
   Dismal: 'A rain cloud, pouring rain, distant thunder',
   Grim: "The reaper looms, its scythe swings, and an hourglass runs out",
   Doomed: 'Red heartbeat, cracks, a funeral bell',
@@ -1868,6 +2205,11 @@ const EFFECT_NOTES = {
   Cursed: 'A hex, possession, candles that blow out',
   Abyssal: 'Sinks into the deep... a giant eye opens',
   Forsaken: 'Alone in the dark, drifting away',
+  Shattered: 'The screen cracks and falls in shards',
+  Wretched: 'A murky swamp, bubbles, flies, mud drips down the card',
+  Plagued: 'A sickly haze, a locust swarm, boils on the card',
+  Damned: 'The ground splits, hellfire, two chains slam across the card',
+  Blighted: 'Black rot creeps in, spores drift, the digits wither',
   Oblivion: 'A vortex swallows the number, then the void',
 };
 

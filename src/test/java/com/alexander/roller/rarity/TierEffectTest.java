@@ -18,19 +18,22 @@ class TierEffectTest {
 
     @Test
     void effectsRunFromFourToSixtySeconds() {
-        assertEquals(4_000, Tier.NOTABLE.effectMillis());
+        assertEquals(4_000, Tier.NOTED.effectMillis());
         assertEquals(10_000, Tier.EXCEPTIONAL.effectMillis());
         assertEquals(20_000, Tier.ENCHANTED.effectMillis());
         assertEquals(60_000, Tier.MYTHIC.effectMillis());
-        assertEquals(75_400, Tier.INFINITE.effectMillis());   // the same curve, one step past Mythic
+        assertEquals(56_200, Tier.IMMORTAL.effectMillis());
+        assertEquals(67_400, Tier.TRANSCENDENT.effectMillis());   // the same curve, past Mythic
+        assertEquals(75_400, Tier.INFINITE.effectMillis());
+        assertEquals(37_400, Tier.BLIGHTED.effectMillis());
         assertEquals(5_400, Tier.BLAND.effectMillis());
         assertEquals(56_800, Tier.OBLIVION.effectMillis());   // from its real odds, 28 rolls: about 1 in 36 million
     }
 
     @Test
-    void onlyCommonUncommonAndDullHaveNoEffect() {
+    void onlyCommonUncommonMehAndDullHaveNoEffect() {
         for (Tier t : Tier.values()) {
-            boolean none = t == Tier.COMMON || t == Tier.UNCOMMON || t == Tier.DULL;
+            boolean none = t == Tier.COMMON || t == Tier.UNCOMMON || t == Tier.MEH || t == Tier.DULL;
             assertEquals(none, t.effectMillis() == 0, t.label());
         }
     }
@@ -38,7 +41,7 @@ class TierEffectTest {
     @Test
     void eachRarerTierPlaysLonger() {
         long last = 0;
-        for (Tier t : Tier.values()) {   // good tiers, Notable up to Infinite
+        for (Tier t : Tier.values()) {   // good tiers, Noted up to Infinite
             if (t.isBad() || t.effectMillis() == 0) continue;
             assertTrue(t.effectMillis() > last, t.label());
             last = t.effectMillis();
@@ -69,6 +72,6 @@ class TierEffectTest {
         for (Tier t : Tier.values()) {
             assertEquals(t.effectMillis(), page.getOrDefault(t.label(), 0L) * fxSlow, t.label());
         }
-        assertEquals(39, page.size());
+        assertEquals(46, page.size());
     }
 }

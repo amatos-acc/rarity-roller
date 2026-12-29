@@ -414,10 +414,16 @@ public class Room {
     static long spinMillis(java.util.Collection<RollResponse> rolls) {
         return rolls.stream().mapToLong(r -> switch (r.tier()) {
             case "Infinite" -> 10_000;
+            case "Transcendent" -> 9_500;
             case "Mythic" -> 9_000;
+            case "Immortal", "Blighted" -> 8_500;
             case "Primordial" -> 8_000;
             case "Titanic" -> 7_500;
-            case "Legendary", "Oblivion" -> 7_000;
+            case "Oblivion" -> 9_000;
+            case "Damned" -> 7_800;
+            case "Plagued" -> 7_400;
+            case "Legendary", "Wretched" -> 7_000;
+            case "Shattered" -> 6_800;
             case "Exalted", "Forsaken" -> 6_500;
             case "Relic", "Abyssal" -> 6_000;
             case "Celestial" -> 5_200;
