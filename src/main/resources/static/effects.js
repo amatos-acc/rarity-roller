@@ -211,6 +211,51 @@ function backdrop(bg, start, fadeIn, hold, fadeOut, peak = 0.9, layer = back()) 
   return appear(el, start, fadeIn, hold, fadeOut, peak);
 }
 
+// ---------- Storybook ----------
+// Every effect is painted like a picture book (Zenith's look): pictures get an ink outline and
+// watercolour tones, skies are painted blotches, and paper grain lies over the scene. The magic
+// (glows, sparks, beams, fireworks) keeps glowing on top of the painted world.
+
+/*
+ * Storybook pictures: an element with the class "inked" draws a dark ink line round its picture
+ * (see effects.css), and the paper grain over the scene gives the paint its texture. (An SVG
+ * filter that also wobbled the edges and added a watercolour rim was tried: browsers work SVG
+ * filters out on the processor, and each picture took 100-275 ms to appear, a visible stutter.
+ * The ink line is four small CSS shadows, which the graphics card draws almost for free.)
+ */
+/** Marks an effect element as a storybook picture (see the filter above). Returns it. */
+function inked(el) { el.classList.add('inked'); return el; }
+
+/**
+ * Paper over the scene for an effect T ms long: grain, darker edges. It lies above everything
+ * behind the card (z) but under the card itself. The paper is made once and copied after that.
+ */
+let paperCache = null;
+function storyPage(T, z = 6, start = 200) {
+  const W = innerWidth, H = innerHeight;
+  if (!paperCache || paperCache.width !== W || paperCache.height !== H) {
+    paperCache = document.createElement('canvas');
+    paperCache.width = W; paperCache.height = H;
+    storyPaper(paperCache.getContext('2d'), W, H);
+  }
+  const page = fx(back(), 'zsky');
+  page.style.zIndex = z;
+  page.innerHTML = '<canvas width="' + W + '" height="' + H + '"></canvas>';
+  page.firstChild.getContext('2d').drawImage(paperCache, 0, 0);
+  return appear(page, start, 1200, Math.max(0, T - start - 2400), 1000, 0.9);
+}
+
+/**
+ * A painted sky: watercolour blotches in the given colours ('r,g,b' each) over the whole window,
+ * so a smooth backdrop looks brushed on. Fades like a backdrop.
+ */
+function paintSky(colors, start, fadeIn, hold, fadeOut, peak = 1, n = 40, layer = back()) {
+  const sky = fx(layer, 'zsky');
+  sky.innerHTML = '<canvas width="' + innerWidth + '" height="' + innerHeight + '"></canvas>';
+  storyWash(sky.firstChild.getContext('2d'), innerWidth, innerHeight, colors, n);
+  return appear(sky, start, fadeIn, hold, fadeOut, peak);
+}
+
 /** A see-through colour over the whole page. style 'pulse' fades out from peak; 'flick' flickers. */
 function tint(layer, color, style = 'pulse', peak = 0.5, life = 1000) {
   return fx(layer, 'tint ' + style, { '--c': color, '--peak': peak, '--life': ms(life) });
@@ -423,12 +468,13 @@ function strike(huge = false) {
 }
 
 /** Two angel wings behind the card, unfolding. */
-function wings(cls, life, tintColor = '#e9d3a4') {
+function wings(cls, life, tintColor = '#e9d3a4', story = false) {
   const c = cardCenter(), W = ART.WING, w = Math.min(c.width * 1.25, innerWidth * 0.5), h = w * W.h / W.w;
   const rootX = w * W.x / W.w, rootY = h * W.y / W.h;   // where the wing joins the back, in pixels
   for (const side of ['l', 'r']) {
     const wing = fx(back(), 'wing ' + cls + ' ' + side, { '--life': ms(life) });
-    wing.innerHTML = ART.wing(tintColor);
+    wing.innerHTML = story ? handDrawn(ART.wing(tintColor), w) : ART.wing(tintColor);
+    if (story) inked(wing);
     Object.assign(wing.style, { width: px(w), height: px(h), top: px(c.top + c.height * 0.15 - rootY),
                                 left: px(side === 'l' ? c.x - rootX + 6 : c.x - (w - rootX) - 6) });
   }
@@ -1154,6 +1200,8 @@ const TIER_FX = {
   Legendary() {
     const c = cardCenter(), T = FX_MS.Legendary;
     backdrop('radial-gradient(ellipse at 50% 70%, #3a0d02, #080100 72%)', 0, 900, T - 2100, 1200, 0.92);
+    paintSky(['150,40,10', '200,80,20', '80,15,5', '120,50,30'], 0, 900, T - 2100, 1200, 0.9, 36);
+    storyPage(T);
     quake(3, 3800);
     spray(back(), 80, () => ({ x: rand(0, innerWidth), y: innerHeight, dx: rand(-80, 80), dy: -rand(innerHeight * 0.4, innerHeight),
                                s: 4, c: '#ffe08a', life: rand(1600, 3000), delay: rand(0, 3800), g: 10 }));
@@ -1187,8 +1235,8 @@ const TIER_FX = {
     // Act 3: the dragon.
     const D = 5800, dw = Math.min(innerWidth * 0.65, 680);
     later(8000, () => {
-      const dragon = fx(back(), 'dragon');
-      dragon.innerHTML = ART.dragon();
+      const dragon = inked(fx(back(), 'dragon'));
+      dragon.innerHTML = handDrawn(ART.dragon(), dw);
       dragon.style.width = px(dw);
       // Where the mouth is and how big the dragon is (k), at moments through the flight.
       const keys = [
@@ -1248,7 +1296,7 @@ const TIER_FX = {
     later(8000 + D * 0.5, () => { quake(9, 1200); flash('#ff7a1a', 0.3, 600); });
     // Act 4: the crown and the fireworks.
     later(13600, () => {
-      fx(resultCard(), 'crown', { '--life': ms(T - 14000) }).innerHTML = ART.crown();
+      inked(fx(resultCard(), 'crown', { '--life': ms(T - 14000) })).innerHTML = handDrawn(ART.crown(), 100);
       flash('#ffd23f', 0.6, 800);
       move('gleam 2s ease-out .6s');
       title('LEGENDARY', 'flaming', 1200, 4800);
@@ -1264,6 +1312,8 @@ const TIER_FX = {
   Titanic() {
     const c = cardCenter(), T = FX_MS.Titanic;
     backdrop('radial-gradient(ellipse at 50% 70%, #2a2216, #050403 72%)', 0, 900, T - 2100, 1200, 0.92);
+    paintSky(['110,90,60', '80,65,45', '140,120,85', '60,50,40'], 0, 900, T - 2100, 1200, 0.9, 36);
+    storyPage(T);
     appear(fx(back(), 'giant-shadow'), 300, 5000, 1200, 1200, 0.9);
     [600, 2000, 3300, 4500].forEach((when, i) => later(when, () => {
       quake(4 + i * 3, 500 + i * 120);
@@ -1276,9 +1326,9 @@ const TIER_FX = {
     const sw = Math.min(innerWidth * 0.96, c.width * 1.45), sh = Math.min(c.height * 2.1, innerHeight - 16);
     const sy = Math.min(Math.max(c.y, sh / 2 + 8), innerHeight - sh / 2 - 8), bottom = sy + sh / 2;
     later(5900, () => {
-      const slab = at(fx(back(), 'slab', { '--life': ms(T - 6700) }), c.x, sy);
+      const slab = at(inked(fx(back(), 'slab', { '--life': ms(T - 6700) })), c.x, sy);
       Object.assign(slab.style, { width: px(sw), height: px(sh) });
-      slab.innerHTML = ART.slab(sw, sh);
+      slab.innerHTML = handDrawn(ART.slab(sw, sh), sw);
       later(450, () => {
         quake(16, 1400);
         flash('#fff1cc', 0.6, 500);
@@ -1299,9 +1349,9 @@ const TIER_FX = {
       const w = Math.max(50, Math.min(140, (innerWidth - sw) / 2 - 10));
       for (const side of [-1, 1]) {
         // Each column stands on the same ground as the tablet and rises exactly to its top.
-        const col = fx(back(), 'column', { '--life': ms(T - 11800), '--h': px(sh) });
+        const col = inked(fx(back(), 'column', { '--life': ms(T - 11800), '--h': px(sh) }));
         Object.assign(col.style, { width: px(w), left: px(c.x + side * (sw / 2 + w / 2 + 6) - w / 2), bottom: px(innerHeight - bottom) });
-        col.innerHTML = ART.column();
+        col.innerHTML = handDrawn(ART.column(), w);
       }
       quake(6, 2200);
     });
@@ -1329,6 +1379,7 @@ const TIER_FX = {
   Primordial() {
     const c = cardCenter(), T = FX_MS.Primordial;
     backdrop('#000', 0, 500, T - 1700, 1200, 0.98);
+    storyPage(T);
     move('dimcard 3.2s ease-in-out');
     const seed = at(fx(front(), 'seed'), c.x, c.y);
     later(3000, () => seed.remove());
@@ -1346,6 +1397,7 @@ const TIER_FX = {
     });
     // Act 3: nebulas and the first stars.
     later(6500, () => {
+      paintSky(['90,40,150', '30,100,140', '150,50,40', '40,50,150', '130,30,100'], 0, 2400, T - 6500 - 3600, 1200, 0.9, 34);   // painted nebulas
       for (let i = 0; i < 7; i++) {
         glow(back(), rand(0, innerWidth), rand(0, innerHeight), { c: pick(['#6a2a9e', '#1d6b8a', '#9e3a2a', '#2a3a9e', '#8a1d6b']),
              s: rand(500, 900), life: T - 8200 - rand(0, 1000), peak: rand(0.45, 0.7), delay: i * 350 });
@@ -1358,9 +1410,9 @@ const TIER_FX = {
     later(11800, () => {
       const life = T - 12600, grow = life * 0.45;   // the world reaches full size at 45% of its life
       const wx = c.x, wy = c.y + c.height * 0.25, R = Math.min(innerWidth, innerHeight) * 0.95 / 2;
-      const world = at(fx(back(), 'world', { '--life': ms(life) }), wx, wy);
+      const world = at(inked(fx(back(), 'world', { '--life': ms(life) })), wx, wy);
       world.style.setProperty('--s', px(R * 2));
-      world.innerHTML = ART.world();
+      world.innerHTML = handDrawn(ART.world(), R * 2, 3);
       const radiusAt = when => R * (0.15 + 0.85 * Math.min(1, when / grow));
       for (let i = 0; i < 8; i++) {
         const el = fx(back(), 'meteor far', { '--angle': rand(-40, -25) + 'deg', '--delay': ms(600 + i * 650 + rand(0, 300)) });
@@ -1415,6 +1467,8 @@ const TIER_FX = {
   Immortal() {
     const c = cardCenter(), T = FX_MS.Immortal;
     backdrop('#060302', 0, 800, T - 2200, 1400, 0.96);
+    paintSky(['90,30,10', '140,60,20', '50,15,10', '110,40,40'], 0, 800, T - 2200, 1400, 0.85, 34);
+    storyPage(T);
     glow(back(), c.x, c.y, { c: '#ff7a1a', s: 520, life: 5200, peak: 0.6 });
     spray(back(), 90, () => ({ x: rand(c.left - 140, c.right + 140), y: rand(c.bottom - 20, innerHeight + 20), dx: rand(-40, 40), dy: -rand(160, 420),
                                s: rand(2, 5), c: pick(['#ffb03b', '#ff7a1a', '#ffe08a']), life: rand(1800, 2800), delay: rand(0, 4400), g: 8, s0: 1, s1: 0.3 }));
@@ -1469,12 +1523,31 @@ const TIER_FX = {
   Mythic() {
     const c = cardCenter(), T = FX_MS.Mythic;
     backdrop('radial-gradient(ellipse at 50% 20%, #1c1640, #04030c 72%)', 0, 600, 4600, 1200, 0.96);
+    paintSky(['50,40,110', '30,30,70', '70,60,130'], 0, 600, 4600, 1200, 0.9, 30);
+    storyPage(T);
+    // Storybook storm clouds roll across the top; when heaven breaks they are pushed apart.
+    const W = innerWidth, ih = innerHeight, stormHalf = side => {
+      const list = Array.from({ length: 6 }, (_, i) => [side < 0 ? W * (i / 10) : W * (0.5 + i / 10), rand(-20, ih * 0.22), rand(320, 520)]);
+      const el = fx(back(), 'storyclouds');
+      el.innerHTML = ART.storyClouds(W, ih, list, '#343a5c', '#4d5478');
+      appear(el, 0, 800, 5600, 600);
+      run(0, 5300, t => { el.style.transform = 'translateX(' + (side * 30 * Math.sin(t * 6)).toFixed(1) + 'px)'; });   // they churn
+      // Pushed apart: a small lean inwards first (anticipation), then away to the sides.
+      run(5300, 1100, t => { const e = t < 0.25 ? -Math.sin(t / 0.25 * Math.PI) * 0.06 : ((t - 0.25) / 0.75) ** 2; el.style.transform = 'translateX(' + (side * e * W * 0.7).toFixed(1) + 'px)'; });
+    };
+    stormHalf(-1); stormHalf(1);
     spray(back(), 260, () => ({ x: rand(-100, innerWidth), y: -20, dx: 120, dy: innerHeight + 60, s: 2, c: '#9fb4d8',
                                 life: rand(500, 800), delay: rand(0, 5200), g: 0, op: 0.7, s0: 1, cls: 'rain' }));
     MYTHIC_STRIKES.forEach((when, i) => later(when, () => strike(i === MYTHIC_STRIKES.length - 1)));
     // Act 2: heaven breaks.
     later(5500, () => {
       backdrop('radial-gradient(ellipse at 50% 0%, #b8913f, #4a3510 40%, #100b03 80%)', 0, 1200, T - 8200, 1500, 0.95);
+      paintSky(['220,170,80', '170,110,40', '255,220,140', '120,80,30'], 0, 1200, T - 8200, 1500, 0.8, 34);
+      // Golden storybook clouds rise along the bottom, overshooting a little and settling.
+      const gold = fx(back(), 'storyclouds');
+      gold.innerHTML = ART.storyClouds(W, ih, Array.from({ length: 9 }, (_, i) => [W * (i / 8) + rand(-40, 40), ih * rand(0.9, 1.02), rand(300, 460)]), '#f2d79c', '#fff3d0', 0.6);
+      appear(gold, 0, 900, T - 8200, 1500);
+      run(0, 1800, t => { gold.style.transform = 'translateY(' + ((1 - backOut(t, 1.3)) * ih * 0.3).toFixed(1) + 'px)'; });
       flash('#fffbe6', 1, 1600);
       at(fx(back(), 'beam', { '--life': ms(T - 7000) }), c.x, 0).style.height = px(c.y);
       fx(back(), 'aurora', { '--life': ms(T - 7000) });
@@ -1501,7 +1574,7 @@ const TIER_FX = {
     // Act 4: ascension.
     later(16500, () => {
       move('exalt 11s ease-in-out');
-      wings('rainbow', T - 17300, '#fff6f0');
+      wings('rainbow', T - 17300, '#fff6f0', true);
       rays(back(), c.x, c.y, { c: 'rgba(255, 255, 255, .35)', size: 2600, life: T - 17200, spin: 60, cls: 'rainbow' });
       for (let i = 0; i < 9; i++) {
         firework(rand(innerWidth * 0.1, innerWidth * 0.9), rand(innerHeight * 0.08, innerHeight * 0.45), 'rainbow', 60, 220, 600 + i * 520);
@@ -1534,6 +1607,8 @@ const TIER_FX = {
     // Big enough that the geometry's outer rings (and the tesseract) reach well past the card.
     const size = Math.max(Math.min(innerWidth, innerHeight) * 0.95, Math.hypot(c.width, c.height) * 1.35);
     backdrop('radial-gradient(circle at 50% 45%, #1b1440, #07051a 70%)', 0, 1600, T - 3200, 1600, 0.97);
+    paintSky(['60,40,140', '30,20,90', '100,70,170', '40,60,140'], 0, 1600, T - 3200, 1600, 0.85, 34);
+    storyPage(T);
     at(fx(front(), 'beacon', { '--life': ms(5200) }), c.x, Math.max(40, c.top - 50));
     spray(back(), 160, () => ({ x: rand(0, innerWidth), y: rand(innerHeight * 0.2, innerHeight + 20), dy: -rand(140, 420), s: rand(1.5, 3.5), c: '#e6dcff',
                                 op: rand(0.4, 1), life: rand(3000, 5000), delay: rand(0, T - 8000), g: 6 }));
@@ -1552,9 +1627,12 @@ const TIER_FX = {
         const a = turn + k * 2 * Math.PI / 3;
         return (Math.cos(a) * 66).toFixed(1) + ',' + (Math.sin(a) * 66).toFixed(1);
       }).join(' ');
+      // Drawn by hand: each circle is a slightly wobbly loop (a brush path), not a perfect circle.
+      const loop = (x, y, rad, d) => '<path pathLength="1" d="' + brush(Array.from({ length: 20 }, (_, k) => [x + Math.cos(k / 20 * 2 * Math.PI) * rad, y + Math.sin(k / 20 * 2 * Math.PI) * rad]), 0.7)
+        + '" style="--d:' + ms(d) + '"/>';
       geo.innerHTML = '<svg viewBox="-100 -100 200 200"><g>'
-          + circles.map(([x, y], i) => '<circle pathLength="1" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r + '" style="--d:' + ms(i * 110) + '"/>').join('')
-          + '<circle pathLength="1" r="66" style="--d:' + ms(2400) + '"/><circle pathLength="1" r="70" style="--d:' + ms(2600) + '"/>'
+          + circles.map(([x, y], i) => loop(x, y, r, i * 110)).join('')
+          + loop(0, 0, 66, 2400) + loop(0, 0, 70, 2600)
           + '<polygon pathLength="1" points="' + hex(-Math.PI / 2) + '" style="--d:' + ms(2900) + '"/>'
           + '<polygon pathLength="1" points="' + hex(Math.PI / 2) + '" style="--d:' + ms(3100) + '"/></g></svg>';
     });
@@ -1824,6 +1902,8 @@ const TIER_FX = {
   Infinite(roll) {
     const c = cardCenter(), T = FX_MS.Infinite, far = Math.hypot(innerWidth, innerHeight);
     backdrop('radial-gradient(ellipse at 50% 50%, #0a0b1e, #000 70%)', 0, 1800, T - 3400, 1600, 0.99);
+    paintSky(['40,50,120', '70,40,120', '20,60,100', '60,60,140'], 0, 1800, T - 3400, 1600, 0.55, 30);
+    storyPage(T);
     move('gleam 3s ease-in-out');
     spray(back(), 320, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), s: rand(1, 3), c: pick(['#fff', '#dfe8ff', '#ffeedd']),
                                 op: rand(0.3, 1), life: T - 1500, delay: rand(300, 3800), g: 5, cls: 'starry' }));
@@ -1852,14 +1932,14 @@ const TIER_FX = {
     // The Earth, with its Moon going round it.
     later(3500, () => {
       const box = scene(3500, 3600), g = small * 0.62;
-      const earth = at(fx(box, 'globe'), 0, 0);
+      const earth = at(inked(fx(box, 'globe')), 0, 0);
       earth.style.width = px(g);
-      earth.innerHTML = ART.globe();
+      earth.innerHTML = handDrawn(ART.globe(), g, 3);
       const orbit = at(fx(box, 'moon-orbit'), 0, 0);
       orbit.style.width = orbit.style.height = px(g * 1.55);
-      const moon = fx(orbit, 'gmoon');
+      const moon = inked(fx(orbit, 'gmoon'));
       moon.style.width = px(g * 0.16);
-      moon.innerHTML = ART.moon();
+      moon.innerHTML = handDrawn(ART.moon(), g * 0.16);
     });
     scale('the Earth', 3700, 3200);
     // The Solar System: the Sun and its corona, eight planets on their orbits (Saturn with rings),
@@ -2846,9 +2926,9 @@ function phoenixFlight(c) {
   const rx = Math.min(innerWidth * 0.42, c.width * 0.85), ry = Math.min(innerHeight * 0.4, c.height * 0.75);
   const top = [c.x, c.y - ry], perch = [c.x, c.top - w * 0.2];
   // The giant: rising out of the card, two slow beats of its wings, then shrinking to fly.
-  const giant = fx(front(), 'phoenix giant');
+  const giant = inked(fx(front(), 'phoenix giant'));
   giant.style.width = px(big);
-  giant.innerHTML = ART.phoenix();
+  giant.innerHTML = handDrawn(ART.phoenix(), big, 4);
   glow(back(), c.x, c.y - innerHeight * 0.1, { c: '#ff7a1a', s: Math.max(innerWidth, innerHeight) * 1.1, life: 3200, peak: 0.7 });
   run(0, 3000, t => {
     let x = c.x, y, k;
@@ -2863,9 +2943,9 @@ function phoenixFlight(c) {
                              c: pick(['#ffe08a', '#ffb03b', '#ff7a1a']), life: rand(900, 1600), delay: rand(0, 1800), g: 10, s0: 1, s1: 0.2 }));
   later(3000, () => giant.remove());
   // The flight, from the top of its circle round the card.
-  const bird = fx(front(), 'phoenix flying');
+  const bird = inked(fx(front(), 'phoenix flying'));
   bird.style.width = px(w);
-  bird.innerHTML = ART.phoenix();
+  bird.innerHTML = handDrawn(ART.phoenix(), w);
   bird.style.opacity = 0;
   let last = top, lastEmber = 0;
   run(3000, 3500, t => {

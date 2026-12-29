@@ -1051,7 +1051,7 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 .sacred { width: var(--s); height: var(--s); transform: translate(-50%, -50%); opacity: 0; animation: sacred var(--life) ease-in-out forwards; }
 .sacred svg { width: 100%; height: 100%; overflow: visible; }
 .sacred g { transform-origin: 0 0; animation: sacred-turn 60s linear forwards; }
-.sacred circle, .sacred polygon { fill: none; stroke: #d9c9ff; stroke-width: .5; stroke-dasharray: 1; stroke-dashoffset: 1;
+.sacred circle, .sacred polygon, .sacred path { fill: none; stroke: #d9c9ff; stroke-width: .5; stroke-dasharray: 1; stroke-dashoffset: 1;
                                   filter: drop-shadow(0 0 1.5px #b9a0ff); animation: draw 1.6s ease-in-out var(--d) forwards; }
 @keyframes sacred { 4% { opacity: 1; } 22% { opacity: .9; } 30% { opacity: .35; } 88% { opacity: .35; } 100% { opacity: 0; } }
 @keyframes sacred-turn { to { transform: rotate(120deg); } }
@@ -1516,3 +1516,9 @@ body.fx-cosmos :is(main > h1, nav, #view-roll > .muted, #roll, #key-hint, #total
 .zcrown svg { display: block; width: 100%; }
 .zorb { left: 0; top: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: radial-gradient(circle, #fff 0 25%, var(--c) 60%);
         box-shadow: 0 0 10px 3px var(--c); will-change: transform; }
+
+/* Storybook pictures: an ink line round the drawing (a shadow each way), while the element itself
+   keeps its own glow (drop-shadow) around the inked picture. */
+.inked > svg, .inked > .shaft { filter: drop-shadow(2px 0 0 #221a2e) drop-shadow(-2px 0 0 #221a2e) drop-shadow(0 2px 0 #221a2e) drop-shadow(0 -2px 0 #221a2e); }
+.storyclouds { inset: 0; will-change: transform; }
+.storyclouds svg { display: block; }

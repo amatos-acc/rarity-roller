@@ -111,6 +111,24 @@ function hatch(x, y, n, len, color = INK, op = 0.45) {
   return out;
 }
 
+/**
+ * Makes an existing picture look hand-drawn: every point of its paths and polygons is nudged by
+ * smooth noise (the same nudge for points that are close together, so lines waver gently rather
+ * than jitter), once, as the picture is made, so it costs nothing while it moves. amount is in
+ * pixels at the size the picture will be shown (px wide). Paths drawn with relative or arc
+ * commands are left as they are, since nudging them would add up along the path.
+ */
+function handDrawn(svgText, pxWide, amount = 2.2) {
+  const vb = /viewBox="\s*([-\d.]+)[\s,]+([-\d.]+)[\s,]+([-\d.]+)[\s,]+([-\d.]+)/.exec(svgText);
+  const unit = vb ? parseFloat(vb[3]) / pxWide : 1, wob = amount * unit, scale = 22 * unit;   // the noise changes over about 22 px
+  const nx = smoothNoise(), ny = smoothNoise();
+  const nudge = (x, y) => [x + (nx(x / scale) + nx(y / scale + 30)) * 0.5 * wob, y + (ny(y / scale) + ny(x / scale + 60)) * 0.5 * wob];
+  const pairs = text => text.replace(/(-?\d*\.?\d+)[\s,]+(-?\d*\.?\d+)/g, (m, a, b) => { const [x, y] = nudge(+a, +b); return r1(x) + ' ' + r1(y); });
+  return svgText
+    .replace(/ d="([^"]*)"/g, (m, d) => /[a-ik-y]|[AHV]/.test(d) ? m : ' d="' + pairs(d) + '"')   // absolute M L Q C S T Z only
+    .replace(/ points="([^"]*)"/g, (m, p) => ' points="' + pairs(p) + '"');
+}
+
 const ART = {
   // ---------- Good tiers ----------
 
@@ -886,6 +904,23 @@ const ART = {
     crag(storm, 14, '#33384c', INK);
     crag(iceZone, 12, '#9db8d8', '#2c4466');
     return '<svg width="' + w + '" height="' + r1(h) + '" viewBox="0 0 ' + w + ' ' + r1(h) + '"><defs>' + pineSet(key, ['#1f3a30', '#244236'], '#122620') + '</defs>' + shapes + '</svg>';
+  },
+
+  /**
+   * Storybook clouds for any scene, w by h: each cloud in the list is [x, y, width], drawn as a row
+   * of puffs, inked round its outside only (ink circles first, then the same circles filled on
+   * top), with a lighter highlight on each puff. Clouds lower down are drawn last, in front.
+   */
+  storyClouds(w, h, list, fill, hi, inkOp = 0.75) {
+    let out = '';
+    for (const [x, y, cw] of [...list].sort((a, b) => a[1] - b[1])) {
+      const k = 5 + Math.floor(cw / 70), puffs = [];
+      for (let i = 0; i < k; i++) { const u = i / (k - 1) - 0.5; puffs.push([x + u * cw, y - Math.cos(u * Math.PI) * cw * 0.12 + between(-6, 6), cw * between(0.13, 0.2) * (1 - Math.abs(u) * 0.6)]); }
+      const circles = attrs => puffs.map(([px, py, r]) => '<circle cx="' + r1(px) + '" cy="' + r1(py) + '" r="' + r1(r) + '" ' + attrs + '/>').join('');
+      out += circles('fill="none" stroke="' + INK + '" stroke-width="5" opacity="' + inkOp + '"') + circles('fill="' + fill + '"')
+           + puffs.map(([px, py, r]) => '<ellipse cx="' + r1(px - r * 0.15) + '" cy="' + r1(py - r * 0.3) + '" rx="' + r1(r * 0.55) + '" ry="' + r1(r * 0.35) + '" fill="' + hi + '" opacity=".7"/>').join('');
+    }
+    return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" style="overflow:visible">' + out + '</svg>';
   },
 
   /** Zenith: a storybook sun, s across: a cream-gold disc ringed by wavy inked flames. */
