@@ -737,6 +737,34 @@ const ART = {
       + '<circle cx="104" cy="17" r="3.5" fill="#5cff6a" class="led"/><circle cx="92" cy="17" r="3.5" fill="#6a6a66"/></svg>';
   },
 
+  /** Flat: a party balloon with a shine, a tied knot and a curly string. */
+  balloon(color = '#e8485a') {
+    const skin = uid('skin');
+    return '<svg viewBox="0 0 60 110"><defs>' + radial(skin, [[0, '#fff'], [0.18, color], [1, '#5a1018']], 0.35, 0.3, 0.75) + '</defs>'
+      + '<path d="M30 76 C34 82 26 88 31 94 C36 100 27 104 30 110" stroke="#ddd" stroke-width="1" fill="none"/>'
+      + '<path d="M30 2 C12 2 2 18 2 34 C2 54 18 70 30 74 C42 70 58 54 58 34 C58 18 48 2 30 2 Z" fill="url(#' + skin + ')"/>'
+      + '<path d="M26 74 L34 74 L32 79 L28 79 Z" fill="' + color + '" stroke="#5a1018" stroke-width=".8"/>'
+      + '<ellipse cx="19" cy="20" rx="5" ry="9" fill="#fff" opacity=".55" transform="rotate(-25 19 20)"/></svg>';
+  },
+
+  /** Wretched: a clump of reeds and cattails, a little different every time; each stem sways
+      on its own (CSS) from its foot. */
+  cattails() {
+    const stem = uid('stem'), head = uid('head');
+    let out = '';
+    for (let i = 0; i < 9; i++) {
+      const x = 10 + i * 13 + between(-4, 4), h = between(90, 190), lean = between(-18, 18), cat = i % 3 !== 1;
+      const tipX = x + lean, tipY = 200 - h;
+      out += '<g class="reed" style="transform-origin:' + r1(x) + 'px 200px;animation-delay:-' + between(0, 3).toFixed(1) + 's">'
+        + '<path d="M' + r1(x) + ' 200 Q' + r1(x + lean * 0.3) + ' ' + r1(200 - h * 0.5) + ' ' + r1(tipX) + ' ' + r1(tipY) + '" stroke="url(#' + stem + ')" stroke-width="' + (cat ? 3 : 2.2) + '" fill="none"/>'
+        + (cat ? '<rect x="' + r1(tipX - 4.5) + '" y="' + r1(tipY + 6) + '" width="9" height="30" rx="4.5" fill="url(#' + head + ')" transform="rotate(' + r1(lean * 0.35) + ' ' + r1(tipX) + ' ' + r1(tipY + 20) + ')"/>'
+               : '<path d="M' + r1(x) + ' 200 Q' + r1(x - lean) + ' ' + r1(200 - h * 0.6) + ' ' + r1(x - lean * 1.8) + ' ' + r1(200 - h * 0.8) + '" stroke="#4a6a28" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>')
+        + '</g>';
+    }
+    return '<svg viewBox="0 0 130 200" preserveAspectRatio="xMidYMax meet"><defs>' + linear(stem, [[0, '#7a9a3a'], [1, '#2e4214']])
+      + linear(head, [[0, '#8a5a2a'], [0.5, '#5a3414'], [1, '#3a200a']], 0, 0, 1, 0) + '</defs>' + out + '</svg>';
+  },
+
   /** Cursed: a wax candle with drips (its green flame is drawn by CSS). */
   candle() {
     const wax = uid('wax');

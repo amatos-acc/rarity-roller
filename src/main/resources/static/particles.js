@@ -24,7 +24,7 @@
 const Sparks = (() => {
   // The particle looks the engine draws. Others (bubble, leaf, drip, rock, blob, cell,
   // feather) are drawn by effects.css as before.
-  const DRAWN = new Set(['inward', 'firefly', 'starry', 'pop', 'bloom', 'confetti', 'grain', 'rain', 'wisp', 'puffball']);
+  const DRAWN = new Set(['inward', 'firefly', 'starry', 'pop', 'bloom', 'confetti', 'grain', 'rain', 'wisp', 'puffball', 'locust']);
 
   // ---------- Easing: the same curves CSS uses ----------
   /** A CSS cubic-bezier(x1, y1, x2, y2) as a function of t (0 to 1). */
@@ -177,7 +177,7 @@ const Sparks = (() => {
       start: performance.now() + (o.delay ?? 0) * FX_SLOW, life: Math.max(16, (o.life ?? 1600) * FX_SLOW),
       s: o.s ?? 6, s0: o.s0 ?? 0.6, s1: o.s1 ?? 1, op: (o.op ?? 1) * rgba[3], glow, rgb: rgba.slice(0, 3),
       spin: (o.spin ?? 0) * Math.PI / 180, fall: !!o.fall, additive,
-      ease: kind === 'inward' ? EASE.inward : kind === 'rain' ? EASE.linear
+      ease: kind === 'inward' ? EASE.inward : kind === 'rain' || kind === 'locust' ? EASE.linear
           : kind === 'firefly' || kind === 'blob' ? EASE.inOut : EASE.out,
       flip: rand01() * 6 + 4,   // confetti: how fast it tumbles
       gen: fxGen, anchor, clip,
@@ -258,6 +258,36 @@ const Sparks = (() => {
         ctx.fillStyle = css(p.additive ? whiter(p.rgb, 0.35) : p.rgb);
         ctx.fillRect(-size / 2, -size / 2, size, size);
       }
+      ctx.restore();
+      return;
+    }
+
+    if (p.kind === 'locust') {
+      // An insect side on, pointing the way it flies: a long body, a head, legs, and two pale
+      // wings that beat fast (each locust at its own speed and phase).
+      const [bx, by] = position(p, Math.max(0, t - 0.02));
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.atan2(y - by, x - bx) || 0);
+      ctx.globalAlpha = alpha;
+      const len = size * 1.5, beat = Math.sin(t * p.life / 16 + p.flip * 7);
+      ctx.fillStyle = 'rgba(70, 62, 34, .55)';
+      ctx.beginPath();
+      ctx.ellipse(-len * 0.05, -size * 0.25 - beat * size * 0.3, len * 0.55, size * (0.15 + 0.2 * Math.abs(beat)), -0.25, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.fillStyle = css(p.rgb);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, len * 0.6, size * 0.3, 0, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(len * 0.6, -size * 0.04, size * 0.2, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.strokeStyle = css(p.rgb);
+      ctx.lineWidth = Math.max(0.6, size * 0.07);
+      ctx.beginPath();
+      ctx.moveTo(-len * 0.1, size * 0.15); ctx.lineTo(-len * 0.5, size * 0.5);
+      ctx.moveTo(len * 0.2, size * 0.15); ctx.lineTo(len * 0.05, size * 0.45);
+      ctx.stroke();
       ctx.restore();
       return;
     }
