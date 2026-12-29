@@ -239,6 +239,25 @@ function spray(layer, n, make, text = '') {
   }
 }
 
+/**
+ * Like spray, but builds the particles in a few batches spread over `over` ms instead of all in
+ * one go. Making hundreds of page elements at once (text particles such as runes, petals and
+ * stars, which the particle engine can't draw) stalls the page for a moment, right when a
+ * climax should be smoothest. Each particle keeps the delay make(i) gives it, counted from now.
+ */
+function sprayIn(layer, n, over, make, text = '', batches = 6) {
+  const per = Math.ceil(n / batches), step = over / batches;
+  for (let b = 0; b < batches; b++) {
+    later(b * step, () => {
+      for (let i = b * per; i < Math.min(n, (b + 1) * per); i++) {
+        const o = make(i);
+        o.delay = Math.max(0, (o.delay ?? 0) - b * step);
+        bit(layer, o.x, o.y, o, typeof text === 'function' ? text(i) : text);
+      }
+    });
+  }
+}
+
 /** Shakes the card and both effect layers: amp px at first, dying away over dur ms. */
 function quake(amp, dur = 600, start = 0) {
   run(start, dur, t => {
@@ -816,9 +835,9 @@ const TIER_FX = {
     later(4800, () => {
       at(fx(back(), 'spell-ring'), c.x, c.bottom + 10);
       caption('A spell is cast...', 'story', 0, 2600);
-      spray(back(), 100, () => ({ x: rand(-40, innerWidth + 40), y: -20, dx: rand(-120, 120), dy: innerHeight + 60,
-                                  s: rand(12, 20), c: pick(['#ffb8ea', '#ff8fd0', '#ffd6f2']), spin: rand(-400, 400),
-                                  life: rand(3000, 4500), delay: rand(0, 1800), g: 4, fall: true, s0: 1 }), '❀');
+      sprayIn(back(), 100, 1800, () => ({ x: rand(-40, innerWidth + 40), y: -20, dx: rand(-120, 120), dy: innerHeight + 60,
+                                          s: rand(12, 20), c: pick(['#ffb8ea', '#ff8fd0', '#ffd6f2']), spin: rand(-400, 400),
+                                          life: rand(3000, 4500), delay: rand(0, 1800), g: 4, fall: true, s0: 1 }), '❀');
     });
     later(7000, () => {
       flash('#ffd6f2', 0.45, 600);
@@ -852,11 +871,17 @@ const TIER_FX = {
       flash('#fff', 0.95, 900);
       quake(10, 900);
       for (const delay of [0, 180, 400]) ring(front(), c.x, c.y, { c: pick(['#f05ca8', '#c9a8ff']), to: 34, life: 1400, delay });
-      spray(back(), 150, () => {
+      // 45 runes (page elements) built over 0.9 s, and the rest of the blast as plain particles,
+      // which the particle engine draws without stalling. The runes all share one font size and
+      // vary by scale instead: runic letters come from a fallback font, and every new size makes
+      // the browser draw the glyphs again, which froze the page here.
+      const blast = () => {
         const a = rand(0, 2 * Math.PI), d = rand(200, Math.hypot(innerWidth, innerHeight) / 1.6);
-        return { x: c.x, y: c.y, dx: Math.cos(a) * d, dy: Math.sin(a) * d, s: rand(14, 24), c: pick(['#f05ca8', '#c9a8ff', '#ffd6f2']),
-                 life: rand(1400, 2600), spin: rand(-180, 180), g: 10, s0: 0.3 };
-      }, () => pick([...RUNES]));
+        return { x: c.x, y: c.y, dx: Math.cos(a) * d, dy: Math.sin(a) * d, c: pick(['#f05ca8', '#c9a8ff', '#ffd6f2']),
+                 life: rand(1400, 2600), spin: rand(-180, 180), g: 10 };
+      };
+      sprayIn(back(), 45, 900, () => ({ ...blast(), s: 20, s0: 0.3, s1: rand(0.7, 1.2) }), () => pick([...RUNES]));
+      spray(back(), 160, () => ({ ...blast(), s: rand(3, 7), s0: 0.3, g: 12 }));
       banner('Arcane', false, '', 'ARCANE!');
     });
   },
@@ -1470,8 +1495,8 @@ const TIER_FX = {
       move('dimcard 7.6s ease-in-out .3s');   // the card steps back so the title can be read
       title('TRANSCENDENT', 'transcendent', 500, 5600);
       title('top 10 of 1,000,000,001', 'infinite-sub', 1500, 4600, null, c.y + Math.min(110, innerWidth * 0.14));
-      spray(front(), 60, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), s: rand(12, 22), c: pick(['#ece4ff', '#fff', '#d9c9ff']),
-                                  life: rand(900, 1400), delay: rand(600, 5600), spin: 90, g: 12, cls: 'pop' }), '✦');
+      sprayIn(front(), 60, 5400, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), s: 18, c: pick(['#ece4ff', '#fff', '#d9c9ff']),
+                                          life: rand(900, 1400), delay: rand(600, 5600), spin: 90, g: 12, cls: 'pop' }), '✦');
     });
   },
   // Infinite (75.4 s): the whole universe, in six acts. It plays only for the top five rolls.
@@ -1558,7 +1583,7 @@ const TIER_FX = {
     later(26400, () => {
       flash('#fff', 1, 1800);
       quake(16, 2000);
-      [...TIERS].reverse().forEach((tier, i) => ring(front(), c.x, c.y, { c: colorOf(tier), to: 44, life: 2200, delay: i * 70, w: 4 }));
+      [...TIERS].reverse().forEach((tier, i) => later(i * 70, () => ring(front(), c.x, c.y, { c: colorOf(tier), to: 44, life: 2200, w: 4 })));
       // A lemniscate (∞), traced in light behind the card.
       const w = Math.min(innerWidth * 0.46, 760), path = [];
       for (let i = 0; i <= 160; i++) {
@@ -1584,8 +1609,11 @@ const TIER_FX = {
       for (let i = 0; i < 14; i++) {
         firework(rand(innerWidth * 0.05, innerWidth * 0.95), rand(innerHeight * 0.05, innerHeight * 0.55), 'rainbow', 70, 260, 1200 + i * 380);
       }
-      spray(front(), 200, () => ({ x: rand(0, innerWidth), y: -20, dx: rand(-80, 80), dy: innerHeight + 60, s: rand(12, 22), c: pick(['#fff', '#d9c9ff', '#9fd8ff', '#ffe9a8']),
-                                   spin: rand(-400, 400), life: rand(3500, 5500), delay: rand(1400, 5000), fall: true, s0: 1, g: 10 }), '✦');
+      sprayIn(front(), 200, 4800, () => {   // one font size, varied by scale (new sizes are slow to draw)
+        const k = rand(0.65, 1.2);
+        return { x: rand(0, innerWidth), y: -20, dx: rand(-80, 80), dy: innerHeight + 60, s: 18, c: pick(['#fff', '#d9c9ff', '#9fd8ff', '#ffe9a8']),
+                 spin: rand(-400, 400), life: rand(3500, 5500), delay: rand(1400, 5000), fall: true, s0: k, s1: k, g: 10 };
+      }, '✦', 10);
     });
     // Act 6: stillness.
     later(34200, () => spray(back(), 90, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), dx: rand(-15, 15), dy: rand(-15, 15),
