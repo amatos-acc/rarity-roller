@@ -39,7 +39,8 @@ public final class Categories {
         GameCategories.addTo(list);
         ScienceCategories.addTo(list);
         ComputerCategories.addTo(list);
-        FamousNumberCategories.addTo(list); // last: Mirror world uses every famous number added before it
+        FamousNumberCategories.addTo(list); // Mirror world uses every famous number added before it
+        WideRangeCategories.addTo(list);    // added for the ±5,000,000.00 range
         return list.categories();
     }
 }

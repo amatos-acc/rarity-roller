@@ -796,4 +796,44 @@ class CategoriesTest {
         assertTrue(is("bullseye", "-2,500,004.99"));
         assertFalse(is("bullseye", "2,500,005.01"));
     }
+
+    /** Range Stage 4: categories for big rolls, and where each one stops. */
+    @Test
+    void wideRangeCategories() {
+        assertTrue(is("double-group", "1,214,428.30"));
+        assertFalse(is("double-group", "1,000,000.30"));       // 0 doubled is 0: no
+        assertFalse(is("double-group", "14,028.30"));          // no full thousands group
+        assertTrue(is("cents-squared", "4,018,144.12"));
+        assertTrue(is("cents-squared", "4,018,016.04"));       // 16 is 04 squared
+        assertTrue(is("ladder-groups", "2,345,987.10"));
+        assertFalse(is("ladder-groups", "2,345,988.10"));
+        assertTrue(is("climbing-trio", "1,234,567.89"));
+        assertFalse(is("climbing-trio", "1,234,567.98"));
+        assertTrue(is("block-steps", "1,222,333.44"));
+        assertTrue(is("block-steps", "222,333.44"));
+        assertTrue(is("block-steps", "4,333,222.11"));
+        assertFalse(is("block-steps", "3,222,333.44"));        // the millions digit must step too
+        assertTrue(is("cents-echoed", "3,425,142.42"));
+        assertFalse(is("cents-echoed", "3,425,124.42"));
+        assertTrue(is("low-notes", "3,102,231.20"));
+        assertFalse(is("low-notes", "3,102,231.24"));
+        assertTrue(is("near-a-million", "-3,000,004.99"));
+        assertFalse(is("near-a-million", "3,000,000.00"));     // on it
+        assertFalse(is("near-a-million", "1,000,005.01"));
+        assertTrue(is("penny-from-a-million", "3,000,000.01"));
+        assertTrue(is("penny-from-a-million", "4,999,999.99"));
+        assertTrue(is("penny-from-a-million", "999,999.99"));  // 0.01 under 1,000,000
+        assertFalse(is("penny-from-a-million", "1,000,000.02"));
+        assertTrue(is("perfect-peak", "345,654.32"));          // eight digits
+        assertFalse(is("perfect-peak", "1,234,567.89"));      // never falls
+        assertTrue(is("perfect-valley", "3,210,123.45"));
+        assertTrue(is("odometer", "4,567,890.12"));
+        assertTrue(is("odometer", "210,987.65"));             // down, 0 round to 9
+        assertTrue(is("ping-pong-nine", "3,737,373.73"));
+        assertFalse(is("ping-pong-nine", "373,737.37"));      // eight digits
+        assertTrue(is("two-halves", "2,222,777.77"));
+        assertTrue(is("two-halves", "2,222,277.77"));          // five, then four
+        assertFalse(is("two-halves", "2,227,777.77"));
+        assertTrue(is("famous-starts", "-3,141,592.65"));
+    }
 }
