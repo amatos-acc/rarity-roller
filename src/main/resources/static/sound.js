@@ -538,7 +538,8 @@ const SOUNDS = {
   },
   // Immortal: crackling embers and a low hum, a roaring ignition and fire, a hush of falling
   // ash, a heartbeat that grows stronger, the rebirth (a huge swell, a phoenix cry, choir and
-  // brass), wingbeats as the phoenix circles, a second cry as it lands, and a triumphant finale.
+  // brass), the giant phoenix's wingbeats and scream, wingbeats as it circles, a cry as it lands,
+  // and a triumphant finale.
   Immortal() {
     tone({ at: 0, freq: 55, gain: 0.06, attack: 1.5, hold: 3, release: 1 });
     for (let i = 0; i < 40; i++) click(0.2 + Math.random() * 4.6, 0.05, 2000 + Math.random() * 3000);
@@ -555,16 +556,20 @@ const SOUNDS = {
     boom(16.2, 0.8, 2.5);
     noise({ at: 16.2, gain: 0.45, attack: 0.005, release: 2.5, type: 'lowpass', freq: 6000, to: 100 });
     tone({ at: 16.6, freq: note(88), to: note(95), type: 'sawtooth', gain: 0.05, attack: 0.08, hold: 0.4, release: 0.9, filter: 3000, vibrato: 18, rate: 9 });
-    tone({ at: 17.6, freq: note(91), to: note(84), type: 'sawtooth', gain: 0.04, attack: 0.08, hold: 0.3, release: 1, filter: 3000, vibrato: 18, rate: 9 });
+    tone({ at: 18.8, freq: note(91), to: note(84), type: 'sawtooth', gain: 0.04, attack: 0.08, hold: 0.3, release: 1, filter: 3000, vibrato: 18, rate: 9 });
     choir([45, 52, 57, 61, 64, 69, 73], 16.6, 0.05, 4.5);
     [57, 61, 64, 69].forEach(n => brass(n, 17.2, 3.5, 0.06));
     noise({ at: 16.4, gain: 0.12, attack: 0.5, hold: 4, release: 2, type: 'lowpass', freq: 1200 });
-    for (let i = 0; i < 12; i++) whoosh(16.6 + i * 0.36, 0.3, 300, 1100, 0.07, 1);   // the phoenix's wingbeats as it circles
-    tone({ at: 20.85, freq: note(91), to: note(98), type: 'sawtooth', gain: 0.05, attack: 0.06, hold: 0.5, release: 1.2, filter: 3200, vibrato: 20, rate: 9 });
-    noise({ at: 20.85, gain: 0.14, attack: 0.01, release: 0.6, type: 'lowpass', freq: 2500, to: 300 });
-    fanfare(21.8, 57, 0.12);
-    choir([45, 57, 61, 64, 69, 73, 76], 22.9, 0.05, 3.5);
-    for (let i = 0; i < 6; i++) pop(22.4 + i * 0.65, 0.2);
+    // The giant's two slow wingbeats and its scream.
+    [16.5, 17.6].forEach(t => { whoosh(t, 0.9, 120, 600, 0.16, 1); noise({ at: t, gain: 0.12, attack: 0.3, release: 0.6, type: 'lowpass', freq: 400 }); });
+    [note(84), note(85.2), note(91)].forEach((f, i) => tone({ at: 16.9, freq: f, to: f * 1.35, type: i ? 'square' : 'sawtooth', gain: 0.05, attack: 0.05, hold: 0.7, release: 1.1, filter: 4200, vibrato: 30, rate: 11 }));
+    noise({ at: 16.9, gain: 0.16, attack: 0.04, hold: 0.5, release: 0.9, type: 'bandpass', freq: 2600, q: 2 });
+    for (let i = 0; i < 10; i++) whoosh(19.2 + i * 0.32, 0.3, 300, 1100, 0.07, 1);   // its wingbeats as it circles
+    tone({ at: 22.8, freq: note(91), to: note(98), type: 'sawtooth', gain: 0.05, attack: 0.06, hold: 0.5, release: 1.2, filter: 3200, vibrato: 20, rate: 9 });
+    noise({ at: 22.8, gain: 0.14, attack: 0.01, release: 0.6, type: 'lowpass', freq: 2500, to: 300 });
+    fanfare(23, 57, 0.12);
+    choir([45, 57, 61, 64, 69, 73, 76], 24.1, 0.05, 3.2);
+    for (let i = 0; i < 6; i++) pop(23.6 + i * 0.6, 0.2);
   },
   // Transcendent: a pure high tone in the stillness, harp-like plucks as each circle of the
   // sacred geometry draws, a hovering otherworldly chord while the tesseract turns, rising

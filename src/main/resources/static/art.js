@@ -617,38 +617,59 @@ const ART = {
   },
 
   /**
-   * Immortal: the phoenix, side on, facing right. A flame-gold body and head with a crest, a hooked
-   * beak and a bright eye; long plumes trailing behind that curl at the tips; and two wings of
-   * layered flame feathers (.pw-far behind the body, .pw-near in front) that CSS flaps from the
-   * shoulder.
+   * Immortal: the phoenix, side on, facing right, wings raised. Two wings (.pw-far behind the
+   * body, .pw-near in front) of three rows of flame-shaped feathers (long primaries, secondaries,
+   * bright coverts) that CSS flaps from the shoulder at 150, 92; seven long tail plumes, each its
+   * own .plume so they wave out of step, ending in gold eye-spots and flickering flame tufts; a
+   * body licked by flickering flames; a crest of flame feathers, a hooked beak and a white-hot eye.
    */
   phoenix() {
-    const fire = uid('fire'), plume = uid('plume'), wingG = uid('wing'), glow = uid('glow');
-    const feathers = (cls, tilt, shade) => {
+    const fire = uid('fire'), wingA = uid('wa'), wingB = uid('wb'), cov = uid('cov'), plume = uid('pl'), eye = uid('eye');
+    // A flame-shaped feather from the origin to (len, 0), wide w, with a flicked tip.
+    const feather = (len, w, a, fill, cls = '') => '<path' + (cls ? ' class="' + cls + '"' : '') + ' transform="rotate(' + a + ')" fill="url(#' + fill + ')" d="M0 0 C'
+      + r1(len * 0.25) + ' ' + r1(-w) + ' ' + r1(len * 0.65) + ' ' + r1(-w * 0.9) + ' ' + len + ' ' + r1(-w * 0.25) + ' C' + r1(len * 0.92) + ' ' + r1(w * 0.1) + ' '
+      + r1(len * 1.02) + ' ' + r1(w * 0.5) + ' ' + r1(len * 0.86) + ' ' + r1(w * 0.45) + ' C' + r1(len * 0.55) + ' ' + r1(w * 0.8) + ' ' + r1(len * 0.2) + ' ' + r1(w * 0.6) + ' 0 0 Z"/>';
+    const wing = (cls, tilt, shade) => {
       let f = '';
-      for (let i = 0; i < 7; i++) {
-        const a = -150 + i * 17 + tilt, len = 70 - Math.abs(i - 2) * 6;
-        f += '<path d="M0 0 C' + r1(len * 0.3) + ' -9 ' + r1(len * 0.8) + ' -7 ' + len + ' 0 C' + r1(len * 0.8) + ' 6 ' + r1(len * 0.3) + ' 7 0 0 Z" '
-           + 'transform="rotate(' + a + ')" fill="url(#' + wingG + ')" opacity="' + shade + '"/>';
-      }
-      return '<g class="' + cls + '" transform="translate(104 70)">' + f + '</g>';
+      for (let i = 0; i < 9; i++) f += feather(150 - Math.abs(i - 3) * 9, 13, -168 + i * 12 + tilt, wingA);
+      for (let i = 0; i < 8; i++) f += feather(98 - Math.abs(i - 3) * 5, 12, -160 + i * 12 + tilt, wingB);
+      for (let i = 0; i < 7; i++) f += feather(54, 11, -150 + i * 13 + tilt, cov);
+      return '<g class="' + cls + '" transform="translate(150 92)" opacity="' + shade + '">' + f + '</g>';
     };
     let tail = '';
-    [[-8, 0.95], [6, 0.8], [18, 0.7], [-20, 0.75], [30, 0.55]].forEach(([bend, op], i) => {
-      tail += '<path d="M78 82 C50 ' + (92 + bend) + ' 24 ' + (110 + bend * 1.4) + ' 4 ' + (104 + bend * 2) + ' C-4 ' + (100 + bend * 2) + ' 2 ' + (88 + bend * 2)
-            + ' 12 ' + (94 + bend * 2) + '" stroke="url(#' + plume + ')" stroke-width="' + (7 - i) + '" fill="none" stroke-linecap="round" opacity="' + op + '"/>'
-            + '<circle cx="' + (12 - i) + '" cy="' + (94 + bend * 2) + '" r="' + (4.5 - i * 0.5) + '" fill="#fff3a0" opacity="' + op + '"/>';
+    [[-14, 1], [-4, 0.95], [8, 0.9], [20, 0.85], [-26, 0.8], [32, 0.7], [44, 0.6]].forEach(([bend, op], i) => {
+      const ex = -64 + i * 3, ey = 150 + bend * 2.2;
+      tail += '<g class="plume" style="animation-delay:-' + (i * 0.23).toFixed(2) + 's" opacity="' + op + '">'
+        + '<path d="M104 108 C70 ' + (118 + bend) + ' 20 ' + (140 + bend * 1.6) + ' ' + ex + ' ' + ey + '" stroke="url(#' + plume + ')" stroke-width="' + (9 - i * 0.8).toFixed(1) + '" fill="none" stroke-linecap="round"/>'
+        + '<path class="flick tuft" d="M' + (ex + 8) + ' ' + (ey - 6) + ' q-14 -10 -22 4 q10 -2 14 8 q-12 2 -18 12 q14 -2 26 -10 Z" fill="#ff7a1a" opacity=".9"/>'
+        + '<ellipse cx="' + ex + '" cy="' + ey + '" rx="8" ry="5.5" fill="#ffd23f" stroke="#c22a00" stroke-width="2"/><circle cx="' + ex + '" cy="' + ey + '" r="2.4" fill="#3a0a00"/></g>';
     });
-    return '<svg viewBox="-10 -10 210 150" overflow="visible"><defs>'
-      + linear(fire, [[0, '#fff6c0'], [0.35, '#ffd23f'], [0.7, '#ff7a1a'], [1, '#c22a00']], 0, 0, 1, 1)
-      + linear(plume, [[0, '#ffd23f'], [0.5, '#ff7a1a'], [1, '#ff3a1a']], 1, 0, 0, 0)
-      + linear(wingG, [[0, '#ff3a1a'], [0.5, '#ff9a2a'], [1, '#fff3a0']], 0, 0, 1, 0) + glowFilter(glow, 3) + '</defs>'
-      + '<g filter="url(#' + glow + ')">' + tail + feathers('pw-far', 8, 0.65)
-      + '<path d="M70 84 C78 64 104 58 128 62 C140 56 150 50 160 52 C168 54 170 62 166 68 C160 78 146 82 132 84 C112 92 86 94 70 84 Z" fill="url(#' + fire + ')"/>'
-      + '<path d="M150 50 C148 38 156 30 162 34 C158 38 160 44 158 50 M156 50 C160 36 172 32 176 38 C170 40 166 46 164 52" fill="#ffd23f" stroke="#ff7a1a" stroke-width="1"/>'
-      + '<path d="M166 58 L182 62 L168 68 Z" fill="#ffe9a0" stroke="#c97a00" stroke-width="1"/>'
-      + '<circle cx="160" cy="58" r="3" fill="#fff"/><circle cx="160.6" cy="58.2" r="1.5" fill="#3a0a00"/>'
-      + feathers('pw-near', -6, 1) + '</g></svg>';
+    let licks = '';
+    [[112, 92, 16], [126, 84, 20], [140, 80, 18], [100, 100, 14], [156, 78, 14]].forEach(([x, y, h], i) => {
+      licks += '<path class="flick lick" style="animation-delay:-' + (i * 0.07).toFixed(2) + 's" d="M' + (x - 6) + ' ' + y + ' C' + (x - 6) + ' ' + (y - h * 0.6) + ' ' + (x + 2) + ' ' + (y - h * 0.7) + ' ' + x + ' ' + (y - h)
+        + ' C' + (x + 6) + ' ' + (y - h * 0.6) + ' ' + (x + 8) + ' ' + (y - h * 0.3) + ' ' + (x + 6) + ' ' + y + ' Z" fill="#ffd23f" opacity=".85"/>';
+    });
+    let crest = '';
+    for (let i = 0; i < 5; i++) crest += feather(34 - i * 3, 5, -120 + i * 16, wingB);
+    return '<svg viewBox="-80 -70 360 260" overflow="visible"><defs>'
+      + linear(fire, [[0, '#fff6c0'], [0.3, '#ffd23f'], [0.65, '#ff7a1a'], [1, '#b81e00']], 0, 0, 1, 1)
+      + linear(wingA, [[0, '#a81400'], [0.45, '#ff4a12'], [0.8, '#ffb02e'], [1, '#fff3a0']], 0, 0, 1, 0)
+      + linear(wingB, [[0, '#d22a00'], [0.6, '#ff8a1a'], [1, '#ffe27a']], 0, 0, 1, 0)
+      + linear(cov, [[0, '#ff9a2a'], [1, '#fff6c0']], 0, 0, 1, 0)
+      + linear(plume, [[0, '#ffd23f'], [0.4, '#ff7a1a'], [1, '#d22a00']], 1, 0, 0, 0)
+      + radial(eye, [[0, '#fff'], [0.4, '#fff6c0'], [1, 'rgba(255,200,60,0)']]) + '</defs>'
+      + tail + wing('pw-far', 10, 0.7)
+      + '<path d="M96 108 C104 84 136 74 166 76 C178 66 190 56 204 56 C216 56 222 66 218 76 C212 90 194 98 178 100 C152 114 118 118 96 108 Z" fill="url(#' + fire + ')"/>'
+      + licks
+      + '<g transform="translate(200 56)">' + crest + '</g>'
+      // A ruff of flame feathers at the neck, a hooked beak, a slanted white-hot eye under a fierce brow.
+      + [0, 1, 2, 3, 4].map(i => '<g transform="translate(' + (180 + i * 4) + ' ' + (88 - i * 5) + ')">' + feather(26 - i * 2, 6, 150 + i * 6, cov) + '</g>').join('')
+      + '<path d="M214 62 C226 60 240 62 248 68 C250 74 246 82 240 86 C242 80 240 76 236 75 C230 76 224 78 216 79 Z" fill="#ffe9a0" stroke="#8a4200" stroke-width="1.6"/>'
+      + '<path d="M216 72 L236 74" stroke="#8a4200" stroke-width="1.2"/>'
+      + '<circle cx="204" cy="67" r="12" fill="url(#' + eye + ')"/>'
+      + '<path d="M194 68 C198 62 206 61 212 64 C208 70 200 72 194 68 Z" fill="#fff"/><circle cx="205" cy="66.4" r="2.4" fill="#ff2a00"/>'
+      + '<path d="M190 62 C198 56 208 56 216 62" fill="none" stroke="#7a1400" stroke-width="3.4" stroke-linecap="round"/>'
+      + wing('pw-near', -6, 1) + '</svg>';
   },
 
   // ---------- Bad tiers ----------
