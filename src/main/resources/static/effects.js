@@ -1408,8 +1408,9 @@ const TIER_FX = {
 
   // Immortal (56.2 s): the phoenix, in five acts. Act 1: darkness, rising embers, the card glows
   // with heat. Act 2: it bursts into flame and burns to ash. Act 3: the ash swirls back together
-  // and a heart beats inside it. Act 4: rebirth: a blinding flash, the card returns, and fiery
-  // wings unfold behind it. Act 5: "IMMORTAL".
+  // and a heart beats inside it. Act 4: rebirth: a blinding flash, the card returns, and a
+  // phoenix rises out of the light, cries out, circles the card trailing fire and lands on top of
+  // it, wings spread. Act 5: "IMMORTAL".
   Immortal() {
     const c = cardCenter(), T = FX_MS.Immortal;
     backdrop('#060302', 0, 800, T - 2200, 1400, 0.96);
@@ -1444,7 +1445,7 @@ const TIER_FX = {
       for (const delay of [0, 200, 450]) ring(front(), c.x, c.y, { c: '#ffb03b', to: 40, life: 1600, delay, w: 6 });
       quake(16, 1600);
       rays(back(), c.x, c.y, { c: 'rgba(255, 150, 60, .45)', size: 2000, life: 11000, spin: 50 });
-      wings('phoenix', 11000, '#ff9f43');
+      phoenixFlight(c);
       spray(front(), 70, () => ({ x: c.x + rand(-c.width, c.width), y: c.top - 20, dx: rand(-140, 140), dy: rand(140, 380), s: rand(4, 8),
                                   c: pick(['#ffe08a', '#ffb03b', '#ff7a1a']), life: rand(1800, 3000), delay: rand(300, 6000), g: 12, fall: true, s0: 1, s1: 0.3 }));
       move('exalt 9s ease-in-out .4s');
@@ -2371,14 +2372,27 @@ Object.assign(TIER_FX, {
   // range made the lowest score rarer it was stretched evenly by K, so every act lasts longer.
   Oblivion(roll) {
     const c = cardCenter(), K = OBLIVION_STRETCH, s = n => (n * K).toFixed(2) + 's';
-    backdrop('#000', 0, 1200 * K, 14000 * K, 1600 * K, 1);
-    // Act 2: the vortex.
+    // The page dims (but stays in sight, so you can watch it go), then goes black once it is gone.
+    backdrop('#000', 0, 1200 * K, 14000 * K, 1600 * K, 0.6);
+    backdrop('#000', 5800 * K, 1400 * K, 8000 * K, 1600 * K, 1);
+    // Act 2: the vortex, with a dark eye.
     later(2200 * K, () => {
       at(fx(back(), 'vortex'), c.x, c.y).style.animationDuration = ms(9000 * K);
       at(fx(back(), 'vortex inner'), c.x, c.y).style.animationDuration = ms(8400 * K);
+      at(fx(back(), 'vortex-eye'), c.x, c.y).style.animationDuration = ms(9000 * K);
       quake(2, 4500 * K);
     });
     gather(back(), 200, c.x, c.y, 2400 * K, 5000 * K, { c: () => '#c8c4d8', s: 3 });
+    // It swallows the page, one piece at a time: the lines under the card, the Roll button, the
+    // range, each tab and the title. Then the card's own rows are pulled into its middle.
+    later(3000 * K, () => {
+      const page = ['#best-line', '#total', '#key-hint', '#roll', '#view-roll > .muted', ...[...document.querySelectorAll('nav button')].reverse(), 'main > h1'];
+      page.forEach((sel, i) => swallow(typeof sel === 'string' ? document.querySelector(sel) : sel, c.x, c.y, i * 230 * K, 1500 * K));
+    });
+    later(5000 * K, () => {
+      const rows = ['#found-new', '#more', '#near', '.featured', '#card-note', '#card-rare', '#next-tier', '#card-odds', '#card-points', '#card-tier'];
+      rows.forEach((sel, i) => swallow(resultCard().querySelector(sel), c.x, c.y, i * 150 * K, 1200 * K));
+    });
     // Act 3: the number crumbles in, the card shrinks, the void takes the screen.
     later(6800 * K, () => {
       digits().forEach(d => {
@@ -2396,9 +2410,89 @@ Object.assign(TIER_FX, {
       const number = fxPart('number');
       number.textContent = roll.display;
       move('fxreturn ' + s(2.4) + ' ease-out', number);
+      const page = unswallow();   // the page comes back with it
+      // The card too: its shrink ended see-through and held there, so it stayed hidden.
+      for (const el of [resultCard(), ...page]) move('fxreturn ' + s(2.4) + ' ease-out', el);
+      later(2350 * K, () => { for (const el of [resultCard(), ...page]) el.style.animation = ''; });
     });
   },
 });
+
+// ---------- Oblivion's swallowed page ----------
+// Oblivion pulls real parts of the page into its vortex (the title, the tabs, the Roll button).
+// They are not effect elements, so every one is listed here and always put back afterwards.
+let fxSwallowed = [];
+
+/** Spins el into the point x, y (window pixels) and leaves it hidden there, after delay ms. */
+function swallow(el, x, y, delay, dur) {
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight) return;   // not on screen
+  fxSwallowed.push(el);
+  el.style.setProperty('--tx', px(x - (r.left + r.width / 2)));
+  el.style.setProperty('--ty', px(y - (r.top + r.height / 2)));
+  el.style.setProperty('--turn', (pick([-1, 1]) * rand(300, 620)).toFixed(0) + 'deg');
+  if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+  el.style.zIndex = '3';   // above the dark and the vortex while it goes in
+  move('swallow ' + (dur / 1000).toFixed(2) + 's cubic-bezier(.5, 0, .85, .55) ' + (delay / 1000).toFixed(2) + 's both', el);
+}
+
+/** Puts every swallowed part of the page back as it was, and returns them. */
+function unswallow() {
+  const list = fxSwallowed;
+  fxSwallowed = [];
+  for (const el of list) for (const name of ['animation', 'position', 'z-index', '--tx', '--ty', '--turn']) el.style.removeProperty(name);
+  return list;
+}
+
+// ---------- Immortal's phoenix ----------
+/**
+ * The phoenix rises out of the card, circles it once and a quarter trailing fire, and lands on
+ * top of it with its wings spread, where it stays to the end.
+ */
+function phoenixFlight(c) {
+  const bird = fx(front(), 'phoenix flying'), w = Math.min(260, Math.max(170, c.width * 0.5));
+  bird.style.width = px(w);
+  bird.innerHTML = ART.phoenix();
+  const rx = Math.min(innerWidth * 0.45, c.width * 0.8), ry = Math.min(innerHeight * 0.42, c.height * 0.75);
+  const perch = [c.x, c.top - w * 0.18];
+  let last = [c.x, c.y], lastEmber = 0;
+  run(300, 4300, t => {
+    let x, y, size;
+    if (t < 0.15) {                         // rising out of the light
+      const u = t / 0.15;
+      x = c.x; y = c.y - ry * u; size = 0.3 + 0.7 * u;
+    } else if (t < 0.85) {                  // circling the card
+      const a = -Math.PI / 2 + ((t - 0.15) / 0.7) * 2.5 * Math.PI;
+      x = c.x + Math.cos(a) * rx; y = c.y + Math.sin(a) * ry; size = 1;
+    } else {                                // gliding down onto the card
+      const u = (t - 0.85) / 0.15, e = u * u * (3 - 2 * u), a = -Math.PI / 2 + 2.5 * Math.PI;
+      const sx = c.x + Math.cos(a) * rx, sy = c.y + Math.sin(a) * ry;
+      x = sx + (perch[0] - sx) * e; y = sy + (perch[1] - sy) * e; size = 1;
+    }
+    const dx = x - last[0], dy = y - last[1];
+    const face = dx < -0.5 ? -1 : 1, tilt = Math.max(-35, Math.min(35, Math.atan2(dy, Math.abs(dx) + 0.01) * 180 / Math.PI));
+    if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) bird.style.setProperty('--face', face);
+    at(bird, x, y);
+    bird.style.transform = 'translate(-50%, -55%) scale(' + size.toFixed(2) + ') scaleX(var(--face, 1)) rotate(' + (tilt * 0.6).toFixed(0) + 'deg)';
+    last = [x, y];
+    const now = performance.now();
+    if (now - lastEmber > 40) {             // a trail of fire behind it
+      lastEmber = now;
+      for (let k = 0; k < 3; k++) bit(front(), x - face * w * 0.3 + rand(-10, 10), y + rand(-8, 8), { s: rand(3, 7), c: pick(['#ffe08a', '#ffb03b', '#ff7a1a']),
+        dx: rand(-30, 30), dy: rand(10, 60), life: rand(500, 900), g: 10, s0: 1, s1: 0.2 });
+    }
+  });
+  later(4650, () => {                       // landing: wings spread, a burst of flame
+    bird.classList.replace('flying', 'perched');
+    bird.style.transform = '';
+    bird.style.setProperty('--face', 1);
+    at(bird, ...perch);
+    ring(front(), perch[0], perch[1] + w * 0.1, { c: '#ffb03b', to: 14, life: 900, w: 4 });
+    spray(front(), 40, () => { const a = rand(Math.PI, 2 * Math.PI), d = rand(40, 140);
+      return { x: perch[0], y: perch[1] + w * 0.12, dx: Math.cos(a) * d, dy: Math.sin(a) * d, s: rand(3, 6), c: pick(['#ffe08a', '#ffb03b']), life: rand(600, 1100), g: 10 }; });
+  });
+}
 
 /** Plays the effect for this roll's tier, if it has one. */
 function tierEffect(roll) {
@@ -2422,6 +2516,7 @@ function clearFx() {
   fxTarget = null;   // back to the solo card
   for (const el of document.querySelectorAll('.fx')) el.remove();
   for (const el of document.querySelectorAll('.fx-card, .fx-number, .dg')) el.style.animation = '';
+  for (const el of unswallow()) el.style.animation = '';   // Oblivion: put the page back
   if (typeof stopSound === 'function') stopSound();
 }
 
@@ -2467,7 +2562,7 @@ const EFFECT_NOTES = {
   Infinite: 'Pull back past the Earth, the Sun and the galaxy, every tier falls in, ∞ in light',
   Transcendent: 'Sacred geometry, a turning tesseract, every tier rises, white light',
   Mythic: 'Storm, heaven breaks, every tier spirals in, wings, the title',
-  Immortal: 'Embers, the card burns to ash, a heartbeat, rebirth on wings of fire',
+  Immortal: 'The card burns to ash, a heartbeat, and a phoenix is reborn',
   Primordial: 'Darkness, the big bang, nebulas, a molten world, first life',
   Titanic: "A giant's footsteps, a stone tablet slams down, columns and lightning",
   Legendary: 'Embers, a wall of fire, a dragon, a crown and fireworks',
@@ -2509,7 +2604,7 @@ const EFFECT_NOTES = {
   Plagued: 'A sickly haze, a locust swarm, boils on the card',
   Damned: 'The ground splits, hellfire, two chains slam across the card',
   Blighted: 'Black rot creeps in, spores drift, the digits wither',
-  Oblivion: 'A vortex swallows the number, then the void',
+  Oblivion: 'A vortex swallows the page, then the card, then the void',
 };
 
 async function preview(tier) {

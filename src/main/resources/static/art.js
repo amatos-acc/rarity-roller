@@ -569,6 +569,41 @@ const ART = {
       + '<path d="M20 24 L156 24" stroke="rgba(255,255,255,.65)" stroke-width="1.5" stroke-linecap="round"/></svg>';
   },
 
+  /**
+   * Immortal: the phoenix, side on, facing right. A flame-gold body and head with a crest, a hooked
+   * beak and a bright eye; long plumes trailing behind that curl at the tips; and two wings of
+   * layered flame feathers (.pw-far behind the body, .pw-near in front) that CSS flaps from the
+   * shoulder.
+   */
+  phoenix() {
+    const fire = uid('fire'), plume = uid('plume'), wingG = uid('wing'), glow = uid('glow');
+    const feathers = (cls, tilt, shade) => {
+      let f = '';
+      for (let i = 0; i < 7; i++) {
+        const a = -150 + i * 17 + tilt, len = 70 - Math.abs(i - 2) * 6;
+        f += '<path d="M0 0 C' + r1(len * 0.3) + ' -9 ' + r1(len * 0.8) + ' -7 ' + len + ' 0 C' + r1(len * 0.8) + ' 6 ' + r1(len * 0.3) + ' 7 0 0 Z" '
+           + 'transform="rotate(' + a + ')" fill="url(#' + wingG + ')" opacity="' + shade + '"/>';
+      }
+      return '<g class="' + cls + '" transform="translate(104 70)">' + f + '</g>';
+    };
+    let tail = '';
+    [[-8, 0.95], [6, 0.8], [18, 0.7], [-20, 0.75], [30, 0.55]].forEach(([bend, op], i) => {
+      tail += '<path d="M78 82 C50 ' + (92 + bend) + ' 24 ' + (110 + bend * 1.4) + ' 4 ' + (104 + bend * 2) + ' C-4 ' + (100 + bend * 2) + ' 2 ' + (88 + bend * 2)
+            + ' 12 ' + (94 + bend * 2) + '" stroke="url(#' + plume + ')" stroke-width="' + (7 - i) + '" fill="none" stroke-linecap="round" opacity="' + op + '"/>'
+            + '<circle cx="' + (12 - i) + '" cy="' + (94 + bend * 2) + '" r="' + (4.5 - i * 0.5) + '" fill="#fff3a0" opacity="' + op + '"/>';
+    });
+    return '<svg viewBox="-10 -10 210 150" overflow="visible"><defs>'
+      + linear(fire, [[0, '#fff6c0'], [0.35, '#ffd23f'], [0.7, '#ff7a1a'], [1, '#c22a00']], 0, 0, 1, 1)
+      + linear(plume, [[0, '#ffd23f'], [0.5, '#ff7a1a'], [1, '#ff3a1a']], 1, 0, 0, 0)
+      + linear(wingG, [[0, '#ff3a1a'], [0.5, '#ff9a2a'], [1, '#fff3a0']], 0, 0, 1, 0) + glowFilter(glow, 3) + '</defs>'
+      + '<g filter="url(#' + glow + ')">' + tail + feathers('pw-far', 8, 0.65)
+      + '<path d="M70 84 C78 64 104 58 128 62 C140 56 150 50 160 52 C168 54 170 62 166 68 C160 78 146 82 132 84 C112 92 86 94 70 84 Z" fill="url(#' + fire + ')"/>'
+      + '<path d="M150 50 C148 38 156 30 162 34 C158 38 160 44 158 50 M156 50 C160 36 172 32 176 38 C170 40 166 46 164 52" fill="#ffd23f" stroke="#ff7a1a" stroke-width="1"/>'
+      + '<path d="M166 58 L182 62 L168 68 Z" fill="#ffe9a0" stroke="#c97a00" stroke-width="1"/>'
+      + '<circle cx="160" cy="58" r="3" fill="#fff"/><circle cx="160.6" cy="58.2" r="1.5" fill="#3a0a00"/>'
+      + feathers('pw-near', -6, 1) + '</g></svg>';
+  },
+
   // ---------- Bad tiers ----------
 
   /** Dud: a little firework rocket: striped tube, cone and stick. */

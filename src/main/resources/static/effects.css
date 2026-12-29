@@ -1021,7 +1021,7 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 
 /* Oblivion: a vortex. */
 .vortex { width: 1500px; height: 1500px; border-radius: 50%; opacity: 0;
-          background: repeating-conic-gradient(rgba(140, 130, 170, .35) 0deg 10deg, transparent 10deg 30deg);
+          background: repeating-conic-gradient(rgba(170, 160, 215, .55) 0deg 10deg, transparent 10deg 30deg);
           -webkit-mask: radial-gradient(circle, transparent 4%, #000 18%, transparent 62%);
           mask: radial-gradient(circle, transparent 4%, #000 18%, transparent 62%);
           animation: vortex 9s ease-in forwards; }
@@ -1049,10 +1049,10 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 
 /* Immortal: the phoenix. */
 .wing.phoenix { filter: drop-shadow(0 0 12px #ffb03b) drop-shadow(0 0 30px #ff5e1a) drop-shadow(0 0 60px #c22a00); }
-.title.immortal { font: 900 clamp(2.8rem, 14vw, 8.5rem)/1 Georgia, serif; letter-spacing: .14em; color: transparent;
-                  background: linear-gradient(0deg, #c21a00, #ff7a1a 40%, #ffe08a 75%, #fff8e0) 0 0 / 100% 200%;
-                  -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 14px #ff7a1a) drop-shadow(0 0 4px #000);
-                  animation: title var(--life) ease-out forwards, rise-fire 1.4s linear infinite; }
+.title.immortal { font: 900 clamp(2.8rem, 14vw, 8.5rem)/1 Georgia, serif; letter-spacing: .14em; color: #ffe9b0;
+                  -webkit-text-stroke: 2px #5a1000; paint-order: stroke fill;
+                  text-shadow: 0 4px 0 #3a0800, 0 0 12px #000, 0 -6px 18px #ff9f43, 0 -14px 40px #ff5e1a, 0 -26px 70px #c22a00;
+                  animation: title var(--life) ease-out forwards, flametext .16s steps(2) infinite; }
 @keyframes rise-fire { to { background-position: 0 -200%; } }
 
 /* Transcendent: a beacon, sacred geometry and a tesseract. */
@@ -1331,3 +1331,30 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 .pfft.gust { font-size: 2.3rem; font-weight: 900; color: #e8e2d0; text-shadow: 0 2px 6px #000; animation: gust 1.6s ease-out .4s forwards; }
 @keyframes gust { 0% { opacity: 0; transform: scale(.5); } 10% { opacity: 1; transform: scale(1.15) rotate(-3deg); } 18% { transform: translate(-3px, 1px) rotate(2deg); }
                   26% { transform: translate(3px, -1px) rotate(-2deg); } 34%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(30px) scaleX(1.4); } }
+
+/* ---------- Stage 4: Immortal's phoenix and Oblivion's swallowed page ---------- */
+.phoenix { transform: translate(-50%, -55%); filter: drop-shadow(0 0 14px #ffb03b) drop-shadow(0 0 34px #ff5e1a); }
+.phoenix svg { display: block; width: 100%; overflow: visible; }
+.phoenix .pw-near, .phoenix .pw-far { transform-box: view-box; transform-origin: 0 0; }   /* the transforms below start with the shoulder position */
+.phoenix.flying .pw-near { animation: pflap .32s ease-in-out infinite alternate; }
+.phoenix.flying .pw-far { animation: pflap-far .32s ease-in-out infinite alternate; }
+@keyframes pflap { from { transform: translate(104px, 70px) rotate(-30deg) scaleY(1); } to { transform: translate(104px, 70px) rotate(55deg) scaleY(.55); } }
+@keyframes pflap-far { from { transform: translate(104px, 70px) rotate(-38deg); } to { transform: translate(104px, 70px) rotate(40deg) scaleY(.6); } }
+.phoenix.perched { transform: translate(-50%, -62%); animation: perched 1.2s ease-out forwards; }
+.phoenix.perched .pw-near { animation: pspread 2.4s ease-in-out infinite alternate; }
+.phoenix.perched .pw-far { animation: pspread-far 2.4s ease-in-out infinite alternate; }
+@keyframes pspread { from { transform: translate(104px, 70px) rotate(-12deg) scale(1.15); } to { transform: translate(104px, 70px) rotate(6deg) scale(1.1); } }
+@keyframes pspread-far { from { transform: translate(104px, 70px) rotate(-22deg) scale(1.1); } to { transform: translate(104px, 70px) rotate(-6deg) scale(1.05); } }
+@keyframes perched { 0% { transform: translate(-50%, -62%) scale(1.06, .9); } 40% { transform: translate(-50%, -66%) scale(.97, 1.04); } 100% { transform: translate(-50%, -62%); } }
+
+.vortex-eye { width: 420px; height: 420px; border-radius: 50%; opacity: 0; transform: translate(-50%, -50%) scale(.2);
+              background: radial-gradient(circle, #000 0 38%, rgba(60, 40, 110, .8) 52%, rgba(150, 120, 230, .45) 60%, transparent 70%);
+              box-shadow: 0 0 80px 20px rgba(110, 80, 200, .35); animation: vortex-eye 9s ease-in forwards; }
+@keyframes vortex-eye { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.2); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+                        75% { opacity: 1; transform: translate(-50%, -50%) scale(1.9); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); } }
+@keyframes swallow {
+  0%   { transform: none; opacity: 1; filter: none; }
+  50%  { transform: translate(calc(var(--tx) * .3 + var(--ty) * .35), calc(var(--ty) * .3 - var(--tx) * .35)) rotate(calc(var(--turn) * .35)) scale(.75); opacity: 1; filter: blur(.5px); }
+  80%  { opacity: .5; filter: blur(2px); }
+  100% { transform: translate(var(--tx), var(--ty)) rotate(var(--turn)) scale(0); opacity: 0; filter: blur(4px); }
+}

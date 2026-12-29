@@ -538,7 +538,7 @@ const SOUNDS = {
   },
   // Immortal: crackling embers and a low hum, a roaring ignition and fire, a hush of falling
   // ash, a heartbeat that grows stronger, the rebirth (a huge swell, a phoenix cry, choir and
-  // brass), and a triumphant finale with fireworks.
+  // brass), wingbeats as the phoenix circles, a second cry as it lands, and a triumphant finale.
   Immortal() {
     tone({ at: 0, freq: 55, gain: 0.06, attack: 1.5, hold: 3, release: 1 });
     for (let i = 0; i < 40; i++) click(0.2 + Math.random() * 4.6, 0.05, 2000 + Math.random() * 3000);
@@ -559,6 +559,9 @@ const SOUNDS = {
     choir([45, 52, 57, 61, 64, 69, 73], 16.6, 0.05, 4.5);
     [57, 61, 64, 69].forEach(n => brass(n, 17.2, 3.5, 0.06));
     noise({ at: 16.4, gain: 0.12, attack: 0.5, hold: 4, release: 2, type: 'lowpass', freq: 1200 });
+    for (let i = 0; i < 12; i++) whoosh(16.6 + i * 0.36, 0.3, 300, 1100, 0.07, 1);   // the phoenix's wingbeats as it circles
+    tone({ at: 20.85, freq: note(91), to: note(98), type: 'sawtooth', gain: 0.05, attack: 0.06, hold: 0.5, release: 1.2, filter: 3200, vibrato: 20, rate: 9 });
+    noise({ at: 20.85, gain: 0.14, attack: 0.01, release: 0.6, type: 'lowpass', freq: 2500, to: 300 });
     fanfare(21.8, 57, 0.12);
     choir([45, 57, 61, 64, 69, 73, 76], 22.9, 0.05, 3.5);
     for (let i = 0; i < 6; i++) pop(22.4 + i * 0.65, 0.2);
@@ -878,14 +881,16 @@ const SOUNDS = {
     for (let i = 0; i < 30; i++) click(10.6 + Math.random() * 5.5, 0.05, 1800 + Math.random() * 1500);
     pad([40, 43, 46], 10.4, 0.03, 1.5, 4, 2, 1);
   },
-  // Oblivion: a vortex rising to a roar, the number crumbling, everything sinking into total
-  // silence, and one faint tone as the world comes back.
+  // Oblivion: a vortex rising to a roar, a rushing suck as each piece of the page goes in, the
+  // number crumbling, everything sinking into total silence, and one faint tone as the world comes back.
   // Stretched by the same K as its effect (OBLIVION_STRETCH in effects.js).
   Oblivion() {
     const K = OBLIVION_STRETCH;
     tone({ freq: 700, to: 60, type: 'triangle', gain: 0.1, attack: 0.05, hold: 0.2 * K, release: 1.6 * K });
     noise({ at: 2.2 * K, gain: 0.25, attack: 4 * K, hold: 0.6 * K, release: 2.6 * K, type: 'bandpass', freq: 200, to: 1600, q: 2 });
     tone({ at: 2.2 * K, freq: 50, to: 30, gain: 0.25, attack: 3 * K, hold: 2 * K, release: 2.4 * K });
+    for (let i = 0; i < 12; i++) whoosh((3 + i * 0.23) * K, 0.9 * K, 2400, 200, 0.07, 2);   // each piece of the page sucked in
+    for (let i = 0; i < 10; i++) whoosh((5 + i * 0.15) * K, 0.7 * K, 3000, 300, 0.05, 2);   // then the card's rows
     for (let i = 0; i < 36; i++) click((6.8 + Math.random() * 2.2) * K, 0.06, 600 + Math.random() * 1600);
     tone({ at: 7 * K, freq: 400, to: 30, type: 'sawtooth', gain: 0.07, attack: 0.3, hold: 1.5 * K, release: 1.2 * K, filter: 600 });
     tone({ at: 14.8 * K, freq: note(69), gain: 0.025, attack: 1.2 * K, hold: 0.4 * K, release: 1.4 * K });
