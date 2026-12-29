@@ -1448,13 +1448,14 @@ body.fx-cosmos :is(main > h1, nav, #view-roll > .muted, #roll, #key-hint, #total
                       text-shadow: 0 0 4px #000, 0 0 10px #000, 0 0 22px #ff7a1a; background: rgba(30, 6, 0, .6); padding: .35em .9em; border-radius: 999px; }
 
 /* ---------- Zenith: the summit climb ---------- */
-/* The card (you) steps back to the foot of the mountain, climbs, and grows when the light hits it. */
+/* The card (you) steps back to the foot of the mountain, climbs (2.3 s to 22.3 s), stands small on
+   the peak, and grows when the light hits it (27.3 s). */
 @keyframes climbcard {
   0%          { transform: none; animation-timing-function: ease-in-out; }
-  5%, 70%     { transform: translate(0, 18vh) scale(.42); animation-timing-function: ease-in-out; }
-  73.5%, 79%  { transform: translate(0, 10vh) scale(.46); animation-timing-function: cubic-bezier(.3, 1.3, .6, 1); }
-  82%         { transform: scale(1.05); }
-  84%, 100%   { transform: none; }
+  5%, 50%     { transform: translate(0, 18vh) scale(.42); animation-timing-function: ease-in-out; }
+  52.5%, 64.5% { transform: translate(0, 10vh) scale(.46); animation-timing-function: cubic-bezier(.3, 1.3, .6, 1); }
+  66.5%       { transform: scale(1.05); }
+  68%, 100%   { transform: none; }
 }
 .zsky { inset: 0; }
 .zsky canvas { display: block; }
@@ -1476,7 +1477,7 @@ body.fx-cosmos :is(main > h1, nav, #view-roll > .muted, #roll, #key-hint, #total
         background: radial-gradient(circle, #fffbe8, #ffe8a0 45%, #ffbe5a 68%, rgba(255, 150, 60, 0) 71%);
         box-shadow: 0 0 80px 30px rgba(255, 200, 110, .55), 0 0 220px 100px rgba(255, 150, 70, .3); }
 .zbeam { width: var(--w); height: calc(var(--h) * 1.15); transform-origin: top center; opacity: 0;
-         background: linear-gradient(90deg, transparent, rgba(255, 246, 215, .75) 50%, transparent);
+         background: linear-gradient(90deg, transparent, rgba(255, 246, 215, .4) 50%, transparent);
          -webkit-mask-image: linear-gradient(rgba(0, 0, 0, .2), #000 70%, transparent); mask-image: linear-gradient(rgba(0, 0, 0, .2), #000 70%, transparent);
          clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); animation: zbeam 4s ease-out forwards; }
 @keyframes zbeam { 0% { opacity: 0; } 12% { opacity: 1; } 70% { opacity: .8; } 100% { opacity: 0; } }
@@ -1485,3 +1486,18 @@ body.fx-cosmos :is(main > h1, nav, #view-roll > .muted, #roll, #key-hint, #total
                 -webkit-text-stroke: 2px #6a3a00; paint-order: stroke fill;
                 text-shadow: 0 4px 0 #3a1c00, 0 0 14px #000, 0 0 30px #ffd27a, 0 0 70px #ff9f43, 0 0 120px #ffefc0;
                 animation-name: title-infinite; animation-timing-function: ease-out; }
+.zflag { width: 0; height: var(--h); transform: translateY(-100%); }
+.zflag .pole { position: absolute; left: -3px; top: 0; width: 6px; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #8a6a2a, #f6dc8a, #8a6a2a);
+               box-shadow: 0 0 10px rgba(255, 220, 140, .7); transform-origin: bottom; animation: pole-drop .45s cubic-bezier(.5, 0, .9, .5) forwards; }
+@keyframes pole-drop { from { transform: translateY(-110vh); } to { transform: none; } }
+.zflag .cloth { position: absolute; left: 3px; top: 6px; height: 64px; padding: 0 26px 0 18px; display: flex; align-items: center;
+                background: linear-gradient(90deg, #b8860b, #ffd76a 40%, #e8a92e); clip-path: polygon(0 0, 100% 0, 88% 50%, 100% 100%, 0 100%);
+                transform-origin: left center; transform: scaleX(0); animation: unfurl 1.1s cubic-bezier(.3, 1.4, .6, 1) .6s forwards, wave 1.4s ease-in-out 1.7s infinite alternate;
+                box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
+.zflag .cloth span { font: 800 26px/1 Georgia, serif; letter-spacing: .22em; color: #4a2600; text-shadow: 0 1px 0 rgba(255, 255, 255, .5); white-space: nowrap; }
+@keyframes unfurl { to { transform: scaleX(1); } }
+@keyframes wave { from { transform: scaleX(1) skewY(0deg); } to { transform: scaleX(.96) skewY(-3deg); } }
+.zcrown { width: 130px; transform: translate(-50%, -50%) scale(2.2); filter: drop-shadow(0 0 16px #ffc65a); will-change: transform; }
+.zcrown svg { display: block; width: 100%; }
+.zorb { left: 0; top: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: radial-gradient(circle, #fff 0 25%, var(--c) 60%);
+        box-shadow: 0 0 10px 3px var(--c); will-change: transform; }

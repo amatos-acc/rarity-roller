@@ -598,38 +598,47 @@ const SOUNDS = {
   },
   // Zenith: a night wind at the foot of the mountain, then a steady climbing drum. Crickets and an
   // owl in the forest, rain, wind and thunder in the storm, a howling gale and icy bells on the
-  // ice, an airy hush in the clouds, a rising rush as the card breaks through, then dawn (a warm
-  // choir and brass as the sun rises) and the beam (a boom, bells and a fanfare). Every tier
-  // marker rings a note as the card passes it, climbing the scale. Times follow zenithPlan().
+  // ice, an airy hush in the clouds, a rising rush as the card breaks through. Then dawn (a warm
+  // choir and brass as the sun rises), the flag thudding into the peak, the sun's burst and the
+  // crown's chime, a shimmer as the tier lights rise, the beam (a boom, bells and a fanfare) and
+  // a pop for every firework. Every tier marker rings a note as the card passes it, climbing the
+  // scale. Times follow zenithPlan().
   Zenith() {
-    const plan = zenithPlan(), z = plan.zones.map(t => t / 1000), sec = t => t / 1000;
-    noise({ at: 0, gain: 0.08, attack: 1.5, hold: 1.5, release: 1.5, type: 'bandpass', freq: 400, to: 700, q: 1 });
-    pad([38, 45, 50, 57], 0.3, 0.02, 2, 1.5, 1.2, 1);
-    for (let t = 3; t < 30.5; t += 0.8) timpani(t, 0.18 + 0.25 * (t - 3) / 27);   // the climb, step by step
-    for (let i = 0; i < 6; i++) for (let k = 0; k < 3; k++) tone({ at: 3.4 + i * 0.9 + k * 0.05, freq: 4600, gain: 0.02, attack: 0.004, release: 0.03 });
-    [[5.2, 71], [5.6, 67]].forEach(([at, n]) => tone({ at, freq: note(n), gain: 0.04, attack: 0.05, hold: 0.2, release: 0.4 }));   // an owl
-    noise({ at: z[0], gain: 0.12, attack: 0.6, hold: z[1] - z[0] - 1, release: 0.8, type: 'highpass', freq: 2400 });   // rain
+    const plan = zenithPlan(), z = plan.zones.map(t => t / 1000), sec = t => t / 1000, [c0, c1] = plan.climb.map(sec);
+    noise({ at: 0, gain: 0.08, attack: 1.2, hold: 1.2, release: 1.2, type: 'bandpass', freq: 400, to: 700, q: 1 });
+    pad([38, 45, 50, 57], 0.3, 0.02, 1.6, 1.2, 1, 1);
+    for (let t = c0 + 0.3; t < c1; t += 0.6) timpani(t, 0.18 + 0.25 * (t - c0) / (c1 - c0));   // the climb, step by step
+    for (let i = 0; i < 5; i++) for (let k = 0; k < 3; k++) tone({ at: c0 + 0.6 + i * 0.8 + k * 0.05, freq: 4600, gain: 0.02, attack: 0.004, release: 0.03 });
+    [[c0 + 2, 71], [c0 + 2.4, 67]].forEach(([at, n]) => tone({ at, freq: note(n), gain: 0.04, attack: 0.05, hold: 0.2, release: 0.4 }));   // an owl
+    noise({ at: z[0], gain: 0.12, attack: 0.5, hold: z[1] - z[0] - 0.8, release: 0.6, type: 'highpass', freq: 2400 });   // rain
     whoosh(z[0], z[1] - z[0], 300, 900, 0.07, 1);
     plan.lightning.forEach(tm => thunder(sec(tm) + 0.05, 0.3));
-    noise({ at: z[1], gain: 0.1, attack: 0.8, hold: z[2] - z[1] - 1, release: 0.8, type: 'bandpass', freq: 600, to: 1600, q: 4 });   // the gale
-    for (let i = 0; i < 8; i++) bell(note(pick([96, 98, 100, 103])), z[1] + 0.4 + i * (z[2] - z[1] - 1) / 8, 0.025, 1.6);
-    noise({ at: z[2], gain: 0.06, attack: 1, hold: z[3] - z[2] - 1, release: 0.4, type: 'lowpass', freq: 900 });   // inside the cloud
-    pad([50, 57, 62, 69], z[2], 0.02, 1.5, z[3] - z[2] - 1.5, 0.5, 1);
-    whoosh(z[3] - 1.2, 1.4, 200, 7000, 0.15, 1);   // breaking through
+    noise({ at: z[1], gain: 0.1, attack: 0.6, hold: z[2] - z[1] - 0.8, release: 0.6, type: 'bandpass', freq: 600, to: 1600, q: 4 });   // the gale
+    for (let i = 0; i < 7; i++) bell(note(pick([96, 98, 100, 103])), z[1] + 0.3 + i * (z[2] - z[1] - 0.8) / 7, 0.025, 1.6);
+    noise({ at: z[2], gain: 0.06, attack: 0.8, hold: z[3] - z[2] - 0.8, release: 0.4, type: 'lowpass', freq: 900 });   // inside the cloud
+    pad([50, 57, 62, 69], z[2], 0.02, 1.2, z[3] - z[2] - 1.2, 0.5, 1);
+    whoosh(z[3] - 1.1, 1.3, 200, 7000, 0.15, 1);   // breaking through
     // A note for each tier marker, climbing four octaves of a five-note scale.
     plan.markAt.forEach((tm, i) => { const step = Math.floor(i * 20 / plan.markAt.length);
       pluck(43 + 12 * Math.floor(step / 5) + [0, 2, 4, 7, 9][step % 5], sec(tm), 0.035, 0.9); });
-    choir([50, 57, 62, 66, 69, 74], z[3] + 0.3, 0.04, 4.5);   // dawn
-    [50, 57, 62, 66].forEach(n => brass(n, 31.2, 2.4, 0.05));
-    boom(33.5, 0.9, 2.5);   // the beam
-    noise({ at: 33.5, gain: 0.35, attack: 0.005, release: 2.2, type: 'lowpass', freq: 6000, to: 120 });
-    [86, 90, 93, 98, 102, 105].forEach((n, i) => bell(note(n), 33.55 + i * 0.07, 0.05, 3));
-    choir([38, 50, 57, 62, 66, 69, 74, 78, 81], 33.7, 0.055, 5.5);
-    [50, 57, 62, 66, 69].forEach(n => brass(n, 34.2, 4.5, 0.06));
-    fanfare(34.4, 74, 0.13);
-    timpani(33.6, 0.8);
-    timpani(33.9, 0.6);
-    pad([50, 57, 62, 66, 73], 38.5, 0.025, 1, 1.5, 2.2, 2);
+    choir([50, 57, 62, 66, 69, 74], z[3] + 0.3, 0.04, 5);   // dawn
+    [50, 57, 62, 66].forEach(n => brass(n, 22.6, 2.2, 0.05));   // the sun rises
+    boom(24.75, 0.5, 0.8);   // the flag strikes the peak
+    whoosh(24.9, 1.1, 600, 1800, 0.06, 2);   // and its banner unfurls
+    boom(25.4, 0.7, 1.6);   // the sun bursts
+    noise({ at: 25.4, gain: 0.25, attack: 0.005, release: 1.4, type: 'lowpass', freq: 5000, to: 200 });
+    [93, 98, 101, 105].forEach((n, i) => bell(note(n), 26.7 + i * 0.05, 0.05, 2.4));   // the crown lands
+    for (let i = 0; i < 24; i++) bell(note(74 + Math.round(i * 1.25)), 26.2 + i * 0.075, 0.018, 1.4);   // the tier lights rise
+    boom(27.3, 0.9, 2.5);   // the beam
+    noise({ at: 27.3, gain: 0.35, attack: 0.005, release: 2.2, type: 'lowpass', freq: 6000, to: 120 });
+    [86, 90, 93, 98, 102, 105].forEach((n, i) => bell(note(n), 27.35 + i * 0.07, 0.05, 3));
+    choir([38, 50, 57, 62, 66, 69, 74, 78, 81], 27.5, 0.055, 6);
+    [50, 57, 62, 66, 69].forEach(n => brass(n, 28.1, 5, 0.06));
+    fanfare(28.3, 74, 0.13);
+    timpani(27.4, 0.8);
+    timpani(27.7, 0.6);
+    for (let i = 0; i < 49; i++) pop(29 + i * 0.175, 0.07 + i * 0.002);   // a firework for every tier
+    pad([50, 57, 62, 66, 73], 37.5, 0.025, 1, 1.8, 2.2, 2);
   },
   // Infinite: a hush and the stars appearing (high bells), a rising rush as the view pulls back,
   // a deep slow drone for the galaxy, a shimmer as the web lights up, one rising note for each of
