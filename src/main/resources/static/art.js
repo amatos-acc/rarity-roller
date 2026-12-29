@@ -544,6 +544,31 @@ const ART = {
       + '<circle cx="50" cy="50" r="49.4" fill="none" stroke="url(#' + air + ')" stroke-width="1.6"/></svg>';
   },
 
+  /** Majestic: a long herald's trumpet pointing right, with a purple banner hanging from it
+      that carries a gold fleur-de-lis and a gold fringe. */
+  trumpet() {
+    const brassG = uid('brass'), bellG = uid('bell'), cloth = uid('cloth');
+    const fleur = ART.fleur().replace('<svg ', '<svg x="74" y="40" width="40" height="37" ');
+    let fringe = '';
+    for (let x = 64; x <= 124; x += 5) fringe += '<line x1="' + x + '" y1="96" x2="' + x + '" y2="103" stroke="#ffd23f" stroke-width="1.6"/>';
+    return '<svg viewBox="0 0 220 110"><defs>'
+      + linear(brassG, [[0, '#fff3b0'], [0.35, '#ffd23f'], [0.7, '#c98a12'], [1, '#7a4a08']])
+      + radial(bellG, [[0, '#7a4a08'], [0.55, '#e0a020'], [1, '#fff3b0']], 0.5, 0.5, 0.5)
+      + linear(cloth, [[0, '#6a1aa8'], [1, '#2e0a52']], 0, 0, 1, 0) + '</defs>'
+      // The banner hangs from two cords on the tube.
+      + '<path d="M64 26 L64 34 M124 26 L124 34" stroke="#ffd23f" stroke-width="1.5"/>'
+      + '<path d="M62 32 L126 32 L126 92 Q110 98 94 92 Q78 98 62 92 Z" fill="url(#' + cloth + ')" stroke="#e0a92e" stroke-width="2.4"/>'
+      + fringe + fleur
+      // Mouthpiece, tube with a loop and valves, and the flared bell.
+      + '<path d="M4 20 L12 22 L12 30 L4 32 Z" fill="url(#' + brassG + ')" stroke="#7a4a08"/>'
+      + '<rect x="12" y="22" width="150" height="8" rx="3" fill="url(#' + brassG + ')" stroke="#7a4a08"/>'
+      + '<path d="M40 30 Q40 44 56 44 L92 44 Q104 44 104 30" fill="none" stroke="#c98a12" stroke-width="5"/>'
+      + [60, 72, 84].map(x => '<rect x="' + x + '" y="12" width="7" height="14" rx="2" fill="url(#' + brassG + ')" stroke="#7a4a08"/><circle cx="' + (x + 3.5) + '" cy="11" r="4" fill="#fff3b0" stroke="#7a4a08"/>').join('')
+      + '<path d="M160 22 C180 20 196 6 214 2 L214 50 C196 46 180 32 160 30 Z" fill="url(#' + brassG + ')" stroke="#7a4a08" stroke-width="1.5"/>'
+      + '<ellipse cx="214" cy="26" rx="5" ry="24" fill="url(#' + bellG + ')" stroke="#7a4a08"/>'
+      + '<path d="M20 24 L156 24" stroke="rgba(255,255,255,.65)" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  },
+
   // ---------- Bad tiers ----------
 
   /** Dud: a little firework rocket: striped tube, cone and stick. */
@@ -653,6 +678,63 @@ const ART = {
       + '<ellipse cx="44" cy="58" rx="9" ry="13" fill="#0a0d16"/><ellipse cx="76" cy="58" rx="9" ry="13" fill="#0a0d16"/>'
       + '<g filter="url(#' + glow + ')" fill="#8fc4ff"><circle cx="45" cy="61" r="2.6"/><circle cx="77" cy="61" r="2.6"/></g>'
       + '<ellipse cx="60" cy="90" rx="8" ry="11" fill="#0a0d16"/></svg>';
+  },
+
+  /** Forsaken: a crow, side on, facing right. Its wing is a separate group (.wing) so CSS can
+      flap it; perched, the wing stays folded. */
+  crow() {
+    const body = uid('crow');
+    return '<svg viewBox="0 0 80 50"><defs>' + linear(body, [[0, '#2a2a34'], [1, '#08080c']]) + '</defs>'
+      + '<path d="M8 30 L0 26 L2 34 L0 40 L12 36 Z" fill="#0c0c12"/>'
+      + '<path d="M10 32 C18 22 38 20 50 22 C56 16 64 14 68 18 L78 20 L68 24 C66 30 60 36 48 38 C34 42 20 40 10 32 Z" fill="url(#' + body + ')"/>'
+      + '<circle cx="64" cy="19" r="1.6" fill="#d8d8e0"/>'
+      + '<path d="M40 38 L38 47 M46 38 L46 47 M36 47 L41 47 M44 47 L49 47" stroke="#1a1a20" stroke-width="1.4"/>'
+      + '<g class="wing"><path d="M26 28 C30 12 44 2 56 4 C50 12 46 22 44 28 Z" fill="#14141c" stroke="#3a3a46" stroke-width=".6"/>'
+      + '<path d="M30 24 L36 12 M36 25 L42 10 M42 26 L48 8" stroke="#3a3a46" stroke-width=".6"/></g></svg>';
+  },
+
+  /** Forsaken: an old iron street lamp; its glass and glow (.lamp-light) flicker by CSS. */
+  lamppost() {
+    const iron = uid('iron'), glass = uid('glass');
+    return '<svg viewBox="0 0 60 260"><defs>' + linear(iron, [[0, '#3a3a44'], [0.5, '#1c1c22'], [1, '#0a0a0e']], 0, 0, 1, 0)
+      + radial(glass, [[0, '#fff6d8'], [0.6, '#ffd98a'], [1, '#c98a2a']]) + '</defs>'
+      + '<rect x="26" y="40" width="8" height="210" fill="url(#' + iron + ')"/>'
+      + '<path d="M18 250 L42 250 L46 260 L14 260 Z M22 120 L38 120 L36 128 L24 128 Z" fill="url(#' + iron + ')"/>'
+      + '<g class="lamp-light"><path d="M18 14 L42 14 L38 40 L22 40 Z" fill="url(#' + glass + ')"/></g>'
+      + '<path d="M18 14 L42 14 L38 40 L22 40 Z M30 14 L30 40" fill="none" stroke="#111" stroke-width="2"/>'
+      + '<path d="M14 14 L46 14 L30 2 Z" fill="url(#' + iron + ')" stroke="#111"/>'
+      + '<rect x="20" y="40" width="20" height="4" fill="#111"/></svg>';
+  },
+
+  /** Scarce: the thing in the dark. A pale, long face with hollow eyes that glow white, a sharp
+      grin full of teeth and cracked skin: the jump-scare face. */
+  ghoul() {
+    const skin = uid('skin'), hollow = uid('hollow'), glow = uid('glow');
+    let teeth = '';
+    for (let i = 0; i < 9; i++) {
+      const x = 34 + i * 8;
+      teeth += '<path d="M' + x + ' 118 L' + (x + 4) + ' ' + (i % 2 ? 130 : 134) + ' L' + (x + 8) + ' 118 Z" fill="#f2eedc"/>'
+             + '<path d="M' + x + ' 146 L' + (x + 4) + ' ' + (i % 2 ? 136 : 132) + ' L' + (x + 8) + ' 146 Z" fill="#e2dcc4"/>';
+    }
+    return '<svg viewBox="0 0 140 180"><defs>' + radial(skin, [[0, '#d8dcd0'], [0.6, '#9aa294'], [1, '#3a4038']], 0.5, 0.4, 0.6)
+      + radial(hollow, [[0, '#000'], [0.7, '#0a0a08'], [1, '#2a2e26']]) + glowFilter(glow, 3) + '</defs>'
+      + '<path d="M70 4 C26 4 12 44 14 80 C16 120 36 170 70 176 C104 170 124 120 126 80 C128 44 114 4 70 4 Z" fill="url(#' + skin + ')"/>'
+      + '<path d="M30 40 L40 54 L36 66 M108 36 L100 52 M60 10 L64 24 L58 32" stroke="#4a5244" stroke-width="1.3" fill="none"/>'
+      + '<ellipse cx="46" cy="76" rx="18" ry="22" fill="url(#' + hollow + ')" transform="rotate(-12 46 76)"/>'
+      + '<ellipse cx="94" cy="76" rx="18" ry="22" fill="url(#' + hollow + ')" transform="rotate(12 94 76)"/>'
+      + '<g filter="url(#' + glow + ')" fill="#f4fff0"><circle cx="48" cy="80" r="5"/><circle cx="92" cy="80" r="5"/></g>'
+      + '<path d="M66 96 L70 108 L74 96" fill="#2a2e26"/>'
+      + '<path d="M28 116 Q70 124 112 116 Q104 152 70 156 Q36 152 28 116 Z" fill="#0a0806"/>' + teeth + '</svg>';
+  },
+
+  /** Bland: a little grey receipt printer with a paper slot and a green light. */
+  printer() {
+    const shell = uid('shell');
+    return '<svg viewBox="0 0 120 60"><defs>' + linear(shell, [[0, '#d4d4d0'], [0.5, '#a8a8a4'], [1, '#6a6a66']]) + '</defs>'
+      + '<rect x="2" y="6" width="116" height="50" rx="8" fill="url(#' + shell + ')" stroke="#4a4a46" stroke-width="1.5"/>'
+      + '<rect x="14" y="46" width="92" height="6" rx="2" fill="#1a1a18"/>'
+      + '<rect x="10" y="12" width="60" height="10" rx="2" fill="#2a3a2a"/><text x="14" y="20" font-size="7" font-family="monospace" fill="#8aff8a">PRINTING</text>'
+      + '<circle cx="104" cy="17" r="3.5" fill="#5cff6a" class="led"/><circle cx="92" cy="17" r="3.5" fill="#6a6a66"/></svg>';
   },
 
   /** Cursed: a wax candle with drips (its green flame is drawn by CSS). */

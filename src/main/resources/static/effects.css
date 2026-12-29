@@ -139,8 +139,8 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 .title.relic, .title.primordial, .title.mythic { -webkit-background-clip: text; background-clip: text; color: transparent; }
 .title.relic { font-family: Georgia, serif; letter-spacing: .2em; font-size: clamp(2.2rem, 10vw, 6rem);
                background-image: linear-gradient(#fff6c8, #e0a92e 55%, #8a5a10); filter: drop-shadow(0 0 18px #ffb000); }
-.title.exalted { font: 700 clamp(2.4rem, 11vw, 6.5rem)/1 Georgia, serif; letter-spacing: .3em; color: #fff8e6;
-                 text-shadow: 0 0 20px #ffd88a, 0 0 60px #ffb86b; }
+.title.exalted { font: 700 clamp(2rem, 8vw, 5rem)/1 Georgia, serif; letter-spacing: .3em; padding-left: .3em; color: #fff8e6;
+                 text-shadow: 0 2px 0 #4a2e00, 0 0 8px #2a1800, 0 0 20px #ffd88a, 0 0 60px #ffb86b; }
 .title.flaming { color: #fff8e0; letter-spacing: .08em; -webkit-text-stroke: 2px #4a1000; paint-order: stroke fill;
                  text-shadow: 0 4px 0 #2a0800, 0 0 14px #000, 0 -4px 10px #ffd23f, 0 -10px 20px #ff9f43, 0 -18px 40px #ff5e1a, 0 -30px 70px #c22a00;
                  animation: title var(--life) ease-out forwards, flametext .16s steps(2) infinite; }
@@ -452,12 +452,6 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 .curtain.r { right: 0; transform-origin: right; animation: curtain-r 2s cubic-bezier(.6, 0, .3, 1) .2s forwards; }
 @keyframes curtain-l { to { transform: translateX(-92%) scaleX(.5); opacity: 0; } }
 @keyframes curtain-r { to { transform: translateX(92%) scaleX(.5); opacity: 0; } }
-.drape { left: 50%; top: 0; width: 64px; height: 0; transform: translate(-50%, -100%); background: linear-gradient(#5a1a8a, #3a1060);
-         border: 2px solid #e0a92e; border-top: 0; overflow: hidden;
-         clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 85%, 0 100%); filter: drop-shadow(0 0 10px #ffd86b);
-         animation: drape 4.3s ease-out forwards; }
-@keyframes drape { 15%, 85% { height: 90px; } 100% { height: 90px; opacity: 0; } }
-.drape svg { position: absolute; left: 50%; top: 18px; width: 44px; transform: translateX(-50%); filter: drop-shadow(0 2px 2px #0008); }
 
 /* Epic: a film. */
 .letterbox { left: 0; right: 0; height: min(15vh, 130px); background: #000; display: flex; align-items: center;
@@ -1072,3 +1066,130 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 .tesseract line { stroke: #ece4ff; stroke-width: 2; stroke-linecap: round; filter: drop-shadow(0 0 4px #b9a0ff) drop-shadow(0 0 12px #8c6bff); }
 .title.transcendent { font: 200 clamp(1.8rem, 9vw, 6.5rem)/1 system-ui, sans-serif; letter-spacing: .32em; padding-left: .32em; color: #fff;
                       text-shadow: 0 0 4px #000, 0 0 18px #d9c9ff, 0 0 50px #8c6bff; -webkit-text-stroke: 1px #2a1a6a; }
+
+/* ---------- Stage 2 fix-ups ---------- */
+
+/* Majestic: the carpet, the heralds' trumpets, the crown, the frame and the caption. */
+.carpet { clip-path: inset(100% 0 0 0); animation: unroll 1.2s ease-out forwards, fade .8s ease-in var(--out) forwards; }
+.carpet .rug { fill: #9a0f2a; stroke: #4a0414; stroke-width: 2; }
+.carpet .trim { stroke: #e0a92e; stroke-width: 4; filter: drop-shadow(0 0 4px #ffd23f); }
+@keyframes unroll { to { clip-path: inset(0 0 0 0); } }
+.trumpet { width: var(--w); opacity: 0; transform: translate(-50%, -50%) translateY(80px) rotate(var(--tilt)); --tilt: -24deg;
+           filter: drop-shadow(0 4px 10px #000a) drop-shadow(0 0 12px #ffd23f66);
+           animation: herald .6s cubic-bezier(.2, 1.3, .4, 1) forwards, blow .2s ease-in-out .7s 6 alternate, fade .6s ease-in 3.6s forwards; }
+.trumpet.l { --tilt: 24deg; }
+.trumpet.l svg { transform: scaleX(-1); }
+.trumpet svg { display: block; width: 100%; }
+@keyframes herald { to { opacity: 1; transform: translate(-50%, -50%) rotate(var(--tilt)); } }
+@keyframes blow { to { scale: 1.06; } }
+.crown-drop { width: 96px; transform: translate(-50%, -100%) translateY(var(--drop)); filter: drop-shadow(0 6px 8px #000a) drop-shadow(0 0 14px #ffd23f);
+              animation: crown-drop 1s cubic-bezier(.5, 0, .7, 1) forwards, fade .5s ease-in var(--out) forwards; }
+.crown-drop svg { display: block; width: 100%; }
+@keyframes crown-drop { 75% { transform: translate(-50%, -100%) scale(1.08, .9); } 88% { transform: translate(-50%, -100%) translateY(-8px); }
+                        100% { transform: translate(-50%, -100%); } }
+.royal-frame { inset: -14px; border: 9px solid; border-image: linear-gradient(135deg, #fff3b0, #ffd23f 25%, #a8640a 50%, #ffd23f 75%, #fff3b0) 1;
+               box-shadow: 0 0 26px #ffd23f88, inset 0 0 14px #000a; opacity: 0;
+               animation: royal-frame .5s cubic-bezier(.2, 1.4, .4, 1) forwards, fade .7s ease-in var(--out) forwards; }
+@keyframes royal-frame { from { opacity: 0; transform: scale(1.12); } to { opacity: 1; transform: none; } }
+.jewel { font-size: 22px; line-height: 1; color: #ffe07a; text-shadow: 0 0 8px #ffd23f, 0 1px 0 #7a4a08; }
+.jewel.tl { left: -16px; top: -16px; } .jewel.tr { right: -16px; top: -16px; }
+.jewel.bl { left: -16px; bottom: -16px; } .jewel.br { right: -16px; bottom: -16px; }
+.caption.royal { bottom: calc(100% + 92px); font: italic 1.3rem Georgia, serif; letter-spacing: .06em; color: #ffe9a8; text-shadow: 0 0 6px #000, 0 0 18px #b06bff; }
+
+/* Scarce: eyes all over the page, and the face. */
+.eyes.stare { bottom: auto; transform: translate(-50%, -50%) scale(var(--k)); animation: stare .12s ease-out var(--delay) forwards; }
+.eyes.stare i { transform: scaleY(0); animation: open-eye .25s ease-out var(--delay) forwards; }
+.eyes.stare.red i { background: #ff5c5c; box-shadow: 0 0 8px #ff2a2a, 0 0 20px #c20000; }
+.eyes.stare.wink i { transform: scaleY(1); animation: wink .25s ease-in-out forwards; }
+.eyes.stare.gone { animation: none; opacity: 0; }
+@keyframes stare { to { opacity: 1; } }
+@keyframes open-eye { to { transform: scaleY(1); } }
+@keyframes wink { 50% { transform: scaleY(.08); } }
+.ghoul { width: min(60vh, 420px); transform: translate(-50%, -50%) scale(.15); opacity: 0; filter: drop-shadow(0 0 30px #000);
+         animation: lunge .7s cubic-bezier(.2, .9, .3, 1) forwards; }
+.ghoul svg { display: block; width: 100%; }
+@keyframes lunge { 35% { opacity: 1; transform: translate(-50%, -50%) scale(1.3); } 70% { opacity: 1; transform: translate(-50%, -50%) scale(1.45) rotate(-2deg); }
+                   100% { opacity: 0; transform: translate(-50%, -50%) scale(2.4); } }
+
+/* Bland: the receipt printer, the receipt and the stamp. */
+.printer { width: 172px; transform: translate(-50%, -50%); opacity: 0; filter: drop-shadow(0 4px 10px #000a);
+           animation: appear-in .3s ease-out forwards, fade .3s ease-in 2.4s forwards; }
+.printer svg { display: block; width: 100%; }
+.printer .led { animation: led .2s steps(1) infinite; }
+@keyframes led { 50% { opacity: .2; } }
+@keyframes appear-in { to { opacity: 1; } }
+.receipt { width: 158px; height: 160px; transform: translateX(-50%); overflow: hidden; padding-bottom: 8px; }
+.receipt .paper { position: relative; padding: 8px 8px 12px; background: #f4f1e8; color: #3a3a36; font: 10.5px/1.5 ui-monospace, Menlo, monospace;
+                  box-shadow: 0 4px 10px #0006; transform: translateY(-100%); animation: printout 1.3s steps(9) .2s forwards;
+                  clip-path: polygon(0 0, 100% 0, 100% 96%, 90% 100%, 80% 96%, 70% 100%, 60% 96%, 50% 100%, 40% 96%, 30% 100%, 20% 96%, 10% 100%, 0 96%); }
+.receipt .paper p { margin: 0; white-space: pre; text-align: center; }
+@keyframes printout { to { transform: none; } }
+.receipt.torn { overflow: visible; animation: torn .5s ease-in forwards; }
+@keyframes torn { to { transform: translate(-50%, 120px) rotate(18deg); opacity: 0; } }
+.stamp { left: 50%; top: 52%; padding: 2px 10px; border: 3px solid #c0262a; border-radius: 4px; color: #c0262a;
+         font: 900 1.6rem/1 system-ui, sans-serif; letter-spacing: .08em; mix-blend-mode: multiply; opacity: 0;
+         transform: translate(-50%, -50%) rotate(-14deg) scale(2.6); animation: stamp .18s ease-in forwards; }
+@keyframes stamp { to { opacity: .85; transform: translate(-50%, -50%) rotate(-14deg) scale(1); } }
+
+/* Dud: a big "pffft...", the falling stick and the bonk. */
+.pfft.huge { font-size: 2.4rem; color: #c8b48a; animation: pfft-huge 2.6s ease-out forwards; text-shadow: 0 2px 6px #000; }
+@keyframes pfft-huge { 0% { opacity: 0; transform: scale(.4); } 12% { opacity: 1; transform: scale(1.1) rotate(-4deg); }
+                       25% { transform: scale(.95) rotate(3deg); } 40%, 75% { opacity: 1; transform: rotate(0); }
+                       100% { opacity: 0; transform: translateY(24px) scaleY(.6); } }
+.stick { width: 4px; height: 70px; border-radius: 2px; background: linear-gradient(#2a1a0a 0 10%, #a8743a 10%); transform-origin: 50% 0;
+         animation: stickfall 1.5s linear forwards, fade .3s ease-in 2.5s forwards; }
+@keyframes stickfall {
+  0%   { transform: translate(0, 0) rotate(0); animation-timing-function: ease-in; }
+  43%  { transform: translate(0, calc(var(--fall) - 66px)) rotate(160deg); animation-timing-function: ease-out; }
+  58%  { transform: translate(calc(var(--off) * .5), calc(var(--fall) - 140px)) rotate(260deg); animation-timing-function: ease-in; }
+  92%  { transform: translate(var(--off), var(--floor)) rotate(450deg); animation-timing-function: ease-out; }
+  96%  { transform: translate(var(--off), calc(var(--floor) - 8px)) rotate(445deg); }
+  100% { transform: translate(var(--off), var(--floor)) rotate(450deg); }
+}
+.bonk { font: 900 1.6rem/1 'Comic Sans MS', 'Chalkboard SE', system-ui, sans-serif; color: #ffe07a; -webkit-text-stroke: 1.5px #5a3a00; paint-order: stroke fill;
+        transform: translate(-50%, -50%); opacity: 0; animation: bonk 1s ease-out forwards; }
+@keyframes bonk { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.3); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.25) rotate(-8deg); }
+                  30%, 80% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-4deg); } 100% { opacity: 0; transform: translate(-50%, -70%) rotate(-4deg); } }
+@keyframes bonked { 8% { transform: translateY(10px) scale(1.02, .93); } 20% { transform: translateY(-4px); }
+                    40%, 85% { transform: translateY(9px) rotate(1.4deg) scaleY(.97); } }
+
+/* Forsaken: the road, the lamp, the crows, the far house and the footprints. */
+.road { opacity: 0; animation: appear-in 1.4s ease-out forwards, fade 1.2s ease-in var(--out) forwards; }
+.road .tarmac { fill: #121318; }
+.road .horizon { stroke: #3a4060; stroke-width: 1; opacity: .5; }
+.moon.dim { width: 52px; height: 52px; box-shadow: 0 0 24px #fffbe855; filter: brightness(.8); }
+.road .dash { stroke: #6a6858; stroke-linecap: butt; opacity: .7; }
+.lamp { width: 60px; transform: translate(-50%, -100%); opacity: 0; animation: appear-in 1.2s ease-out .3s forwards, fade 1s ease-in 9.4s forwards; }
+.lamp svg { display: block; width: 100%; position: relative; }
+.lamp .cone { position: absolute; left: 50%; top: 30px; width: 260px; height: 240px; transform: translateX(-50%);
+              clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); background: linear-gradient(rgba(255, 220, 140, .32), rgba(255, 220, 140, .02)); }
+.lamp .cone, .lamp .lamp-light { animation: lampflick 1.9s steps(1) infinite; }
+@keyframes lampflick { 0%, 30%, 34%, 61%, 63%, 100% { opacity: 1; } 31%, 62% { opacity: .15; } 33% { opacity: .6; } }
+.lamp.dead .cone, .lamp.dead .lamp-light { animation: lampdie .7s steps(1) forwards; }
+@keyframes lampdie { 0% { opacity: 1; } 20% { opacity: .1; } 35% { opacity: .9; } 50% { opacity: .05; } 60% { opacity: .5; } 70%, 100% { opacity: 0; } }
+.crow { width: 62px; transform: translate(-50%, -100%); filter: drop-shadow(0 0 1.5px #9aa4d0) drop-shadow(0 0 6px #5a64a055); }
+.crow svg { display: block; width: 100%; overflow: visible; }
+.crow .wing { transform-box: view-box; transform-origin: 40px 28px; }
+.crow.perched { transform: translate(-50%, -100%) scaleX(-1); opacity: 0; animation: appear-in 1s ease-out .6s forwards; }
+.crow.perched.fly { animation: crow-off 1.6s ease-in forwards; }
+.crow.perched.fly .wing, .crow.cross .wing { animation: flap .14s ease-in-out infinite alternate; }
+@keyframes flap { to { transform: scaleY(-.7); } }
+@keyframes crow-off { 0% { opacity: 1; transform: translate(-50%, -100%) scaleX(-1); }
+                      100% { opacity: 0; transform: translate(-50%, -100%) translate(-46vw, -40vh) scaleX(-1) scale(.6); } }
+.crow.cross { opacity: 0; animation: crow-cross var(--life) linear var(--delay) forwards; }
+.crow.cross svg { transform: scaleX(-1); }
+@keyframes crow-cross { 0% { opacity: 1; transform: translate(-50%, -100%); } 25% { transform: translate(calc(var(--dx) * .25), calc(-100% - 14px)); }
+                        50% { transform: translate(calc(var(--dx) * .5), -100%); } 75% { transform: translate(calc(var(--dx) * .75), calc(-100% - 10px)); }
+                        100% { opacity: 1; transform: translate(var(--dx), -100%); } }
+.farhouse { width: 34px; height: 26px; transform: translate(-50%, -100%); background: #07070b; opacity: 0;
+            clip-path: polygon(0 40%, 50% 0, 100% 40%, 100% 100%, 0 100%); animation: appear-in 1.5s ease-out 1.6s forwards, fade .8s ease-in 9.4s forwards; }
+.farhouse .door { position: absolute; left: 13px; bottom: 0; width: 8px; height: 12px; background: #ffd98a; box-shadow: 0 0 6px #ffb84a;
+                  transform-origin: 0 50%; transition: transform .08s ease-in; }
+.farhouse.slam .door { transform: scaleX(0); }
+.step { width: 14px; height: 23px; transform: translate(-50%, -50%) rotate(var(--r)) scale(var(--k)); opacity: 0;
+        animation: step 3.2s ease-out var(--delay) forwards; }
+.step::before, .step::after { content: ''; position: absolute; left: 0; width: 14px; background: #b8b6c4; box-shadow: 0 0 6px #b8b6c466; }
+.step::before { top: 0; height: 15px; border-radius: 50% 50% 40% 40%; }
+.step::after { bottom: 0; height: 6px; border-radius: 50%; }
+@keyframes step { 8%, 60% { opacity: .8; } 100% { opacity: 0; } }
+@keyframes roadaway { 0%, 100% { transform: none; } 15% { transform: translateY(6px); } 80%, 90% { transform: translateY(-36px) scale(.84); } }
