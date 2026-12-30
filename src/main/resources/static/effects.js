@@ -1134,15 +1134,34 @@ const TIER_FX = {
     later(1500, () => move('float 7s ease-in-out'));
     // Act 2: a ghostly stag steps out of the mist and walks slowly along the shore, wisps of
     // light drifting up from the lake behind it.
-    const sw = Math.min(W * 0.24, 250), shoreY = H * 0.88, stag = fx(back(), 'gstag', { '--w': px(sw) });
+    const sw = Math.min(W * 0.27, 310), shoreY = H * 0.88, stag = fx(back(), 'gstag', { '--w': px(sw) });
     stag.innerHTML = ART.storyStag();
     stag.style.opacity = 0;
     const stopX = Math.max(c.right + 10, W * 0.72) > W - sw * 0.6 ? W - sw * 1.05 : Math.max(c.right + 10, W * 0.72);
+    // Reeds along the water's edge, and fireflies drifting over them.
+    const reeds = ART.storyLakeReeds();
+    for (const [x, s2] of [[0.02, 0.13], [0.3, 0.08], [0.58, 0.1], [0.9, 0.12]]) {
+      const rw = Math.min(W * s2, 170), el = at(fx(back(), 'lakereeds', { '--w': px(rw) }), W * x, shoreY + H * 0.03 - rw * 0.8);
+      el.innerHTML = reeds;
+      appear(el, 1200, 1500, T - 1200 - 1500 - 2400, 1200, 0.9);
+    }
+    spray(back(), 26, () => ({ x: rand(0, W), y: rand(H * 0.6, H * 0.92), dx: rand(-60, 60), dy: -rand(10, 60), s: rand(3, 5), c: '#e8ff9a',
+                               life: rand(2600, 4200), delay: rand(1500, 9500), g: 10, cls: 'firefly' }));
+    // It walks: its legs swing in diagonal pairs and its head nods, and each step leaves a
+    // glowing hoofprint on the shore that slowly fades.
+    let lastPrint = -1e9, printSide = 0;
+    later(3600, () => stag.classList.add('walk'));
+    later(3600 + 6400 * 0.85, () => stag.classList.remove('walk'));
     run(3600, 6400, t => {
       const e = t < 0.85 ? t / 0.85 : 1, x = -sw + (stopX + sw) * (1 - (1 - e) ** 1.4), step = t < 0.85 ? Math.sin(t * 60) : 0;
       stag.style.opacity = Math.min(1, t * 6).toFixed(2);
-      stag.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + (shoreY - sw * 0.9 - Math.abs(step) * 3).toFixed(1) + 'px) rotate(' + (step * 1.2).toFixed(2) + 'deg)';
-      if (t < 0.85 && Math.random() < 0.25) bit(back(), x + sw * rand(0.3, 0.75), shoreY - 4, { s: rand(3, 5), c: '#efe6ff', dy: -rand(10, 30), life: rand(700, 1100), g: 8 });
+      stag.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + (shoreY - sw * 0.8 - Math.abs(step) * 2).toFixed(1) + 'px)';
+      if (t < 0.85 && x - lastPrint > sw * 0.22) {
+        lastPrint = x; printSide ^= 1;
+        const hp = at(fx(back(), 'hoofprint'), x + sw * (printSide ? 0.28 : 0.72), shoreY - 2 + printSide * 4);
+        appear(hp, 0, 200, 1800, 1600, 0.9);
+      }
+      if (t < 0.85 && Math.random() < 0.2) bit(back(), x + sw * rand(0.3, 0.75), shoreY - 4, { s: rand(3, 5), c: '#efe6ff', dy: -rand(10, 30), life: rand(700, 1100), g: 8 });
     });
     // Its antlers glow as it walks.
     later(4200, () => { const g2 = glow(back(), 0, 0, { c: 'rgba(255,246,216,.7)', s: sw * 0.9, life: 6200, peak: 0.7 });
@@ -1232,18 +1251,42 @@ const TIER_FX = {
     const shooter = (cls, angle, delay, len, h, x, y) => at(fx(back(), cls + ' story', { '--angle': angle + 'deg', '--delay': ms(delay) }), x, y).innerHTML = ART.storyShootingStar(len, h);
     for (let i = 0; i < 4; i++) shooter('shooting', rand(-38, -22), 800 + i * 900, 160, 16, rand(W * 0.3, W * 1.1), rand(-20, H * 0.4));
     // Act 2: a great brass orrery rises behind the card, its rings turning, the sun at its heart.
-    const os = Math.max(Math.min(W, H) * 0.92, Math.hypot(c.width, c.height) * 1.25);
-    const orrery = at(fx(back(), 'orrery', { '--s': px(os), '--life': ms(8400) }), c.x, c.y);
+    // It stands to the left of the card, so its rings, gears and planets all show.
+    const os = Math.max(260, Math.min(c.left * 1.3, H * 0.62)), ox2 = Math.max(os * 0.45, c.left * 0.5);
+    const orrery = at(fx(back(), 'orrery', { '--s': px(os), '--life': ms(8400) }), ox2, Math.min(H * 0.86 - os * 0.47, c.y + os * 0.05));
     later(4400, () => { orrery.innerHTML = ART.storyOrrery(); orrery.classList.add('on'); quake(3, 400); });
-    later(4600, () => glow(back(), c.x, c.y, { c: 'rgba(255,214,120,.6)', s: os * 0.6, life: 7800, peak: 0.55 }));
+    later(4600, () => glow(back(), ox2, Math.min(H * 0.86 - os * 0.47, c.y + os * 0.05), { c: 'rgba(255,214,120,.6)', s: os * 0.9, life: 7800, peak: 0.55 }));
     // Act 3: a star archer is drawn in the sky beside the card, bow bent.
-    const bs = Math.min(320, H * 0.46), bx = Math.min(W - bs - 10, Math.max(c.right - bs * 0.25, W * 0.58)), by = Math.max(10, c.top - bs * 0.35);
-    const P = { h: [150, 30], n: [150, 62], s: [152, 116], lh: [104, 82], rh: [206, 74], lf: [118, 206], rf: [190, 200], bt: [92, 14], bb: [92, 150], tip: [30, 80] };
+    const bs = Math.min(400, H * 0.56), bx = Math.min(W - bs - 10, Math.max(c.right - bs * 0.25, W * 0.58)), by = Math.max(10, c.top - bs * 0.35);
+    const P = { h: [150, 30], n: [150, 62], s: [152, 116], lh: [94, 82], rh: [206, 74], lf: [118, 206], rf: [190, 200], bt: [118, 14], bb: [118, 150], tip: [30, 80] };
     const edges = [['h', 'n'], ['n', 's'], ['n', 'lh'], ['n', 'rh'], ['s', 'lf'], ['s', 'rf'], ['bt', 'lh'], ['lh', 'bb'], ['bt', 'rh'], ['rh', 'bb'], ['rh', 'tip']];
     const X = p2 => bx + P[p2][0] / 300 * bs, Y = p2 => by + P[p2][1] / 300 * bs;
     const archer = screenSvg(back(), 'constellation archer');
     edges.forEach(([u, v], i) => archer.appendChild(svg('path', { d: 'M' + X(u) + ' ' + Y(u) + ' L' + X(v) + ' ' + Y(v), pathLength: 1, style: '--delay:' + ms(6200 + i * 180) })));
     Object.keys(P).forEach((k, i) => archer.appendChild(svg('use', { href: k === 'h' || k === 'tip' ? '#sstar4' : '#sstar', x: X(k) - 12, y: Y(k) - 12, width: 24, height: 24, class: 'cstar', style: '--delay:' + ms(6000 + i * 150) })));
+    // Over the stars, the hunter himself is painted in pale light: a hooded figure in a tunic,
+    // a quiver of arrows on his back, the bow bent and the string drawn back to his cheek.
+    {
+      const m = (x, y) => r1(bx + x / 300 * bs) + ' ' + r1(by + y / 300 * bs), poly = pts => 'M' + pts.map(([x, y]) => m(x, y)).join(' L') + ' Z';
+      const ln = (pts, w2, op) => '<path d="M' + pts.map(([x, y]) => m(x, y)).join(' L') + '" stroke="#dff0ff" stroke-width="' + r1(w2 * bs / 300) + '" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="' + op + '"/>';
+      const shape = (pts) => '<path d="' + poly(pts) + '" fill="#bfe0ff" fill-opacity=".16" stroke="#f6f0d8" stroke-width="1.4" stroke-opacity=".75" stroke-linejoin="round"/>';
+      let fig = '';
+      fig += shape([[164, 38], [184, 30], [190, 92], [172, 98]]);   // the quiver
+      for (const [x, y] of [[170, 30], [178, 26], [186, 24]]) fig += ln([[x, y + 8], [x + 2, y - 10]], 1.6, 0.8) + '<path d="M' + m(x + 2, y - 10) + ' l' + r1(-3 * bs / 300) + ' ' + r1(-7 * bs / 300) + ' l' + r1(6 * bs / 300) + ' 0 z" fill="#f6f0d8" opacity=".85"/>';
+      fig += shape([[138, 58], [162, 56], [168, 92], [178, 140], [126, 142], [136, 92]]);   // the tunic
+      fig += shape(Array.from({ length: 14 }, (_, k) => { const a = -Math.PI / 2 + k / 14 * 2 * Math.PI, r = k === 0 ? 26 : 17; return [151 + Math.cos(a) * r * 0.95, 32 + Math.sin(a) * r]; }));   // the hooded head, the hood peaked
+      fig += ln([[140, 66], [118, 76], [94, 82]], 9, 0.28) + ln([[140, 66], [118, 76], [94, 82]], 2, 0.85);   // the bow arm
+      fig += ln([[160, 64], [188, 58], [206, 74]], 9, 0.28) + ln([[160, 64], [188, 58], [206, 74]], 2, 0.85);   // the drawing arm
+      fig += ln([[142, 140], [130, 172], [118, 206]], 10, 0.25) + ln([[142, 140], [130, 172], [118, 206]], 2, 0.8) + ln([[164, 140], [178, 170], [190, 200]], 10, 0.25) + ln([[164, 140], [178, 170], [190, 200]], 2, 0.8);
+      fig += '<path d="M' + m(118, 14) + ' Q' + m(46, 82) + ' ' + m(118, 150) + '" stroke="#ffe9a8" stroke-width="' + r1(4 * bs / 300) + '" fill="none" stroke-linecap="round"/>';   // the bow
+      fig += '<path class="astring drawn" d="M' + m(118, 14) + ' L' + m(206, 74) + ' L' + m(118, 150) + '" stroke="#fff6d8" stroke-width="1.2" fill="none"/>'
+           + '<path class="astring loose" d="M' + m(118, 14) + ' L' + m(118, 150) + '" stroke="#fff6d8" stroke-width="1.2" fill="none"/>'
+           + '<path class="astring drawn" d="M' + m(206, 74) + ' L' + m(30, 80) + '" stroke="#fff6d8" stroke-width="2" fill="none"/><path class="astring drawn" d="M' + m(30, 80) + ' l' + r1(12 * bs / 300) + ' ' + r1(-6 * bs / 300) + ' l0 ' + r1(12 * bs / 300) + ' z" fill="#fff6d8"/>';
+      const g = svg('g', { class: 'afig' });
+      g.innerHTML = fig;
+      screenSvg(back(), 'archerfig').appendChild(g);
+      later(9000, () => g.classList.add('shot'));   // the string snaps straight as the arrow flies
+    }
     caption('The hunter of the sky.', 'whisper pale', 7400, 1800);
     // The arrow flies: a bright shooting star from the bow to a point high over the card...
     const nx = Math.max(60, c.left - Math.min(120, c.left * 0.5)), ny = Math.max(50, c.top * 0.45);
@@ -1397,19 +1440,20 @@ const TIER_FX = {
       glow(back(), c.x, innerHeight, { c: 'rgba(255, 232, 200, .9)', s: Math.max(innerWidth, innerHeight), life: 1600, peak: 0.85 });   // light swells from below
       quake(4, 600);
     });
-    const W = innerWidth, ih = innerHeight;
+    const W = innerWidth, ih = innerHeight, stepArt = ART.storyCloudStep();
     for (const side of [-1, 1]) for (let i = 0; i < 7; i++) {
       const u = i / 6, x = side < 0 ? W * 0.02 + (c.left - W * 0.02 + 20) * u : W * 0.98 - (W * 0.98 - c.right + 20) * u;
       const y = ih * 1.02 + (c.bottom + 30 - ih * 1.02) * u, cw = Math.max(120, Math.min(260, W * 0.16)) * (1 - u * 0.35);
       later(5000 + i * 260 + (side > 0 ? 130 : 0), () => {
         const step = at(fx(back(), 'cloudstep', { '--w': px(cw * 1.3) }), x, y);
-        step.innerHTML = ART.storyClouds(cw * 1.3, cw * 0.6, [[cw * 0.65, cw * 0.4, cw]], '#f2e2c2', '#fffaf0', 0.6);
+        step.innerHTML = stepArt;
+        step.style.zIndex = 10 - i;   // the nearer, lower steps in front of the higher ones
         appear(step, 0, 300, T - 5000 - i * 260 - 300 - 2400 - 2000, 1200);
         bit(back(), x, y - cw * 0.1, { s: 14, c: '#fff6e0', life: 500, g: 12 });
       });
     }
     // Two heralds swoop down to either side of the card and blow their trumpets.
-    const hw = Math.min(W * 0.17, 190), hy = Math.max(hw * 0.15, c.top - hw * 0.55);
+    const hw = Math.min(W * 0.21, 250), hy = Math.max(hw * 0.12, c.top - hw * 0.6);
     const herald = ART.storyHerald(), heralds = [-1, 1].map(side => {
       const el = fx(back(), 'herald' + (side > 0 ? ' flip' : ''), { '--w': px(hw) });
       el.style.opacity = 0;
@@ -1496,7 +1540,7 @@ const TIER_FX = {
     spray(back(), 80, () => ({ x: rand(0, innerWidth), y: innerHeight, dx: rand(-80, 80), dy: -rand(innerHeight * 0.4, innerHeight),
                                s: 4, c: '#ffe08a', life: rand(1600, 3000), delay: rand(0, 3800), g: 10 }));
     // Act 2: a knight strides onto the near hill, shield up, and the castle's beacon is lit.
-    const W = innerWidth, H = innerHeight, kw = Math.min(W * 0.14, 150), kh = kw * 220 / 140;
+    const W = innerWidth, H = innerHeight, kw = Math.min(W * 0.16, 190), kh = kw * 220 / 140;
     const kx = Math.max(8, Math.min(c.left - kw * 1.15, W * 0.2)), ky = H * 0.965 - kh;   // the knight's top-left
     const knight = at(fx(back(), 'sknight', { '--w': px(kw) }), kx, ky);
     knight.style.zIndex = 2;
@@ -1520,8 +1564,8 @@ const TIER_FX = {
       const keys = [
         { t: 0, x: W * 1.05, y: H * 0.14, k: 0.24 },
         { t: 0.35, x: W * 0.72, y: H * 0.1, k: 0.42 },
-        { t: 0.52, x: shieldX + kw * 1.9, y: Math.max(dw * 0.3, shieldY - kh * 0.7), k: 0.8 },
-        { t: 0.74, x: shieldX + kw * 2.1, y: Math.max(dw * 0.3, shieldY - kh * 0.85), k: 0.82 },
+        { t: 0.52, x: shieldX + kw * 0.9, y: Math.max(dw * 0.62 * 0.32, c.top - dw * 0.62 * 0.22), k: 0.62 },   // above the card, so it isn't hidden
+        { t: 0.74, x: shieldX + kw * 1.1, y: Math.max(dw * 0.64 * 0.32, c.top - dw * 0.64 * 0.26), k: 0.64 },
         { t: 1, x: -dw * 1.3, y: -H * 0.2, k: 1.25 },
       ];
       const breathe = (x, y) => {
@@ -1751,7 +1795,7 @@ const TIER_FX = {
         Object.assign(el.style, { left: px(v.x - v.w / 2), top: px(horizon - v.w * 0.62) });
         el.innerHTML = cone;
         appear(el, 0, 1200, T - 6800 - 1200 - 2400, 1200);
-        v.top = [v.x, horizon - v.w * 0.62 + v.w * 0.14];   // the crater
+        v.top = [v.x + v.w * 0.007, horizon - v.w * 0.62 + v.w * 0.147];   // the crater
       }
     });
     // Three bands of sea, the far one first; each slides up into place and keeps rolling.
@@ -1763,6 +1807,16 @@ const TIER_FX = {
         appear(band, 0, 900, T - 7200 - i * 500 - 900 - 1500, 1200);
         quake(3 + i * 2, 500);
       });
+    });
+    // Under the near waves: the sea floor with swaying sea lilies and corals, shafts of light
+    // slanting down through the water, and bubbles rising.
+    later(8400, () => {
+      const fH = H * 0.3, floor = fx(back(), 'seafloor');
+      Object.assign(floor.style, { top: px(H - fH), height: px(fH), zIndex: 2 });
+      floor.innerHTML = ART.storySeaFloor(W, fH);
+      appear(floor, 0, 1200, T - 8400 - 1200 - 2600, 1200, 0.95);
+      for (let k = 0; k < 5; k++) appear(at(fx(back(), 'seashaft', { '--w': px(rand(40, 110)) }), W * (0.1 + k * 0.2) + rand(-40, 40), H * 0.66), 400 + k * 200, 1400, T - 8400 - 4000, 1200, rand(0.4, 0.7)).style.zIndex = 2;
+      spray(back(), 40, () => ({ x: rand(0, W), y: H * rand(0.85, 1), dx: rand(-20, 20), dy: -H * rand(0.15, 0.3), s: rand(4, 9), c: 'rgba(220, 250, 255, .6)', life: rand(2600, 4200), delay: rand(0, 8000), g: 0, cls: 'bubble' }));
     });
     // The volcanoes erupt in turn: lava fountains, glowing smoke, rocks splashing into the sea.
     for (let n = 0; n < 7; n++) later(8600 + n * 1250, () => {
@@ -1779,10 +1833,10 @@ const TIER_FX = {
     const kinds = { ammonite: ART.storyCreature('ammonite'), trilobite: ART.storyCreature('trilobite'), jelly: ART.storyCreature('jelly') };
     for (let i = 0; i < 16; i++) {
       const kind = ['ammonite', 'trilobite', 'jelly', 'ammonite', 'jelly', 'trilobite'][i % 6], dir = i % 2 ? -1 : 1;
-      const size = rand(36, 70) * (kind === 'jelly' ? 1.1 : 1), y0 = H * rand(0.7, 0.95), dur = rand(5200, 7600), bob = rand(6, 16), ph = rand(0, 6);
+      const size = rand(60, 110) * (kind === 'jelly' ? 1.1 : 1), y0 = H * rand(0.72, 0.94), dur = rand(5200, 7600), bob = rand(6, 16), ph = rand(0, 6);
       later(9400 + i * 420, () => {
         const el = fx(back(), 'screature ' + kind + (dir < 0 ? ' left' : ''), { '--s': px(size) });
-        el.style.zIndex = 1;
+        el.style.zIndex = 3;
         el.innerHTML = kinds[kind];
         run(0, dur, t => {
           const x = dir > 0 ? -size + (W + size * 2) * t : W + size - (W + size * 2) * t;
@@ -1851,20 +1905,38 @@ const TIER_FX = {
     // as the sand runs, the tree goes through the seasons: blossom, summer, autumn, winter.
     const W = innerWidth, H = innerHeight;
     const gw = Math.max(80, Math.min(170, c.left - 40, W * 0.16)), gh = gw * 260 / 160, gx = Math.max(gw * 0.55, c.left - gw * 0.75), gy = H * 0.94 - gh;
-    const tw = Math.max(110, Math.min(300, W - c.right - 20, W * 0.26)), th = tw * 240 / 200, tx = Math.min(W - tw * 0.5, c.right + tw * 0.45), ty = H * 0.97 - th;
+    const tw = Math.max(130, Math.min(380, W - c.right - 10, W * 0.3)), th = tw * 240 / 200, tx = Math.min(W - tw * 0.5, c.right + tw * 0.45), ty = H * 0.97 - th;
     const glass = fx(back(), 'tglass', { '--w': px(gw), '--run': ms(8000) });
     Object.assign(glass.style, { left: px(gx - gw / 2), top: px(gy), zIndex: 2 });
     const seasons = ['spring', 'summer', 'autumn', 'winter'], trees = [];
+    // An old garden round them: a broken arch and column stubs in long grass, under a sky that
+    // changes colour with each season.
+    const skies = ['radial-gradient(ellipse at 70% 30%, rgba(255, 190, 220, .55), rgba(150, 190, 240, .35) 60%, transparent)',
+                   'radial-gradient(ellipse at 70% 20%, rgba(255, 230, 140, .6), rgba(120, 190, 240, .35) 60%, transparent)',
+                   'radial-gradient(ellipse at 70% 40%, rgba(255, 140, 60, .55), rgba(140, 60, 40, .35) 60%, transparent)',
+                   'radial-gradient(ellipse at 50% 30%, rgba(210, 225, 255, .5), rgba(90, 110, 150, .4) 60%, transparent)'];
+    const skyEls = skies.map(bg => { const el = fx(back(), 'seasonsky'); el.style.background = bg; el.style.opacity = 0; return el; });
+    const garden = fx(back(), 'sgarden'), gH = H * 0.34;
+    Object.assign(garden.style, { top: px(H - gH), height: px(gH) });
     later(4200, () => {
+      // The broken arch stands clear of the hourglass: beside it if there is room, otherwise big
+      // enough that the hourglass stands inside it, framed by the ruin.
+      const room = gx - gw / 2 - 16, hgTop = gy - (H - gH);
+      const arch = room >= 110 ? { x: Math.max(8, room - Math.min(230, room - 8)), w: Math.min(230, room - 8), top: Math.max(gH * 0.08, hgTop + 30), stub: false }
+                               : { x: gx - gw * 0.95, w: gw * 1.9, top: hgTop - gw * 0.1, stub: false };
+      garden.innerHTML = ART.storyGardenRuin(W, gH, arch);
+      appear(garden, 0, 900, 8800 - 900, 1600, 0.95);
       glass.innerHTML = ART.storyTimeGlass();
       appear(glass, 0, 700, 8800 - 700, 0);
-      seasons.forEach((sn, i) => {
+      // The four trees are built one at a time, a little apart, and painted at once (nearly
+      // invisible), so no season change has to draw a whole tree in the middle of the show.
+      seasons.forEach((sn, i) => later(i * 250, () => {
         const el = fx(back(), 'stree', { '--w': px(tw) });
         Object.assign(el.style, { left: px(tx - tw / 2), top: px(ty), zIndex: 2 });
         el.innerHTML = ART.storySeasonTree(sn);
-        el.style.opacity = 0;
-        trees.push(el);
-      });
+        el.style.opacity = 0.001;
+        trees[i] = el;
+      }));
     });
     later(4800, () => { glass.classList.add('run'); move('agecard 11.6s linear'); });   // the sand runs; the card fades slowly with the years
     const seasonAir = {
@@ -1877,9 +1949,17 @@ const TIER_FX = {
       if (!trees[i]) return;
       trees[i].style.transition = 'opacity ' + ms(700);
       trees[i].style.opacity = 1;
-      if (i) { trees[i - 1].style.transition = 'opacity ' + ms(900); later(200, () => { trees[i - 1].style.opacity = 0; }); }
+      if (i) { const old = trees[i - 1]; old.style.transition = 'opacity ' + ms(900); later(200, () => { old.style.opacity = 0; }); later(1300, () => old.remove()); }   // gone once faded, so it costs nothing
       glow(back(), tx, ty + th * 0.4, { c: ['rgba(255, 190, 220, .6)', 'rgba(255, 240, 140, .55)', 'rgba(255, 150, 60, .55)', 'rgba(200, 225, 255, .55)'][i], s: tw * 2.2, life: 2000, peak: 0.6 });
+      skyEls[i].style.transition = 'opacity ' + ms(800); skyEls[i].style.opacity = 1;
+      if (i) skyEls[i - 1].style.opacity = 0;
+      if (i === 3) later(1800, () => { skyEls[3].style.opacity = 0; });
       sprayIn(back(), 26, 1800, seasonAir[sn], '', 6);
+      if (sn === 'summer') spray(back(), 8, () => ({ x: rand(W * 0.1, W * 0.9), y: rand(H * 0.55, H * 0.85), dx: rand(-160, 160), dy: rand(-120, 40), s: rand(14, 20), c: pick(['#f0a040', '#8ab8f0', '#f070a0']),
+        life: rand(1600, 2000), g: 0, cls: 'butterfly' }));   // butterflies
+      if (sn === 'autumn') for (let k = 0; k < 7; k++) {   // geese flying south in a V
+        const v = Math.abs(k - 3), el = at(fx(back(), 'goose', { '--dx': px(-W * 1.3), '--life': ms(2000) }), W + 40 + v * 28, H * 0.12 + v * 16 * (k < 3 ? -1 : 1) * 0 + v * 14);
+        el.textContent = '\u2228'; }
       caption(['spring', 'summer', 'autumn', 'winter'][i], 'story', 300, 1300);
     }));
     // The last grains fall; the glass trembles, cracks and shatters, and the spilled years catch fire.
@@ -2038,6 +2118,17 @@ const TIER_FX = {
       if (t < 0.96) for (let j = 0; j < 2; j++) bit(back(), cx + rand(-pw * 0.1, pw * 0.1) * p.k + facing * pw * 0.3 * p.k, cy + rand(-10, 10), { s: rand(10, 16) * p.k, c: 'hsl(' + Math.round((t * 900 + j * 30) % 360) + ' 90% 70%)', life: rand(800, 1200), g: 12, s0: 1, s1: 0.3 });
       if (t === 1) {
         horse.classList.add('perched');
+        // If its raised wings would poke off the top of the screen, it settles a little smaller,
+        // shrinking round its hooves so they stay on the card.
+        requestAnimationFrame(() => {
+          const top = Math.min(...[...horse.querySelectorAll('.pwing'), horse].map(el => el.getBoundingClientRect().top));
+          const hoof = c.top + 4, tall = (hoof - top) * 1.12, room = hoof - 10;
+          if (tall > room) {
+            horse.style.transformOrigin = '50% 93%';
+            horse.style.transition = 'transform ' + ms(500) + ' ease-out';
+            horse.style.transform += ' scale(' + Math.max(0.5, room / tall).toFixed(3) + ')';
+          }
+        });
         glow(back(), perch.x + pw / 2, c.top, { c: 'rgba(255, 246, 200, .9)', s: pw * 2, life: 1400, peak: 0.85 });
         ring(back(), perch.x + pw / 2, c.top, { c: '#fff0b8', to: 8, life: 900, w: 3 });
         spray(back(), 30, () => ({ x: perch.x + pw * rand(0.3, 0.8), y: c.top, dx: rand(-160, 160), dy: -rand(40, 200), s: rand(3, 6), c: '#ffe9a8', life: rand(700, 1200), g: 10 }));
@@ -2533,15 +2624,18 @@ const TIER_FX = {
     const leftBox = pageBox(20, 318), rightBox = pageBox(322, 620);
     const perPage = 4, pages = [];
     for (let i = 0; i < below.length; i += perPage) pages.push(below.slice(i, i + perPage));
-    const listing = tiers => tiers.map(t => '<div style="color:' + colorOf(t) + '">' + t + '</div>').join('');
+    // Each entry: a painted wax seal in the tier's colour stamped with its initial, the name in
+    // hand lettering (its first letter illuminated in gold), and a little flourish under it.
+    const listing = (tiers, n) => tiers.map(t => '<div class="cbrow" style="--c:' + colorOf(t) + '"><span class="cbseal">' + t[0] + '</span><span class="cbname"><b>' + t[0] + '</b>' + t.slice(1) + '</span></div>').join('')
+      + (n ? '<div class="cbfolio">~ ' + n + ' ~</div>' : '');
     let book = null, leftText = null, rightText = null;   // in front of the shrunken card, which waits small below
     later(19400, () => {
       book = fx(front(), 'cbook', { '--life': ms(26400 - 19400 + 300) });
       Object.assign(book.style, { left: px(bl), top: px(bt), width: px(bw), height: px(bh) });
       book.innerHTML = ART.storyCosmicBook();
       glow(back(), c.x, c.y, { c: 'rgba(200, 190, 255, .7)', s: bw * 1.3, life: 2000, peak: 0.7 });
-      leftText = Object.assign(fx(front(), 'cbtext', { '--life': ms(26400 - 19900) }), { innerHTML: '<div class="cbtitle">The Book<br>of Everything</div>' });
-      rightText = Object.assign(fx(front(), 'cbtext', { '--life': ms(26400 - 19900) }), { innerHTML: listing(pages[0]) });
+      leftText = Object.assign(fx(front(), 'cbtext', { '--life': ms(26400 - 19900) }), { innerHTML: '<div class="cbtitle"><span class="cbstar">\u2726</span><span><b>T</b>he Book</span><span>of Everything</span><span class="cbrule"></span><small>every roll there ever was</small></div>' });
+      rightText = Object.assign(fx(front(), 'cbtext', { '--life': ms(26400 - 19900) }), { innerHTML: listing(pages[0], 1) });
       Object.assign(leftText.style, leftBox); Object.assign(rightText.style, rightBox);
     });
     scale('the book of everything', 20400, 5600);
@@ -2552,10 +2646,10 @@ const TIER_FX = {
       if (!book) return;
       const leaf = fx(front(), 'cbleaf');
       Object.assign(leaf.style, { left: px(bl + bw * 320 / 640), top: px(bt + bh * 18 / 400), width: px(bw * 300 / 640), height: px(bh * 364 / 400) });
-      leaf.innerHTML = '<div class="front">' + listing(tiers) + '</div><div class="back"></div>';
+      leaf.innerHTML = '<div class="front">' + listing(tiers, i + 1) + '</div><div class="back"></div>';
       leaf.addEventListener('animationend', () => leaf.remove());
-      rightText.innerHTML = i + 1 < pages.length ? listing(pages[i + 1]) : '<div class="cbroll">' + roll.display + '</div>';
-      later(turnGap * 0.55, () => { leftText.innerHTML = listing(tiers); });
+      rightText.innerHTML = i + 1 < pages.length ? listing(pages[i + 1], i + 2) : '<div class="cbroll"><span class="cbseal big">\u221e</span>' + roll.display + '<small>the one in a billion</small></div>';
+      later(turnGap * 0.55, () => { leftText.innerHTML = listing(tiers, i + 1); });
       bit(back(), bl + bw * 0.5, bt + rand(0, bh), { s: 4, c: '#fff3c8', dx: rand(-60, 60), dy: rand(-60, 0), life: 600, g: 8 });
     }));
     // The last page: the roll itself, glowing; the book shines and bursts.
@@ -2579,6 +2673,9 @@ const TIER_FX = {
     const along = u => points[Math.floor((((u % 1) + 1) % 1) * 600)];   // u from 0 to 1 round the loop
     const tierAt = u => all[Math.min(all.length - 1, Math.floor((((u % 1) + 1) % 1) * all.length))];
     later(26400, () => {
+      // The earlier acts' scenes are gone from view by now but would keep animating unseen: clear them.
+      document.querySelectorAll('#fx-back .cosmos-scene, #fx-back .mway, .here-dot, .here-arrow, .mini-gal, .scale-label, .cbtext')
+        .forEach(el => { if (+getComputedStyle(el).opacity < 0.02) el.remove(); });
       glow(back(), c.x, c.y, { c: '#fff', s: Math.max(innerWidth, innerHeight) * 0.9, life: 1800, peak: 0.9 });   // the burst, from behind the card
       quake(12, 1600);
       // Every other point is smooth enough under a thick ribbon, and halves the cost of ~50 animated paths.
@@ -2590,7 +2687,7 @@ const TIER_FX = {
       sign.appendChild(svg('path', { d, class: 'inkline paper', style: 'stroke-width:' + (thick + 12).toFixed(0) + ';--delay:' + ms(200) }));
       sign.appendChild(svg('path', { d, class: 'inkline', style: 'stroke-width:' + (thick + 7).toFixed(0) + ';--delay:' + ms(200) }));
       all.forEach((tier, i) => sign.appendChild(svg('path', { d, pathLength: 1, class: 'band',
-        style: 'stroke:' + colorOf(tier) + ';stroke-width:' + thick + ';stroke-dasharray:' + (seg + 0.003).toFixed(4) + ' 1;stroke-dashoffset:' + (-i * seg).toFixed(4) + ';--delay:' + ms(200 + i * 40) })));
+        style: 'stroke:' + colorOf(tier) + ';stroke-width:' + thick + ';stroke-dasharray:' + (seg + 0.003).toFixed(4) + ' 1;stroke-dashoffset:' + (-i * seg).toFixed(4) + ';opacity:1;animation:none' })));   // all at once with the burst: fading fifty big paths in one by one cost every frame
       sign.appendChild(svg('path', { d, class: 'shine', style: 'stroke-width:' + (thick * 0.18).toFixed(1) + ';--delay:' + ms(2200) }));
       appear(sign, 0, 150, 5400, 600);
       // The moving sweep gets a layer of its own, so the fifty still bands are not repainted every frame.

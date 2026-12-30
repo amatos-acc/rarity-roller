@@ -81,7 +81,7 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 .bit.wisp { border-radius: 50% 50% 40% 40%; filter: blur(6px); box-shadow: none; }
 .bit.drip { border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; height: calc(var(--s) * 1.5); }
 .bit.rock { border-radius: 30% 45% 25% 50%; box-shadow: inset -2px -2px 0 #0005; border: 1.5px solid #221a2e; }
-.bit.puffball { filter: blur(5px); box-shadow: none; }
+.bit.puffball { filter: none; box-shadow: none; background: radial-gradient(circle, var(--c) 30%, transparent 70%); }   /* soft without a costly blur filter */
 .bit.blob { border-radius: 46% 54% 50% 50%; border: 1.5px solid #221a2e; box-shadow: inset -3px -3px 0 #0003, inset 3px 3px 0 #fff4; animation-timing-function: ease-in-out; }
 .bit.cell { background: color-mix(in srgb, var(--c) 25%, transparent); border: 2px solid var(--c); animation-timing-function: ease-in-out; }
 .bit.feather { height: calc(var(--s) * .36); border-radius: 50%; box-shadow: 0 0 6px #fff;
@@ -673,6 +673,9 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 @keyframes dtail { from { transform: rotate(-6deg); } to { transform: rotate(7deg); } }
 .dragon .djaw { transform-box: view-box; transform-origin: 64px 94px; transition: transform .25s ease-out; }
 .dragon.breathing .djaw { transform: rotate(-18deg); }
+.dragon .dleg { transform-box: view-box; animation: dleg .7s ease-in-out infinite alternate; }
+@keyframes dleg { from { transform: rotate(-10deg); } to { transform: rotate(14deg); } }
+.dragon.breathing .dleg { animation-duration: .25s; }
 .dragon .dmouth { opacity: 0; transition: opacity .2s; }
 .dragon.breathing .dmouth { opacity: 1; }
 /* The card catches the dragon's fire. */
@@ -1787,6 +1790,17 @@ svg.infribbon { will-change: opacity; }   /* its own layer: the moving sweep rep
 /* Middle acts of the top tiers. Ethereal: the ghost stag, wisps, the moon's road on the lake. */
 .gstag { left: 0; top: 0; width: var(--w); will-change: transform; }
 .gstag svg { display: block; width: 100%; overflow: visible; }
+.gstag .sleg, .gstag .shead { transform-box: view-box; }
+.gstag.walk .sleg.a { animation: gstagleg .45s ease-in-out infinite alternate; }
+.gstag.walk .sleg.b { animation: gstagleg .45s ease-in-out -.45s infinite alternate-reverse; }
+.gstag.walk .shead { animation: gstaghead .45s ease-in-out infinite alternate; }
+.gstag .shead { animation: gstaglook 3s ease-in-out infinite alternate; }
+@keyframes gstagleg { from { transform: rotate(-17deg); } to { transform: rotate(15deg); } }
+@keyframes gstaghead { from { transform: rotate(-2.5deg); } to { transform: rotate(2deg); } }
+@keyframes gstaglook { 0%, 60% { transform: rotate(0); } 100% { transform: rotate(-6deg); } }
+.lakereeds { width: var(--w); }
+.lakereeds svg { display: block; width: 100%; overflow: visible; }
+.hoofprint { width: 12px; height: 6px; margin: -3px 0 0 -6px; border-radius: 50%; background: radial-gradient(ellipse, #fff6d8, rgba(220, 210, 255, .5) 55%, transparent 75%); }
 .ewisp { left: 0; top: 0; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius: 50%; will-change: transform;
   background: radial-gradient(circle, #fff 0 14%, rgba(255, 246, 216, .9) 24%, rgba(214, 232, 255, .55) 42%, rgba(205, 167, 211, 0) 70%); }
 .moonroad { width: var(--w); height: 2px; border-radius: 3px; background: #fff6d8; animation: moonroad 1.4s ease-in-out var(--d) infinite alternate; }
@@ -1800,6 +1814,16 @@ svg.infribbon { will-change: opacity; }   /* its own layer: the moving sweep rep
 .orrery .oring { transform-origin: 0 0; animation: turn 9s linear infinite; }
 .orrery .oring.r2 { animation-duration: 6s; animation-direction: reverse; }
 .orrery .oring.r3 { animation-duration: 4s; }
+.orrery .oring.r4 { animation-duration: 12s; animation-direction: reverse; }
+.orrery .ogear { animation: turn 5s linear infinite; }
+.orrery .ogear.g2 { animation-direction: reverse; animation-duration: 3.4s; }
+.orrery .ogear.g3 { animation-duration: 4.2s; }
+.archerfig .afig { opacity: 0; animation: afig 1.4s ease-out 6.6s forwards, fade 1s ease-in 13s forwards; }
+@keyframes afig { to { opacity: 1; } }
+.archerfig .afig .astring.loose { display: none; }
+.archerfig .afig.shot .astring.drawn { display: none; }
+.archerfig .afig.shot .astring.loose { display: inline; animation: astring .5s ease-out; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes astring { 0%, 50% { transform: scaleX(3); } 25%, 75% { transform: scaleX(-2); } 100% { transform: none; } }
 .sarrow { left: 0; top: 0; }
 .sarrow svg { display: block; }
 .newstar { width: 70px; transform: translate(-50%, -50%) scale(0); animation: newstar 1.2s cubic-bezier(.3, 1.6, .5, 1) forwards; }
@@ -1812,11 +1836,13 @@ svg.infribbon { will-change: opacity; }   /* its own layer: the moving sweep rep
 .sscarab svg { display: block; width: 100%; overflow: visible; }
 /* Exalted: the cloud stairway and the herald angels. */
 .cloudstep { width: var(--w); transform: translate(-50%, -60%) scale(.2); animation: cloudstep .6s cubic-bezier(.3, 1.6, .5, 1) forwards; }
-.cloudstep svg { display: block; overflow: visible; }
+.cloudstep svg { display: block; width: 100%; overflow: visible; }
 @keyframes cloudstep { to { transform: translate(-50%, -60%) scale(1); } }
-.herald { left: 0; top: 0; width: var(--w); will-change: transform; filter: drop-shadow(0 0 14px rgba(255, 236, 190, .7)); }
+.herald { left: 0; top: 0; width: var(--w); will-change: transform; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255, 236, 190, .45), transparent 70%); }
 .herald svg { display: block; width: 100%; overflow: visible; }
 .herald .horn { transform-box: fill-box; transform-origin: 0% 100%; }
+.herald .hwing { transform-box: view-box; animation: hwing .6s ease-in-out infinite alternate; }
+@keyframes hwing { from { transform: rotate(-8deg); } to { transform: rotate(16deg) scaleY(.9); } }
 .herald.blow .horn { animation: blowhorn .5s ease-in-out 2 alternate; }
 @keyframes blowhorn { to { transform: rotate(-8deg) scale(1.05); } }
 .bit.note { color: var(--c); text-shadow: 1px 1px 0 #221a2e; font-weight: bold; }
@@ -1829,6 +1855,10 @@ svg.infribbon { will-change: opacity; }   /* its own layer: the moving sweep rep
 @keyframes brace { from { transform: translateX(-2px) rotate(-1deg); } to { transform: translateX(1px) rotate(0deg); } }
 .sknight .blade { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .6s cubic-bezier(.3, 1.6, .5, 1); }
 .sknight.raise .blade { transform: rotate(-8deg) translateY(-6%); }
+.sknight .kcape { transform-box: view-box; animation: kcape 1.4s ease-in-out infinite alternate; }
+@keyframes kcape { from { transform: skewX(4deg) scaleX(1); } to { transform: skewX(-6deg) scaleX(1.08); } }
+.sknight .kshield { transform-box: fill-box; transform-origin: 50% 50%; transition: transform .3s ease-out; }
+.sknight.brace .kshield { transform: translateX(4%) rotate(-4deg) scale(1.04); }
 /* Titanic: the tablet rises out of the ground; its names light up; boulders fly. */
 .slab.story.rise { animation: slabrise 2.6s cubic-bezier(.2, .7, .3, 1) forwards, slabfade var(--life) linear forwards; }
 @keyframes slabrise { 0% { opacity: 1; transform: translate(-50%, 60%); } 100% { opacity: 1; transform: translate(-50%, -50%); } }
@@ -1840,6 +1870,15 @@ svg.infribbon { will-change: opacity; }   /* its own layer: the moving sweep rep
 /* Primordial: the first sea, volcano islands and the creatures. */
 .svolcano { width: var(--w); }
 .svolcano svg { display: block; width: 100%; overflow: visible; }
+.svolcano .vsmoke { transform-box: fill-box; transform-origin: 50% 100%; animation: vsmoke 4s ease-in-out infinite alternate; }
+@keyframes vsmoke { from { transform: translateY(4px) scale(.94); } to { transform: translate(-6px, -10px) scale(1.06); } }
+.seafloor { left: 0; right: 0; }
+.seafloor svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.seafloor .lily { transform-box: view-box; animation: sealily 3s ease-in-out infinite alternate; }
+.seafloor .lily:nth-child(odd) { animation-duration: 3.8s; animation-delay: -1s; }
+@keyframes sealily { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.seashaft { width: var(--w); height: 40vh; transform: skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(220, 250, 255, .22) 50%, transparent);
+  -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); }
 .seaband { inset: 0; animation: searise 1.4s cubic-bezier(.2, .8, .3, 1) both; }
 .seaband svg { position: absolute; left: -80px; top: 0; animation: searoll 7s ease-in-out infinite alternate; }
 .seaband.b1 svg { animation-duration: 5.5s; animation-direction: alternate-reverse; }
@@ -1864,17 +1903,30 @@ svg.infribbon { will-change: opacity; }   /* its own layer: the moving sweep rep
 @keyframes sandflow { to { stroke-dashoffset: -11; } }
 .tglass.shake svg { animation: brace .08s linear infinite alternate; }
 .bit.tpetal { border-radius: 80% 0 80% 0; border: 1px solid #221a2e; }
+.seasonsky { inset: 0; }
+.sgarden { left: 0; right: 0; }
+.sgarden svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.bit.butterfly { border-radius: 60% 60% 30% 30%; border: 1px solid #221a2e; animation-timing-function: ease-in-out;
+  background: radial-gradient(circle at 25% 40%, var(--c) 0 38%, transparent 40%), radial-gradient(circle at 75% 40%, var(--c) 0 38%, transparent 40%), linear-gradient(#221a2e, #221a2e) 50% 50% / 2px 80% no-repeat; }
+.goose { left: 0; top: 0; color: #221a2e; font: 700 22px Georgia, serif; animation: goose var(--life) linear forwards; }
+@keyframes goose { to { transform: translate(var(--dx), -40px); } }
 .bit.tleaf { border-radius: 0 80% 0 80%; border: 1.2px solid #221a2e; }
 .bit.gshard { clip-path: polygon(50% 0, 100% 70%, 20% 100%); }
 @keyframes agecard { 0% { opacity: 1; filter: none; } 60% { opacity: .35; filter: sepia(.8) brightness(.8); } 72%, 96% { opacity: 0; } 100% { opacity: 1; } }
 /* Mythic: Pegasus and the laurel wreath. */
-.pegasus { left: 0; top: 0; width: var(--w); transform-origin: 50% 50%; will-change: transform; filter: drop-shadow(0 0 16px rgba(255, 246, 210, .8)); }
+.pegasus { left: 0; top: 0; width: var(--w); transform-origin: 50% 50%; will-change: transform; background: radial-gradient(ellipse 45% 40% at 50% 50%, rgba(255, 246, 210, .4), transparent 70%); }
 .pegasus svg { display: block; width: 100%; overflow: visible; }
 .pegasus .pwing { transform-box: view-box; transform-origin: 150px 84px; animation: pwing .5s ease-in-out infinite alternate; }
 .pegasus .pwing.far { animation-delay: -.08s; }
 @keyframes pwing { from { transform: rotate(-14deg); } to { transform: rotate(26deg) scaleY(.75); } }
 .pegasus.perched .pwing { animation: pwingrest 1.6s ease-in-out infinite alternate; }
 @keyframes pwingrest { from { transform: rotate(-18deg); } to { transform: rotate(-8deg); } }
+.pegasus .pleg { transform-box: view-box; animation: pleg .5s ease-in-out infinite alternate; }
+.pegasus .pleg.h { animation-delay: -.25s; }
+.pegasus .pleg.far { animation-delay: -.12s; }
+@keyframes pleg { from { transform: rotate(-10deg); } to { transform: rotate(14deg); } }
+.pegasus.perched .pleg { animation: none; transform: rotate(-6deg); }
+.pegasus.perched .pleg.h { transform: rotate(38deg); }
 .slaurel { left: 0; top: 0; width: var(--w); filter: drop-shadow(0 0 12px rgba(255, 220, 120, .7)); }
 .slaurel svg { display: block; width: 100%; overflow: visible; }
 /* Transcendent: the world tree and its lanterns. */
@@ -1887,9 +1939,16 @@ svg.infribbon { will-change: opacity; }   /* its own layer: the moving sweep rep
 .tlight { width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; opacity: 0; transform: scale(.2);
   background: radial-gradient(circle, #fff 0 18%, var(--c) 30%, color-mix(in srgb, var(--c) 40%, transparent) 55%, transparent 72%); transition: opacity .5s, transform .5s cubic-bezier(.3, 1.8, .5, 1); }
 .tlight.on { opacity: 1; transform: scale(1); }
+.wtree .wleaf { opacity: 0; animation: wleaf .8s ease-out forwards; animation-delay: var(--d); }
+@keyframes wleaf { to { opacity: 1; } }
+/* Each light hangs as a little paper lantern on a thread. */
+.tlight::before { content: ''; position: absolute; left: 12.5px; top: -10px; width: 1px; height: 13px; background: #221a2e; }
+.tlight::after { content: ''; position: absolute; left: 7px; top: 4px; width: 12px; height: 16px; border-radius: 45%; border: 1.4px solid #221a2e;
+  background: linear-gradient(90deg, transparent 30%, rgba(34, 26, 46, .25) 32% 34%, transparent 36% 64%, rgba(34, 26, 46, .25) 66% 68%, transparent 70%),
+              radial-gradient(circle at 50% 45%, #fff, var(--c) 70%); box-shadow: 0 -2px 0 -0.5px #221a2e, 0 2px 0 -0.5px #221a2e; }
 .tlight.gone { opacity: 0; transform: scale(.2); transition-duration: .2s; }
 /* Infinite: the book of everything. */
-.cbook { animation: cbook var(--life) ease-out forwards; transform-origin: 50% 50%; }
+.cbook { animation: cbook var(--life) ease-out forwards; transform-origin: 50% 50%; will-change: transform; }
 .cbook svg { display: block; width: 100%; height: 100%; overflow: visible; }
 @keyframes cbook { 0% { opacity: 0; transform: scale(.3) rotate(-8deg); } 10% { opacity: 1; transform: scale(1.03) rotate(1deg); } 14%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.3); } }
 .cbtext, .cbleaf .front { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .3em; text-align: center;
@@ -1903,6 +1962,26 @@ svg.infribbon { will-change: opacity; }   /* its own layer: the moving sweep rep
 .cbleaf .back { transform: rotateY(180deg); }
 @keyframes cbleaf { from { transform: perspective(1400px) rotateY(0); } to { transform: perspective(1400px) rotateY(-180deg); } }
 .bit.bpage { border-radius: 2px; border: 1px solid #221a2e; }
+.cbrow { display: flex; align-items: center; gap: .45em; width: 82%; padding-bottom: .12em; border-bottom: 1px solid rgba(168, 116, 42, .35); -webkit-text-stroke: 0; }
+.cbseal { flex: none; width: 1.35em; height: 1.35em; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  font: 700 .62em Georgia, serif; color: #fffaf0; text-shadow: 1px 1px 0 rgba(34, 26, 46, .6); border: 1.5px solid #221a2e;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 55%, #fff) 0 18%, var(--c) 45%, color-mix(in srgb, var(--c) 60%, #221a2e) 100%);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 70%, #221a2e), 1px 2px 0 2px rgba(34, 26, 46, .35); }
+.cbseal.big { width: 1.6em; height: 1.6em; font-size: .9em; --c: #c8962e; margin-bottom: .2em; }
+.cbname { color: color-mix(in srgb, var(--c) 58%, #221a2e); font-style: italic; letter-spacing: .02em; }
+.cbname b { font-style: normal; font-size: 1.3em; color: #b8841e; text-shadow: 1px 1px 0 #6a4a1a; margin-right: .03em; }
+.cbfolio { margin-top: .4em; font: italic 400 .5em Georgia, serif; color: #8a6a3a; -webkit-text-stroke: 0; }
+.cbtext .cbtitle { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.cbtitle b { font-size: 1.8em; line-height: .9; color: #b8841e; text-shadow: 1px 1px 0 #6a4a1a, 0 0 10px rgba(255, 220, 140, .6); font-style: normal; }
+.cbtitle .cbstar { color: #c8962e; font-size: .8em; margin-bottom: .2em; }
+.cbtitle .cbrule { width: 60%; height: 2px; margin: .4em 0 .3em; background: linear-gradient(90deg, transparent, #b8841e, transparent); }
+.cbtitle small, .cbroll small { font: italic 400 .45em Georgia, serif; color: #8a6a3a; }
+.cbtext .cbroll { display: flex; flex-direction: column; align-items: center; gap: .1em; -webkit-text-stroke: 0; }
+.cbleaf > div { background: linear-gradient(90deg, #efe2c0, #fbf3dc 18%, #fbf3dc 82%, #f0e4c4); }
+.cbleaf .back { background: repeating-linear-gradient(transparent 0 24px, rgba(200, 184, 152, .45) 24px 25px), linear-gradient(270deg, #e8d8b0, #fbf3dc 30%); }
+.cbleaf::after { content: ''; position: absolute; inset: 0; border-radius: 4px 12px 12px 4px; pointer-events: none;
+  background: linear-gradient(90deg, rgba(60, 40, 20, .35), transparent 60%); animation: cbleafshade .5s ease-in-out forwards; }
+@keyframes cbleafshade { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 /* Zenith: the sky islands, balloons, the lighthouse beam and the lanterns. */
 .skytown, .skyballoon { left: 0; top: 0; width: var(--w); will-change: transform; }
 .skytown svg, .skyballoon svg { display: block; width: 100%; overflow: visible; }
