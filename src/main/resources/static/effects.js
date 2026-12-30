@@ -180,7 +180,10 @@ function splitTop(text, sep) {
       for (const prop of ['animation', 'transition']) {
         const value = rule.style.getPropertyValue(prop);
         if (value) rule.style.setProperty(prop, slowAnimation(value), rule.style.getPropertyPriority(prop));
-        else for (const part of ['-duration', '-delay']) {   // written as separate properties instead
+        // Written as separate properties instead. An endless loop keeps its speed here too, as
+        // slowAnimation does for one written whole (a flame's frames must stay in step with the
+        // offsets its other rules give them).
+        else if (!(prop === 'animation' && rule.style.getPropertyValue('animation-iteration-count').includes('infinite'))) for (const part of ['-duration', '-delay']) {
           const v = rule.style.getPropertyValue(prop + part);
           if (v) rule.style.setProperty(prop + part, slowAnimation(v));
         }
@@ -1095,10 +1098,12 @@ const TIER_FX = {
     });
   },
 
-  // Ethereal (29 s): not of this world, in four acts (act 4: the aurora and the lanterns). Act 1: the world fades to a pale dusk
-  // and mist rolls through, and the card floats. Act 2: ghostly copies of it drift away.
-  // Act 3: pale ribbons of light wave across the sky; the card dissolves into light, its echoes
-  // rush back from every side, and it forms again with a shockwave: "Not of this world."
+  // Ethereal (29 s): not of this world, in four acts. Act 1: the world fades to a pale dusk by a
+  // lake, mist rolls through, lanterns rise and the card floats. Act 2: a ghostly stag steps out
+  // of the mist and walks the shore while the moon rises and lays a road of light on the water.
+  // Act 3: wisps drift up from the lake, follow the stag, circle the card and rush into it; it
+  // shines out again, "Not of this world.", and the stag turns to light. Act 4: the aurora and
+  // every lantern let go.
   Ethereal(roll) {
     const c = cardCenter(), T = FX_MS.Ethereal, W = innerWidth, H = innerHeight;
     paintSky(['56,48,92', '96,80,136', '32,28,58', '120,104,160'], 0, 900, T - 2000, 1100, 0.97, 32);
@@ -1127,43 +1132,64 @@ const TIER_FX = {
           '--delay': ms(rand(600, T - 11000)) }, ''), rand(0, W), H * rand(0.75, 0.95)).innerHTML = lantern;
     }
     later(1500, () => move('float 7s ease-in-out'));
-    // Act 2: echoes of the card drifting off in different directions.
-    const echo = (cls, dx, dy, delay) => {
-      const el = at(fx(back(), cls + ' story', { '--dx': px(dx), '--dy': px(dy), '--delay': ms(delay) }, roll.display), c.x, c.y);
-      Object.assign(el.style, { width: px(c.width), height: px(c.height) });
-    };
-    [[-1, -0.6], [1, -0.4], [0.2, 0.9]].forEach(([dx, dy], i) => later(4000 + i * 700, () => echo('echo', dx * c.width * 0.7, dy * c.height * 0.9, 0)));
-    spray(back(), 160, () => ({ x: rand(0, innerWidth), y: rand(innerHeight * 0.2, innerHeight), dx: rand(-30, 30),
-                                dy: -rand(100, 300), s: rand(3, 6), c: '#f4efff', life: rand(2600, 4200), delay: rand(2000, T - 4400), g: 10 }));
+    // Act 2: a ghostly stag steps out of the mist and walks slowly along the shore, wisps of
+    // light drifting up from the lake behind it.
+    const sw = Math.min(W * 0.24, 250), shoreY = H * 0.88, stag = fx(back(), 'gstag', { '--w': px(sw) });
+    stag.innerHTML = ART.storyStag();
+    stag.style.opacity = 0;
+    const stopX = Math.max(c.right + 10, W * 0.72) > W - sw * 0.6 ? W - sw * 1.05 : Math.max(c.right + 10, W * 0.72);
+    run(3600, 6400, t => {
+      const e = t < 0.85 ? t / 0.85 : 1, x = -sw + (stopX + sw) * (1 - (1 - e) ** 1.4), step = t < 0.85 ? Math.sin(t * 60) : 0;
+      stag.style.opacity = Math.min(1, t * 6).toFixed(2);
+      stag.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + (shoreY - sw * 0.9 - Math.abs(step) * 3).toFixed(1) + 'px) rotate(' + (step * 1.2).toFixed(2) + 'deg)';
+      if (t < 0.85 && Math.random() < 0.25) bit(back(), x + sw * rand(0.3, 0.75), shoreY - 4, { s: rand(3, 5), c: '#efe6ff', dy: -rand(10, 30), life: rand(700, 1100), g: 8 });
+    });
+    // Its antlers glow as it walks.
+    later(4200, () => { const g2 = glow(back(), 0, 0, { c: 'rgba(255,246,216,.7)', s: sw * 0.9, life: 6200, peak: 0.7 });
+      run(0, 6200, () => { const r = stag.getBoundingClientRect(); at(g2, r.left + r.width * 0.86, r.top + r.height * 0.05); }); });
     caption('...', 'whisper pale', 5200, 2400);
-    // Act 3: the ribbons.
-    later(7600, () => {
-      for (let i = 0; i < 3; i++) fx(back(), 'ribbon story', { '--i': i, '--life': ms(T - 8000) }).innerHTML =
-        ART.storyRibbon(['#b7ffe6', '#cda7d3', '#a8c8ff'][i], ['#f4fffb', '#fbefff', '#eef4ff'][i]);
-      glow(back(), c.x, c.y, { c: '#e8dcff', s: 900, life: T - 7800, peak: 0.6 });
+    // The moon rises over the lake and lays a shimmering road of light across the water.
+    const mX = Math.min(W * 0.2, Math.max(70, c.left * 0.5)), moon = at(fx(back(), 'moon story'), mX, H * 0.17);
+    moon.innerHTML = ART.storyMoon();
+    appear(moon, 4400, 2200, T - 4400 - 2200 - 2600, 1200, 0.9);
+    run(4400, 3000, t => { moon.style.transform = 'translate(-50%, ' + ((1 - backOut(t, 1.1)) * H * 0.25 - 50).toFixed(1) + '%)'; });
+    for (let i = 0; i < 9; i++) {
+      const y = H * 0.9 + i * H * 0.011, w = (30 + i * 20) * rand(0.6, 1.2);
+      appear(at(fx(back(), 'moonroad', { '--w': px(w), '--d': ms(i * 170) }), mX - w / 2 + rand(-14, 14), y), 5600 + i * 80, 1200, T - 5600 - 1200 - 2800, 1000, 0.65 - i * 0.05);
+    }
+    // Wisps rise from the lake, follow the stag, then gather round the card in a ring.
+    const wisps = Array.from({ length: 12 }, () => fx(back(), 'ewisp', { '--s': px(rand(26, 40)) }));
+    const wx = wisps.map(() => rand(W * 0.1, W * 0.9)), ph = wisps.map(() => rand(0, 6)), up = wisps.map(() => rand(0.1, 0.16));
+    wisps.forEach(o => appear(o, 4800, 900, 5000, 400));
+    run(4800, 5400, t => {
+      const r = stag.getBoundingClientRect(), now = t * 5400;
+      wisps.forEach((o, i) => {
+        const rise = Math.min(1, t * 3), fx0 = wx[i], fy0 = shoreY - rise * H * up[i] - 30;   // off the lake...
+        const sx = r.left + r.width * (0.2 + (i % 5) * 0.12) - (i * 18), sy = r.top - 30 - (i % 3) * 26;   // ...behind the stag...
+        const a = (i / wisps.length) * 2 * Math.PI + now / 900, rx = c.width * 0.5 + 60, ry = c.height * 0.5 + 50;   // ...round the card
+        const toStag = Math.min(1, Math.max(0, (t - 0.15) / 0.3)), toCard = Math.min(1, Math.max(0, (t - 0.62) / 0.3));
+        let x = fx0 + (sx - fx0) * toStag, y = fy0 + (sy - fy0) * toStag;
+        x += (c.x + Math.cos(a) * rx - x) * toCard; y += (c.y + Math.sin(a) * ry - y) * toCard;
+        x += Math.sin(now / 400 + ph[i]) * 10; y += Math.cos(now / 500 + ph[i]) * 8;
+        o.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px)';
+      });
     });
-    // The card dissolves into light...
-    later(8700, () => {
-      move('dissolve 2.4s ease-in-out');
-      spray(front(), 140, () => ({ x: c.x + rand(-c.width / 2, c.width / 2), y: c.y + rand(-c.height / 2, c.height / 2),
-                                   dx: rand(-140, 140), dy: -rand(60, 240), s: rand(2, 5), c: pick(['#f4efff', '#cfe8ff', '#e8d0ff']),
-                                   life: rand(900, 1500), delay: rand(0, 500), g: 10 }));
+    // They rush into the card, and it shines out again: "Not of this world."
+    later(10200, () => {
+      wisps.forEach(o => { const r = o.getBoundingClientRect(); bit(back(), r.left, r.top, { s: 8, c: '#f4efff', dx: c.x - r.left, dy: c.y - r.top, life: 450, g: 14, s0: 1, s1: 0.2 }); o.remove(); });
+      gather(front(), 60, c.x, c.y, 0, 500, { c: () => '#f4efff', s: 4, life: 600 });
     });
-    // ...its echoes rush back in from every side...
-    later(9300, () => {
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * 2 * Math.PI + 0.3;
-        echo('echo inward', Math.cos(a) * innerWidth * 0.55, Math.sin(a) * innerHeight * 0.55, i * 60);
-      }
-      gather(front(), 80, c.x, c.y, 0, 700, { c: () => '#f4efff', s: 4, life: 700 });
-    });
-    // ...and it forms again with a shockwave.
-    later(9950, () => {
+    later(10700, () => {
       glow(back(), c.x, c.y, { c: 'rgba(244,239,255,.95)', s: Math.max(c.width, c.height) * 2.2, life: 1400, peak: 0.8 });
       for (const [color, delay] of [['#ffffff', 0], ['#cda7d3', 140], ['#a8c8ff', 280]]) ring(front(), c.x, c.y, { c: color, to: 34, life: 1500, delay, w: 5 });
-      glow(front(), c.x, c.y, { c: '#f4efff', s: 700, life: 1400, peak: 0.8 });
+      move('gleam 1.6s ease-out');
       quake(4, 500);
-      caption('Not of this world.', 'ethereal', 300, 2200);
+      caption('Not of this world.', 'ethereal', 300, 2000);
+      // The stag lifts its head, turns to light and is gone.
+      spray(back(), 70, () => { const r = stag.getBoundingClientRect();
+        return { x: r.left + rand(0, r.width), y: r.top + rand(0, r.height), dx: rand(-40, 40), dy: -rand(60, 200), s: rand(2, 5), c: pick(['#f4efff', '#fff6d8', '#cfe8ff']), life: rand(900, 1500), g: 10 }; });
+      stag.style.transition = 'opacity ' + ms(900) + ' ease-in';
+      stag.style.opacity = 0;
     });
     // Closing act: an aurora unfurls across the sky and every lantern is let go at once.
     later(11700, () => {
@@ -1177,11 +1203,11 @@ const TIER_FX = {
     });
   },
 
-  // Celestial (32.4 s): the heavens, in four acts (act 4: the star whale). Act 1: night falls, hundreds of stars come
-  // out and the Milky Way appears. Act 2: a constellation is drawn around the card, planets
-  // circle it and the moon rises. Act 3: a meteor shower, while a star beside the card swells
-  // into a red giant, shudders, collapses... and goes supernova: a blinding flash, shells of
-  // coloured light, and a glowing nebula left where it was.
+  // Celestial (32.4 s): the heavens, in four acts. Act 1: night falls over an observatory on a
+  // hill, the stars come out and the Milky Way appears. Act 2: a great brass orrery rises behind
+  // the card, its rings turning round a painted sun. Act 3: a star archer is drawn in the sky and
+  // looses an arrow of light; a storm of meteors follows it, and where it strikes a new star is
+  // born in shells of colour and a nebula. Act 4: the star whale.
   Celestial() {
     const c = cardCenter(), T = FX_MS.Celestial, W = innerWidth, H = innerHeight;
     paintSky(['20,30,80', '40,50,110', '8,12,40', '60,40,100'], 0, 900, T - 2000, 1100, 0.96, 36);
@@ -1205,35 +1231,39 @@ const TIER_FX = {
     appear(hill, 0, 1200, T - 2400, 1200);
     const shooter = (cls, angle, delay, len, h, x, y) => at(fx(back(), cls + ' story', { '--angle': angle + 'deg', '--delay': ms(delay) }), x, y).innerHTML = ART.storyShootingStar(len, h);
     for (let i = 0; i < 4; i++) shooter('shooting', rand(-38, -22), 800 + i * 900, 160, 16, rand(W * 0.3, W * 1.1), rand(-20, H * 0.4));
-    // Act 2: the constellation, planets and moon.
-    const lines = screenSvg(back(), 'constellation');
-    const points = Array.from({ length: 8 }, (_, i) => {
-      const a = (i / 8) * 2 * Math.PI + rand(-0.25, 0.25);
-      return [c.x + Math.cos(a) * (c.width / 2 + rand(30, 110)), c.y + Math.sin(a) * (c.height / 2 + rand(30, 90))];
+    // Act 2: a great brass orrery rises behind the card, its rings turning, the sun at its heart.
+    const os = Math.max(Math.min(W, H) * 0.92, Math.hypot(c.width, c.height) * 1.25);
+    const orrery = at(fx(back(), 'orrery', { '--s': px(os), '--life': ms(8400) }), c.x, c.y);
+    later(4400, () => { orrery.innerHTML = ART.storyOrrery(); orrery.classList.add('on'); quake(3, 400); });
+    later(4600, () => glow(back(), c.x, c.y, { c: 'rgba(255,214,120,.6)', s: os * 0.6, life: 7800, peak: 0.55 }));
+    // Act 3: a star archer is drawn in the sky beside the card, bow bent.
+    const bs = Math.min(320, H * 0.46), bx = Math.min(W - bs - 10, Math.max(c.right - bs * 0.25, W * 0.58)), by = Math.max(10, c.top - bs * 0.35);
+    const P = { h: [150, 30], n: [150, 62], s: [152, 116], lh: [104, 82], rh: [206, 74], lf: [118, 206], rf: [190, 200], bt: [92, 14], bb: [92, 150], tip: [30, 80] };
+    const edges = [['h', 'n'], ['n', 's'], ['n', 'lh'], ['n', 'rh'], ['s', 'lf'], ['s', 'rf'], ['bt', 'lh'], ['lh', 'bb'], ['bt', 'rh'], ['rh', 'bb'], ['rh', 'tip']];
+    const X = p2 => bx + P[p2][0] / 300 * bs, Y = p2 => by + P[p2][1] / 300 * bs;
+    const archer = screenSvg(back(), 'constellation archer');
+    edges.forEach(([u, v], i) => archer.appendChild(svg('path', { d: 'M' + X(u) + ' ' + Y(u) + ' L' + X(v) + ' ' + Y(v), pathLength: 1, style: '--delay:' + ms(6200 + i * 180) })));
+    Object.keys(P).forEach((k, i) => archer.appendChild(svg('use', { href: k === 'h' || k === 'tip' ? '#sstar4' : '#sstar', x: X(k) - 12, y: Y(k) - 12, width: 24, height: 24, class: 'cstar', style: '--delay:' + ms(6000 + i * 150) })));
+    caption('The hunter of the sky.', 'whisper pale', 7400, 1800);
+    // The arrow flies: a bright shooting star from the bow to a point high over the card...
+    const nx = Math.max(60, c.left - Math.min(120, c.left * 0.5)), ny = Math.max(50, c.top * 0.45);
+    later(9000, () => {
+      const ang = Math.atan2(ny - Y('tip'), nx - X('tip')), len = Math.hypot(nx - X('tip'), ny - Y('tip'));
+      const arrow = at(fx(back(), 'sarrow'), X('tip'), Y('tip'));
+      arrow.innerHTML = ART.storyShootingStar(200, 26);
+      run(0, 1300, t => { const e = t * t; arrow.style.transform = 'rotate(' + (ang * 180 / Math.PI + 180) + 'deg) translateX(' + (-e * len).toFixed(1) + 'px) translateY(-50%)';
+        arrow.style.transformOrigin = '0 0'; if (t === 1) arrow.remove(); });
     });
-    points.forEach(([x, y], i) => {
-      const [nx, ny] = points[(i + 1) % points.length];
-      lines.appendChild(svg('path', { d: 'M' + x + ' ' + y + ' L' + nx + ' ' + ny, pathLength: 1, style: '--delay:' + ms(4500 + i * 260) }));
-      lines.appendChild(svg('use', { href: '#sstar', x: x - 11, y: y - 11, width: 22, height: 22, class: 'cstar', style: '--delay:' + ms(4400 + i * 260) }));
-    });
-    for (const [r, size, color, speed, delay] of [[c.width * 0.62, 18, '#ffb347', 6, 5200], [c.width * 0.8, 26, '#7fb8ff', 9, 5600],
-                                                  [c.width * 1.0, 14, '#ff6b8a', 12, 6000]]) {
-      const orbit = at(fx(back(), 'porbit story', { '--r': px(r), '--speed': speed + 's', '--delay': ms(delay), '--life': ms(T - delay - 800) }), c.x, c.y);
-      fx(orbit, 'planet', { '--s': px(size), '--c': color });
-    }
-    appear(at(fx(back(), 'moon story'), W * 0.15, H * 0.25), 5000, 2000, T - 8200, 1000).innerHTML = ART.storyMoon();
-    // Act 3: meteors, and the dying star.
-    for (let i = 0; i < 24; i++) shooter('shooting big', rand(-40, -25), 9300 + i * 120 + rand(0, 200), 240, 22, rand(W * 0.3, W * 1.2), rand(-40, H * 0.4));
-    const sx = Math.min(innerWidth - 90, c.right + Math.max(70, (innerWidth - c.right) * 0.4)), sy = Math.max(90, c.top + 20);
-    // The dying star: a painted yellow star that swells, turns into a red giant, then collapses.
-    at(fx(back(), 'dyingstar story'), sx, sy).innerHTML = '<div class="ds">' + ART.storyStar(8, '#ffe27a') + '</div><div class="ds red">' + ART.storyStar(8, '#e8502a') + '</div>';
-    later(12100, () => {
-      glow(back(), sx, sy, { c: 'rgba(255,244,214,.95)', s: Math.max(W, H) * 0.9, life: 1800, peak: 0.9 });
-      glow(front(), sx, sy, { c: '#fff4d6', s: 500, life: 1400, peak: 0.8 });
-      [['#ffffff', 0, 46], ['#ffe07a', 120, 40], ['#ff8a5a', 240, 34], ['#7fe3ff', 380, 28], ['#c58bff', 520, 22]]
-        .forEach(([color, delay, to]) => ring(back(), sx, sy, { c: color, to, life: 1900, delay, w: 7 }));
-      [['#ffffff', 0], ['#ffd27a', 180], ['#7fe3ff', 360], ['#ff8fb8', 540]].forEach(([color, delay]) => firework(sx, sy, color, 70, 260 + delay * 0.5, delay));
-      at(fx(back(), 'nebula', { '--life': ms(T - 12100 - 400) }), sx, sy);
+    // ...and the sky answers with a storm of meteors.
+    for (let i = 0; i < 26; i++) shooter('shooting big', rand(-40, -25), 9500 + i * 100 + rand(0, 200), 240, 22, rand(W * 0.3, W * 1.2), rand(-40, H * 0.4));
+    // Where it strikes, a new star is born: light, shells of colour, a nebula.
+    later(10300, () => {
+      glow(back(), nx, ny, { c: 'rgba(255,244,214,.95)', s: Math.max(W, H) * 0.8, life: 1800, peak: 0.85 });
+      glow(front(), nx, ny, { c: '#fff4d6', s: 360, life: 1300, peak: 0.8 });
+      [['#ffffff', 0, 40], ['#ffe07a', 120, 34], ['#7fe3ff', 260, 28], ['#c58bff', 400, 22]].forEach(([color, delay, to]) => ring(back(), nx, ny, { c: color, to, life: 1800, delay, w: 6 }));
+      [['#ffffff', 0], ['#ffd27a', 200], ['#7fe3ff', 400], ['#ff8fb8', 600]].forEach(([color, delay]) => firework(nx, ny, color, 60, 240 + delay * 0.4, delay));
+      at(fx(back(), 'nebula', { '--life': ms(T - 10300 - 400) }), nx, ny);
+      at(fx(back(), 'newstar'), nx, ny).innerHTML = ART.storyStar(8, '#fff1b8');
       move('gleam 1.6s ease-out');
       quake(7, 800);
     });
@@ -1254,10 +1284,11 @@ const TIER_FX = {
     });
   },
 
-  // Relic (36.4 s): an ancient relic unearthed, in four acts (act 4: the golden mask). Act 1: the ground shakes, sand
-  // pours down, and the card turns to old stone. Act 2: great stone doors grind open behind it,
-  // golden light blazes out, and an ancient frame of glyphs draws itself. Act 3: a storm of gold
-  // dust, the card gleams back to life, and "UNEARTHED".
+  // Relic (36.4 s): an ancient relic unearthed, in four acts. Act 1: a desert at dusk; the
+  // ground shakes, sand pours down and the card turns to old stone. Act 2: great stone doors
+  // close over the desert and grind open onto a tomb hall, pillars marching back to a glowing
+  // door; its torches catch pair by pair, and scarabs scuttle over the floor. Act 3: the far
+  // doorway blazes with gold, gold dust swirls and "UNEARTHED". Act 4: the golden mask.
   Relic() {
     const c = cardCenter(), T = FX_MS.Relic;
     backdrop('radial-gradient(ellipse at 50% 50%, #3a2a12, #0c0803 72%)', 0, 800, T - 2000, 1200, 0.92);
@@ -1282,29 +1313,53 @@ const TIER_FX = {
                                 spin: rand(-200, 200), cls: 'grain' }));
     spray(resultCard(), 60, () => ({ x: rand(0, 100) + '%', y: '0%', dx: rand(-30, 30), dy: rand(120, 300), s: rand(2, 5),
                                      c: '#c8a96a', life: rand(1000, 1800), delay: rand(0, 4000), fall: true, g: 0, s0: 1, cls: 'grain' }));
-    // Act 2.
-    later(4800, () => {
-      for (const side of ['l', 'r']) fx(back(), 'door ' + side, { '--life': ms(T - 5600) }).innerHTML = ART.storyDoor(innerWidth / 2, innerHeight, side === 'r');
-      glow(back(), c.x, c.y, { c: '#ffd88a', s: 1100, life: T - 5800, peak: 0.9, delay: 400 });
-      rays(back(), c.x, c.y, { c: 'rgba(255, 210, 120, .5)', life: T - 5400, delay: 500, spin: 40 });
-      rays(back(), c.x, c.y, { c: 'rgba(255, 240, 190, .35)', size: 2400, life: T - 5600, delay: 700, spin: -30, ray: 3, gap: 11 });
-      glow(back(), c.x, c.y, { c: 'rgba(255, 216, 138, .9)', s: c.width * 2, life: 1400, peak: 0.9 });   // light blazes out from between the doors
-      const frame = svg('svg', { class: 'fx glyph-frame', viewBox: '0 0 ' + (c.width + 40) + ' ' + (c.height + 40) });
-      frame.appendChild(svg('rect', { x: 4, y: 4, width: c.width + 32, height: c.height + 32, rx: 18, pathLength: 1 }));
-      resultCard().appendChild(frame);
-      ['☥', '◬', '⚱', '✶', '☥', '◬', '⚱', '✶', '☥', '◬'].forEach((g, i) => {
-        const onTop = i < 5, t = (i % 5) / 4;
-        bit(resultCard(), (onTop ? 8 + t * 84 : 92 - t * 84) + '%', onTop ? '-10px' : 'calc(100% + 10px)',
-            { s: 18, c: '#ffd88a', delay: 900 + i * 160, life: T - 6600 - i * 160, s0: 0, g: 10, cls: 'bloom' }, g);
-      });
+    // Act 2: great stone doors close over the desert, then grind open onto a tomb hall:
+    // painted pillars marching back to a glowing doorway.
+    const W = innerWidth, H = innerHeight, k = Math.max(W / 1000, H / 700), ox = (W - 1000 * k) / 2, oy = (H - 700 * k) / 2;
+    const hx = x => ox + x * k, hy = y => oy + y * k;
+    let torches = [];
+    later(3000, () => {   // built early, unseen, so the moment the doors come has less to do
+      const hall = fx(back(), 'tombhall'), drawn = ART.storyTombHall();
+      hall.innerHTML = drawn.svg;
+      torches = drawn.torches.slice().reverse();   // the near ones first
+      appear(hall, 1800, 300, T - 4800 - 300 - 1200, 1200);
     });
-    // Act 3.
+    later(4800, () => {
+      for (const side of ['l', 'r']) fx(back(), 'door ' + side, { '--life': ms(T - 5600) }).innerHTML = ART.storyDoor(W / 2, H, side === 'r');
+      glow(back(), c.x, c.y, { c: 'rgba(255, 216, 138, .9)', s: c.width * 2, life: 1400, peak: 0.9, delay: 300 });   // light blazes out from between the doors
+      quake(5, 1200);
+    });
+    // The torches catch, pair by pair, going back into the dark.
+    const put = storyFire(4);
+    for (let i = 0; i < 4; i++) later(6400 + i * 650, () => {
+      for (const [tx, ty, sz] of torches.slice(i * 2, i * 2 + 2)) {
+        const x = hx(tx), y = hy(ty), w = 34 * sz * k;
+        put(back(), x, w, H - y + 2, 0.95, T - 6400 - i * 650 - 1200).style.zIndex = 3;   // above the doorway's rays
+        glow(back(), x, y - w * 0.8, { c: 'rgba(255,170,70,.75)', s: w * 7, life: T - 6400 - i * 650 - 1400, peak: 0.6 });
+        bit(back(), x, y - w, { s: 10, c: '#ffd27a', life: 500, g: 14 });
+      }
+    });
+    // Scarabs scuttle across the floor.
+    const scarab = ART.storyScarab();
+    for (let i = 0; i < 9; i++) later(8600 + i * 260, () => {
+      const el = fx(back(), 'sscarab', { '--s': px(rand(22, 34) * Math.min(1.4, k * 1.2)) });
+      el.innerHTML = scarab;
+      const fromLeft = i % 2 === 0, y0 = H * rand(0.8, 0.97), y1 = H * rand(0.72, 0.95), x0 = fromLeft ? -40 : W + 40, x1 = fromLeft ? W + 40 : -40;
+      const ang = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI + 90;
+      run(0, rand(2600, 3600), t => { const wob = Math.sin(t * 40) * 3;
+        el.style.transform = 'translate(' + (x0 + (x1 - x0) * t).toFixed(1) + 'px, ' + (y0 + (y1 - y0) * t + wob).toFixed(1) + 'px) rotate(' + (ang + wob * 2).toFixed(1) + 'deg)';
+        if (t === 1) el.remove(); });
+    });
+    // The far doorway blazes with gold, and the card gleams back to life.
     later(10000, () => {
+      const dx = hx(500), dy = hy(400);
+      glow(back(), dx, dy, { c: 'rgba(255,224,150,.9)', s: 260 * k, life: T - 10000 - 600, peak: 0.85 });
+      rays(back(), dx, dy, { c: 'rgba(255, 220, 140, .4)', size: Math.max(W, H) * 1.6, life: T - 10000 - 600, spin: 25 });
       move('gleam 2s ease-out, gleam 2s ease-out 2s');
       title('UNEARTHED', 'relic', 600, 4400);
       run(0, 4800, t => {
         if (Math.random() > 0.55) return;
-        const a = t * 10 + rand(0, 2 * Math.PI), d = rand(c.width * 0.6, Math.max(innerWidth, innerHeight) * 0.6);
+        const a = t * 10 + rand(0, 2 * Math.PI), d = rand(c.width * 0.6, Math.max(W, H) * 0.6);
         bit(back(), c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, { s: rand(3, 6), c: pick(['#ffd86b', '#fff2b0', '#e0a92e']),
             dx: -Math.sin(a) * 160, dy: Math.cos(a) * 160, life: 1500, g: 8 });
       });
@@ -1321,10 +1376,12 @@ const TIER_FX = {
     });
   },
 
-  // Exalted (40.8 s): raised on high, in four acts (act 4: the gates of heaven). Act 1: darkness, then a shaft of light comes
-  // down onto the card. Act 2: light rises from below too, the card is lifted, angel wings
-  // unfold behind it and feathers drift down. Act 3: a choir, a halo, "ALL RISE", and golden
-  // light streams up the whole page.
+  // Exalted (40.8 s): raised on high, in four acts. Act 1: darkness, then a shaft of light comes
+  // down onto the card. Act 2: light swells from below and a stairway of clouds builds itself
+  // up to the card from both corners as it is lifted; two herald angels swoop down beside it
+  // and blow their trumpets, notes flying, while painted feathers drift down. Act 3: a rose
+  // window glows behind the card, a halo, "ALL RISE", a last fanfare and golden light streams
+  // up the page. Act 4: the gates of heaven.
   Exalted() {
     const c = cardCenter(), T = FX_MS.Exalted;
     backdrop('radial-gradient(ellipse at 50% 30%, #2a1a10, #050302 72%)', 0, 900, T - 2100, 1200, 0.94);
@@ -1333,20 +1390,49 @@ const TIER_FX = {
     at(fx(back(), 'pillar down', { '--life': ms(T - 1600) }), c.x, null).style.width = px(c.width * 0.8);
     spray(back(), 60, () => ({ x: c.x + rand(-c.width * 0.35, c.width * 0.35), y: rand(0, c.y), dy: rand(20, 80), dx: rand(-10, 10),
                                s: rand(2, 4), c: '#fff2d6', life: rand(2500, 4000), delay: rand(800, 4500), g: 6 }));
-    // Act 2.
+    // Act 2: light swells from below and a stairway of clouds builds itself, step by step, up
+    // from both corners of the page to the card, which is lifted up it.
     later(4800, () => {
-      at(fx(back(), 'pillar up', { '--life': ms(T - 6200) }), c.x, null).style.width = px(c.width * 0.95);
       move('exalt ' + ms(T - 5400) + ' ease-in-out');
       glow(back(), c.x, innerHeight, { c: 'rgba(255, 232, 200, .9)', s: Math.max(innerWidth, innerHeight), life: 1600, peak: 0.85 });   // light swells from below
-      // A bank of cream storybook clouds rises along the bottom, overshooting a little and settling.
-      const W = innerWidth, ih = innerHeight, bank = fx(back(), 'storyclouds');
-      bank.innerHTML = ART.storyClouds(W, ih, Array.from({ length: 9 }, (_, i) => [W * (i / 8) + rand(-40, 40), ih * rand(0.92, 1.04), rand(280, 440)]), '#f2e2c2', '#fffaf0', 0.6);
-      appear(bank, 0, 900, T - 7000, 1200);
-      run(0, 1800, t => { bank.style.transform = 'translateY(' + ((1 - backOut(t, 1.3)) * ih * 0.3).toFixed(1) + 'px)'; });
       quake(4, 600);
     });
+    const W = innerWidth, ih = innerHeight;
+    for (const side of [-1, 1]) for (let i = 0; i < 7; i++) {
+      const u = i / 6, x = side < 0 ? W * 0.02 + (c.left - W * 0.02 + 20) * u : W * 0.98 - (W * 0.98 - c.right + 20) * u;
+      const y = ih * 1.02 + (c.bottom + 30 - ih * 1.02) * u, cw = Math.max(120, Math.min(260, W * 0.16)) * (1 - u * 0.35);
+      later(5000 + i * 260 + (side > 0 ? 130 : 0), () => {
+        const step = at(fx(back(), 'cloudstep', { '--w': px(cw * 1.3) }), x, y);
+        step.innerHTML = ART.storyClouds(cw * 1.3, cw * 0.6, [[cw * 0.65, cw * 0.4, cw]], '#f2e2c2', '#fffaf0', 0.6);
+        appear(step, 0, 300, T - 5000 - i * 260 - 300 - 2400 - 2000, 1200);
+        bit(back(), x, y - cw * 0.1, { s: 14, c: '#fff6e0', life: 500, g: 12 });
+      });
+    }
+    // Two heralds swoop down to either side of the card and blow their trumpets.
+    const hw = Math.min(W * 0.17, 190), hy = Math.max(hw * 0.15, c.top - hw * 0.55);
+    const herald = ART.storyHerald(), heralds = [-1, 1].map(side => {
+      const el = fx(back(), 'herald' + (side > 0 ? ' flip' : ''), { '--w': px(hw) });
+      el.style.opacity = 0;
+      el.style.zIndex = 2;   // in front of the rose window that comes later
+      return { el, side, x: side < 0 ? Math.max(4, c.left - hw * 0.8) : Math.min(W - hw - 4, c.right - hw * 0.2) };
+    });
+    later(6200, () => heralds.forEach(h => { h.el.innerHTML = herald; }));
+    run(6300, T - 6300 - 2600, t => {
+      const now = t * (T - 6300 - 2600), inT = Math.min(1, now / 1400), e = backOut(inT, 1.2), out = t > 0.92 ? (t - 0.92) / 0.08 : 0;
+      heralds.forEach(h => {
+        const x = h.x + h.side * (1 - e) * W * 0.4 + h.side * out * W * 0.3, y = hy - (1 - e) * ih * 0.5 - out * ih * 0.4 + Math.sin(now / 600 + h.side) * 8;
+        h.el.style.opacity = Math.min(1, inT * 2, 1 - out).toFixed(2);
+        h.el.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px)' + (h.side > 0 ? ' scaleX(-1)' : '') + ' rotate(' + (Math.sin(now / 900) * 3).toFixed(1) + 'deg)';
+      });
+    });
+    // Each fanfare: notes spray out of the trumpet bells.
+    for (const when of [7800, 9200, 12400]) later(when, () => heralds.forEach(h => {   // (the last, as "ALL RISE" lands, without notes: the title is busy enough)
+      const r = h.el.getBoundingClientRect(), bx = h.side < 0 ? r.right - 4 : r.left + 4, by = r.top + r.height * 0.14;
+      h.el.classList.remove('blow'); void h.el.offsetWidth; h.el.classList.add('blow');
+      ring(back(), bx, by, { c: '#ffe08a', to: 5, life: 700, w: 3 });
+      if (when < 12000) sprayIn(back(), 8, 400, () => ({ x: bx, y: by, dx: -h.side * rand(80, 220), dy: -rand(20, 140), s: rand(16, 24), c: '#ffd24a', life: rand(1100, 1600), spin: rand(-60, 60), g: 8, cls: 'note' }), () => pick(['♪', '♫', '♩']), 2);
+    }));
     later(6200, () => {
-      wings('', T - 7300, '#e9d3a4', true);
       // Painted feathers drift down, swaying and turning like falling leaves.
       const feather = ART.storyFeather();
       for (let i = 0; i < 14; i++) later(rand(200, T - 14000), () => {
@@ -1359,9 +1445,6 @@ const TIER_FX = {
           if (t === 1) el.remove();
         });
       });
-      spray(back(), 30, () => ({ x: rand(0, innerWidth), y: -20, dx: rand(-120, 120), dy: innerHeight + 40, s: rand(14, 22),
-                                 c: '#fff6e6', spin: rand(-300, 300), life: rand(4000, 6000), delay: rand(400, T - 13000),
-                                 g: 4, s0: 1, cls: 'feather', shape: 'feather' }));
     });
     // Act 3.
     later(11000, () => {
@@ -1392,12 +1475,13 @@ const TIER_FX = {
     });
   },
 
-  // Legendary (45.8 s): the stuff of legends, in five acts (act 5: the sword in the stone). Act 1: rumbling, embers rise.
-  // Act 2: a wall of fire climbs the page: rows of flickering flames, small and hazy far back,
-  // big and blurred up front at the sides, with tongues of fire breaking off and rising.
-  // Act 3: a dragon appears far off over the fire, small and hazy behind the card, swoops in
-  // close and huge, lit from below by the flames, and breathes a stream of fire at the card.
+  // Legendary (45.8 s): the stuff of legends, in five acts. Act 1: a storybook land at night,
+  // a castle on the far hill; rumbling, embers rise. Act 2: a knight strides onto the near hill,
+  // shield up, and the castle's beacon is lit. Act 3: a dragon comes out of the night, small and
+  // hazy far off, swoops on the knight and breathes fire; it breaks on his shield in a spray of
+  // sparks, he holds, raises his sword and it flashes, and the dragon flees over his head.
   // Act 4: a crown drops onto the card, gold flashes, fireworks, and "LEGENDARY" in flames.
+  // Act 5: the sword in the stone.
   Legendary() {
     const c = cardCenter(), T = FX_MS.Legendary;
     backdrop('radial-gradient(ellipse at 50% 70%, #3a0d02, #080100 72%)', 0, 900, T - 2100, 1200, 0.92);
@@ -1411,66 +1495,42 @@ const TIER_FX = {
     quake(3, 3800);
     spray(back(), 80, () => ({ x: rand(0, innerWidth), y: innerHeight, dx: rand(-80, 80), dy: -rand(innerHeight * 0.4, innerHeight),
                                s: 4, c: '#ffe08a', life: rand(1600, 3000), delay: rand(0, 3800), g: 10 }));
-    // Act 2: the fire.
-    later(3800, () => {
-      const L = T - 4600;
-      fx(back(), 'firewall', { '--life': ms(L) });
-      // Firelight swells up from the bottom, behind the card (not a flash over the whole page).
-      glow(back(), innerWidth / 2, innerHeight * 1.05, { c: 'rgba(255, 140, 40, .75)', s: Math.max(innerWidth, innerHeight) * 1.3, life: 1800, peak: 0.85 });
-      quake(5, 800);
-      // One flame: a hand-drawn storybook flame whose three frames flip like a cartoon. A few
-      // are drawn and shared, so the fire costs little to make.
-      const put = storyFire(6);
-      const flame = (layer, x, w, bottom, o) => { const delay = rand(0, 1400); put(layer, x, w, bottom, o, L - delay - rand(0, 1600), delay); };
-      for (let i = 0; i < 18; i++) flame(back(), rand(0, innerWidth), rand(28, 56), innerHeight * rand(0.16, 0.26), 0.5, 3);   // far
-      for (let i = 0; i < 20; i++) flame(back(), rand(-40, innerWidth + 40), rand(66, 128), rand(-40, -10), 0.9, 0);           // near
-      for (let i = 0; i < 8; i++) {                                                                                             // in front
-        const x = i % 2 ? rand(c.right + 30, innerWidth + 80) : rand(-80, c.left - 30);
-        flame(front(), x, rand(130, 200), rand(-140, -90), 0.8, 7);
-      }
-      // Tongues of fire breaking off and rising, and embers.
-      spray(back(), 380, () => ({ x: rand(0, innerWidth), y: innerHeight * rand(0.55, 1), dx: rand(-30, 30), dy: -rand(120, 380),
-                                  s: rand(14, 36), c: pick(['#ffb53b', '#ff7a1a', '#ffd98a']), life: rand(700, 1300),
-                                  delay: rand(0, L - 2000), g: 18, s0: 1, s1: 0.2 }));
-      spray(back(), 160, () => ({ x: rand(0, innerWidth), y: innerHeight * rand(0.5, 1), dx: rand(-60, 60), dy: -rand(innerHeight * 0.3, innerHeight * 0.8),
-                                  s: rand(2, 4), c: '#ffe08a', life: rand(1600, 2800), delay: rand(0, L - 3000), g: 10 }));
+    // Act 2: a knight strides onto the near hill, shield up, and the castle's beacon is lit.
+    const W = innerWidth, H = innerHeight, kw = Math.min(W * 0.14, 150), kh = kw * 220 / 140;
+    const kx = Math.max(8, Math.min(c.left - kw * 1.15, W * 0.2)), ky = H * 0.965 - kh;   // the knight's top-left
+    const knight = at(fx(back(), 'sknight', { '--w': px(kw) }), kx, ky);
+    knight.style.zIndex = 2;
+    later(3600, () => { knight.innerHTML = ART.storyKnight(); knight.classList.add('on'); });
+    later(4200, () => {
+      glow(back(), W * 0.86, H * 0.5, { c: 'rgba(255, 150, 60, .7)', s: Math.min(W, H) * 0.35, life: T - 4200 - 1600, peak: 0.6 });   // the castle's beacon
+      glow(back(), W / 2, H * 1.05, { c: 'rgba(255, 140, 40, .6)', s: Math.max(W, H) * 1.1, life: 2000, peak: 0.6 });
+      quake(4, 600);
     });
-    // Act 3: the dragon.
-    const D = 5800, dw = Math.min(innerWidth * 0.65, 680);
-    later(8000, () => {
+    spray(back(), 120, () => ({ x: rand(0, W), y: H * rand(0.6, 1), dx: rand(-60, 60), dy: -rand(H * 0.3, H * 0.7), s: rand(2, 4), c: '#ffe08a', life: rand(1600, 2800), delay: rand(3800, 13000), g: 10 }));
+    // Act 3: the dragon comes out of the night, swoops on the knight and breathes fire; the fire
+    // breaks on his shield in a spray of sparks.
+    const D = 6000, dw = Math.min(W * 0.55, 600);
+    const shieldX = kx + kw * 38 / 140, shieldY = ky + kh * 105 / 220;
+    later(5800, () => {
       const dragon = fx(back(), 'dragon');
       dragon.innerHTML = ART.storyDragon();
       dragon.style.width = px(dw);
+      dragon.style.zIndex = 3;
       // Where the mouth is and how big the dragon is (k), at moments through the flight.
       const keys = [
-        { t: 0, x: innerWidth * 1.05, y: innerHeight * 0.16, k: 0.26 },
-        { t: 0.35, x: innerWidth * 0.6, y: innerHeight * 0.1, k: 0.42 },
-        { t: 0.58, x: c.right - c.width * 0.1, y: Math.max(dw * 0.32, c.top - 60), k: 1 },
-        { t: 1, x: -dw * 1.6, y: -innerHeight * 0.1, k: 1.45 },
+        { t: 0, x: W * 1.05, y: H * 0.14, k: 0.24 },
+        { t: 0.35, x: W * 0.72, y: H * 0.1, k: 0.42 },
+        { t: 0.52, x: shieldX + kw * 1.9, y: Math.max(dw * 0.3, shieldY - kh * 0.7), k: 0.8 },
+        { t: 0.74, x: shieldX + kw * 2.1, y: Math.max(dw * 0.3, shieldY - kh * 0.85), k: 0.82 },
+        { t: 1, x: -dw * 1.3, y: -H * 0.2, k: 1.25 },
       ];
-      // Fire from the mouth: a short white-hot jet, flames that swell and redden as they go, and
-      // smoke. Few white bits, and deep oranges further out, so the light adds up to fire, not a glare.
       const breathe = (x, y) => {
-        const vx = c.x + rand(-c.width * 0.3, c.width * 0.2) - x, vy = c.top + rand(20, 90) - y;
-        const r = Math.random(), jx = rand(-14, 14), jy = rand(-14, 14);
-        if (r < 0.18) {
-          const f = rand(0.15, 0.35);
-          bit(front(), x, y, { s: rand(6, 10), c: '#ffe7a8', dx: vx * f + jx, dy: vy * f + jy, life: rand(200, 320), g: 8, s0: 0.6, s1: 1.4 });
-        } else if (r < 0.55) {
-          const f = rand(0.45, 0.75);
-          bit(front(), x + jx * 0.3, y + jy * 0.3, { s: rand(12, 20), c: pick(['#ffa53b', '#ff8a2a']), dx: vx * f + jx * 2, dy: vy * f + jy * 2,
-                               life: rand(380, 560), g: 12, s0: 0.4, s1: 2, op: 0.8 });
-        } else if (r < 0.88) {
-          const f = rand(0.85, 1.1);
-          bit(front(), x + jx * 0.5, y + jy * 0.5, { s: rand(18, 30), c: pick(['#e8480c', '#ff5e1a', '#c22a00']), dx: vx * f + jx * 3, dy: vy * f + jy * 3,
-                               life: rand(560, 850), g: 14, s0: 0.3, s1: 2.6, op: 0.75 });
-        } else {
-          const f = rand(1, 1.25);
-          bit(front(), x, y, { s: rand(26, 44), c: 'rgba(60, 30, 18, .5)', dx: vx * f + jx * 4, dy: vy * f - rand(40, 90),
-                               life: rand(800, 1200), g: 0, s0: 0.5, s1: 2.2, cls: 'puffball' });
-        }
+        const vx = shieldX + rand(-10, 20) - x, vy = shieldY + rand(-20, 20) - y, r = Math.random(), jx = rand(-12, 12), jy = rand(-12, 12);
+        if (r < 0.2) bit(back(), x, y, { s: rand(6, 10), c: '#ffe7a8', dx: vx * rand(0.2, 0.4) + jx, dy: vy * rand(0.2, 0.4) + jy, life: rand(200, 320), g: 8, s0: 0.6, s1: 1.4 });
+        else if (r < 0.6) bit(back(), x, y, { s: rand(12, 20), c: pick(['#ffa53b', '#ff8a2a']), dx: vx * rand(0.5, 0.8) + jx * 2, dy: vy * rand(0.5, 0.8) + jy * 2, life: rand(380, 560), g: 12, s0: 0.4, s1: 2, op: 0.8 });
+        else bit(back(), x, y, { s: rand(18, 28), c: pick(['#e8480c', '#ff5e1a', '#c22a00']), dx: vx + jx * 3, dy: vy + jy * 3, life: rand(560, 760), g: 14, s0: 0.3, s1: 2.4, op: 0.75 });
       };
-      let last = performance.now(), owed = 0, near = false, haze = -1;
+      let last = performance.now(), owed = 0, haze = -1;
       run(0, D, t => {
         const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
         last = now;
@@ -1478,26 +1538,33 @@ const TIER_FX = {
         const left = p.x - size * 0.045, top = p.y - size * 0.298 + bob;
         at(dragon, left, top);
         dragon.style.transform = 'scale(' + p.k.toFixed(3) + ')';
-        // Far away it is hazy, dim and a little blurred; it sharpens as it comes close.
-        const level = Math.round(Math.max(0, Math.min(1, (0.75 - p.k) / 0.5)) * 6) / 6;
+        const level = Math.round(Math.max(0, Math.min(1, (0.7 - p.k) / 0.45)) * 6) / 6;   // hazy far off, sharp close up
         if (level !== haze) {
           haze = level;
-          dragon.style.filter = 'blur(' + (level * 6).toFixed(1) + 'px) brightness(' + (1 - level * 0.4).toFixed(2) + ') saturate('
-            + (1 - level * 0.4).toFixed(2) + ') drop-shadow(0 0 26px #ff5e1a)';
+          dragon.style.filter = 'blur(' + (level * 5).toFixed(1) + 'px) brightness(' + (1 - level * 0.4).toFixed(2) + ') drop-shadow(0 0 26px #ff5e1a)';
         }
-        if (!near && t > 0.45) { near = true; front().appendChild(dragon); }   // it passes in front of the card
-        const breathing = t > 0.46 && t < 0.74;
+        const breathing = t > 0.5 && t < 0.76;
         dragon.classList.toggle('breathing', breathing);
-        if (breathing) {
-          owed += dt * 150;
-          for (; owed >= 1; owed--) breathe(left + size * 0.049, top + size * 0.314);
-        }
+        if (breathing) { owed += dt * 140; for (; owed >= 1; owed--) breathe(left + size * 0.049, top + size * 0.314); }
         if (t === 1) dragon.remove();
       });
     });
-    later(8000 + D * 0.46, () => fx(resultCard(), 'fx-clip scorch', { '--life': ms(D * 0.32) }));
-    // Where the fire hits the card, a burst of orange light behind it.
-    later(8000 + D * 0.5, () => { quake(9, 1200); glow(back(), c.x + c.width * 0.15, c.top + 40, { c: 'rgba(255, 122, 26, .8)', s: c.width * 1.3, life: 1100, peak: 0.8 }); });
+    // The fire breaks on the shield: sparks, a hot glow, and the knight holds.
+    later(5800 + D * 0.53, () => {
+      glow(back(), shieldX, shieldY, { c: 'rgba(255, 140, 40, .85)', s: kw * 3.4, life: D * 0.24, peak: 0.85 });
+      knight.classList.add('brace');
+      quake(7, 1200);
+      run(0, D * 0.22, () => { if (Math.random() < 0.6) bit(back(), shieldX + rand(-6, 6), shieldY + rand(-10, 10), { s: rand(3, 6), c: pick(['#ffe08a', '#fff2b0', '#ffb03b']),
+        dx: rand(-160, 60), dy: rand(-160, 80), life: rand(400, 800), g: 10, fall: true, s0: 1 }); });
+    });
+    // He raises his sword and it flashes in the firelight; the dragon flees.
+    later(10600, () => {
+      knight.classList.remove('brace');
+      knight.classList.add('raise');
+      const tx = kx + kw * 111 / 140, ty = ky + kh * -78 / 220;
+      later(400, () => { glow(back(), tx, ty, { c: 'rgba(255, 244, 200, .95)', s: kw * 2.4, life: 1300, peak: 0.95 }); ring(back(), tx, ty, { c: '#fff2c8', to: 10, life: 900, w: 3 });
+        spray(back(), 20, () => { const a = rand(0, 2 * Math.PI), d = rand(30, 120); return { x: tx, y: ty, dx: Math.cos(a) * d, dy: Math.sin(a) * d, s: rand(2, 4), c: '#fff6d8', life: rand(500, 900), g: 10 }; }); });
+    });
     // Act 4: the crown and the fireworks.
     later(13600, () => {
       fx(resultCard(), 'crown', { '--life': ms(T - 14000) }).innerHTML = ART.storyCrown();
@@ -1527,10 +1594,12 @@ const TIER_FX = {
     });
   },
 
-  // Titanic (51.2 s): a giant's work, in five acts (act 5: the titan rises). Act 1: giant footsteps shake the page, each
-  // closer, as a vast shadow falls over it. Act 2: a colossal stone tablet slams down behind the
-  // card: rubble, rings of dust, the ground cracks. Act 3: two great columns rise and lightning
-  // strikes between them. Act 4: "TITANIC" in stone, and the last, biggest quake.
+  // Titanic (51.2 s): a giant's work, in five acts. Act 1: giant footsteps shake the page, each
+  // closer, as a vast shadow falls over it. Act 2: a colossal stone tablet grinds up out of the
+  // ground behind the card, shedding earth, and the titans' names on it light up in gold one by
+  // one, each with a blow. Act 3: the ground splits along its foot, red light welling up; two
+  // great columns rise beside it and unseen titans hurl boulders across the sky. Act 4:
+  // "TITANIC" in stone, and the last, biggest quake. Act 5: the titan rises.
   Titanic() {
     const c = cardCenter(), T = FX_MS.Titanic;
     backdrop('radial-gradient(ellipse at 50% 70%, #2a2216, #050403 72%)', 0, 900, T - 2100, 1200, 0.92);
@@ -1569,26 +1638,36 @@ const TIER_FX = {
     const ground = fx(back(), 'storyhills');
     ground.innerHTML = ART.storyHills(innerWidth, innerHeight, [{ y: bottom + 6, rise: 14, color: '#4a3f30' }]);
     appear(ground, 0, 900, T - 2100, 1200);
+    // Act 2: the tablet rises out of the ground behind the card, grinding, shedding earth.
+    let slab = null;
     later(5900, () => {
-      const slab = at(fx(back(), 'slab story', { '--life': ms(T - 6700) }), c.x, sy);
+      slab = at(fx(back(), 'slab story rise', { '--life': ms(T - 6700) }), c.x, sy);
       Object.assign(slab.style, { width: px(sw), height: px(sh) });
-      slab.innerHTML = ART.storySlab(sw, sh);
-      later(450, () => {
-        quake(16, 1400);
-        flash('#fff1cc', 0.6, 500);
-        for (const delay of [0, 220, 480]) ring(front(), c.x, bottom, { c: '#b9a98a', to: 30, life: 1500, delay });
-        spray(back(), 140, () => ({ x: c.x + rand(-sw / 2, sw / 2), y: bottom, dx: rand(-500, 500), dy: rand(-340, 160),
-                                    s: rand(4, 14), c: '#7d7362', spin: rand(-400, 400), life: rand(900, 1800), fall: true,
-                                    g: 0, s0: 1, cls: 'rock' }));
-        const ground = screenSvg(back(), 'fissure');
-        for (let i = 0; i < 8; i++) {
-          const dir = i % 2 ? 1 : -1, x = c.x + rand(-sw / 3, sw / 3);
-          ground.appendChild(svg('path', { pathLength: 1, style: '--delay:' + ms(rand(0, 300)),
-            d: jagged(x, bottom, x + dir * rand(innerWidth * 0.3, innerWidth * 0.7), bottom + rand(-40, 80), 12, 22).d }));
-        }
-      });
+      slab.innerHTML = ART.storySlab(sw, sh) + ART.storySlabNames(sw, sh);
+      quake(6, 2600);
+      sprayIn(back(), 90, 2400, () => ({ x: c.x + rand(-sw / 2, sw / 2), y: bottom - rand(0, 20), dx: rand(-200, 200), dy: rand(-260, -60), s: rand(4, 12),
+        c: '#6e604a', spin: rand(-400, 400), life: rand(900, 1500), fall: true, g: 0, s0: 1, cls: 'rock' }));
+      spray(back(), 30, () => ({ x: c.x + rand(-sw / 2, sw / 2), y: bottom, dx: rand(-80, 80), dy: -rand(30, 90), s: rand(30, 60), c: 'rgba(150, 135, 110, .4)', life: rand(1600, 2400), delay: rand(0, 1800), g: 0, cls: 'puffball' }));
     });
-    // Act 3: the columns and the lightning.
+    // The titans' names light up in gold, one by one, each with a blow that shakes the page.
+    const names = ['ΚΡΟΝΟΣ', 'ΑΤΛΑΣ', 'ΥΠΕΡΙΩΝ', 'ΩΚΕΑΝΟΣ', 'ΘΕΙΑ', 'ΡΕΑ', 'ΜΝΗΜΟΣΥΝΗ'], line = names.join(' · ');
+    names.forEach((n, i) => later(8600 + i * 420, () => {
+      const lit = slab && slab.querySelectorAll('.tname')[i];
+      if (!lit) return;
+      lit.classList.add('lit');
+      const at0 = line.indexOf(n), mid = (at0 + n.length / 2) / line.length, len = sw - 2 * 16 - 90, nx = c.x - len / 2 + mid * len;
+      for (const ly of [sy - sh / 2 + 16 + 58, sy + sh / 2 - 16 - 40]) glow(back(), nx, ly - 8, { c: 'rgba(255, 207, 90, .8)', s: 90 + n.length * 10, life: 900, peak: 0.8 });
+      quake(3 + i, 260);
+    }));
+    // The ground splits open along the foot of the tablet, red light welling up from below.
+    later(11800, () => {
+      const lava = cracks(back(), 'lava story', c.x, bottom + 4, 12, Math.hypot(innerWidth, innerHeight) * 0.7, 0, 700);
+      for (const path of [...lava.children]) { const edge = path.cloneNode(); edge.classList.add('edge'); lava.insertBefore(edge, path); }
+      for (let i = 0; i < 6; i++) glow(back(), innerWidth * (i + 0.5) / 6, bottom + 10, { c: 'rgba(255, 110, 30, .75)', s: innerWidth / 3, life: T - 11800 - 1500, peak: 0.55, delay: i * 90 });
+      quake(12, 1800);
+      spray(back(), 40, () => ({ x: rand(0, innerWidth), y: bottom + rand(0, 30), dx: rand(-40, 40), dy: -rand(80, 220), s: rand(26, 50), c: 'rgba(120, 110, 100, .45)', life: rand(1600, 2600), delay: rand(0, 2400), g: 0, cls: 'puffball' }));
+    });
+    // Act 3: two great columns rise beside the tablet...
     later(11000, () => {
       const w = Math.max(50, Math.min(140, (innerWidth - sw) / 2 - 30));   // a margin to the screen edge
       for (const side of [-1, 1]) {
@@ -1599,17 +1678,22 @@ const TIER_FX = {
       }
       quake(6, 2200);
     });
-    // Each strike lights up the tablet and the columns.
-    const zap = () => document.querySelectorAll('#fx-back .slab, #fx-back .column').forEach(el => {
-      el.classList.remove('struck'); void el.offsetWidth; el.classList.add('struck');
+    // ...and unseen titans hurl boulders across the sky from beyond the edges of the page.
+    const boulder = ART.storyBoulder();
+    for (let i = 0; i < 9; i++) later(12600 + i * 380 + rand(0, 160), () => {
+      const el = fx(back(), 'sboulder', { '--s': px(rand(50, 110)) }), fromLeft = i % 2 === 0, W = innerWidth, H = innerHeight;
+      el.innerHTML = boulder;
+      const x0 = fromLeft ? -120 : W + 120, x1 = fromLeft ? W + 120 : -120, y0 = H * rand(0.35, 0.7), peak = H * rand(0.02, 0.2), spin = rand(200, 520) * (fromLeft ? 1 : -1);
+      run(0, rand(1800, 2400), t => { const x = x0 + (x1 - x0) * t, y = y0 + (peak - y0) * 4 * t * (1 - t) + (t > 0.5 ? 0 : 0);
+        el.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px) rotate(' + (spin * t).toFixed(1) + 'deg)';
+        if (Math.random() < 0.3) bit(back(), x, y, { s: rand(14, 26), c: 'rgba(150, 135, 110, .35)', life: 700, g: 0, cls: 'puffball' });
+        if (t === 1) el.remove(); });
     });
-    later(13800, () => { strike(); zap(); });
-    later(14700, () => { strike(true); zap(); });
     // Act 4.
     later(16300, () => {
       title('TITANIC', 'stone', 0, 5200);
       quake(22, 2200, 400);
-      flash('#fff1cc', 0.5, 600);
+      glow(back(), c.x, c.y, { c: 'rgba(255, 241, 204, .85)', s: Math.max(sw, sh) * 1.3, life: 900, peak: 0.7 });
       spray(back(), 120, () => ({ x: rand(0, innerWidth), y: -20, dx: rand(-40, 40), dy: innerHeight + 60, s: rand(4, 16),
                                   c: '#6e6555', spin: rand(-300, 300), life: rand(1600, 2800), delay: rand(400, 3800), fall: true,
                                   g: 0, s0: 1, cls: 'rock' }));
@@ -1626,10 +1710,12 @@ const TIER_FX = {
     });
   },
 
-  // Primordial (57.4 s): the dawn of time, in six acts (act 6: the first dawn). Act 1: total darkness and a single point
-  // of light. Act 2: the big bang. Act 3: nebulas bloom and the first stars ignite. Act 4: a
-  // molten world forms behind the card under a hail of meteors, and the ground splits with lava.
-  // Act 5: primordial ooze bubbles up, the first life glows, and "PRIMORDIAL".
+  // Primordial (57.4 s): the dawn of time, in six acts. Act 1: total darkness and a single point
+  // of light. Act 2: the big bang. Act 3: the dust settles into a stormy sky; the first sea rolls
+  // in from below, band after band, and volcano islands erupt on its horizon. Act 4: life in the
+  // ancient sea: ammonites, trilobites and jellyfish swim past; lightning strikes the water and
+  // the first glowing cells appear, then drift up into the card. Act 5: "PRIMORDIAL".
+  // Act 6: the first dawn.
   Primordial() {
     const c = cardCenter(), T = FX_MS.Primordial;
     backdrop('#000', 0, 500, T - 1700, 1200, 0.98);
@@ -1650,74 +1736,85 @@ const TIER_FX = {
                  life: rand(1200, 2600), g: 10, s0: 1, s1: 0.4 };
       });
     });
-    // Act 3: nebulas and the first stars.
-    later(6500, () => {
-      paintSky(['90,40,150', '30,100,140', '150,50,40', '40,50,150', '130,30,100'], 0, 2400, T - 6500 - 3600, 1200, 0.9, 34);   // painted nebulas
-      for (let i = 0; i < 7; i++) {
-        glow(back(), rand(0, innerWidth), rand(0, innerHeight), { c: pick(['#6a2a9e', '#1d6b8a', '#9e3a2a', '#2a3a9e', '#8a1d6b']),
-             s: rand(500, 900), life: T - 8200 - rand(0, 1000), peak: rand(0.45, 0.7), delay: i * 350 });
-      }
-      spray(back(), 220, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), s: rand(1, 3.2), c: '#fff', op: rand(0.4, 1),
-                                  life: T - 7800, delay: rand(0, 4500), g: 5, cls: 'starry' }));
+    // Act 3: the dust of the bang settles into a stormy sky, and the first sea rolls in from
+    // below, wave band after wave band, with volcano islands smoking on the horizon.
+    const W = innerWidth, H = innerHeight, horizon = H * 0.6;
+    later(5600, () => {
+      paintSky(['30,60,90', '70,40,110', '20,80,90', '90,50,60', '40,40,90'], 0, 2000, T - 5600 - 3200, 1200, 0.85, 30);   // a stormy primeval sky
+      spray(back(), 120, () => ({ x: rand(0, W), y: rand(0, horizon), s: rand(1, 3), c: '#fff', op: rand(0.3, 0.9), life: T - 7000, delay: rand(0, 2500), g: 5, cls: 'starry' }));
     });
-    // Act 4: the molten world, meteors and lava. Far meteors pass behind the world, others strike
-    // it and flare where they hit, and a few big ones streak past in front of the card.
-    later(11800, () => {
-      const life = T - 12600, grow = life * 0.45;   // the world reaches full size at 45% of its life
-      const wx = c.x, wy = c.y + c.height * 0.25, R = Math.min(innerWidth, innerHeight) * 0.95 / 2;
-      const world = at(fx(back(), 'world story', { '--life': ms(life) }), wx, wy);
-      world.style.setProperty('--s', px(R * 2));
-      world.innerHTML = ART.storyWorld();
-      // Meteors: an inked rock with a painted tail of fire, mh pixels tall.
-      const meteor = (layer, cls, w, mh, vars) => { const el = fx(layer, 'meteor story ' + cls, { ...vars, '--mh': px(mh) }); el.innerHTML = ART.storyMeteor(w, mh); return el; };
-      const radiusAt = when => R * (0.15 + 0.85 * Math.min(1, when / grow));
-      for (let i = 0; i < 8; i++) {
-        const el = meteor(back(), 'far', 110, 14, { '--angle': rand(-40, -25) + 'deg', '--delay': ms(600 + i * 650 + rand(0, 300)) });
-        back().insertBefore(el, world);
-        at(el, rand(innerWidth * 0.3, innerWidth * 1.1), rand(-40, innerHeight * 0.5));
+    const volcanoes = [[W * 0.14, 0.9], [W * 0.82, 1.15], [W * 0.5, 0.55]].map(([x, k]) => ({ x, w: Math.min(W * 0.3, 360) * k }));
+    later(6800, () => {
+      const cone = ART.storyVolcano();
+      for (const v of volcanoes) {
+        const el = fx(back(), 'svolcano', { '--w': px(v.w) });
+        Object.assign(el.style, { left: px(v.x - v.w / 2), top: px(horizon - v.w * 0.62) });
+        el.innerHTML = cone;
+        appear(el, 0, 1200, T - 6800 - 1200 - 2400, 1200);
+        v.top = [v.x, horizon - v.w * 0.62 + v.w * 0.14];   // the crater
       }
-      for (let i = 0; i < 10; i++) {
-        const delay = 800 + i * 470 + rand(0, 200), r = radiusAt(delay + 300);
-        // Somewhere on the world's face that the card doesn't hide.
-        let tx, ty, tries = 0;
-        do {
-          const a = rand(0, 2 * Math.PI), d = r * Math.sqrt(rand(0.05, 0.85));
-          tx = wx + Math.cos(a) * d; ty = wy + Math.sin(a) * d;
-        } while (++tries < 30 && ((tx > c.left - 20 && tx < c.right + 20 && ty > c.top - 20 && ty < c.bottom + 20)
-                                  || tx < 10 || tx > innerWidth - 10 || ty < 10 || ty > innerHeight - 10));
-        const angle = rand(-40, -25), dist = rand(260, 480), rad = angle * Math.PI / 180;
-        at(meteor(back(), 'hit', 200, 24, { '--angle': angle + 'deg', '--delay': ms(delay), '--dist': px(dist) }),
-           tx + Math.cos(rad) * dist, ty + Math.sin(rad) * dist);
-        later(delay + 640 / FX_SLOW, () => {
-          glow(back(), tx, ty, { c: '#ffe2a0', s: rand(90, 150), life: 900 });
-          ring(back(), tx, ty, { c: '#ffb347', to: 3, life: 800, w: 3 });
-          spray(back(), 14, () => ({ x: tx, y: ty, dx: rand(-70, 70), dy: rand(-80, 30), s: rand(3, 6), c: pick(['#ffe08a', '#ff9f43']),
-                                     life: rand(500, 900), g: 10, fall: true, s0: 1 }));
-          quake(4, 300);
-        });
-      }
-      for (const delay of [1500, 3300, 5000]) {
-        at(meteor(front(), 'near', 480, 46, { '--angle': rand(-38, -28) + 'deg', '--delay': ms(delay) }),
-           rand(innerWidth * 0.7, innerWidth * 1.3), rand(-80, innerHeight * 0.2));
-      }
-      later(2600, () => {
-        // The ground splits: each crack gets an ink line under its glow, like the world's lava.
-        const lava = cracks(back(), 'lava story', c.x, c.y, 18, Math.hypot(innerWidth, innerHeight), 0, 900);
-        for (const path of [...lava.children]) { const edge = path.cloneNode(); edge.classList.add('edge'); lava.insertBefore(edge, path); }
-        quake(9, 2500);
+    });
+    // Three bands of sea, the far one first; each slides up into place and keeps rolling.
+    [[0, '#1e4a5e', 0.6], [1, '#24607a', 0.72], [2, '#2f7a8e', 0.86]].forEach(([i, color, y], _, all) => {
+      later(7200 + i * 500, () => {
+        const band = fx(back(), 'seaband b' + i);
+        band.innerHTML = ART.storyWaves(W + 160, H, H * (y - 0.02) + (i ? 0 : 0), 10 + i * 6, color);
+        if (i === 2) band.style.zIndex = 2;   // the near waves stay in front of the dawn's sun
+        appear(band, 0, 900, T - 7200 - i * 500 - 900 - 1500, 1200);
+        quake(3 + i * 2, 500);
       });
     });
-    // Act 5: ooze, life, and the title.
+    // The volcanoes erupt in turn: lava fountains, glowing smoke, rocks splashing into the sea.
+    for (let n = 0; n < 7; n++) later(8600 + n * 1250, () => {
+      const v = volcanoes[n % 3];
+      if (!v.top) return;
+      const [x, y] = v.top;
+      glow(back(), x, y, { c: 'rgba(255, 120, 30, .8)', s: v.w * 1.4, life: 1400, peak: 0.8 });
+      sprayIn(back(), 26, 500, () => ({ x, y, dx: rand(-v.w * 0.5, v.w * 0.5), dy: -rand(v.w * 0.4, v.w * 1.1), s: rand(4, 10), c: pick(['#ff7a1a', '#ffb03b', '#ffe08a']),
+        life: rand(900, 1500), g: 10, fall: true, s0: 1 }), '', 3);
+      spray(back(), 8, () => ({ x: x + rand(-10, 10), y, dx: rand(-60, 60), dy: -rand(120, 240), s: rand(30, 60), c: 'rgba(80, 70, 80, .5)', life: rand(2200, 3200), delay: rand(0, 600), g: 0, cls: 'puffball' }));
+      quake(4, 500);
+    });
+    // Act 4: life in the ancient sea. Ammonites, trilobites and jellyfish swim past under the waves.
+    const kinds = { ammonite: ART.storyCreature('ammonite'), trilobite: ART.storyCreature('trilobite'), jelly: ART.storyCreature('jelly') };
+    for (let i = 0; i < 16; i++) {
+      const kind = ['ammonite', 'trilobite', 'jelly', 'ammonite', 'jelly', 'trilobite'][i % 6], dir = i % 2 ? -1 : 1;
+      const size = rand(36, 70) * (kind === 'jelly' ? 1.1 : 1), y0 = H * rand(0.7, 0.95), dur = rand(5200, 7600), bob = rand(6, 16), ph = rand(0, 6);
+      later(9400 + i * 420, () => {
+        const el = fx(back(), 'screature ' + kind + (dir < 0 ? ' left' : ''), { '--s': px(size) });
+        el.style.zIndex = 1;
+        el.innerHTML = kinds[kind];
+        run(0, dur, t => {
+          const x = dir > 0 ? -size + (W + size * 2) * t : W + size - (W + size * 2) * t;
+          const y = y0 + Math.sin(t * 9 + ph) * bob - (kind === 'jelly' ? t * H * 0.12 : 0);
+          el.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px)' + (dir < 0 ? ' scaleX(-1)' : '');
+          if (t === 1) el.remove();
+        });
+      });
+    }
+    // Lightning strikes the sea; where it hits, the water glows and the first living cells appear.
+    const seaStrike = (x1, big) => {
+      const y1 = H * rand(0.66, 0.74), bolt = screenSvg(front(), 'bolt story');
+      const main = jagged(x1 + rand(-120, 120), -10, x1, y1, 14, 50);
+      let art = ART.storyBolt(main.points, big ? 24 : 16);
+      for (let i = 0; i < 3; i++) { const [x, y] = main.points[Math.floor(rand(2, main.points.length - 3))]; art += ART.storyBolt(jagged(x, y, x + rand(-140, 140), y + rand(60, 160), 5, 20).points, 8); }
+      bolt.innerHTML = art;
+      bolt.addEventListener('animationend', () => bolt.remove());
+      glow(back(), x1, 0, { c: 'rgba(190, 215, 255, .55)', s: 700, life: 500 });
+      glow(back(), x1, y1, { c: 'rgba(160, 255, 140, .8)', s: 340, life: 2200, peak: 0.85 });
+      ring(back(), x1, y1, { c: '#b8ffd0', to: 6, life: 1100, w: 3 });
+      spray(back(), big ? 30 : 18, () => ({ x: x1 + rand(-40, 40), y: y1 + rand(-10, 30), dx: rand(-120, 120), dy: -rand(40, 200), s: rand(8, 16), c: '#9dff7a', life: rand(2000, 3200), g: 14, cls: 'cell' }));
+      quake(big ? 10 : 6, big ? 800 : 450);
+    };
+    [[11600, 0.24], [13000, 0.7], [14300, 0.4], [15600, 0.86]].forEach(([when, u], i) => later(when, () => seaStrike(W * u, i === 3)));
+    // The glowing cells drift up out of the sea and gather into the card.
+    later(16800, () => {
+      spray(back(), 46, () => { const x = rand(0, W), y = H * rand(0.7, 0.95); return { x, y, dx: c.x + rand(-40, 40) - x, dy: c.y + rand(-30, 30) - y, s: rand(8, 14), c: '#9dff7a',
+        life: rand(1400, 1900), delay: rand(0, 900), g: 14, s0: 1, s1: 0.4, cls: 'cell' }; });
+      later(1700, () => { glow(back(), c.x, c.y, { c: 'rgba(170, 255, 150, .85)', s: Math.max(c.width, c.height) * 1.6, life: 1200, peak: 0.85 }); move('gleam 1.2s ease-out'); });
+    });
+    // Act 5: the title.
     later(18800, () => {
-      // The first shore rises at the bottom: rocks, glowing pools of ooze, domes of life, ferns.
-      const shore = fx(back(), 'storyhills shore');
-      shore.innerHTML = ART.storyShore(innerWidth, innerHeight);
-      appear(shore, 0, 1400, T - 18800 - 1400 - 2900, 1200);
-      spray(back(), 90, () => ({ x: rand(0, innerWidth), y: innerHeight + 30, dx: rand(-50, 50), dy: -rand(innerHeight * 0.5, innerHeight * 1.1),
-                                 s: rand(10, 56), c: pick(['rgba(155, 209, 74, .55)', 'rgba(255, 179, 71, .5)']), life: rand(2200, 4000),
-                                 delay: rand(0, 3500), g: 0, cls: 'blob' }));
-      spray(back(), 60, () => ({ x: rand(0, innerWidth), y: rand(innerHeight * 0.4, innerHeight), dx: rand(-60, 60), dy: -rand(80, 220),
-                                 s: rand(6, 12), c: '#9dff7a', life: rand(2500, 3800), delay: rand(300, 3800), g: 14, cls: 'cell' }));
       title('PRIMORDIAL', 'primordial', 600, 5000);
       caption('the dawn of time', 'divine', 1400, 4000);
       quake(12, 1800, 600);
@@ -1734,11 +1831,13 @@ const TIER_FX = {
     });
   },
 
-  // Immortal (64.6 s): the phoenix, in six acts (act 6: the egg hatches). Act 1: darkness, rising embers, the card glows
-  // with heat. Act 2: it bursts into flame and burns to ash. Act 3: the ash swirls back together
-  // and a heart beats inside it. Act 4: rebirth: a blinding flash, the card returns, and a giant
+  // Immortal (64.6 s): the phoenix, in six acts. Act 1: darkness, rising embers, the card glows
+  // with heat. Act 2: time itself: an hourglass stands beside the card and a tree beside it goes
+  // through the seasons (blossom, summer, autumn, snow) as the sand runs and the card fades with
+  // the years; the last grain falls, the glass shatters and the spilled years catch fire in a
+  // ring round the card. Act 3: in the embers a heart beats. Act 4: rebirth: a flash, the card returns, and a giant
   // phoenix rises out of it, wings wider than the screen, and screams; it shrinks, circles the
-  // card trailing fire and lands on top of it, wings spread. Act 5: "IMMORTAL".
+  // card trailing fire and lands on top of it, wings spread. Act 5: "IMMORTAL". Act 6: the egg hatches.
   Immortal() {
     const c = cardCenter(), T = FX_MS.Immortal;
     backdrop('#060302', 0, 800, T - 2200, 1400, 0.96);
@@ -1748,37 +1847,71 @@ const TIER_FX = {
     spray(back(), 90, () => ({ x: rand(c.left - 140, c.right + 140), y: rand(c.bottom - 20, innerHeight + 20), dx: rand(-40, 40), dy: -rand(160, 420),
                                s: rand(2, 5), c: pick(['#ffb03b', '#ff7a1a', '#ffe08a']), life: rand(1800, 2800), delay: rand(0, 4400), g: 8, s0: 1, s1: 0.3 }));
     move('shiver .07s linear 30 1.6s');
-    // Act 2: ignition, flames, ash. The card fades out under the fire and stays gone until rebirth.
-    later(4800, () => {
-      // It catches fire: a burst of orange light behind the card, and hand-drawn flames climbing it.
-      glow(back(), c.x, c.y, { c: 'rgba(255, 159, 67, .9)', s: c.width * 2.2, life: 1400, peak: 0.9 });
-      const put = storyFire(5);
-      for (let i = 0; i < 16; i++) {
-        const delay = rand(0, 1500), x = c.left + c.width * (i + rand(0.1, 0.9)) / 16;
-        put(front(), x, rand(50, 90), innerHeight - c.bottom - rand(0, 30), 0.95, rand(3800, 5200) - delay, delay);
-      }
-      for (const side of [c.left, c.right]) for (let i = 0; i < 3; i++) {
-        const delay = rand(400, 1800);
-        put(front(), side + rand(-14, 14), rand(40, 70), innerHeight - c.bottom + c.height * (0.25 + i * 0.22), 0.9, rand(3000, 4200) - delay, delay);
-      }
-      quake(9, 1200);
-      move('dimcard 12.5s ease-in-out');
-      spray(front(), 260, i => ({ x: c.x + rand(-c.width * 0.55, c.width * 0.55), y: c.y + rand(-c.height * 0.4, c.height * 0.55), dx: rand(-50, 50),
-                                  dy: -rand(140, 420), s: rand(10, 26), c: pick(['#ff3a1a', '#ff7a1a', '#ffb03b', '#ffe08a']), life: rand(900, 1700),
-                                  delay: rand(0, 3600), g: 16, s0: 1, s1: 0.2, cls: 'wisp', op: i % 2 ? 1 : 0.6 }));
-      later(2600, () => spray(back(), 120, () => {
-        const a = rand(0, 2 * Math.PI), d = rand(120, 420);
-        return { x: c.x + rand(-c.width / 2, c.width / 2), y: c.y + rand(-c.height / 2, c.height / 2), dx: Math.cos(a) * d, dy: Math.sin(a) * d - 80,
-                 s: rand(2, 5), c: pick(['#8a8580', '#6a6560', '#b0a8a0']), life: rand(2400, 3400), delay: rand(0, 1800), g: 0, s0: 1, s1: 0.6 };
-      }));
+    // Act 2: time itself. An hourglass stands to the left of the card and a tree to the right;
+    // as the sand runs, the tree goes through the seasons: blossom, summer, autumn, winter.
+    const W = innerWidth, H = innerHeight;
+    const gw = Math.max(80, Math.min(170, c.left - 40, W * 0.16)), gh = gw * 260 / 160, gx = Math.max(gw * 0.55, c.left - gw * 0.75), gy = H * 0.94 - gh;
+    const tw = Math.max(110, Math.min(300, W - c.right - 20, W * 0.26)), th = tw * 240 / 200, tx = Math.min(W - tw * 0.5, c.right + tw * 0.45), ty = H * 0.97 - th;
+    const glass = fx(back(), 'tglass', { '--w': px(gw), '--run': ms(8000) });
+    Object.assign(glass.style, { left: px(gx - gw / 2), top: px(gy), zIndex: 2 });
+    const seasons = ['spring', 'summer', 'autumn', 'winter'], trees = [];
+    later(4200, () => {
+      glass.innerHTML = ART.storyTimeGlass();
+      appear(glass, 0, 700, 8800 - 700, 0);
+      seasons.forEach((sn, i) => {
+        const el = fx(back(), 'stree', { '--w': px(tw) });
+        Object.assign(el.style, { left: px(tx - tw / 2), top: px(ty), zIndex: 2 });
+        el.innerHTML = ART.storySeasonTree(sn);
+        el.style.opacity = 0;
+        trees.push(el);
+      });
     });
-    // Act 3: the ash returns, and a heartbeat.
-    later(10400, () => {
-      gather(back(), 160, c.x, c.y, 0, 2600, { c: () => pick(['#8a8580', '#b0a8a0', '#ff7a1a', '#ffb03b']), s: rand(3, 6), life: 1700 });
-      for (const [k, at] of [[0, 3000], [1, 3900], [2, 4600], [3, 5150]]) {
-        later(at, () => { glow(back(), c.x, c.y, { c: '#ff5e1a', s: 180 + k * 110, life: 500 }); quake(2 + k * 2, 300); });
-      }
+    later(4800, () => { glass.classList.add('run'); move('agecard 11.6s linear'); });   // the sand runs; the card fades slowly with the years
+    const seasonAir = {
+      spring: () => ({ x: tx + rand(-tw * 0.4, tw * 0.4), y: ty + rand(th * 0.1, th * 0.45), dx: rand(-260, -40), dy: rand(60, 220), s: rand(8, 13), c: pick(['#f4b8d0', '#fbe0ea']), life: rand(2200, 3200), spin: rand(-300, 300), g: 0, cls: 'tpetal' }),
+      summer: () => ({ x: rand(0, W), y: rand(H * 0.4, H), dx: rand(-60, 60), dy: rand(-80, 20), s: rand(4, 7), c: '#fff27a', life: rand(1600, 2600), g: 12, s0: 0.4, s1: 1 }),
+      autumn: () => ({ x: tx + rand(-tw * 0.45, tw * 0.45), y: ty + rand(th * 0.1, th * 0.5), dx: rand(-220, 80), dy: rand(H * 0.2, H * 0.4), s: rand(12, 18), c: pick(['#e07a2a', '#f0b040', '#b84a1a']), life: rand(2400, 3400), spin: rand(-400, 400), g: 0, cls: 'tleaf' }),
+      winter: () => ({ x: rand(0, W), y: -10, dx: rand(-60, 60), dy: H * rand(0.6, 1), s: rand(3, 7), c: '#f4f8ff', life: rand(2600, 3800), g: 4 }),
+    };
+    seasons.forEach((sn, i) => later(4800 + i * 2000, () => {
+      if (!trees[i]) return;
+      trees[i].style.transition = 'opacity ' + ms(700);
+      trees[i].style.opacity = 1;
+      if (i) { trees[i - 1].style.transition = 'opacity ' + ms(900); later(200, () => { trees[i - 1].style.opacity = 0; }); }
+      glow(back(), tx, ty + th * 0.4, { c: ['rgba(255, 190, 220, .6)', 'rgba(255, 240, 140, .55)', 'rgba(255, 150, 60, .55)', 'rgba(200, 225, 255, .55)'][i], s: tw * 2.2, life: 2000, peak: 0.6 });
+      sprayIn(back(), 26, 1800, seasonAir[sn], '', 6);
+      caption(['spring', 'summer', 'autumn', 'winter'][i], 'story', 300, 1300);
+    }));
+    // The last grains fall; the glass trembles, cracks and shatters, and the spilled years catch fire.
+    later(12400, () => glass.classList.add('shake'));
+    later(13000, () => {
+      const gcx = gx, gcy = gy + gh / 2;
+      glass.remove();
+      trees.forEach(t => { t.style.transition = 'opacity ' + ms(1600); t.style.opacity = 0; });
+      glow(back(), gcx, gcy, { c: 'rgba(255, 244, 220, .9)', s: gw * 3, life: 900, peak: 0.9 });
+      ring(back(), gcx, gcy, { c: '#e8f4ff', to: 6, life: 800, w: 3 });
+      spray(back(), 40, () => { const a = rand(0, 2 * Math.PI), d = rand(80, 360);   // glass shards
+        return { x: gcx, y: gcy, dx: Math.cos(a) * d, dy: Math.sin(a) * d, s: rand(5, 12), c: '#dfeefa', life: rand(700, 1200), spin: rand(-600, 600), g: 0, fall: true, s0: 1, cls: 'gshard' }; });
+      spray(back(), 70, () => ({ x: gcx + rand(-gw * 0.3, gw * 0.3), y: gcy, dx: c.x - gcx + rand(-c.width * 0.6, c.width * 0.6), dy: rand(-c.height * 0.6, c.height * 0.4), s: rand(2, 4), c: '#e8b860', life: rand(900, 1400), g: 6, s0: 1, s1: 0.4 }));   // the sand blows to the card
+      quake(9, 900);
+      // A ring of fire springs up around the card where the sand lands, and burns down to embers.
+      later(500, () => {
+        const put = storyFire(5);
+        glow(back(), c.x, c.y, { c: 'rgba(255, 140, 40, .85)', s: c.width * 2.4, life: 2800, peak: 0.85 });
+        for (let i = 0; i < 18; i++) {
+          const a = i / 18 * 2 * Math.PI, delay = i * 30;
+          put(front(), c.x + Math.cos(a) * c.width * 0.6, rand(46, 80), H - (c.y + Math.sin(a) * c.height * 0.62) - 30, 0.92, 2800 - delay, delay);
+        }
+        spray(front(), 120, () => ({ x: c.x + rand(-c.width * 0.6, c.width * 0.6), y: c.y + rand(-c.height * 0.5, c.height * 0.6), dx: rand(-40, 40), dy: -rand(140, 380),
+          s: rand(8, 18), c: pick(['#ff3a1a', '#ff7a1a', '#ffb03b']), life: rand(800, 1400), delay: rand(0, 2200), g: 14, s0: 1, s1: 0.2, cls: 'wisp' }));
+        quake(7, 900);
+      });
     });
+    // Act 3: in the embers, a heart beats, faster and stronger.
+    for (const [k, at] of [[0, 13400], [1, 14300], [2, 15000], [3, 15550]]) {
+      later(at, () => { glow(back(), c.x, c.y, { c: '#ff5e1a', s: 180 + k * 110, life: 500 }); quake(2 + k * 2, 300); });
+    }
+    later(14000, () => gather(back(), 90, c.x, c.y, 0, 1800, { c: () => pick(['#8a8580', '#ff7a1a', '#ffb03b']), s: rand(3, 6), life: 1500 }));
     // Act 4: rebirth.
     later(16200, () => {
       // Rebirth: a blaze of light from the card, behind it, and a smaller one over it.
@@ -1820,9 +1953,10 @@ const TIER_FX = {
   },
   // Mythic (69 s): the gods themselves, in seven acts (act 7: the hand from the clouds).
   //   1. The storm: black sky, driving rain, seven lightning strikes on the card.
-  //   2. Heaven breaks: a beam of light, a halo, a rainbow aurora and a choir.
-  //   3. The pantheon: the zodiac turns, and a light for every tier below spirals into the card.
-  //   4. Ascension: the card rises on wings while fireworks fill the sky.
+  //   2. Heaven breaks: the temple rises on golden clouds, a beam of light, a halo, a choir.
+  //   3. Pegasus sweeps down out of the light, loops round the card trailing a rainbow, and
+  //      alights on top of it, wings raised.
+  //   4. A golden laurel wreath floats down and crowns the card; rainbow rays and fireworks.
   //   5. The title: "MYTHIC", 1 in 50,000,000, confetti and fireworks everywhere.
   //   6. Peace: golden light settles and everything fades.
   Mythic() {
@@ -1868,29 +2002,71 @@ const TIER_FX = {
       spray(back(), 140, () => ({ x: rand(0, innerWidth), y: rand(innerHeight * 0.3, innerHeight + 20), dx: rand(-40, 40),
                                   dy: -rand(200, 500), s: 6, c: '#fff0b8', life: rand(2200, 3800), delay: rand(0, 4500), g: 12 }));
     });
-    // Act 3: the zodiac, and one light for every tier below Mythic, worst first.
-    later(10500, () => {
-      runeCircle('#ffe9a8', Math.min(1300, innerWidth * 2), ZODIAC, 0.9, (T - 11200) / 1000);
-      runeCircle('#ffffff', Math.min(760, innerWidth * 1.2), RUNES, 0.6, (T - 11600) / 1000, 300)
-        .querySelector('svg').style.animation = 'turn 9s linear infinite reverse';
-      const all = [...BAD_TIERS].reverse().concat(TIERS.slice(0, TIERS.indexOf('Mythic')));
-      const gap = 4800 / all.length;   // they all arrive within 4.8 s, however many tiers there are
-      all.forEach((tier, i) => {
-        const a = (i / all.length) * 2 * Math.PI, d = Math.max(innerWidth, innerHeight) * 0.6;
-        bit(back(), c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, { s: 14, c: colorOf(tier), dx: -Math.cos(a) * d, dy: -Math.sin(a) * d,
-            life: 1500, delay: i * gap, s0: 1, s1: 0.2, g: 16, cls: 'inward' });
-        later(i * gap + 1450, () => glow(back(), c.x, c.y, { c: colorOf(tier), s: 260, life: 500 }));
-      });
-      later(4800 + 1500, () => { glow(back(), c.x, c.y, { c: '#fff', s: c.width * 1.8, life: 1000, peak: 0.9 }); move('gleam 1.6s ease-out'); quake(8, 900); });
+    // Act 3: Pegasus. The winged horse of the gods sweeps down out of the light, loops round the
+    // card trailing a rainbow, and alights on top of it, wings raised.
+    const pw = Math.min(W * 0.3, 340), ph = pw * 200 / 300;
+    const perch = { x: Math.min(W - pw - 4, c.right - pw * 0.8), y: c.top + 4 - ph * 0.93 };   // the horse's top-left when perched, hooves on the card's top edge, at its right corner
+    const rx = c.width * 0.5 + pw * 0.45, ry = c.height * 0.5 + ph * 0.35;
+    const keys = [
+      { t: 0, x: W + pw * 0.2, y: ih * 0.02, k: 0.45 },
+      { t: 0.16, x: W * 0.62, y: ih * 0.08, k: 0.6 },
+      { t: 0.3, x: c.x - rx - pw / 2, y: c.y - ph / 2, k: 0.85 },   // down the left side
+      { t: 0.44, x: c.x - pw / 2, y: c.y + ry - ph / 2, k: 1.05 },  // under the card, near and big
+      { t: 0.58, x: c.x + rx - pw / 2, y: c.y - ph / 2, k: 0.9 },   // up the right side
+      { t: 0.76, x: c.x + c.width * 0.25, y: Math.max(-ph * 0.2, c.top - ph * 1.6), k: 0.8 },   // over the top, then down onto the corner
+      { t: 1, x: perch.x, y: perch.y, k: 1 },
+    ];
+    let horse = null;
+    later(10200, () => {
+      horse = fx(back(), 'pegasus', { '--w': px(pw) });
+      horse.innerHTML = ART.storyPegasus();
+      horse.style.zIndex = 3;
+      glow(back(), W, 0, { c: 'rgba(255, 252, 235, .9)', s: Math.max(W, ih) * 0.7, life: 1400, peak: 0.8 });
     });
-    // Act 4: ascension.
-    later(16500, () => {
-      move('exalt 11s ease-in-out');
-      wings('rainbow', T - 17300, '#fff6f0', true);
-      rays(back(), c.x, c.y, { c: 'rgba(255, 255, 255, .35)', size: 2600, life: T - 17200, spin: 60, cls: 'rainbow' });
-      for (let i = 0; i < 9; i++) {
-        firework(rand(innerWidth * 0.1, innerWidth * 0.9), rand(innerHeight * 0.08, innerHeight * 0.45), 'rainbow', 60, 220, 600 + i * 520);
+    let lastX = null, facing = 1;
+    run(10300, 5600, t => {
+      if (!horse) return;
+      const e = t < 0.9 ? t : 0.9 + (1 - (1 - (t - 0.9) / 0.1) ** 2) * 0.1;   // it eases into the landing
+      const p = flight(keys, e), cx = p.x + pw / 2, cy = p.y + ph / 2;
+      if (lastX !== null && Math.abs(p.x - lastX) > 0.6) facing = p.x < lastX ? 1 : -1;   // the drawing faces left
+      if (t > 0.93) facing = 1;   // lands facing left, into the card
+      lastX = p.x;
+      horse.style.transform = 'translate(' + p.x.toFixed(1) + 'px, ' + p.y.toFixed(1) + 'px) scale(' + (p.k * facing).toFixed(3) + ', ' + p.k.toFixed(3) + ')';
+      // In front of the card while it passes below it, behind it otherwise.
+      const under = (e > 0.36 && e < 0.52) || e > 0.95;   // and when it stands on the card
+      if (horse.dataset.under !== String(under)) { horse.dataset.under = under; (under ? front() : back()).appendChild(horse); }
+      if (t < 0.96) for (let j = 0; j < 2; j++) bit(back(), cx + rand(-pw * 0.1, pw * 0.1) * p.k + facing * pw * 0.3 * p.k, cy + rand(-10, 10), { s: rand(10, 16) * p.k, c: 'hsl(' + Math.round((t * 900 + j * 30) % 360) + ' 90% 70%)', life: rand(800, 1200), g: 12, s0: 1, s1: 0.3 });
+      if (t === 1) {
+        horse.classList.add('perched');
+        glow(back(), perch.x + pw / 2, c.top, { c: 'rgba(255, 246, 200, .9)', s: pw * 2, life: 1400, peak: 0.85 });
+        ring(back(), perch.x + pw / 2, c.top, { c: '#fff0b8', to: 8, life: 900, w: 3 });
+        spray(back(), 30, () => ({ x: perch.x + pw * rand(0.3, 0.8), y: c.top, dx: rand(-160, 160), dy: -rand(40, 200), s: rand(3, 6), c: '#ffe9a8', life: rand(700, 1200), g: 10 }));
+        quake(5, 400);
+        move('gleam 1.4s ease-out');
       }
+    });
+    // Act 4: a golden laurel wreath floats down from heaven and crowns the card; fireworks.
+    later(16700, () => {
+      const lw = Math.min(c.width * 0.5, 260), wreath = at(fx(back(), 'slaurel', { '--w': px(lw) }), c.x - c.width * 0.12 - lw / 2, 0);   // left of the horse
+      wreath.innerHTML = ART.storyLaurel();
+      wreath.style.zIndex = 3;
+      const y1 = c.top - 28 - lw * 130 / 200 * 0.85;   // above the card as it rises
+      run(0, 2200, t => { const e = 1 - (1 - t) ** 3; wreath.style.transform = 'translateY(' + (-lw + (y1 + lw) * e).toFixed(1) + 'px) rotate(' + (Math.sin(t * 8) * 6 * (1 - t)).toFixed(1) + 'deg)'; });
+      appear(wreath, 0, 600, T - 16700 - 600 - 9000, 1200);
+      later(2200, () => {
+        glow(back(), c.x, c.top, { c: 'rgba(255, 220, 120, .95)', s: c.width * 1.6, life: 1600, peak: 0.9 });
+        rays(back(), c.x, c.y, { c: 'rgba(255, 255, 255, .35)', size: 2600, life: T - 19000, spin: 60, cls: 'rainbow' });
+        move('exalt 9s ease-in-out');
+        quake(8, 800);
+      });
+      for (let i = 0; i < 7; i++) firework(rand(innerWidth * 0.1, innerWidth * 0.9), rand(innerHeight * 0.08, innerHeight * 0.45), 'rainbow', 60, 220, 2600 + i * 360);
+    });
+    // The horse takes off again as the title comes, over the card and away up to the left.
+    later(21300, () => {
+      if (!horse) return;
+      horse.classList.remove('perched');
+      run(0, 2600, t => { const e = t * t; horse.style.transform = 'translate(' + (perch.x - e * (perch.x + pw * 1.6)).toFixed(1) + 'px, ' + (perch.y - e * (perch.y + ph * 1.5)).toFixed(1) + 'px) scale(' + (1 - e * 0.5).toFixed(3) + ')';
+        if (t === 1) horse.remove(); });
     });
     // Act 5: the title.
     later(21500, () => {
@@ -1925,10 +2101,13 @@ const TIER_FX = {
     });
   },
 
-  // Transcendent (77.6 s): beyond, in six acts (act 6: the portal). Act 1: stillness, deep indigo, and everything
-  // starts to float upwards. Act 2: sacred geometry draws itself around the card. Act 3: a
-  // tesseract, a four-dimensional cube, turns through itself. Act 4: every tier below rises past
-  // the card as a stream of light, and the card lifts. Act 5: white light, "TRANSCENDENT".
+  // Transcendent (77.6 s): beyond, in six acts. Act 1: stillness, deep indigo, and everything
+  // starts to float upwards: great islands drift up past the card. Act 2: roots of light spread
+  // under the card and a world tree grows up from behind it, bough by bough. Act 3: a light opens
+  // at every bough tip, one for each tier below, worst first, until the crown glows like a tree
+  // of lanterns; luminous leaves drift down. Act 4: the lights let go and stream into the card,
+  // the tree blossoms white and the card lifts. Act 5: white light, "TRANSCENDENT".
+  // Act 6: the portal.
   Transcendent() {
     const c = cardCenter(), T = FX_MS.Transcendent;
     // Big enough that the geometry's outer rings (and the tesseract) reach well past the card.
@@ -1961,69 +2140,54 @@ const TIER_FX = {
         isle.style.transform = 'translateY(' + (-t * (innerHeight + h * 0.9)).toFixed(1) + 'px) rotate(' + (Math.sin(t * 3 + turn) * 3).toFixed(2) + 'deg)';
       });
     }));
-    // Act 2: sacred geometry.
+    // Act 2: the world tree. Roots of light spread under the card, and a great tree grows up from
+    // behind it, bough by bough, its crown spreading high above the floating islands.
+    const H = innerHeight, all = [...BAD_TIERS].reverse().concat(TIERS.slice(0, TIERS.indexOf('Transcendent')));
+    // Wide enough that its crown spreads well out past the card on both sides (the drawing is stretched to fit).
+    const trh = H * 1.02, trw = Math.max(trh * 600 / 700, Math.min(innerWidth * 1.02, c.width * 2.4)), trl = c.x - trw / 2, trt = H + 8 - trh;
+    let tree = null, lights = [];
     later(4600, () => {
-      const geo = at(fx(back(), 'sacred', { '--life': ms(T - 6600) }), c.x, c.y);
-      geo.style.setProperty('--s', px(size));
-      const r = 22, circles = [[0, 0]];
-      for (let k = 0; k < 6; k++) {
-        const a = k * Math.PI / 3;
-        circles.push([Math.cos(a) * r, Math.sin(a) * r]);
-        circles.push([Math.cos(a) * r * 2, Math.sin(a) * r * 2]);
-        circles.push([Math.cos(a + Math.PI / 6) * r * Math.sqrt(3), Math.sin(a + Math.PI / 6) * r * Math.sqrt(3)]);
-      }
-      const hex = turn => [0, 1, 2].map(k => {
-        const a = turn + k * 2 * Math.PI / 3;
-        return (Math.cos(a) * 66).toFixed(1) + ',' + (Math.sin(a) * 66).toFixed(1);
-      }).join(' ');
-      // Drawn by hand: each circle is a slightly wobbly loop (a brush path), not a perfect circle.
-      const loop = (x, y, rad, d) => '<path pathLength="1" d="' + brush(Array.from({ length: 20 }, (_, k) => [x + Math.cos(k / 20 * 2 * Math.PI) * rad, y + Math.sin(k / 20 * 2 * Math.PI) * rad]), 0.7)
-        + '" style="--d:' + ms(d) + '"/>';
-      geo.innerHTML = '<svg viewBox="-100 -100 200 200"><g>'
-          + circles.map(([x, y], i) => loop(x, y, r, i * 110)).join('')
-          + loop(0, 0, 66, 2400) + loop(0, 0, 70, 2600)
-          + '<polygon pathLength="1" points="' + hex(-Math.PI / 2) + '" style="--d:' + ms(2900) + '"/>'
-          + '<polygon pathLength="1" points="' + hex(Math.PI / 2) + '" style="--d:' + ms(3100) + '"/></g></svg>';
-    });
-    // Act 3: the tesseract. Its 16 corners turn in two planes at once (x-w and y-z), then are
-    // projected from four dimensions to three, and from three to the screen.
-    later(10600, () => {
-      const cube = screenSvg(back(), 'tesseract story'), R = size * 0.3;
-      const corners = [];
-      for (let i = 0; i < 16; i++) corners.push([0, 1, 2, 3].map(b => (i >> b & 1) ? 1 : -1));
-      const edges = [];
-      for (let i = 0; i < 16; i++) for (let b = 0; b < 4; b++) if (!(i >> b & 1)) edges.push([i, i | 1 << b]);
-      // Each edge is an ink line with a thin glowing line on top, like a drawing lit from within.
-      // The glow is a wide faint line, not a filter: a filter on every line costs half the frames.
-      const lines = edges.map(() => [cube.appendChild(svg('line', { class: 'edge' })), cube.appendChild(svg('line', { class: 'halo' })), cube.appendChild(svg('line'))]);
-      appear(cube, 0, 1200, 9600, 1400);
-      run(0, 12200, t => {
-        const a = t * 2.4 * Math.PI, b = t * 1.3 * Math.PI;
-        const p = corners.map(([x, y, z, w]) => {
-          [x, w] = [x * Math.cos(a) - w * Math.sin(a), x * Math.sin(a) + w * Math.cos(a)];
-          [y, z] = [y * Math.cos(b) - z * Math.sin(b), y * Math.sin(b) + z * Math.cos(b)];
-          const k4 = 2.6 / (3.2 - w), k3 = 3.4 / (4.4 - z * k4);
-          return [c.x + x * k4 * k3 * R, c.y + y * k4 * k3 * R];
-        });
-        lines.forEach((pair, i) => {
-          const [u, v] = edges[i];
-          for (const ln of pair) {
-            ln.setAttribute('x1', p[u][0].toFixed(1)); ln.setAttribute('y1', p[u][1].toFixed(1));
-            ln.setAttribute('x2', p[v][0].toFixed(1)); ln.setAttribute('y2', p[v][1].toFixed(1));
-          }
-        });
+      const drawn = ART.storyWorldTree();
+      tree = fx(back(), 'wtree', { '--w': px(trw) });
+      Object.assign(tree.style, { left: px(trl), top: px(trt), height: px(trh) });
+      tree.innerHTML = drawn.svg.replace('<svg ', '<svg preserveAspectRatio="none" ').replace(/--d:(\d+)ms/g, (_, n) => '--d:' + ms(+n));   // its boughs grow in on the effect's slowed clock
+      appear(tree, 0, 400, 31200 - 4600 - 400, 1400);
+      glow(back(), c.x, H, { c: 'rgba(170, 225, 255, .75)', s: Math.max(innerWidth, H) * 0.9, life: 2400, peak: 0.7 });
+      quake(5, 1600);
+      // The bough tips, in the order they grow; each will hang a light of one tier.
+      const tips = drawn.tips.slice().sort((a, b) => a[2] - b[2]);
+      lights = tips.map(([x, y, d], i) => {
+        const el = fx(tree, 'tlight', { '--c': colorOf(all[Math.floor(i * all.length / tips.length)]) });
+        Object.assign(el.style, { left: (x / 6).toFixed(2) + '%', top: (y / 7).toFixed(2) + '%' });
+        return { el, d };
       });
     });
-    // Act 4: every tier below rises past the card, worst first, and the card lifts.
-    later(22000, () => {
-      const all = [...BAD_TIERS].reverse().concat(TIERS.slice(0, TIERS.indexOf('Transcendent')));
-      const gap = 3600 / all.length;
-      all.forEach((tier, i) => {
-        const x = innerWidth * (0.06 + 0.88 * ((i * 0.618) % 1));
-        bit(back(), x, innerHeight + 20, { s: 12, c: colorOf(tier), dy: -innerHeight - 60, life: 1800, delay: i * gap, g: 18, s0: 1, s1: 0.5 });
-      });
+    // Act 3: the lights. At every bough tip a light opens, one for each tier below, worst first,
+    // until the whole crown glows like a tree of lanterns; luminous leaves drift down.
+    later(7000, () => lights.forEach(({ el }, i) => later(i * 120, () => el.classList.add('on'))));
+    later(9000, () => {
+      sprayIn(back(), 50, 9000, () => ({ x: trl + trw * rand(0.1, 0.9), y: trt + trh * rand(0.05, 0.45), dx: rand(-140, 140), dy: rand(H * 0.3, H * 0.6), s: rand(8, 13),
+        c: pick(['#c8f0ff', '#e8d8ff', '#fff3c8']), life: rand(3200, 4600), spin: rand(-300, 300), g: 10, cls: 'tleaf' }), '', 12);
+      tree && tree.classList.add('sway');
+    });
+    // Act 4: the lights let go, worst first, and spiral down round the trunk into the card; the
+    // tree blossoms white; the card lifts.
+    later(15200, () => {
+      const gap = 4200 / Math.max(1, lights.length);
+      lights.forEach(({ el }, i) => later(i * gap, () => {
+        const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, col = el.style.getPropertyValue('--c');
+        el.classList.add('gone');
+        bit(back(), x, y, { s: 14, c: col, dx: c.x + rand(-30, 30) - x, dy: c.y + rand(-20, 20) - y, life: 1500, g: 16, s0: 1, s1: 0.3, cls: 'inward' });
+        later(1450, () => glow(back(), c.x, c.y, { c: col, s: 240, life: 500 }));
+      }));
+      later(4200 + 1500, () => { glow(back(), c.x, c.y, { c: '#fff', s: c.width * 1.8, life: 1000, peak: 0.9 }); move('gleam 1.6s ease-out'); quake(8, 900); });
+    });
+    later(21400, () => {
+      glow(back(), c.x, trt + trh * 0.25, { c: 'rgba(240, 235, 255, .85)', s: trw * 1.1, life: 2600, peak: 0.75 });
+      spray(back(), 70, () => ({ x: trl + trw * rand(0.08, 0.92), y: trt + trh * rand(0.03, 0.4), dx: rand(-60, 60), dy: rand(-40, 60), s: rand(7, 12), c: pick(['#fff', '#fbe0ea', '#f4efff']),
+        life: rand(2400, 4000), delay: rand(0, 1400), spin: rand(-200, 200), g: 8, cls: 'tpetal' }));
       later(800, () => move('exalt 6s ease-in-out'));
-      later(3600, () => rays(back(), c.x, c.y, { c: 'rgba(220, 205, 255, .4)', size: 2200, life: 8000, spin: 25 }));
+      later(2000, () => rays(back(), c.x, c.y, { c: 'rgba(220, 205, 255, .4)', size: 2200, life: 9000, spin: 25 }));
     });
     // Act 5: white light and the title.
     later(27000, () => {
@@ -2055,11 +2219,12 @@ const TIER_FX = {
   //      behind it and dark crags rushing past in front: a pine forest with fireflies, a storm of
   //      rain and lightning, ice and driving snow, thick cloud. Every tier is carved on a stone
   //      marker by the trail, worst at the bottom, and lights up in its colour as the card passes.
-  //   3. The summit (30 s): the card breaks out above a sea of clouds at dawn and the sun rises. A
-  //      flag is planted on the peak and unfurls "ZENITH"; the sun bursts and sends a golden crown
-  //      down onto the card; the lights of all 49 tiers rise out of the clouds and circle it as a
-  //      halo; a beam of light hits it and it grows, every rarity tier's colour fanning out
-  //      behind; "ZENITH", and a firework for every tier.
+  //   3. The summit (30 s): the card breaks out above a sea of clouds at dawn and the sun rises.
+  //      Beyond the summit, little sky islands with towns on them (a windmill, cottages) drift
+  //      past, far ones small and slow behind the peak, near ones big; hot-air balloons rise out
+  //      of the clouds; a lighthouse island sails in beside the card and lights its lamp, its
+  //      beam sweeping over the card, and a paper lantern for every tier floats up from it;
+  //      "ZENITH", and a firework for every tier.
   Zenith() {
     const c = cardCenter(), T = FX_MS.Zenith, W = innerWidth, ih = innerHeight, plan = zenithPlan();
     const H = plan.H;
@@ -2170,75 +2335,54 @@ const TIER_FX = {
       run(0, 2600, t => at(sun, sunAt[0], ih * 0.9 + (sunAt[1] - ih * 0.9) * backOut(t, 1.6)));
       later(2400, () => rays(back(), sunAt[0], sunAt[1], { c: 'rgba(255, 220, 150, .18)', size: Math.max(W, ih) * 2.2, life: T - 24900 - 1000, spin: 20 }).style.zIndex = 1);
     });
-    // The flag: dropped onto the peak beside the card, then its banner unfurls.
-    later(24300, () => {
-      const fxp = c.x + c.width * 0.16, foot = plan.peakY + 30, head = Math.max(36, c.top - 150);
-      const flag = at(fx(back(), 'zflag', { '--h': px(foot - head) }), fxp, foot);
-      flag.style.zIndex = 5;
-      flag.innerHTML = '<div class="pole"></div><div class="cloth"><span>ZENITH</span></div>';
-      later(450, () => { quake(5, 300); ring(back(), fxp, foot, { c: '#fff', to: 6, life: 700, w: 3 }).style.zIndex = 5; });
-    });
-    // The sun bursts and sends a golden crown down onto the card.
-    later(25400, () => {
-      flash('#ffe8a8', 0.8, 900);
-      ring(front(), sunAt[0], sunAt[1], { c: '#ffd27a', to: 30, life: 1400, w: 6 });
-      const crown = at(fx(front(), 'zcrown'), sunAt[0], sunAt[1]);
-      crown.innerHTML = ART.crown();
-      const pose = (x, y, sx, sy, rot) => { at(crown, x, y); crown.style.transform = 'translate(-50%, -50%) rotate(' + rot.toFixed(1) + 'deg) scale(' + sx.toFixed(3) + ', ' + sy.toFixed(3) + ')'; };
-      // Anticipation: it swells and rocks back before it leaps.
-      run(0, 450, t => { const e = Math.sin(t * Math.PI / 2); pose(sunAt[0], sunAt[1] - 10 * e, 1.6 + 0.6 * e, 1.6 + 0.6 * e, -14 * e); });
-      // The leap: an arc (up, then down onto the card), spinning, shrinking as it goes.
-      run(450, 1250, t => { const e = t * t * (3 - 2 * t), x = sunAt[0] + (c.x - sunAt[0]) * e;
-        const y = sunAt[1] + (top - 40 - sunAt[1]) * e - Math.sin(e * Math.PI) * ih * 0.16;
-        pose(x, y, 2.2 - 1.4 * e, 2.2 - 1.4 * e, -14 + e * 374); });
-      // The landing: it squashes, springs back up and settles, wobbling less each time.
-      run(1700, 900, t => { const sq = Math.exp(-5 * t) * Math.cos(t * 14);
-        pose(c.x, top - 40 - sq * 6, 0.8 * (1 + 0.18 * sq), 0.8 * (1 - 0.22 * sq), Math.exp(-5 * t) * Math.sin(t * 11) * 8); });
-      later(1700, () => { ring(front(), c.x, top - 40, { c: '#ffd27a', to: 8, life: 800, w: 4 }); quake(4, 300); });
-      // When the card grows, the crown rises with it to sit on its top edge.
-      run(2100, 900, t => { const e = backOut(t, 1.2);
-        at(crown, c.x, top - 40 + (c.top - 46 - top + 40) * e);
-        crown.style.transform = 'translate(-50%, -50%) scale(' + (0.8 + 0.5 * e).toFixed(3) + ')'; });
-    });
-    // The lights of every tier rise out of the clouds and circle the card.
-    later(26200, () => {
-      const orbs = all.map(tier => fx(front(), 'zorb', { '--c': colorOf(tier) }));
-      // Each light rises in its own time and at its own pace, sways as it floats up, swings a
-      // little past its place in the ring and settles, then bobs gently, never in step.
-      const from = orbs.map(() => [rand(0, W), ih + rand(10, 80)]);
-      const lag = orbs.map(() => rand(0, 900)), pace = orbs.map(() => rand(1400, 2300)), sway = orbs.map(() => smoothNoise());
-      run(0, T - 26200 - 1200, t => {
-        const now = t * (T - 26200 - 1200), r = resultCard().getBoundingClientRect();
-        const ox = r.left + r.width / 2, oy = r.top + r.height / 2, rx = r.width * 0.62 + 30, ry = r.height * 0.58 + 30;
-        orbs.forEach((o, i) => {
-          const a = (i / orbs.length) * 2 * Math.PI + now / 2600, wob = 1 + sway[i](now / 700) * 0.06;
-          const tx = ox + Math.cos(a) * rx * wob, ty = oy + Math.sin(a) * ry * wob;
-          const u = Math.min(1, Math.max(0, (now - lag[i]) / pace[i])), e = backOut(u, 1.4), drift = Math.sin(u * Math.PI) * sway[i](u * 3 + 9) * 90;
-          o.style.transform = 'translate(' + (from[i][0] + (tx - from[i][0]) * e + drift).toFixed(1) + 'px, ' + (from[i][1] + (ty - from[i][1]) * e).toFixed(1) + 'px)';
-        });
+    // The voyage of the sky islands. Beyond the summit, little islands with towns on them drift
+    // past over the sea of clouds, far ones small and slow, near ones big; hot-air balloons rise
+    // around the peak; and a lighthouse island sails in beside the card and lights its lamp.
+    const town = { mill: ART.storySkyTown('mill'), houses: ART.storySkyTown('houses'), lighthouse: ART.storySkyTown('lighthouse') };
+    const drift = (kind, z, w, y, from, to, start, dur, op = 1, ease = t => t) => later(start, () => {
+      const el = fx(back(), 'skytown', { '--w': px(w) });
+      el.style.zIndex = z;
+      el.style.opacity = 0;
+      el.innerHTML = town[kind];
+      run(0, dur, t => {
+        const e = ease(t), x = from + (to - from) * e;
+        el.style.opacity = Math.min(op, t * 8, kind === 'lighthouse' ? op : (1 - t) * 8).toFixed(2);
+        el.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + (y + Math.sin(t * 7 + w) * 6).toFixed(1) + 'px)';
+        if (t === 1 && kind !== 'lighthouse') el.remove();
       });
-      orbs.forEach(o => appear(o, 0, 400, T - 26200 - 2200, 900));
+      return el;
     });
-    later(27300, () => {   // a beam of light hits the card and it grows
-      const dx = c.x - sunAt[0], dy = c.y - sunAt[1];
-      const beam = at(fx(front(), 'zbeam', { '--h': px(Math.hypot(dx, dy)), '--w': px(Math.max(200, c.width)) }), sunAt[0], sunAt[1]);
-      beam.style.transform = 'translateX(-50%) rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI - 90).toFixed(1) + 'deg)';
-      flash('#fff6dc', 0.9, 1100);
-      quake(10, 900);
-      glow(back(), c.x, c.y, { c: '#ffe2a8', s: 1000, life: T - 27300 - 600, peak: 0.85 }).style.zIndex = 5;
-      const fan = screenSvg(back(), 'zfan'), R = Math.hypot(W, ih);
-      const good = TIERS.slice(1, TIERS.indexOf('Zenith'));   // the rarity tiers (the bad tiers' greys would look like stripes)
-      good.forEach((tier, i) => {
-        const a0 = (i / good.length) * 2 * Math.PI, a1 = ((i + 0.55) / good.length) * 2 * Math.PI;
-        fan.appendChild(svg('path', { d: 'M' + c.x + ' ' + c.y + ' L' + (c.x + Math.cos(a0) * R).toFixed(0) + ' ' + (c.y + Math.sin(a0) * R).toFixed(0)
-          + ' L' + (c.x + Math.cos(a1) * R).toFixed(0) + ' ' + (c.y + Math.sin(a1) * R).toFixed(0) + ' Z', fill: colorOf(tier) }));
-      });
-      fan.style.transformOrigin = c.x + 'px ' + c.y + 'px';
-      fan.style.zIndex = 5;   // in front of the mountain, behind the card
-      const fade = 'radial-gradient(circle at ' + c.x + 'px ' + c.y + 'px, #000 0, #000 ' + px(c.width * 0.4) + ', transparent ' + px(Math.max(W, ih) * 0.6) + ')';
-      fan.style.webkitMaskImage = fan.style.maskImage = fade;
-      appear(fan, 300, 1200, T - 27300 - 2800, 1000, 0.5);
-      spray(front(), 110, () => { const a = rand(0, 2 * Math.PI), r = rand(120, 380);
+    // Far islands drift slowly across the dawn sky, behind the mountain.
+    [['houses', 0.1, 23600], ['mill', 0.22, 25000], ['houses', 0.05, 27600], ['mill', 0.16, 30400]].forEach(([kind, yk, start], i) =>
+      drift(kind, 2, Math.min(W * 0.11, 150), ih * yk, i % 2 ? -W * 0.15 : W * 1.05, i % 2 ? W * 1.05 : -W * 0.15, start, 15000, 0.75));
+    // Near islands sweep past in front, clear of the card, low over the clouds.
+    [['mill', 0.7, 24400, 1], ['houses', 0.76, 29000, -1]].forEach(([kind, yk, start, dir]) =>
+      drift(kind, 5, Math.min(W * 0.26, 340), ih * yk, dir > 0 ? W * 1.05 : -W * 0.3, dir > 0 ? -W * 0.3 : W * 1.05, start, 9000));
+    // The lighthouse island sails in from the left and comes to rest beside the card.
+    const lw = Math.min(W * 0.22, 280), lx = Math.max(10, c.left - lw * 1.05), ly = Math.max(ih * 0.18, c.y - lw * 0.55);
+    const lamp = [lx + lw * 120 / 240, ly + lw * -51 / 240];   // its lamp, on screen
+    drift('lighthouse', 5, lw, ly, -lw * 1.2, lx, 24000, 3200, 1, t => backOut(t, 1));
+    // Hot-air balloons rise out of the clouds and float up past the peak.
+    const balloonColors = [['#e8485a', '#ffe27a'], ['#3a8aff', '#fff3c8'], ['#3ac46a', '#ffe27a'], ['#ffb02e', '#e8485a'], ['#a05ad4', '#ffd8f0'], ['#ff7a5a', '#fff3c8']];
+    balloonColors.forEach(([c1, c2], i) => later(24600 + i * 700, () => {
+      const bw = rand(44, 80) * (i % 3 ? 1 : 1.3), el = fx(back(), 'skyballoon', { '--w': px(bw) }), x0 = i % 2 ? rand(W * 0.62, W * 0.95) : rand(W * 0.03, W * 0.3);
+      el.style.zIndex = i % 3 ? 4 : 5;
+      el.innerHTML = ART.storyHotAirBalloon(c1, c2);
+      run(0, 12000, t => { el.style.transform = 'translate(' + (x0 + Math.sin(t * 5 + i) * 30).toFixed(1) + 'px, ' + (ih * 0.85 - t * (ih * 0.85 + bw * 2)).toFixed(1) + 'px)';
+        el.style.opacity = Math.min(1, t * 10).toFixed(2); if (t === 1) el.remove(); });
+    }));
+    // The lamp lights: a glow, a turning beam of light that sweeps over the card, and from the
+    // lighthouse a paper lantern for every tier floats up into the dawn, worst first.
+    later(27300, () => {
+      glow(back(), lamp[0], lamp[1], { c: 'rgba(255, 246, 200, .95)', s: lw * 1.6, life: T - 27300 - 1500, peak: 0.85 }).style.zIndex = 5;
+      ring(back(), lamp[0], lamp[1], { c: '#fff6c8', to: 8, life: 900, w: 3 }).style.zIndex = 5;
+      const beam = at(fx(back(), 'lhbeam', { '--h': px(Math.hypot(W, ih)), '--life': ms(T - 27300 - 1500) }), lamp[0], lamp[1]);
+      beam.style.zIndex = 5;
+      glow(back(), c.x, c.y, { c: '#ffe2a8', s: Math.max(c.width, c.height) * 2.2, life: T - 27300 - 600, peak: 0.8 }).style.zIndex = 5;   // the card lit, from behind
+      quake(6, 700);
+      all.forEach((tier, i) => later(i * 70, () => bit(back(), lamp[0] + rand(-10, 10), lamp[1] + 10, { s: rand(10, 14), c: colorOf(tier), dx: rand(-W * 0.4, W * 0.5), dy: -rand(ih * 0.3, ih * 0.6),
+        life: rand(4200, 5600), g: 12, s0: 0.5, s1: 1 })));   // plain lights: the particle engine draws them, cheaply, under the fireworks
+      spray(front(), 60, () => { const a = rand(0, 2 * Math.PI), r = rand(120, 320);
         return { x: c.x, y: c.y, dx: Math.cos(a) * r, dy: Math.sin(a) * r, s: rand(3, 6), c: colorOf(pick(all)), life: rand(1000, 1700), g: 10, s0: 1.4, s1: 0.2 }; });
     });
     title('ZENITH', 'zenith', 28200, 6400, c.x, c.y);
@@ -2250,7 +2394,10 @@ const TIER_FX = {
     // Closing act: beyond the summit. A rainbow arcs over the sea of clouds and a flock of birds flies past.
     later(40800, () => {
       const W = innerWidth, H = innerHeight, c2 = cardCenter(), rw = Math.max(W * 1.1, 900);
-      at(fx(back(), 'srainbow', { '--w': px(rw), '--life': ms(T - 40800 - 300) }), c2.x, c2.y + rw * 0.1).innerHTML = ART.storyRainbow();
+      // Above the dawn sky (1) and below the mountain (3), and high enough that its arc clears the card.
+      const bow = at(fx(back(), 'srainbow', { '--w': px(rw), '--life': ms(T - 40800 - 300) }), c2.x, Math.min(H * 0.82, c2.y + rw * 0.1));
+      bow.innerHTML = ART.storyRainbow();
+      bow.style.zIndex = 2;
       glow(back(), c2.x, c2.y, { c: 'rgba(255,240,200,.8)', s: Math.max(W, H) * 0.9, life: T - 40800 - 300, peak: 0.6 });
       const bird = ART.storyBird();
       for (let i = 0; i < 14; i++) {
@@ -2271,9 +2418,9 @@ const TIER_FX = {
   //      comet) each shrink to a point of light.
   //   3. The galaxy: we fly backwards out of the Milky Way, see "you are here" on one of its arms,
   //      and it shrinks to a point among countless other galaxies.
-  //   4. The cosmic web: curved threads of light join the galaxies with pulses running along them.
-  //      Then the edge of our universe closes in: it is one bubble among many (the multiverse),
-  //      and they all drift together and burst.
+  //   4. The book of everything: out past the last galaxy a great book floats open in the dark;
+  //      its pages turn by themselves, listing every tier in its own colour, worst first, and the
+  //      last page is this roll. It shines, and its pages burst out into the ribbon.
   //   5. Infinity: a thick ∞ ribbon made of every tier's colour (all 49 below this one), the
   //      roll's digits travelling round it and stars bursting off it, and "INFINITE".
   //   6. Home: a rush back in past a galaxy and the Earth, landing on the card: a flash and
@@ -2375,43 +2522,53 @@ const TIER_FX = {
         el.style.filter = 'brightness(1.7) hue-rotate(' + rand(-40, 40).toFixed(0) + 'deg)';
       });
     });
-    scale('the observable universe', 17200, 7400);
-    // Act 4: the cosmic web. Curved threads of light join the galaxies, and pulses run along them.
-    later(19600, () => {
-      const web = screenSvg(back(), 'web');
-      galaxies.forEach(([x, y], i) => {
-        const near = galaxies.map((p, j) => [Math.hypot(p[0] - x, p[1] - y), j]).sort((a, b) => a[0] - b[0]).slice(1, 4);
-        for (const [d, j] of near) {
-          if (j < i) continue;
-          const [x2, y2] = galaxies[j], bend = rand(-0.35, 0.35) * d;
-          const mx = (x + x2) / 2 - (y2 - y) / d * bend, my = (y + y2) / 2 + (x2 - x) / d * bend;
-          const path = 'M' + x.toFixed(1) + ' ' + y.toFixed(1) + ' Q' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1);
-          const delay = rand(0, 2400);
-          web.appendChild(svg('path', { d: path, pathLength: 1, style: '--delay:' + ms(delay) }));
-          web.appendChild(svg('path', { d: path, pathLength: 1, class: 'pulse', style: '--delay:' + ms(delay + 1400) + ';--speed:' + rand(1.2, 2.4).toFixed(2) + 's' }));
-        }
-        glow(back(), x, y, { c: '#9fc0ff', s: 40, life: 5600, delay: rand(0, 2400), peak: 0.7 });
-      });
-      appear(web, 0, 300, 3400, 1300);
-    });
+    scale('the observable universe', 17200, 3000);
+    // Act 4: the book of everything. Out past the last galaxy a great book floats open in the
+    // dark; its pages turn by themselves, each listing tiers in their own colours, worst first,
+    // and the last page is this roll. Then it shines, and its pages burst out into the ribbon.
     later(T - 800, () => document.body.classList.remove('fx-cosmos'));   // the page returns as the dark lifts
-    // The multiverse: the edge of our universe closes in until it is one bubble among many.
-    later(22800, () => {
-      const home = at(fx(back(), 'bubble home', { '--life': ms(3600) }), c.x, c.y);
-      home.style.setProperty('--s', px(far * 2.2));
-      home.style.setProperty('--end', (130 / (far * 2.2)).toFixed(4));
-      const bubbles = [];
-      for (let i = 0; i < 26; i++) {
-        const a = rand(0, 2 * Math.PI), d = rand(small * 0.2, far * 0.5), size = rand(50, 190);
-        const x = Math.max(size / 2, Math.min(innerWidth - size / 2, c.x + Math.cos(a) * d)), y = Math.max(size / 2, Math.min(innerHeight - size / 2, c.y + Math.sin(a) * d));
-        const b = at(fx(back(), 'bubble', { '--s': px(size), '--hue': rand(0, 360).toFixed(0) + 'deg', '--delay': ms(rand(600, 2200)) }), x, y);
-        b.style.setProperty('--tx', px(c.x - x));
-        b.style.setProperty('--ty', px(c.y - y));
-        bubbles.push(b);
-      }
-      later(2900, () => bubbles.concat(home).forEach(b => b.classList.add('merge')));   // they drift together...
+    const below = [...BAD_TIERS].reverse().concat(TIERS.slice(0, TIERS.indexOf('Infinite')));
+    const bw = Math.min(innerWidth * 0.66, 800), bh = bw * 400 / 640, bl = c.x - bw / 2, bt = c.y - bh / 2;
+    const pageBox = (x0, x1) => ({ left: px(bl + bw * (x0 + 14) / 640), top: px(bt + bh * 36 / 400), width: px(bw * (x1 - x0 - 28) / 640), height: px(bh * 328 / 400) });
+    const leftBox = pageBox(20, 318), rightBox = pageBox(322, 620);
+    const perPage = 4, pages = [];
+    for (let i = 0; i < below.length; i += perPage) pages.push(below.slice(i, i + perPage));
+    const listing = tiers => tiers.map(t => '<div style="color:' + colorOf(t) + '">' + t + '</div>').join('');
+    let book = null, leftText = null, rightText = null;   // in front of the shrunken card, which waits small below
+    later(19400, () => {
+      book = fx(front(), 'cbook', { '--life': ms(26400 - 19400 + 300) });
+      Object.assign(book.style, { left: px(bl), top: px(bt), width: px(bw), height: px(bh) });
+      book.innerHTML = ART.storyCosmicBook();
+      glow(back(), c.x, c.y, { c: 'rgba(200, 190, 255, .7)', s: bw * 1.3, life: 2000, peak: 0.7 });
+      leftText = Object.assign(fx(front(), 'cbtext', { '--life': ms(26400 - 19900) }), { innerHTML: '<div class="cbtitle">The Book<br>of Everything</div>' });
+      rightText = Object.assign(fx(front(), 'cbtext', { '--life': ms(26400 - 19900) }), { innerHTML: listing(pages[0]) });
+      Object.assign(leftText.style, leftBox); Object.assign(rightText.style, rightBox);
     });
-    scale('the multiverse', 23200, 3000);
+    scale('the book of everything', 20400, 5600);
+    // Each turn: a page lifts from the right, carrying what was on the right page, swings over,
+    // and lands on the left; the right page now shows the next tiers.
+    const turnGap = 4600 / pages.length;
+    pages.forEach((tiers, i) => later(20400 + i * turnGap, () => {
+      if (!book) return;
+      const leaf = fx(front(), 'cbleaf');
+      Object.assign(leaf.style, { left: px(bl + bw * 320 / 640), top: px(bt + bh * 18 / 400), width: px(bw * 300 / 640), height: px(bh * 364 / 400) });
+      leaf.innerHTML = '<div class="front">' + listing(tiers) + '</div><div class="back"></div>';
+      leaf.addEventListener('animationend', () => leaf.remove());
+      rightText.innerHTML = i + 1 < pages.length ? listing(pages[i + 1]) : '<div class="cbroll">' + roll.display + '</div>';
+      later(turnGap * 0.55, () => { leftText.innerHTML = listing(tiers); });
+      bit(back(), bl + bw * 0.5, bt + rand(0, bh), { s: 4, c: '#fff3c8', dx: rand(-60, 60), dy: rand(-60, 0), life: 600, g: 8 });
+    }));
+    // The last page: the roll itself, glowing; the book shines and bursts.
+    later(20400 + 4600, () => {
+      glow(back(), bl + bw * 0.73, c.y, { c: 'rgba(255, 236, 170, .9)', s: bw * 0.6, life: 1400, peak: 0.85 });
+      ring(back(), bl + bw * 0.73, c.y, { c: '#fff0b8', to: 6, life: 900, w: 3 });
+      quake(4, 600);
+    });
+    later(25900, () => {
+      glow(back(), c.x, c.y, { c: 'rgba(255, 250, 230, .95)', s: bw * 1.4, life: 900, peak: 0.95 });
+      spray(back(), 40, () => { const a = rand(0, 2 * Math.PI), d = rand(160, 520);   // the pages fly out
+        return { x: c.x + rand(-bw * 0.3, bw * 0.3), y: c.y + rand(-bh * 0.3, bh * 0.3), dx: Math.cos(a) * d, dy: Math.sin(a) * d, s: rand(14, 24), c: '#fbf3dc', life: rand(900, 1400), spin: rand(-500, 500), g: 0, cls: 'bpage' }; });
+    });
     // Act 5: infinity. ...and burst into a ribbon of every tier.
     const all = [...BAD_TIERS].reverse().concat(TIERS.slice(0, TIERS.indexOf('Infinite')));   // every tier below Infinite, worst first
     const w = Math.min(innerWidth * 0.44, 720), points = [];

@@ -437,16 +437,16 @@ const SOUNDS = {
   Ethereal() {
     noise({ gain: 0.05, attack: 2, hold: 7, release: 2.5, type: 'highpass', freq: 2500 });
     [67, 74, 79, 83, 86].forEach((n, i) => tone({ at: i * 0.6, freq: note(n), gain: 0.03, attack: 1.5, hold: 3.5, release: 2.5, vibrato: 2.5 }));
-    [4, 4.7, 5.4].forEach((at, i) => {
-      for (let e = 0; e < 4; e++) bell(note(86 - i * 3), at + e * 0.35, 0.04 / (e + 1), 1.6);
-    });
-    choir([55, 62, 67, 71, 74], 7.6, 0.03, 2.2);
-    tone({ at: 8.7, freq: note(67), to: note(91), gain: 0.03, attack: 0.8, hold: 0.3, release: 0.3, vibrato: 6 });
-    noise({ at: 8.7, gain: 0.06, attack: 0.9, release: 0.2, type: 'bandpass', freq: 2000, to: 7000, q: 2 });
-    whoosh(9.3, 0.65, 300, 3000, 0.1, 2);
-    boom(9.95, 0.3, 1.4);
-    choir([55, 62, 67, 71, 74, 79], 9.95, 0.04, 1.8);
-    [86, 91, 95, 98].forEach((n, i) => bell(note(n), 9.98 + i * 0.07, 0.05, 2));
+    // The stag's soft footfalls on the shore, a pad for the rising moon.
+    for (let i = 0; i < 10; i++) noise({ at: 3.8 + i * 0.55, gain: 0.03, attack: 0.01, release: 0.18, type: 'lowpass', freq: 500 });
+    pad([62, 69, 74], 4.4, 0.025, 1.6, 3, 2, 2);
+    // Wisps: little chimes as they rise and circle.
+    for (let i = 0; i < 16; i++) bell(note([86, 88, 91, 93, 95, 98][Math.floor(Math.random() * 6)]), 4.8 + i * 0.32 + Math.random() * 0.1, 0.025, 1.4);
+    choir([55, 62, 67, 71, 74], 7.8, 0.025, 2.2);
+    whoosh(10.2, 0.5, 300, 3000, 0.1, 2);
+    boom(10.7, 0.3, 1.4);
+    choir([55, 62, 67, 71, 74, 79], 10.7, 0.04, 1.6);
+    [86, 91, 95, 98].forEach((n, i) => bell(note(n), 10.73 + i * 0.07, 0.05, 2));
     // Closing act (12.6 s): the aurora, a soft rising shimmer and a choir.
     pad([62, 69, 74, 78], 12.6, 0.025, 0.6, 0.8, 0.6, 3);
     for (let i = 0; i < 8; i++) bell(note(86 + [0, 2, 5, 7][i % 4]), 12.7 + i * 0.18, 0.03, 1.6);
@@ -461,15 +461,20 @@ const SOUNDS = {
       bell(note(84 + scale[Math.floor(Math.random() * 5)] + (Math.random() < 0.3 ? 12 : 0)), i * 0.33 + Math.random() * 0.1, 0.035, 2.2);
     }
     pad([48, 55, 60], 0.5, 0.03, 2, 9, 2, 1);
-    choir([60, 64, 67, 72], 4.5, 0.03, 3.5);
-    for (let i = 0; i < 12; i++) whoosh(9.3 + i * 0.24, 0.6, 6000, 800, 0.05, 3);
-    tone({ at: 9.8, freq: 40, to: 70, gain: 0.12, attack: 1.6, hold: 0.2, release: 0.2, vibrato: 4, rate: 6 });
-    tone({ at: 10.2, freq: note(43), gain: 0.03, attack: 1.2, hold: 0.4, release: 0.2, type: 'sawtooth', filter: 600, vibrato: 8, rate: 9 });
-    whoosh(11.6, 0.5, 4000, 200, 0.12, 2);
-    boom(12.1, 0.8, 2.4);
-    for (let i = 0; i < 4; i++) pop(12.15 + i * 0.18, 0.15);
-    [84, 88, 91, 96, 100, 103].forEach((n, i) => bell(note(n), 12.15 + i * 0.06, 0.06, 2.2));
-    pad([60, 67, 72, 76, 79], 12.2, 0.03, 0.3, 1.2, 1.2);
+    // The orrery: clockwork ticking and a brass chime as it rises.
+    bell(note(55), 4.4, 0.08, 3); bell(note(67), 4.42, 0.05, 3);
+    for (let i = 0; i < 28; i++) click(4.5 + i * 0.25, 0.04, i % 2 ? 2600 : 1800);
+    choir([60, 64, 67, 72], 6.2, 0.03, 3);
+    // The bow is drawn and loosed, the arrow whistles, meteors follow.
+    tone({ at: 8.6, freq: note(43), to: note(48), gain: 0.04, attack: 0.3, hold: 0.1, release: 0.1, type: 'sawtooth', filter: 800 });
+    pluck(40, 9, 0.12, 1.2);
+    whoosh(9, 1.3, 800, 6000, 0.1, 3);
+    for (let i = 0; i < 12; i++) whoosh(9.5 + i * 0.22, 0.6, 6000, 800, 0.05, 3);
+    // A star is born.
+    boom(10.3, 0.7, 2.2);
+    for (let i = 0; i < 4; i++) pop(10.35 + i * 0.2, 0.15);
+    [84, 88, 91, 96, 100, 103].forEach((n, i) => bell(note(n), 10.35 + i * 0.06, 0.06, 2.2));
+    pad([60, 67, 72, 76, 79], 10.4, 0.03, 0.3, 1.6, 1.2);
     // Closing act (14.1 s): the star whale, a deep song and twinkling bells, meteors whooshing.
     tone({ at: 14.2, freq: note(43), to: note(50), gain: 0.06, attack: 0.5, hold: 0.4, release: 0.6, vibrato: 4, rate: 3 });
     tone({ at: 15.0, freq: note(50), to: note(45), gain: 0.05, attack: 0.4, hold: 0.3, release: 0.5, vibrato: 4, rate: 3 });
@@ -485,8 +490,12 @@ const SOUNDS = {
     noise({ at: 4.8, gain: 0.08, attack: 0.2, hold: 1.4, release: 0.6, type: 'bandpass', freq: 900, q: 2 });
     bell(note(40), 5, 0.3, 5);
     bell(note(52), 5.02, 0.12, 3.5);
-    choir([52, 59, 64, 67], 5.3, 0.035, 3);
-    [64, 67, 71, 76].forEach((n, i) => pluck(n, 7 + i * 0.5, 0.05, 1.6));
+    choir([52, 59, 64, 67], 5.3, 0.03, 2.5);
+    // The torches catch, one pair at a time, and crackle.
+    for (let i = 0; i < 4; i++) { whoosh(6.4 + i * 0.65, 0.4, 200, 1200, 0.1, 1); noise({ at: 6.5 + i * 0.65, gain: 0.04, attack: 0.1, hold: 7 - i * 0.65, release: 1, type: 'bandpass', freq: 1800, q: 1 }); }
+    // Scarabs: a dry skittering.
+    for (let i = 0; i < 50; i++) click(8.6 + Math.random() * 4.5, 0.025, 4000 + Math.random() * 3000);
+    [64, 67, 71, 76].forEach((n, i) => pluck(n, 8.4 + i * 0.4, 0.05, 1.6));
     [52, 59, 64, 68, 71].forEach(n => brass(n, 10.6, 2, 0.06));
     timpani(10.6, 0.55);
     timpani(10.9, 0.4);
@@ -505,7 +514,12 @@ const SOUNDS = {
       tone({ at: 4.8, freq: note(from), to: note(to), type: 'sawtooth', gain: 0.05, attack: 0.4, hold: 1.2, release: 0.8, filter: 1400 });
     }
     timpani(4.8, 0.45);
-    for (const at of [6.2, 6.9, 7.6, 8.3]) whoosh(at, 0.55, 300, 1200, 0.1, 1);
+    // The cloud steps puff into place, and the heralds swoop in on beating wings.
+    for (let i = 0; i < 14; i++) bell(note(79 + [0, 2, 4, 7, 9, 12, 14][i % 7]), 5 + i * 0.13, 0.03, 1);
+    for (const at of [6.3, 6.8, 7.3]) whoosh(at, 0.5, 300, 1200, 0.1, 1);
+    // Their fanfares.
+    for (const at of [7.8, 9.2]) { [67, 72, 76, 79].forEach((n, i) => brass(n, at + i * 0.09, 0.3, 0.06)); brass(84, at + 0.4, 0.8, 0.07); }
+    [72, 76, 79, 84].forEach((n, i) => brass(n, 12.4 + i * 0.09, 0.5, 0.06));
     choir([48, 60, 64, 67, 72, 76], 11, 0.04, 4);
     [84, 88, 91, 96].forEach((n, i) => bell(note(n), 11.1 + i * 0.25, 0.06, 2.6));
     [60, 64, 67, 72].forEach(n => brass(n, 12, 2.4, 0.07));
@@ -522,13 +536,17 @@ const SOUNDS = {
   Legendary() {
     noise({ gain: 0.2, attack: 1, hold: 2, release: 0.8, type: 'lowpass', freq: 120 });
     for (let i = 0; i < 30; i++) click(Math.random() * 3.8, 0.04, 2000 + Math.random() * 4000);
-    noise({ at: 3.8, gain: 0.3, attack: 0.4, hold: 4.5, release: 1, type: 'lowpass', freq: 700 });
-    noise({ at: 3.8, gain: 0.08, attack: 0.4, hold: 4.5, release: 1, type: 'bandpass', freq: 2500, q: 1 });
-    for (let i = 0; i < 40; i++) click(3.8 + Math.random() * 5, 0.05, 1500 + Math.random() * 4000);
-    for (let i = 0; i < 9; i++) whoosh(8.8 + i * 0.5, 0.45, 200, 700, 0.12, 1);
-    tone({ at: 9.6, freq: 160, to: 55, type: 'sawtooth', gain: 0.18, attack: 0.15, hold: 0.8, release: 0.8, filter: 900, vibrato: 30, rate: 23 });
-    noise({ at: 9.6, gain: 0.3, attack: 0.15, hold: 0.8, release: 0.8, type: 'bandpass', freq: 600, to: 200, q: 2 });
-    boom(10.2, 0.55, 1.6);
+    // The knight's armour clanks as he strides up; the beacon roars alight.
+    for (let i = 0; i < 6; i++) click(3.6 + i * 0.22, 0.08, 1200 + Math.random() * 600);
+    noise({ at: 4.2, gain: 0.15, attack: 0.3, hold: 1, release: 1, type: 'lowpass', freq: 600 });
+    // The dragon: wingbeats coming closer, a roar, a stream of fire on the shield.
+    for (let i = 0; i < 8; i++) whoosh(5.9 + i * 0.45, 0.4, 200, 700, 0.08 + i * 0.012, 1);
+    tone({ at: 8.4, freq: 160, to: 55, type: 'sawtooth', gain: 0.18, attack: 0.15, hold: 0.8, release: 0.8, filter: 900, vibrato: 30, rate: 23 });
+    noise({ at: 8.8, gain: 0.3, attack: 0.1, hold: 1.4, release: 0.6, type: 'lowpass', freq: 900 });
+    for (let i = 0; i < 24; i++) click(9 + Math.random() * 1.4, 0.06, 2500 + Math.random() * 3000);
+    // The sword rings out.
+    bell(note(84), 11, 0.08, 2); bell(note(91), 11.02, 0.05, 2);
+    for (let i = 0; i < 4; i++) whoosh(11.4 + i * 0.4, 0.4, 700, 200, 0.06, 1);
     fanfare(13.6, 67, 0.13);
     [15, 15.5, 16, 16.6, 17.1, 17.7].forEach(at => pop(at, 0.22));
     // Closing act (19.9 s): the sword rises from the stone, grinding, then rings out with a fanfare.
@@ -540,15 +558,17 @@ const SOUNDS = {
   // two lightning strikes, and a final crash under a wall of brass.
   Titanic() {
     [0.6, 2, 3.3, 4.5].forEach((at, i) => boom(at, 0.3 + i * 0.12, 1 + i * 0.2));
-    whoosh(5.5, 0.85, 200, 80, 0.2, 2);
-    boom(6.35, 0.95, 2.6);
-    noise({ at: 6.35, gain: 0.6, attack: 0.003, release: 0.4, type: 'lowpass', freq: 3000, to: 300 });
-    noise({ at: 6.4, gain: 0.4, attack: 0.1, hold: 1.2, release: 1.8, type: 'lowpass', freq: 140 });
-    for (let i = 0; i < 10; i++) noise({ at: 6.5 + i * 0.12 + Math.random() * 0.08, gain: 0.1, attack: 0.003, release: 0.12, type: 'bandpass', freq: 900, q: 3 });
+    // The tablet grinds up out of the earth.
+    noise({ at: 5.9, gain: 0.4, attack: 0.4, hold: 2, release: 0.8, type: 'lowpass', freq: 200 });
+    noise({ at: 5.9, gain: 0.08, attack: 0.4, hold: 2, release: 0.8, type: 'bandpass', freq: 800, q: 3 });
+    // Each name lights with a blow and a deep bell.
+    for (let i = 0; i < 7; i++) { boom(8.6 + i * 0.42, 0.25 + i * 0.03, 0.8); bell(note(43 + [0, 3, 5, 7, 10, 12, 15][i]), 8.62 + i * 0.42, 0.06, 2); }
+    // Columns grind up; the ground splits with a roar.
     noise({ at: 11, gain: 0.35, attack: 0.3, hold: 1.8, release: 0.6, type: 'lowpass', freq: 260 });
-    noise({ at: 11, gain: 0.06, attack: 0.3, hold: 1.8, release: 0.6, type: 'bandpass', freq: 1200, q: 3 });
-    thunder(13.8, 0.6);
-    thunder(14.7, 0.8);
+    boom(11.8, 0.8, 2.4);
+    noise({ at: 11.8, gain: 0.3, attack: 0.05, hold: 1.2, release: 1.4, type: 'lowpass', freq: 400, to: 120 });
+    // Boulders whistle overhead.
+    for (let i = 0; i < 9; i++) whoosh(12.6 + i * 0.38, 1, 120, 500, 0.12, 1);
     boom(16.7, 1, 3);
     [36, 43, 48, 52, 55, 60].forEach(n => brass(n, 16.3, 3, 0.07));
     timpani(16.3, 0.7);
@@ -561,20 +581,26 @@ const SOUNDS = {
     [40, 47, 52].forEach(n => brass(n, 23.8, 1.2, 0.07));
     bell(note(76), 23.8, 0.05, 2);
   },
-  // Primordial: silence and a single high tone, the big bang, the hum of the first stars,
-  // meteors pounding a molten world, then bubbling life and a primal chorus.
+  // Primordial: silence and a single high tone, the big bang, a stormy hum, waves rolling in and
+  // volcanoes rumbling, bubbling sea life, thunder on the water, then a primal chorus.
   Primordial() {
     tone({ freq: note(96), to: note(108), gain: 0.02, attack: 2.6, release: 0.4 });
     boom(3, 1, 3.4);
     noise({ at: 3, gain: 0.7, attack: 0.005, release: 2.6, type: 'lowpass', freq: 4000, to: 60 });
     whoosh(3.1, 2, 6000, 300, 0.15, 1);
-    pad([45, 52, 57, 64], 6.5, 0.03, 2, 3.5, 2, 1);
-    for (let i = 0; i < 20; i++) bell(note(pick([84, 86, 88, 91, 93, 96])), 6.8 + i * 0.22, 0.025, 1.6);
-    noise({ at: 11.8, gain: 0.25, attack: 1, hold: 5, release: 1.5, type: 'lowpass', freq: 160 });
-    for (let i = 0; i < 12; i++) boom(11.8 + 1.6 + i * 0.42 + Math.random() * 0.2, 0.25, 0.7);
-    boom(14.4, 0.6, 2);
-    noise({ at: 14.4, gain: 0.2, attack: 0.5, hold: 3, release: 1, type: 'bandpass', freq: 400, q: 1 });
-    for (let i = 0; i < 26; i++) tone({ at: 18.8 + Math.random() * 3.5, freq: 200 + Math.random() * 400, to: 600 + Math.random() * 600, gain: 0.04, attack: 0.005, release: 0.12 });
+    pad([45, 52, 57, 64], 5.6, 0.03, 2, 3.5, 2, 1);
+    // The sea rolls in, wave after wave; the volcanoes rumble and erupt.
+    for (let i = 0; i < 3; i++) noise({ at: 7.2 + i * 0.5, gain: 0.18, attack: 0.5, hold: 0.4, release: 1.6, type: 'lowpass', freq: 700, to: 300 });
+    noise({ at: 8, gain: 0.08, attack: 1.5, hold: 9, release: 2, type: 'lowpass', freq: 500 });
+    for (let n = 0; n < 7; n++) { boom(8.6 + n * 1.25, 0.35, 1.2); noise({ at: 8.6 + n * 1.25, gain: 0.12, attack: 0.05, hold: 0.3, release: 0.8, type: 'bandpass', freq: 1200, q: 1 }); }
+    // Creatures swim: soft bubbling, a slow watery melody.
+    for (let i = 0; i < 24; i++) tone({ at: 9.4 + Math.random() * 7, freq: 300 + Math.random() * 300, to: 700 + Math.random() * 500, gain: 0.03, attack: 0.005, release: 0.1 });
+    [57, 60, 64, 62, 60, 57, 55, 57].forEach((n, i) => pluck(n + 12, 9.6 + i * 0.7, 0.04, 1.4));
+    // Lightning on the sea, and the cells' bright chimes.
+    for (const [at, big] of [[11.6, 0], [13, 0], [14.3, 0], [15.6, 1]]) { thunder(at, big ? 0.7 : 0.45); for (let i = 0; i < 5; i++) bell(note(84 + [0, 4, 7, 11, 12][i]), at + 0.2 + i * 0.08, 0.03, 1.2); }
+    for (let i = 0; i < 12; i++) bell(note(79 + (i % 6) * 2), 16.8 + i * 0.12, 0.025, 1);
+    tone({ at: 18.4, freq: note(72), to: note(84), gain: 0.04, attack: 0.4, release: 0.8 });
+    for (let i = 0; i < 14; i++) tone({ at: 18.8 + Math.random() * 3.5, freq: 200 + Math.random() * 400, to: 600 + Math.random() * 600, gain: 0.03, attack: 0.005, release: 0.12 });
     choir([45, 52, 57, 61, 64], 19.2, 0.04, 3);
     [45, 52, 57, 64, 69].forEach(n => brass(n, 19.4, 3, 0.06));
     timpani(19.4, 0.7);
@@ -584,18 +610,27 @@ const SOUNDS = {
     for (let i = 0; i < 10; i++) tone({ at: 25.6 + i * 0.15, freq: note(91 + (i % 3) * 2), gain: 0.02, attack: 0.01, release: 0.1, vibrato: 12, rate: 20 });
     choir([60, 64, 67, 72], 26, 0.035, 1.2);
   },
-  // Immortal: crackling embers and a low hum, a roaring ignition and fire, a hush of falling
-  // ash, a heartbeat that grows stronger, the rebirth (a huge swell, a phoenix cry, choir and
+  // Immortal: crackling embers and a low hum, a ticking clock and a music box through four
+  // seasons, glass shattering into a roar of fire, a heartbeat that grows stronger, the rebirth (a huge swell, a phoenix cry, choir and
   // brass), the giant phoenix's wingbeats and scream, wingbeats as it circles, a cry as it lands,
   // and a triumphant finale.
   Immortal() {
     tone({ at: 0, freq: 55, gain: 0.06, attack: 1.5, hold: 3, release: 1 });
     for (let i = 0; i < 40; i++) click(0.2 + Math.random() * 4.6, 0.05, 2000 + Math.random() * 3000);
-    boom(4.8, 0.6, 1.8);
-    noise({ at: 4.8, gain: 0.35, attack: 0.05, hold: 3, release: 2.5, type: 'lowpass', freq: 1400, to: 400 });
-    for (let i = 0; i < 50; i++) click(4.9 + Math.random() * 4.5, 0.07, 1500 + Math.random() * 3000);
-    pad([45, 48, 52], 8.4, 0.025, 1.5, 2, 2, 1);
-    whoosh(10.4, 2.6, 2000, 400, 0.08, 1);
+    // Time: a clock's tick under everything, and a music-box tune that changes with each season.
+    for (let i = 0; i < 32; i++) click(4.8 + i * 0.25, 0.05, i % 2 ? 1800 : 2400);
+    [[72, 76, 79, 84], [74, 77, 81, 86], [69, 72, 76, 81], [64, 67, 71, 76]].forEach((chord, s) => {
+      chord.forEach((n, i) => pluck(n, 4.8 + s * 2 + i * 0.22, 0.05, 1.2));
+      pad(chord.map(n => n - 24), 4.8 + s * 2, 0.018, 0.5, 1.2, 0.6, 1);
+    });
+    noise({ at: 10.8, gain: 0.06, attack: 0.6, hold: 1.4, release: 0.8, type: 'highpass', freq: 3000 });   // winter wind
+    // The glass shatters, and the years catch fire.
+    for (let i = 0; i < 8; i++) click(12.4 + i * 0.07, 0.04, 4000);
+    for (let i = 0; i < 14; i++) bell(note(96 + Math.floor(Math.random() * 10)), 13 + Math.random() * 0.4, 0.04, 0.6);
+    noise({ at: 13, gain: 0.3, attack: 0.002, release: 0.5, type: 'highpass', freq: 3000 });
+    boom(13.5, 0.5, 1.6);
+    noise({ at: 13.5, gain: 0.3, attack: 0.05, hold: 1.8, release: 1.2, type: 'lowpass', freq: 1400, to: 400 });
+    for (let i = 0; i < 30; i++) click(13.6 + Math.random() * 2.6, 0.06, 1500 + Math.random() * 3000);
     for (const [k, at] of [[0, 13.4], [1, 14.3], [2, 15], [3, 15.55]]) {
       tone({ at, freq: 55, to: 40, gain: 0.25 + k * 0.08, attack: 0.005, release: 0.25 });
       tone({ at: at + 0.18, freq: 50, to: 38, gain: 0.18 + k * 0.06, attack: 0.005, release: 0.25 });
@@ -626,24 +661,29 @@ const SOUNDS = {
     [81, 85, 88, 93].forEach((n, i) => bell(note(n), 29.65 + i * 0.08, 0.06, 2));
     choir([57, 64, 69, 73, 76], 29.7, 0.04, 1.2);
   },
-  // Transcendent: a pure high tone in the stillness, harp-like plucks as each circle of the
-  // sacred geometry draws, a hovering otherworldly chord while the tesseract turns, rising
-  // notes as every tier floats past, then a blinding white chord and the title.
+  // Transcendent: a pure high tone in the stillness, a deep swell and harp runs as the world tree
+  // grows, a glass chime for every light that opens on it, a hovering chord as it sways, rising
+  // notes as the lights stream into the card, then a blinding white chord and the title.
   Transcendent() {
     tone({ at: 0.2, freq: note(93), gain: 0.025, attack: 1.5, hold: 2.5, release: 1.5, vibrato: 2 });
     pad([45, 52, 57], 0.4, 0.02, 2, 3, 2, 1);
-    for (let i = 0; i < 19; i++) pluck([69, 72, 76, 79, 81, 84, 88][i % 7], 4.6 + i * 0.11, 0.04, 1.4);
-    for (const [n, at] of [[93, 7], [96, 7.2], [100, 7.5], [105, 7.7]]) bell(note(n), at, 0.03, 2);
-    // A slowly beating chord: two tones a little apart in pitch, for the fourth dimension.
-    for (const [n, d] of [[57, 0], [57, 0.6], [64, 0], [64, 0.9], [69, 0], [71, 0.4]]) {
-      tone({ at: 10.6, freq: note(n) + d, gain: 0.02, attack: 1.5, hold: 9, release: 2, vibrato: 1.5 });
-    }
-    for (let i = 0; i < 14; i++) bell(note(pick([88, 91, 93, 96, 100])), 11 + i * 0.75, 0.018, 1.8);
+    // The tree grows: a deep rising swell and a creak of wood, harp runs as the boughs spread.
+    tone({ at: 4.6, freq: 55, to: 110, gain: 0.08, attack: 1.2, hold: 1, release: 1.2 });
+    noise({ at: 4.6, gain: 0.1, attack: 0.6, hold: 1.4, release: 0.8, type: 'bandpass', freq: 300, to: 900, q: 2 });
+    for (let i = 0; i < 24; i++) pluck([57, 60, 64, 69, 72, 76, 81, 84][i % 8], 4.8 + i * 0.1, 0.035, 1.4);
+    // A light opens at every tip: a rising glass chime for each.
     const below = BAD_TIERS.length + TIERS.indexOf('Transcendent');
-    for (let i = 0; i < below; i++) {
-      const step = Math.floor(i * 20 / below);
-      pluck(57 + 12 * Math.floor(step / 5) + [0, 2, 4, 7, 9][step % 5], 22 + i * 3.6 / below + 1.6, 0.04, 0.8);
+    for (let i = 0; i < 36; i++) { const step = Math.floor(i * 15 / 36); bell(note(69 + 12 * Math.floor(step / 5) + [0, 2, 4, 7, 9][step % 5]), 7 + i * 0.12, 0.022, 1.6); }
+    // A slowly beating chord: two tones a little apart in pitch, as the lantern tree sways.
+    for (const [n, d] of [[57, 0], [57, 0.6], [64, 0], [64, 0.9], [69, 0], [71, 0.4]]) {
+      tone({ at: 9, freq: note(n) + d, gain: 0.018, attack: 1.5, hold: 9, release: 2, vibrato: 1.5 });
     }
+    noise({ at: 9, gain: 0.04, attack: 2, hold: 5, release: 2, type: 'bandpass', freq: 1200, q: 0.8 });   // a breeze in the leaves
+    // The lights stream into the card, one note each, climbing.
+    for (let i = 0; i < 36; i++) { const step = Math.floor(i * 20 / 36); pluck(57 + 12 * Math.floor(step / 5) + [0, 2, 4, 7, 9][step % 5], 15.2 + i * 4.2 / 36 + 1.45, 0.04, 0.8); }
+    // The tree blossoms.
+    choir([57, 64, 69, 76], 21.4, 0.03, 2.6);
+    for (let i = 0; i < 10; i++) bell(note([93, 96, 100, 105][i % 4]), 21.5 + i * 0.2, 0.02, 1.6);
     noise({ at: 24, gain: 0.12, attack: 2.8, release: 0.2, type: 'bandpass', freq: 400, to: 6000, q: 1 });
     boom(27, 0.6, 3);
     noise({ at: 27, gain: 0.35, attack: 0.005, release: 3, type: 'highpass', freq: 3000 });
@@ -659,8 +699,8 @@ const SOUNDS = {
   // Zenith: a night wind at the foot of the mountain, then a steady climbing drum. Crickets and an
   // owl in the forest, rain, wind and thunder in the storm, a howling gale and icy bells on the
   // ice, an airy hush in the clouds, a rising rush as the card breaks through. Then dawn (a warm
-  // choir and brass as the sun rises), the flag thudding into the peak, the sun's burst and the
-  // crown's chime, a shimmer as the tier lights rise, the beam (a boom, bells and a fanfare) and
+  // choir and brass as the sun rises), a breeze, a windmill's creak and a music box for the sky
+  // islands, the lighthouse lamp (a boom, bells, a chime for every lantern, a fanfare) and
   // a pop for every firework. Every tier marker rings a note as the card passes it, climbing the
   // scale. Times follow zenithPlan().
   Zenith() {
@@ -686,15 +726,15 @@ const SOUNDS = {
     soundLater(400, () => {   // the summit, set up a moment later
     choir([50, 57, 62, 66, 69, 74], z[3] + 0.3, 0.04, 5);   // dawn
     [50, 57, 62, 66].forEach(n => brass(n, 22.6, 2.2, 0.05));   // the sun rises
-    boom(24.75, 0.5, 0.8);   // the flag strikes the peak
-    whoosh(24.9, 1.1, 600, 1800, 0.06, 2);   // and its banner unfurls
-    boom(25.4, 0.7, 1.6);   // the sun bursts
-    noise({ at: 25.4, gain: 0.25, attack: 0.005, release: 1.4, type: 'lowpass', freq: 5000, to: 200 });
-    [93, 98, 101, 105].forEach((n, i) => bell(note(n), 26.7 + i * 0.05, 0.05, 2.4));   // the crown lands
-    for (let i = 0; i < 24; i++) bell(note(74 + Math.round(i * 1.25)), 26.2 + i * 0.075, 0.018, 1.4);   // the tier lights rise
-    boom(27.3, 0.9, 2.5);   // the beam
-    noise({ at: 27.3, gain: 0.35, attack: 0.005, release: 2.2, type: 'lowpass', freq: 6000, to: 120 });
+    // The sky islands: a breezy shimmer, the windmill's creak, a music box for the little towns.
+    noise({ at: 23.6, gain: 0.05, attack: 1.5, hold: 4, release: 2, type: 'bandpass', freq: 900, q: 0.7 });
+    for (let i = 0; i < 6; i++) click(24.6 + i * 0.5, 0.04, 700);
+    [74, 78, 81, 86, 81, 78, 74, 69].forEach((n, i) => pluck(n, 24.2 + i * 0.32, 0.04, 1));
+    for (let i = 0; i < 6; i++) whoosh(24.6 + i * 0.7, 0.6, 200, 600, 0.04, 1);   // balloon burners
+    // The lighthouse lamp lights, and the lanterns float up.
+    boom(27.3, 0.6, 2);
     [86, 90, 93, 98, 102, 105].forEach((n, i) => bell(note(n), 27.35 + i * 0.07, 0.05, 3));
+    for (let i = 0; i < 24; i++) bell(note(74 + Math.round(i * 1.25)), 27.4 + i * 0.14, 0.018, 1.4);
     choir([38, 50, 57, 62, 66, 69, 74, 78, 81], 27.5, 0.055, 6);
     [50, 57, 62, 66, 69].forEach(n => brass(n, 28.1, 5, 0.06));
     fanfare(28.3, 74, 0.13);
@@ -710,7 +750,7 @@ const SOUNDS = {
     choir([48, 60, 64, 67, 72, 76], 44.4, 0.04, 1.6);
   },
   // Infinite: a hush and the stars appearing (high bells), a rising rush as the view pulls back,
-  // a deep slow drone for the galaxy, a shimmer as the web lights up, one rising note for each of
+  // a deep slow drone for the galaxy, a harp note for every page of the book of everything, one rising note for each of
   // the 49 tiers falling in, then the biggest moment of all: the flash, the whole choir, brass,
   // fireworks, and a long fading chord.
   Infinite() {
@@ -724,9 +764,17 @@ const SOUNDS = {
     tone({ at: 11, freq: 41, to: 55, gain: 0.18, attack: 2, hold: 4, release: 2 });
     pad([36, 43, 48, 55, 62], 11, 0.03, 2, 4, 2, 1);
     for (let i = 0; i < 30; i++) bell(note(pick([84, 86, 88, 91, 93, 95])), 16.8 + i * 0.09, 0.02, 1.4);
-    noise({ at: 19.6, gain: 0.05, attack: 1.5, hold: 2.5, release: 1.5, type: 'highpass', freq: 5000 });
-    // The multiverse: bubbles drifting in (soft high plinks), then rushing together.
-    for (let i = 0; i < 18; i++) pluck(pick([84, 86, 88, 91, 93, 96]), 23.3 + i * 0.15 + Math.random() * 0.1, 0.02, 1.2);
+    // The book of everything: a deep shimmer as it opens, a papery flick and a harp note for
+    // each page that turns, a chime for the last page, and a rush as it bursts.
+    pad([43, 50, 55, 62], 19.4, 0.025, 1.2, 4.5, 1.2, 1);
+    for (const [n, at] of [[84, 19.5], [91, 19.62], [96, 19.74]]) bell(note(n), at, 0.035, 2.2);
+    const pages = Math.ceil((BAD_TIERS.length + TIERS.indexOf('Infinite')) / 4);
+    for (let i = 0; i < pages; i++) {
+      const at = 20.4 + i * 4.6 / pages;
+      noise({ at, gain: 0.05, attack: 0.01, release: 0.12, type: 'bandpass', freq: 3000, q: 0.8 });
+      pluck(60 + [0, 2, 4, 7, 9][i % 5] + 12 * Math.floor(i / 5), at + 0.05, 0.035, 0.9);
+    }
+    bell(note(96), 25, 0.06, 2.6); bell(note(103), 25.05, 0.04, 2.6);
     whoosh(25.6, 0.8, 400, 5000, 0.1, 1);
     // One rising note per tier as its band of the ribbon appears (every tier below Infinite).
     const below = BAD_TIERS.length + TIERS.indexOf('Infinite');
@@ -766,17 +814,20 @@ const SOUNDS = {
     [84, 88, 91, 96, 100].forEach((n, i) => bell(note(n), 5.7 + i * 0.22, 0.07, 2.8));
     timpani(5.5, 0.7);
     timpani(5.75, 0.5);
-    // One rising note per tier, worst first, as each light reaches the card.
-    const below = BAD_TIERS.length + TIERS.indexOf('Mythic');   // they all arrive within 4.8 s
-    for (let i = 0; i < below; i++) {
-      const step = Math.floor(i * 15 / below);   // climbs three octaves of a five-note scale
-      pluck(60 + 12 * Math.floor(step / 5) + [0, 2, 4, 7, 9][step % 5], 10.5 + i * 4.8 / below + 1.45, 0.05, 0.9);
-    }
+    // Pegasus: a bright neigh far off, great wingbeats sweeping round, a harp glissando for the
+    // rainbow, and a chime as it alights.
+    tone({ at: 10.3, freq: note(79), to: note(86), type: 'sawtooth', gain: 0.025, attack: 0.05, hold: 0.2, release: 0.5, filter: 2500, vibrato: 30, rate: 14 });
+    for (let i = 0; i < 11; i++) whoosh(10.4 + i * 0.5, 0.45, 300, 1100, 0.07 + Math.sin(i / 10 * Math.PI) * 0.06, 1);
+    for (let i = 0; i < 28; i++) pluck(60 + [0, 2, 4, 7, 9][i % 5] + 12 * Math.floor(i / 5) % 36, 10.6 + i * 0.18, 0.035, 0.9);
     pad([48, 55, 60, 64], 10.5, 0.03, 2, 4, 1.5, 1);
-    boom(16.8, 0.7, 2);
-    [60, 64, 67, 72, 76].forEach(n => brass(n, 16.8, 3.5, 0.06));
-    choir([48, 60, 67, 72, 76, 79, 84], 17.2, 0.04, 3.4);
-    for (let i = 0; i < 9; i++) pop(17.1 + i * 0.52, 0.2);
+    bell(note(88), 15.9, 0.07, 2.4); bell(note(95), 15.94, 0.05, 2.4);
+    // The laurel floats down and crowns the card.
+    for (let i = 0; i < 8; i++) bell(note(96 - i * 2), 16.7 + i * 0.26, 0.03, 1.4);
+    boom(18.9, 0.6, 2);
+    [60, 64, 67, 72, 76].forEach(n => brass(n, 18.9, 3, 0.06));
+    choir([48, 60, 67, 72, 76, 79, 84], 19, 0.04, 2.4);
+    for (let i = 0; i < 7; i++) pop(19.3 + i * 0.36, 0.2);
+    whoosh(21.3, 1.3, 400, 2400, 0.08, 1);
     fanfare(21.5, 72, 0.14);
     choir([48, 55, 60, 64, 67, 72, 76, 79, 84], 21.6, 0.05, 4);
     boom(21.5, 0.9, 2.5);

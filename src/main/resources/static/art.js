@@ -2392,6 +2392,425 @@ const ART = {
       + wash(body, color, 0.2, 0) + ink(brush(body, 0.2), 1.3, 0.95) + '<path d="M38 17 L44 18 L38 20 Z" fill="#ffb03b" stroke="' + INK + '" stroke-width=".8"/></svg>';
   },
 
+  // ---------- Middle acts of the top tiers (a new scene in each) ----------
+
+  /** Ethereal: a ghostly stag, 200 by 180 units (antlers reach above 0): pale washes, cream ink, a glow in its antlers. */
+  storyStag() {
+    const pale = '#ece6ff', line = '#fbf8ff';
+    const body = [[46, 78], [70, 64], [110, 60], [142, 62], [160, 74], [162, 94], [146, 106], [100, 108], [60, 104], [44, 92]];
+    const head = [[138, 70], [146, 46], [154, 28], [166, 20], [184, 22], [192, 30], [186, 36], [172, 40], [166, 52], [162, 76]];
+    let art = '<ellipse cx="104" cy="88" rx="96" ry="60" fill="#e8dcff" opacity=".16"/>';
+    for (const x of [60, 76, 134, 150]) {
+      const leg = [[x, 98], [x + 9, 98], [x + 8, 138], [x + 6, 170], [x + 1, 172], [x, 140]];
+      art += wash(leg, pale, 0.6, 0).replace('<path', '<path opacity=".75"') + ink(brush(leg, 0.4), 1.4, 0.8, line);
+    }
+    art += wash(body, pale, 1, 1, 0.3).replace('<path', '<path opacity=".8"') + wash(head, pale, 0.8, 0).replace('<path', '<path opacity=".85"');
+    art += ink(brush(body, 0.8), 1.8, 0.9, line) + ink(brush(head, 0.6), 1.6, 0.9, line) + hatch(120, 92, 4, 12, '#b8a8e8', 0.6);
+    art += '<path d="M46 80 q-10 -6 -8 -16" stroke="' + line + '" stroke-width="2" fill="none" stroke-linecap="round"/>';   // tail
+    art += '<circle cx="176" cy="29" r="2.4" fill="#7a5ad8"/><path d="M162 22 l-8 -6 l4 10 z" fill="' + pale + '" stroke="' + line + '" stroke-width="1"/>';   // eye, ear
+    // Antlers: branching cream strokes with a soft glow behind them.
+    const antler = (pts, tines) => { let a = '<path d="' + brush(pts, 0.6, false) + '" stroke="#fff6d8" stroke-width="7" fill="none" stroke-linecap="round" opacity=".25"/>'
+      + '<path d="' + brush(pts, 0.6, false) + '" stroke="' + line + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+      for (const [i, dx, dy] of tines) { const [x, y] = pts[i]; a += '<path d="M' + r1(x) + ' ' + r1(y) + ' q' + r1(dx * 0.3) + ' ' + r1(dy * 0.7) + ' ' + dx + ' ' + dy + '" stroke="' + line + '" stroke-width="2" fill="none" stroke-linecap="round"/>'; }
+      return a; };
+    art += antler([[166, 20], [158, 4], [150, -12], [138, -26], [124, -34]], [[1, -14, -6], [2, 6, -16], [3, -10, -12]]);
+    art += antler([[176, 20], [182, 2], [192, -14], [204, -24], [218, -28]], [[1, 14, -6], [2, -4, -18], [3, 12, -12]]);
+    return '<svg viewBox="0 0 200 180" style="overflow:visible">' + art + '</svg>';
+  },
+
+  /**
+   * Celestial: a brass orrery, 300 by 300 units centred on (0, 0): a painted sun on a stand and
+   * three brass rings, each a group (class "oring r1".."r3") that turns, with a planet riding it.
+   */
+  storyOrrery() {
+    const brass = '#c99a42', hi = '#f0d290';
+    const ellipse = (rx, ry, rot) => { const pts = [], a0 = rot * Math.PI / 180; for (let k = 0; k < 36; k++) { const t = k / 36 * 2 * Math.PI, x = Math.cos(t) * rx, y = Math.sin(t) * ry;
+      pts.push([x * Math.cos(a0) - y * Math.sin(a0), x * Math.sin(a0) + y * Math.cos(a0)]); } return pts; };
+    let art = '';
+    // The stand: a brass column on a round foot.
+    const stand = polyPts([[-8, 30], [8, 30], [12, 120], [40, 128], [40, 140], [-40, 140], [-40, 128], [-12, 120]], 8);
+    art += wash(stand, brass, 0.6, 1, 0.4) + hatch(4, 70, 3, 14, INK, 0.4) + ink(brush(stand, 0.4), 1.8, 0.9);
+    const rings = [[132, 44, -18, '#7fb8ff', 10, 'r1'], [104, 70, 30, '#ff8a5a', 13, 'r2'], [76, 30, 70, '#9be07a', 8, 'r3']];
+    rings.forEach(([rx, ry, rot, pc, ps, cls]) => {
+      const e = ellipse(rx, ry, rot), d = brush(e, 0.6);
+      let g = '<path d="' + d + '" stroke="' + INK + '" stroke-width="8" fill="none" opacity=".85"/><path d="' + d + '" stroke="' + brass + '" stroke-width="5" fill="none"/>'
+        + '<path d="' + d + '" stroke="' + hi + '" stroke-width="1.4" fill="none" opacity=".8"/>';
+      for (let k = 0; k < 12; k++) { const [x, y] = e[k * 3]; g += '<circle cx="' + r1(x) + '" cy="' + r1(y) + '" r="1.6" fill="' + INK + '"/>'; }
+      const [qx, qy] = e[4];
+      g += '<line x1="0" y1="0" x2="' + r1(qx) + '" y2="' + r1(qy) + '" stroke="' + brass + '" stroke-width="1.6" opacity=".7"/>'
+        + wash(blob(qx, qy, ps, 10, 1, 0.08), pc, 0.3, 0) + '<circle cx="' + r1(qx - ps * 0.3) + '" cy="' + r1(qy - ps * 0.3) + '" r="' + r1(ps * 0.3) + '" fill="#fff" opacity=".6"/>'
+        + ink(brush(blob(qx, qy, ps, 10, 1, 0.08), 0.3), 1.6, 0.9);
+      art += '<g class="oring ' + cls + '">' + g + '</g>';
+    });
+    // The sun in the middle.
+    const sun = blob(0, 0, 26, 14, 1, 0.06);
+    art += '<circle r="46" fill="#ffe27a" opacity=".18"/>' + wash(sun, '#ffd24a', 0.5, 1, 0.5) + wash(blob(-6, -6, 12, 10, 1, 0.1), '#fff6c8', 0.4, 0) + ink(brush(sun, 0.4), 2, 0.9);
+    for (let k = 0; k < 12; k++) { const a = k / 12 * 2 * Math.PI; art += '<path d="M' + r1(Math.cos(a) * 31) + ' ' + r1(Math.sin(a) * 31) + ' L' + r1(Math.cos(a) * 40) + ' ' + r1(Math.sin(a) * 40) + '" stroke="' + INK + '" stroke-width="2" stroke-linecap="round"/>'; }
+    return '<svg viewBox="-150 -150 300 300" style="overflow:visible">' + art + '</svg>';
+  },
+
+  /**
+   * Relic: a torch-lit tomb hall in perspective, 1000 by 700 units: painted sandstone walls
+   * with bands of glyphs, rows of pillars going back to a glowing doorway, a tiled floor.
+   * Returns { svg, torches }: torches are the [x, y, size] of the brackets on the pillars, far
+   * ones first, in the same units.
+   */
+  storyTombHall() {
+    const vx = 500, vy = 330, far = [[400, 200], [600, 200], [600, 460], [400, 460]];
+    let art = '';
+    art += wash(polyPts([[0, 0], [1000, 0], [600, 200], [400, 200]], 40), '#3a2614', 3, 1, 0.4);   // ceiling
+    art += wash(polyPts([[0, 700], [400, 460], [600, 460], [1000, 700]], 40), '#8a6a3e', 3, 1, 0.4);  // floor
+    for (let k = -6; k <= 6; k++) art += '<path d="M' + (500 + k * 120) + ' 700 L' + r1(500 + k * 16) + ' 460" stroke="' + INK + '" stroke-width="1.2" opacity=".35"/>';
+    for (const y of [480, 510, 550, 610, 690]) { const t = (y - 460) / 240; art += '<path d="M' + r1(400 - 400 * t) + ' ' + y + ' L' + r1(600 + 400 * t) + ' ' + y + '" stroke="' + INK + '" stroke-width="1.1" opacity=".3"/>'; }
+    for (const side of [-1, 1]) {   // the walls, with two bands of glyphs running back
+      const wall = side < 0 ? [[0, 0], [400, 200], [400, 460], [0, 700]] : [[1000, 0], [600, 200], [600, 460], [1000, 700]];
+      art += wash(polyPts(wall, 40), '#b08a52', 3, 1, 0.4) + hatch(side < 0 ? 330 : 640, 380, 5, 20, INK, 0.3);
+      for (const [y0, y1] of [[120, 260], [300, 380]]) {   // y at the near edge, y at the far edge for each band
+        const yy = (x, y) => y + (vy - y) * (side < 0 ? x / 400 : (1000 - x) / 400);
+        const xs = side < 0 ? [10, 390] : [990, 610];
+        art += '<path d="M' + xs[0] + ' ' + r1(yy(xs[0], y0 - 40)) + ' L' + xs[1] + ' ' + r1(yy(xs[1], y0 - 40)) + ' L' + xs[1] + ' ' + r1(yy(xs[1], y0)) + ' L' + xs[0] + ' ' + r1(yy(xs[0], y0)) + ' Z" fill="#9a2a1a" opacity=".22"/>';
+        for (let k = 0; k < 14; k++) {
+          const x = xs[0] + (xs[1] - xs[0]) * (k + 0.5) / 14, s = 1 - (side < 0 ? x / 400 : (1000 - x) / 400) * 0.85, y = yy(x, y0 - 20);
+          art += '<text x="' + r1(x) + '" y="' + r1(y + 7 * s) + '" text-anchor="middle" font-size="' + r1(22 * s) + '" fill="#3a2614" opacity=".7">' + '☥𓂀𓃭𓆣𓋹𓁹'.match(/./gu)[k % 6] + '</text>';
+        }
+      }
+      art += ink('M' + (side < 0 ? '0 0 L400 200 L400 460 L0 700' : '1000 0 L600 200 L600 460 L1000 700'), 2.4, 0.8);
+    }
+    art += wash(polyPts(far, 20), '#6a4a26', 2, 1, 0.4);   // the back wall and its glowing door
+    const door = pathPoints('M455 460 L455 330 C455 300 545 300 545 330 L545 460 Z', 6);
+    art += '<ellipse cx="500" cy="400" rx="110" ry="90" fill="#ffd88a" opacity=".3"/>' + wash(door, '#ffe7a8', 1, 1, 0.5) + ink(brush(door, 0.5), 2.2, 0.9);
+    // Pillars: four a side, going back.
+    const torches = [];
+    for (let i = 3; i >= 0; i--) {
+      const t = [0, 0.42, 0.68, 0.86][i];
+      for (const side of [-1, 1]) {
+        const xn = side < 0 ? 110 : 890, xf = side < 0 ? 425 : 575, x = xn + (xf - xn) * t, w = 84 + (16 - 84) * t, top = 0 + (205 - 0) * t, bot = 700 + (455 - 700) * t;
+        const p = boxPts(x - w / 2, top, x + w / 2, bot, 24);
+        art += wash(p, i % 2 ? '#c49a5a' : '#b88e50', 1.5, 1, 0.4) + wash(boxPts(x + w * 0.1, top, x + w / 2, bot, 24), '#6a4a26', 1, 0).replace('<path', '<path opacity=".45"');
+        art += wash(boxPts(x - w / 2 - w * 0.08, top + (bot - top) * 0.06, x + w / 2 + w * 0.08, top + (bot - top) * 0.1, 10), '#2a6a8a', 1, 0).replace('<path', '<path opacity=".8"');
+        art += wash(boxPts(x - w / 2 - w * 0.08, top + (bot - top) * 0.1, x + w / 2 + w * 0.08, top + (bot - top) * 0.13, 10), '#c8962e', 1, 0);
+        art += ink(brush(p, 1), 2.2 - t, 0.85) + hatch(x + w * 0.2, top + (bot - top) * 0.5, 3, w * 0.3, INK, 0.35);
+        const ty = top + (bot - top) * 0.4, tx = x - side * w * 0.55;
+        art += '<path d="M' + r1(x - side * w / 2) + ' ' + r1(ty + 8 * (1 - t)) + ' L' + r1(tx) + ' ' + r1(ty) + '" stroke="' + INK + '" stroke-width="' + r1(4 * (1 - t * 0.7)) + '"/>'
+          + wash(polyPts([[tx - 8 * (1 - t * 0.7), ty], [tx + 8 * (1 - t * 0.7), ty], [tx + 4 * (1 - t * 0.7), ty + 14 * (1 - t * 0.7)], [tx - 4 * (1 - t * 0.7), ty + 14 * (1 - t * 0.7)]], 4), '#5a3a1a', 0.3, 0);
+        torches.push([tx, ty, 1 - t * 0.75]);
+      }
+    }
+    return { svg: '<svg viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" style="overflow:hidden">' + art + '</svg>', torches };
+  },
+
+  /** Relic: a painted scarab beetle, 40 by 48 units, facing up: a turquoise shell with gold, ink legs. */
+  storyScarab() {
+    let art = '';
+    for (const [y, dx] of [[20, 14], [28, 16], [36, 14]]) for (const s of [-1, 1]) art += '<path d="M' + (20 + s * 8) + ' ' + y + ' l' + (s * dx) + ' ' + (y < 26 ? -4 : 4) + ' l' + (s * 3) + ' 5" stroke="' + INK + '" stroke-width="1.8" fill="none" stroke-linecap="round"/>';
+    const shell = blob(20, 30, 12, 12, 1.3, 0.05), head = blob(20, 13, 7, 9, 0.8, 0.05);
+    art += wash(shell, '#2a9a9a', 0.4, 1, 0.4) + wash(head, '#1a6a6a', 0.3, 0) + '<path d="M20 18 L20 45" stroke="' + INK + '" stroke-width="1.4"/>'
+      + '<path d="M12 24 q8 -4 16 0" stroke="#e0a92e" stroke-width="2" fill="none"/>' + ink(brush(shell, 0.3), 1.6) + ink(brush(head, 0.3), 1.4)
+      + '<path d="M16 8 l-3 -6 M24 8 l3 -6" stroke="' + INK + '" stroke-width="1.6" stroke-linecap="round"/>';
+    return '<svg viewBox="0 0 40 48" style="overflow:visible">' + art + '</svg>';
+  },
+
+  /**
+   * Exalted: a herald angel blowing a long trumpet, 160 by 200 units, facing right: a cream robe,
+   * golden hair and halo, a feathered wing behind, a gold trumpet with a banner (class "horn").
+   */
+  storyHerald() {
+    let art = '';
+    const wing = pathPoints('M70 70 C40 40 10 30 0 50 C10 56 4 70 16 74 C10 84 20 94 30 92 C28 104 44 110 52 104 C56 112 70 112 74 100 Z', 5);
+    art += wash(wing, '#f6ecd8', 1, 1, 0.4) + ink(brush(wing, 0.5), 1.6, 0.85);
+    for (const [x, y] of [[14, 60], [26, 76], [40, 90], [56, 98]]) art += '<path d="M' + x + ' ' + y + ' q20 -6 40 6" stroke="' + INK + '" stroke-width="1" fill="none" opacity=".45"/>';
+    const robe = polyPts([[66, 62], [96, 62], [104, 120], [120, 194], [40, 194], [56, 120]], 10);
+    art += wash(robe, '#fbf3e4', 1, 1, 0.4) + wash(polyPts([[84, 64], [96, 62], [104, 120], [120, 194], [92, 194], [88, 120]], 10), '#d8c8a8', 1, 0).replace('<path', '<path opacity=".55"')
+      + ink(brush(robe, 0.6), 1.8, 0.9);
+    for (const x of [62, 76, 92, 106]) art += '<path d="M' + x + ' 130 q' + (x > 84 ? 4 : -4) + ' 30 ' + (x > 84 ? 8 : -6) + ' 62" stroke="' + INK + '" stroke-width="1" fill="none" opacity=".4"/>';
+    art += '<path d="M60 186 L120 186" stroke="#e0a92e" stroke-width="4" opacity=".8"/>';
+    const head = blob(82, 46, 13, 12, 1, 0.04), hair = [[68, 44], [70, 30], [82, 26], [96, 32], [98, 44], [92, 38], [84, 36], [74, 40]];
+    art += wash(head, '#f4d8b8', 0.4, 0) + wash(hair, '#e8b84a', 0.6, 1, 0.4) + ink(brush(head, 0.3), 1.6) + ink(brush(hair, 0.4), 1.3, 0.8)
+      + '<circle cx="88" cy="46" r="1.6" fill="' + INK + '"/><circle cx="93" cy="52" r="3.4" fill="#f08a7a" opacity=".5"/>';
+    art += '<ellipse cx="80" cy="20" rx="16" ry="5" fill="none" stroke="#ffd24a" stroke-width="3.4"/><ellipse cx="80" cy="20" rx="16" ry="5" fill="none" stroke="' + INK + '" stroke-width="1" opacity=".6"/>';
+    // The trumpet, held up to the lips, with a banner hanging from it.
+    const horn = polyPts([[94, 52], [150, 30], [156, 18], [162, 46], [152, 40], [96, 58]], 8);
+    const banner = polyPts([[112, 48], [138, 38], [140, 70], [130, 64], [122, 76], [116, 56]], 6);
+    art += '<g class="horn">' + wash(banner, '#c8301e', 0.5, 0) + '<path d="M120 52 l10 -4 M125 44 l2 10" stroke="#ffd24a" stroke-width="2"/>' + ink(brush(banner, 0.4), 1.3, 0.85)
+      + wash(horn, '#ffd24a', 0.5, 1, 0.5) + '<path d="M100 54 L152 33" stroke="#fff6c8" stroke-width="1.6" opacity=".8"/>' + ink(brush(horn, 0.3), 1.6, 0.9) + '</g>';
+    const arm = polyPts([[86, 70], [100, 62], [112, 50], [118, 56], [104, 74], [92, 82]], 6);
+    art += wash(arm, '#fbf3e4', 0.4, 0) + ink(brush(arm, 0.3), 1.4, 0.85) + wash(blob(114, 52, 5, 8, 1, 0.1), '#f4d8b8', 0.3, 0);
+    return '<svg viewBox="0 0 160 200" style="overflow:visible">' + art + '</svg>';
+  },
+
+  /**
+   * Legendary: a knight standing on guard, 140 by 220 units, facing right: plate armour, a red
+   * plume, a heater shield with a gold lion on the left arm and a sword raised high (class "blade").
+   */
+  storyKnight() {
+    const steel = '#a8b2c6', dark = '#5a6478';
+    let art = '';
+    for (const [x0, x1] of [[48, 40], [70, 80]]) {   // legs in armour
+      const leg = polyPts([[x0 - 7, 128], [x0 + 7, 128], [x1 + 7, 210], [x1 + 12, 218], [x1 - 9, 218], [x1 - 7, 210]], 8);
+      art += wash(leg, steel, 0.6, 1, 0.4) + wash(boxPts(x1 - 6, 166, x1 + 6, 176, 6), dark, 0.3, 0) + ink(brush(leg, 0.4), 1.6);
+    }
+    const coat = polyPts([[36, 70], [84, 70], [92, 136], [28, 136]], 10);
+    art += wash(coat, '#c8301e', 1, 1, 0.4) + '<path d="M60 76 L60 132 M44 100 L76 100" stroke="#ffd24a" stroke-width="5"/>' + ink(brush(coat, 0.5), 1.8);
+    const chest = polyPts([[40, 52], [80, 52], [84, 74], [36, 74]], 8);
+    art += wash(chest, steel, 0.6, 1, 0.4) + ink(brush(chest, 0.4), 1.6);
+    // Sword arm raised, the blade above.
+    const arm = polyPts([[78, 56], [92, 50], [108, 18], [116, 22], [100, 58], [84, 68]], 6);
+    art += wash(arm, steel, 0.5, 0) + ink(brush(arm, 0.3), 1.5);
+    const blade = polyPts([[108, 16], [114, 16], [118, -70], [111, -84], [104, -70]], 8);
+    art += '<g class="blade">' + wash(blade, '#e8eef8', 0.3, 0) + '<path d="M111 12 L111 -76" stroke="#ffffff" stroke-width="1.4" opacity=".8"/>' + ink(brush(blade, 0.3), 1.4)
+      + wash(boxPts(98, 14, 126, 21, 6), '#e0a92e', 0.3, 0) + ink(brush(boxPts(98, 14, 126, 21, 6), 0.2), 1.2) + '<circle cx="112" cy="28" r="4" fill="#e0a92e" stroke="' + INK + '" stroke-width="1.2"/></g>';
+    // Helmet and plume.
+    const helm = pathPoints('M44 52 L44 28 C44 12 76 12 76 28 L76 52 Z', 5);
+    art += wash(pathPoints('M60 14 C56 0 70 -10 86 -6 C76 -2 74 6 72 14 Z', 4), '#c8301e', 0.6, 1, 0.4) + ink(brush(pathPoints('M60 14 C56 0 70 -10 86 -6 C76 -2 74 6 72 14 Z', 4), 0.4), 1.3)
+      + wash(helm, steel, 0.6, 1, 0.4) + '<path d="M50 34 L72 34" stroke="' + INK + '" stroke-width="3"/><path d="M60 22 L60 50" stroke="' + dark + '" stroke-width="1.4"/>' + ink(brush(helm, 0.4), 1.8);
+    // The shield, held in front on the left.
+    const shield = pathPoints('M14 70 L62 70 L62 104 C62 128 40 140 38 144 C36 140 14 128 14 104 Z', 5);
+    art += wash(shield, '#2a4a8a', 0.8, 1, 0.4) + '<path d="M20 76 L56 76 L56 104 C56 122 40 132 38 136 C36 132 20 122 20 104 Z" fill="none" stroke="#e0a92e" stroke-width="2.4"/>'
+      + '<text x="38" y="114" text-anchor="middle" font-size="30" fill="#ffd24a" stroke="' + INK + '" stroke-width=".8">♌</text>' + ink(brush(shield, 0.4), 2.2, 0.95);
+    return '<svg viewBox="0 0 140 220" style="overflow:visible">' + art + '</svg>';
+  },
+
+  /**
+   * Titanic: the tablet's names in gold, laid over storySlab(w, h) exactly. Each name is its own
+   * group (class "tname", in order) so they can light up one by one.
+   */
+  storySlabNames(w, h) {
+    const names = ['ΚΡΟΝΟΣ', 'ΑΤΛΑΣ', 'ΥΠΕΡΙΩΝ', 'ΩΚΕΑΝΟΣ', 'ΘΕΙΑ', 'ΡΕΑ', 'ΜΝΗΜΟΣΥΝΗ'], b = 16, fs = Math.min(30, w / 24), len = w - 2 * b - 90;
+    const line = names.join(' · '), total = line.length, x0 = w / 2 - len / 2;
+    let pos = 0, out = '';
+    const id = uid('tn');
+    names.forEach((n, i) => {
+      const a = pos / total, z = (pos + n.length) / total;
+      pos += n.length + 3;
+      out += '<clipPath id="' + id + i + '"><rect x="' + r1(x0 + a * len - 3) + '" y="0" width="' + r1((z - a) * len + 6) + '" height="' + h + '"/></clipPath>';
+    });
+    const text = (y, fill, extra = '') => '<text x="' + (w / 2) + '" y="' + r1(y) + '" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" font-size="' + r1(fs)
+      + '" textLength="' + r1(len) + '" lengthAdjust="spacingAndGlyphs" fill="' + fill + '"' + extra + '>' + line + '</text>';
+    let groups = '';
+    names.forEach((n, i) => {
+      groups += '<g class="tname" clip-path="url(#' + id + i + ')">';
+      for (const y of [b + 58, h - b - 40]) groups += text(y, 'none', ' stroke="#ffcf5a" stroke-width="7" stroke-opacity=".35"') + text(y, '#ffd86b');
+      groups += '</g>';
+    });
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" style="position:absolute;left:0;top:0;overflow:visible"><defs>' + out + '</defs>' + groups + '</svg>';
+  },
+
+  /** Titanic: a painted boulder, 100 by 90 units: grey-brown washes, cracks, moss and ink. */
+  storyBoulder() {
+    const rock = blob(50, 45, 44, 11, 0.85, 0.22);
+    let art = wash(rock, '#8a7d66', 2, 1, 0.4) + wash(blob(62, 56, 26, 9, 0.7, 0.3), '#5e5444', 2, 0).replace('<path', '<path opacity=".55"')
+      + wash(blob(36, 32, 14, 8, 0.7, 0.3), '#b4a88c', 1, 0).replace('<path', '<path opacity=".6"') + hatch(60, 60, 4, 14, INK, 0.4);
+    art += ink('M30 30 L44 44 L40 58 M60 20 L66 36', 1.6, 0.7) + wash(blob(48, 14, 12, 8, 0.5, 0.4), '#5f7a3a', 1, 0) + ink(brush(rock, 1), 2.4, 0.9);
+    return '<svg viewBox="0 0 100 90" style="overflow:visible">' + art + '</svg>';
+  },
+
+  /** Primordial: one band of sea, w by h, its waterline at y with waves amp high: a painted wash, foam crests in cream and ink. */
+  storyWaves(w, h, y, amp, color, foam = '#e8f4f0') {
+    const top = [], n = smoothNoise(), ph = between(0, 6);
+    for (let x = -40; x <= w + 40; x += 30) top.push([x, y + Math.sin(x / 70 + ph) * amp + n(x / 200) * amp * 0.6]);
+    const pts = [[-40, h + 20], ...top, [w + 40, h + 20]];
+    let art = wash(pts, color, 3, 1, 0.4) + ink(brush(top, 1.2, false), 2, 0.75);
+    for (let i = 2; i < top.length - 2; i += 3) { const [x, yy] = top[i]; art += '<path d="M' + r1(x - 14) + ' ' + r1(yy + 2) + ' q8 -9 18 -3 q-6 1 -6 6" stroke="' + foam + '" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".85"/>'; }
+    return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" style="overflow:visible">' + art + '</svg>';
+  },
+
+  /** Primordial: a volcano island, 300 by 200 units: a dark cone, glowing crater and lava streaks. */
+  storyVolcano() {
+    const cone = polyPts([[0, 200], [110, 40], [128, 46], [150, 36], [172, 46], [190, 40], [300, 200]], 14);
+    let art = wash(cone, '#3a2a2a', 2, 1, 0.4) + wash(polyPts([[150, 40], [190, 40], [300, 200], [180, 200]], 14), '#1e1414', 2, 0).replace('<path', '<path opacity=".5"') + hatch(200, 120, 6, 24, INK, 0.4);
+    // Thin, wandering lava rivulets that cool and fade before the foot of the cone.
+    for (const pts of [[[138, 46], [132, 70], [138, 92], [126, 120]], [[164, 46], [170, 66], [162, 84], [172, 104], [166, 128]], [[150, 46], [148, 64], [154, 80]]]) art += '<path d="' + brush(pts, 3, false) + '" stroke="#ff7a1a" stroke-width="4" fill="none" stroke-linecap="round" opacity=".85"/><path d="' + brush(pts, 3, false) + '" stroke="#ffd27a" stroke-width="1.4" fill="none" opacity=".9"/>';
+    art += '<ellipse cx="150" cy="42" rx="36" ry="9" fill="#ffb03b"/><ellipse cx="150" cy="42" rx="20" ry="4" fill="#fff0a8"/>' + ink(brush(cone, 1.2), 2.4, 0.9);
+    return '<svg viewBox="0 0 300 200" style="overflow:visible">' + art + '</svg>';
+  },
+
+  /** Primordial: sea creatures for the ancient sea, each about 60 units: 'ammonite', 'trilobite' or 'jelly'. */
+  storyCreature(kind) {
+    let art = '';
+    if (kind === 'ammonite') {
+      const pts = []; for (let t = 0; t < 4.2 * Math.PI; t += 0.3) { const r = 4 + t * 2; pts.push([30 + Math.cos(t) * r, 30 + Math.sin(t) * r]); }
+      const shell = blob(30, 30, 28, 14, 1, 0.04);
+      art = wash(shell, '#e8b878', 0.6, 1, 0.4) + '<path d="' + brush(pts, 0.4, false) + '" stroke="' + INK + '" stroke-width="1.8" fill="none"/>';
+      for (let k = 0; k < 12; k++) { const a = k / 12 * 2 * Math.PI; art += '<path d="M' + r1(30 + Math.cos(a) * 14) + ' ' + r1(30 + Math.sin(a) * 14) + ' L' + r1(30 + Math.cos(a) * 27) + ' ' + r1(30 + Math.sin(a) * 27) + '" stroke="#a86a3a" stroke-width="1.4"/>'; }
+      art += ink(brush(shell, 0.4), 2) + '<path d="M2 34 q-8 4 -12 12 M4 40 q-6 6 -6 14 M8 44 q-2 8 2 14" stroke="#e08a6a" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+    } else if (kind === 'trilobite') {
+      const body = blob(30, 20, 28, 14, 0.6, 0.03);
+      art = wash(body, '#8a7a9a', 0.5, 1, 0.4);
+      for (let k = 1; k < 8; k++) art += '<path d="M' + (4 + k * 6.5) + ' 6 q2 14 0 28" stroke="' + INK + '" stroke-width="1.2" fill="none" opacity=".6"/>';
+      art += '<path d="M2 20 L58 20" stroke="' + INK + '" stroke-width="1" opacity=".4"/>' + wash(blob(8, 20, 9, 9, 1, 0.05), '#6a5a7a', 0.3, 0) + ink(brush(body, 0.3), 1.8)
+        + '<circle cx="6" cy="16" r="1.6" fill="' + INK + '"/><circle cx="6" cy="24" r="1.6" fill="' + INK + '"/>';
+    } else {
+      const bell = pathPoints('M4 30 C4 6 56 6 56 30 C48 26 40 34 30 30 C20 34 12 26 4 30 Z', 4);
+      art = '<circle cx="30" cy="22" r="30" fill="#ff9ad8" opacity=".15"/>';
+      for (let k = 0; k < 6; k++) art += '<path class="tent" d="M' + (8 + k * 9) + ' 30 q' + (k % 2 ? 6 : -6) + ' 16 0 30 q' + (k % 2 ? -6 : 6) + ' 14 0 26" stroke="#ffb8e8" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>';
+      art += wash(bell, '#ffb8e8', 0.6, 1, 0.4).replace('<path', '<path opacity=".85"') + wash(blob(30, 18, 10, 8, 0.7, 0.2), '#fff0fa', 0.4, 0) + ink(brush(bell, 0.3), 1.6, 0.85);
+    }
+    return '<svg viewBox="0 0 60 60" style="overflow:visible">' + art + '</svg>';
+  },
+
+  /**
+   * Immortal: an hourglass, 160 by 260 units: a carved wooden frame, glass bulbs with a cream
+   * glint, and sand (class "sandtop" draining, "sandbot" filling, "sandfall" the stream).
+   */
+  storyTimeGlass() {
+    const wood = '#7a4a2a';
+    let art = '';
+    for (const x of [22, 138]) art += wash(boxPts(x - 6, 20, x + 6, 240, 20), wood, 0.6, 0) + ink(brush(boxPts(x - 6, 20, x + 6, 240, 20), 0.4), 1.6);
+    const top = pathPoints('M34 24 C34 90 78 112 80 130 C82 112 126 90 126 24 Z', 5), bot = pathPoints('M34 236 C34 170 78 148 80 130 C82 148 126 170 126 236 Z', 5);
+    art += wash(top, '#dfe8f0', 0.6, 0).replace('<path', '<path opacity=".35"') + wash(bot, '#dfe8f0', 0.6, 0).replace('<path', '<path opacity=".35"');
+    art += '<g class="sandtop"><path d="M42 50 C46 92 78 112 80 128 C82 112 114 92 118 50 Z" fill="#e8b860"/></g>'
+      + '<g class="sandbot"><path d="M40 236 C46 200 70 186 80 180 C90 186 114 200 120 236 Z" fill="#e8b860"/></g>'
+      + '<path class="sandfall" d="M80 128 L80 230" stroke="#e8b860" stroke-width="2.4"/>';
+    art += ink(brush(top, 0.4), 1.8, 0.85) + ink(brush(bot, 0.4), 1.8, 0.85) + '<path d="M44 34 q4 40 22 60" stroke="#fff" stroke-width="3" fill="none" opacity=".55" stroke-linecap="round"/>';
+    for (const y of [8, 238]) { const cap = boxPts(6, y, 154, y + 18, 12); art += wash(cap, wood, 0.6, 1, 0.4) + '<path d="M12 ' + (y + 9) + ' L148 ' + (y + 9) + '" stroke="#e0a92e" stroke-width="2"/>' + ink(brush(cap, 0.4), 2); }
+    return '<svg viewBox="0 0 160 260" style="overflow:visible">' + art + '</svg>';
+  },
+
+  /** Immortal: a tree in one season, 200 by 240 units: 'spring' (blossom), 'summer', 'autumn' or 'winter' (bare, snow). */
+  storySeasonTree(season) {
+    const trunk = polyPts([[90, 240], [94, 160], [70, 110], [80, 104], [98, 140], [104, 96], [114, 98], [110, 150], [134, 112], [142, 118], [114, 170], [112, 240]], 10);
+    let art = wash(trunk, '#5a3a24', 1, 1, 0.4) + hatch(104, 190, 4, 16, INK, 0.4) + ink(brush(trunk, 0.6), 2);
+    const palette = { spring: ['#f4b8d0', '#fbe0ea', '#e890b0'], summer: ['#5a9a3a', '#7ab84a', '#3a7a2a'], autumn: ['#e07a2a', '#f0b040', '#b84a1a'] }[season];
+    if (palette) {
+      for (const [x, y, r] of [[100, 70, 64], [60, 94, 40], [144, 90, 44], [90, 40, 40], [130, 50, 38]]) art += wash(blob(x, y, r, 12, 0.8, 0.2), palette[Math.floor(between(0, 3))], 3, 1, 0.4);
+      art += ink(brush(blob(100, 70, 92, 16, 0.62, 0.16), 2), 2, 0.8);
+      for (let k = 0; k < 24; k++) art += '<circle cx="' + r1(between(30, 170)) + '" cy="' + r1(between(20, 120)) + '" r="' + r1(between(2, 4)) + '" fill="' + palette[k % 3] + '" stroke="' + INK + '" stroke-width=".6" opacity=".9"/>';
+    } else {
+      for (const pts of [[[100, 110], [70, 60], [60, 30]], [[106, 100], [120, 50], [140, 24]], [[112, 140], [160, 90], [180, 80]], [[92, 150], [50, 110], [30, 100]]]) {
+        art += '<path d="' + brush(pts, 1, false) + '" stroke="#5a3a24" stroke-width="5" fill="none" stroke-linecap="round"/>' + ink(brush(pts, 1, false), 1.2, 0.8);
+        art += '<path d="' + brush(pts.map(([x, y]) => [x, y - 4]), 1, false) + '" stroke="#fbfbff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/>';
+      }
+      art += wash(blob(100, 238, 90, 10, 0.12, 0.2), '#f4f8ff', 1, 0);
+    }
+    return '<svg viewBox="0 0 200 240" style="overflow:visible">' + art + '</svg>';
+  },
+
+  /**
+   * Mythic: Pegasus, 300 by 200 units, flying left: a white horse with a golden mane and hooves
+   * and a great feathered wing (class "pwing") that beats.
+   */
+  storyPegasus() {
+    const white = '#fbf6ec', shade = '#d8ccb8';
+    let art = '';
+    const farWing = pathPoints('M150 80 C170 30 210 0 260 4 C250 14 262 22 250 30 C258 38 246 48 236 50 C240 60 226 66 216 66 C212 76 196 80 186 86 Z', 6);
+    art += '<g class="pwing far">' + wash(farWing, shade, 1, 0) + ink(brush(farWing, 0.5), 1.4, 0.7) + '</g>';
+    for (const [x0, y0, x1, y1] of [[110, 120, 92, 176], [126, 122, 120, 180], [196, 120, 218, 172], [212, 116, 240, 160]]) {
+      const leg = polyPts([[x0 - 6, y0], [x0 + 6, y0], [x1 + 5, y1], [x1 - 5, y1]], 8);
+      art += wash(leg, white, 0.5, 0) + ink(brush(leg, 0.3), 1.4) + wash(boxPts(x1 - 6, y1 - 2, x1 + 6, y1 + 6, 6), '#e0a92e', 0.3, 0);
+    }
+    const body = pathPoints('M90 96 C100 76 150 72 200 78 C236 82 250 100 244 120 C236 136 190 136 150 132 C120 130 92 124 90 96 Z', 6);
+    const neck = pathPoints('M100 100 C80 80 70 60 56 44 C48 34 30 34 20 44 C14 52 22 60 32 58 C42 56 52 62 60 72 C70 88 84 104 100 112 Z', 5);
+    art += wash(body, white, 1, 1, 0.4) + wash(neck, white, 0.8, 1, 0.4) + hatch(200, 120, 5, 14, INK, 0.3) + ink(brush(body, 0.6), 1.8) + ink(brush(neck, 0.5), 1.8);
+    art += '<circle cx="34" cy="46" r="2" fill="' + INK + '"/><path d="M22 52 l-4 2" stroke="' + INK + '" stroke-width="1.4"/><path d="M44 36 l4 -12 l4 12" fill="' + white + '" stroke="' + INK + '" stroke-width="1.2"/>';
+    for (let k = 0; k < 7; k++) { const x = 50 + k * 8, y = 40 + k * 8; art += '<path d="M' + x + ' ' + y + ' q12 -14 22 -6" stroke="#e8b84a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M' + x + ' ' + y + ' q12 -14 22 -6" stroke="' + INK + '" stroke-width="1" fill="none" opacity=".6"/>'; }
+    for (let k = 0; k < 5; k++) art += '<path d="M244 ' + (100 + k * 4) + ' q30 ' + (10 + k * 8) + ' 46 ' + (30 + k * 6) + '" stroke="#e8b84a" stroke-width="4" fill="none" stroke-linecap="round"/>';
+    const wing = pathPoints('M140 86 C150 30 190 -10 250 -14 C238 -2 252 6 238 16 C248 26 232 36 222 38 C228 50 210 56 200 56 C198 68 180 72 172 80 Z', 6);
+    art += '<g class="pwing">' + wash(wing, white, 1, 1, 0.4) + ink(brush(wing, 0.5), 1.8);
+    for (const [x, y] of [[170, 50], [190, 34], [210, 20], [228, 8]]) art += '<path d="M' + x + ' ' + y + ' q20 4 34 20" stroke="' + INK + '" stroke-width="1" fill="none" opacity=".45"/>';
+    art += '</g>';
+    return '<svg viewBox="0 0 300 200" style="overflow:visible">' + art + '</svg>';
+  },
+
+  /** Mythic: a golden laurel wreath, 200 by 120 units: two curving branches of inked gold leaves and a ribbon. */
+  storyLaurel() {
+    let art = '';
+    for (const s of [-1, 1]) {
+      const stem = []; for (let k = 0; k <= 10; k++) { const a = Math.PI * (0.55 + k * 0.042); stem.push([100 + s * Math.cos(a) * -90, 110 - Math.sin(a) * 90]); }
+      art += '<path d="' + brush(stem, 0.5, false) + '" stroke="#a87a1a" stroke-width="3" fill="none"/>';
+      stem.forEach(([x, y], k) => { if (k === 0) return; for (const side of [-1, 1]) {
+        const a = Math.atan2(y - stem[k - 1][1], x - stem[k - 1][0]) + side * 0.9, lx = x + Math.cos(a) * 18, ly = y + Math.sin(a) * 18;
+        const leaf = [[x, y], [(x + lx) / 2 + Math.cos(a + 1.57) * 5, (y + ly) / 2 + Math.sin(a + 1.57) * 5], [lx, ly], [(x + lx) / 2 - Math.cos(a + 1.57) * 5, (y + ly) / 2 - Math.sin(a + 1.57) * 5]];
+        art += wash(leaf, k % 2 ? '#ffd24a' : '#e8b030', 0.3, 0) + ink(brush(leaf, 0.2), 1, 0.8); } });
+    }
+    art += wash(polyPts([[90, 104], [110, 104], [118, 124], [100, 114], [82, 124]], 4), '#c8301e', 0.3, 0) + ink(brush(polyPts([[90, 104], [110, 104], [118, 124], [100, 114], [82, 124]], 4), 0.2), 1.2);
+    return '<svg viewBox="0 0 200 130" style="overflow:visible">' + art + '</svg>';
+  },
+
+  /**
+   * Transcendent: the world tree, 600 by 700 units, its foot at (300, 700): a trunk and boughs
+   * that draw themselves in (paths with pathLength 1 and a --d delay), with roots of light.
+   * Returns { svg, tips }: the bough tips [x, y, delay] where lights can hang.
+   */
+  storyWorldTree() {
+    const parts = [], tips = [];
+    const grow = (x, y, a, len, w, depth, delay) => {
+      const ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len, bend = between(-0.25, 0.25);
+      const mx = x + Math.cos(a + bend) * len * 0.5, my = y + Math.sin(a + bend) * len * 0.5;
+      parts.push([x, y, mx, my, ex, ey, w, delay]);
+      if (depth === 0) { tips.push([ex, ey, delay + 400]); return; }
+      const n = depth > 2 ? 2 : 3;
+      for (let k = 0; k < n; k++) grow(ex, ey, a + (k - (n - 1) / 2) * between(0.45, 0.65), len * between(0.62, 0.74), w * 0.62, depth - 1, delay + 420);
+    };
+    grow(300, 700, -Math.PI / 2, 230, 34, 4, 0);
+    let art = '';
+    for (const [ang, len] of [[0.25, 260], [0.6, 200], [2.55, 200], [2.9, 260], [1.4, 120], [1.75, 120]]) {   // roots of light
+      const pts = [[300, 690]]; for (let k = 1; k <= 6; k++) pts.push([300 + Math.cos(ang) * len * k / 6 + between(-10, 10), 690 + Math.sin(ang) * len * k / 6 * 0.25 + between(-6, 6)]);
+      art += '<path class="grow" pathLength="1" style="--d:0ms" d="' + brush(pts, 1, false) + '" stroke="#bfe8ff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>';
+    }
+    // Each bough is drawn twice: an ink line under, and the bark over it.
+    for (const pass of [0, 1]) for (const [x, y, mx, my, ex, ey, w, d] of parts) {
+      const dd = 'M' + r1(x) + ' ' + r1(y) + ' Q' + r1(mx) + ' ' + r1(my) + ' ' + r1(ex) + ' ' + r1(ey);
+      art += '<path class="grow" pathLength="1" style="--d:' + d + 'ms" d="' + dd + '" stroke="' + (pass ? '#8a7aa8' : INK) + '" stroke-width="' + r1(pass ? w : w + 4) + '" fill="none" stroke-linecap="round"/>';
+      if (pass && w > 8) art += '<path class="grow" pathLength="1" style="--d:' + d + 'ms" d="' + dd + '" stroke="#c8bce0" stroke-width="' + r1(w * 0.25) + '" fill="none" stroke-linecap="round" opacity=".6" transform="translate(' + r1(-w * 0.2) + ' 0)"/>';
+    }
+    return { svg: '<svg viewBox="0 0 600 700" style="overflow:visible">' + art + '</svg>', tips };
+  },
+
+  /**
+   * Infinite: the book of everything, open, 640 by 400 units: a starry leather cover, two cream
+   * pages with ruled lines and a gold border. The turning pages are separate (see effects.js).
+   */
+  storyCosmicBook() {
+    const cover = boxPts(0, 0, 640, 400, 30);
+    let art = wash(cover, '#2a2050', 1.5, 1, 0.4) + ink(brush(cover, 0.8), 2.6);
+    for (let k = 0; k < 30; k++) art += '<circle cx="' + r1(between(6, 634)) + '" cy="' + r1(k % 2 ? between(4, 14) : between(386, 396)) + '" r="1.4" fill="#ffe9a8"/>';
+    for (const [x0, x1] of [[20, 318], [322, 620]]) {
+      const page = boxPts(x0, 18, x1, 382, 24);
+      art += wash(page, '#fbf3dc', 1, 1, 0.35) + '<rect x="' + (x0 + 14) + '" y="32" width="' + (x1 - x0 - 28) + '" height="336" fill="none" stroke="#c8962e" stroke-width="2"/>' + ink(brush(page, 0.5), 1.6, 0.8);
+      for (let y = 70; y < 360; y += 26) art += '<path d="M' + (x0 + 30) + ' ' + y + ' L' + (x1 - 30) + ' ' + y + '" stroke="#c8b898" stroke-width="1" opacity=".6"/>';
+    }
+    art += '<path d="M320 14 L320 386" stroke="' + INK + '" stroke-width="3"/><path d="M320 380 l-6 30 l6 -6 l6 6 z" fill="#c8301e" stroke="' + INK + '" stroke-width="1"/>';
+    return '<svg viewBox="0 0 640 400" style="overflow:visible">' + art + '</svg>';
+  },
+
+  /**
+   * Zenith: a little sky island, 240 by 200 units, with a town on it: 'mill' (a windmill whose
+   * sails turn, class "sails"), 'houses' or 'lighthouse' (its lamp has class "lamp").
+   */
+  storySkyTown(kind) {
+    const rock = [[10, 70], [60, 60], [120, 64], [190, 58], [234, 70], [210, 110], [170, 150], [130, 196], [100, 160], [60, 120], [24, 100]];
+    let art = wash(rock, '#9a8a7a', 2, 1, 0.4) + wash([[24, 100], [60, 120], [100, 160], [130, 196], [120, 130], [80, 96]], '#6a5a4a', 1, 0).replace('<path', '<path opacity=".5"') + hatch(150, 120, 5, 18, INK, 0.35);
+    art += wash([[8, 72], [60, 56], [120, 60], [190, 54], [236, 72], [190, 80], [120, 76], [60, 78]], '#7ab84a', 1, 1, 0.4) + ink(brush(rock, 1), 2.2, 0.9);
+    const house = (x, w, h, roof) => { const b = boxPts(x, 66 - h, x + w, 68, 8), r = polyPts([[x - 4, 66 - h], [x + w / 2, 66 - h - w * 0.6], [x + w + 4, 66 - h]], 6);
+      return wash(b, '#f2e4c8', 0.4, 0) + wash(boxPts(x + w * 0.3, 66 - h * 0.6, x + w * 0.6, 66 - h * 0.3, 4), '#ffd27a', 0.2, 0) + ink(brush(b, 0.3), 1.4) + wash(r, roof, 0.4, 0) + ink(brush(r, 0.3), 1.4); };
+    if (kind === 'houses') art += house(40, 30, 26, '#c8501e') + house(80, 40, 34, '#5a6ab8') + house(130, 26, 22, '#c8301e') + house(166, 34, 30, '#3a8a5a');
+    else if (kind === 'mill') {
+      const tower = polyPts([[100, 68], [106, 10], [134, 10], [140, 68]], 8);
+      art += house(40, 30, 24, '#c8501e') + house(170, 30, 26, '#5a6ab8') + wash(tower, '#f2e4c8', 0.5, 1, 0.4) + ink(brush(tower, 0.4), 1.6);
+      let sails = ''; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; sails += '<g transform="rotate(' + (k * 90) + ' 120 14)"><path d="M120 14 L120 -36" stroke="' + INK + '" stroke-width="2"/>'
+        + wash(boxPts(121, -34, 133, -6, 6), '#fbf6ec', 0.3, 0) + ink(brush(boxPts(121, -34, 133, -6, 6), 0.2), 1) + '</g>'; }
+      art += '<g class="sails" style="transform-origin:120px 14px">' + sails + '</g><circle cx="120" cy="14" r="3" fill="' + INK + '"/>';
+    } else {
+      const tower = polyPts([[104, 68], [110, -40], [130, -40], [136, 68]], 10);
+      art += house(50, 30, 22, '#c8301e') + wash(tower, '#fbf6ec', 0.5, 1, 0.4);
+      for (const y of [40, 10, -20]) art += wash(polyPts([[105 + (68 - y) * 0.005, y], [135 - (68 - y) * 0.005, y], [135, y + 12], [105, y + 12]], 6), '#c8301e', 0.3, 0);
+      art += ink(brush(tower, 0.4), 1.8) + wash(boxPts(106, -62, 134, -40, 6), '#ffe27a', 0.3, 0) + '<circle class="tlamp" cx="120" cy="-51" r="7" fill="#fff6c8"/>'
+        + ink(brush(boxPts(106, -62, 134, -40, 6), 0.3), 1.4) + wash(polyPts([[102, -62], [120, -80], [138, -62]], 6), '#3a3a5a', 0.3, 0) + ink(brush(polyPts([[102, -62], [120, -80], [138, -62]], 6), 0.3), 1.4);
+    }
+    return '<svg viewBox="0 0 240 200" style="overflow:visible">' + art + '</svg>';
+  },
+
+  /** Zenith: a hot-air balloon, 80 by 120 units: a striped painted envelope, ropes and a wicker basket. */
+  storyHotAirBalloon(c1 = '#e8485a', c2 = '#ffe27a') {
+    const env = pathPoints('M40 2 C10 2 0 30 6 50 C12 66 28 74 32 84 L48 84 C52 74 68 66 74 50 C80 30 70 2 40 2 Z', 4);
+    let art = wash(env, c1, 1, 1, 0.4);
+    for (const [a, b] of [[22, 30], [50, 58]]) art += '<path d="M40 2 C' + (a - 14) + ' 20 ' + (a - 10) + ' 60 ' + a + ' 84 L' + b + ' 84 C' + (b + 10) + ' 60 ' + (b + 14) + ' 20 40 2 Z" fill="' + c2 + '" opacity=".9"/>';
+    art += ink(brush(env, 0.5), 1.8) + '<path d="M32 84 L34 100 M48 84 L46 100" stroke="' + INK + '" stroke-width="1.2"/>';
+    const basket = boxPts(30, 100, 50, 116, 6);
+    art += wash(basket, '#a8763a', 0.3, 0) + '<path d="M30 106 L50 106 M30 111 L50 111" stroke="' + INK + '" stroke-width=".8" opacity=".6"/>' + ink(brush(basket, 0.3), 1.4);
+    return '<svg viewBox="0 0 80 120" style="overflow:visible">' + art + '</svg>';
+  },
+
   /** Titanic: the stone tablet, painted: washes of stone, hatching, chiselled lines, moss, cracks. */
   storySlab(w, h) {
     const rim = [], b = 16, step = 40;
