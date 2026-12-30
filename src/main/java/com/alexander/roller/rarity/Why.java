@@ -1171,6 +1171,74 @@ final class Why {
         };
     }
 
+    // ---------- The last digit ----------
+
+    /** The last digit against the smallest of all the others ("Underdog finish"). */
+    static Explainer smallestLast() {
+        return (f, out) -> {
+            showDigits(f, out);
+            int rest = 10;
+            for (int i = 0; i < f.len() - 1; i++) rest = Math.min(rest, f.digit(i));
+            out.mark(f.len() - 1);
+            out.line("The last digit is " + f.last() + "; the smallest of all the others is " + rest + ".");
+        };
+    }
+
+    /** Every copy of the last digit, highlighted and counted ("Means what it says"). */
+    static Explainer lastCount() {
+        return (f, out) -> {
+            showDigits(f, out);
+            int k = f.last(), c = f.count(k);
+            for (int i = 0; i < f.len(); i++) if (f.digit(i) == k) out.mark(i);
+            out.line("The last digit is " + k + ", and there " + (c == 1 ? "is " : "are ") + times(c, k) + " in all (highlighted).");
+        };
+    }
+
+    /** The last digit and the run of one digit right before it ("Tail count"). */
+    static Explainer lastRun() {
+        return (f, out) -> {
+            showDigits(f, out);
+            int end = f.len() - 1, run = 0;
+            if (end > 0) { run = 1; while (end - 1 - run >= 0 && f.digit(end - 1 - run) == f.digit(end - 1)) run++; }
+            out.mark(end).markOther(end - run, end);
+            out.line("The last digit is " + f.last() + (run == 0 ? ", and nothing comes before it."
+                    : "; before it come " + times(run, f.digit(end - 1)) + " in a row (highlighted)."));
+        };
+    }
+
+    /** The last few digits, as many as the last digit says ("Count to the end"). */
+    static Explainer lastCountUp() {
+        return (f, out) -> {
+            showDigits(f, out);
+            int k = Math.min(Math.max(f.last(), 1), f.len());
+            out.markRange(f.len() - k, f.len());
+            out.line("The last digit is " + f.last() + ", so look at the last " + word(k) + " digits: " + spaced(f, f.len() - k, f.len()) + ".");
+        };
+    }
+
+    /** The last three digits, with the sum of the first two ("Fibonacci finish"). */
+    static Explainer lastSum() {
+        return (f, out) -> {
+            showDigits(f, out);
+            int n = f.len();
+            if (n < 3) { out.line("It has fewer than three digits."); return; }
+            int a = f.digit(n - 3), b = f.digit(n - 2);
+            out.markRange(n - 3, n - 1).markOther(n - 1, n);
+            out.line("The two digits before the last add up to " + a + " + " + b + " = " + (a + b) + "; the last digit is " + f.last() + ".");
+        };
+    }
+
+    /** The odd digits highlighted, to show whether the last digit stands alone ("Last of its kind"). */
+    static Explainer lastParity() {
+        return (f, out) -> {
+            showDigits(f, out);
+            int odd = 0;
+            for (int i = 0; i < f.len(); i++) if (f.digit(i) % 2 == 1) { out.mark(i); odd++; }
+            out.line("It has " + odd + " odd digit" + (odd == 1 ? "" : "s") + " (highlighted) and " + (f.len() - odd)
+                    + " even; the last digit, " + f.last() + ", is " + (f.last() % 2 == 1 ? "odd." : "even."));
+        };
+    }
+
     /** Adds the decimals in the second colour, for rules that test the decimals too. */
     static Explainer andTheDecimals() {
         return (f, out) -> out.markOther(f.len() - 2, f.len());

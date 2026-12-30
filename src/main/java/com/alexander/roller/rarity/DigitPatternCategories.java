@@ -295,6 +295,43 @@ final class DigitPatternCategories {
                     for (int i = 0; i < n; i++) if (f.digit(i) != n - i) return false;
                     return true;
                 }).explain(Why.leaderCountdown());
+        // The last digit (the hundredths), each one pairing with a leading-digit category above.
+        list.add(DIGIT_PATTERNS, "underdog-finish", "Underdog finish", "The last digit is smaller than every other digit",
+                "4,867,579.63", f -> {
+                    if (f.len() < 3) return false;
+                    for (int i = 0; i < f.len() - 1; i++) if (f.digit(i) <= f.last()) return false;
+                    return true;
+                }).explain(Why.smallestLast());
+        list.add(DIGIT_PATTERNS, "means-what-it-says", "Means what it says",
+                "The last digit is 3 to 9 and appears exactly that many times, like the three 3s in 3,307,154.83",
+                "3,307,154.83", f -> f.last() >= 3 && f.count(f.last()) == f.last()).explain(Why.lastCount());
+        list.add(DIGIT_PATTERNS, "tail-count", "Tail count",
+                "It ends in exactly n of one digit and then n (2 or more), like the three 8s before the 3 in 4,105,688.83",
+                "4,105,688.83", f -> {
+                    int n = f.last(), end = f.len() - 1;
+                    if (n < 2 || f.len() < n + 1) return false;
+                    int d = f.digit(end - 1);
+                    if (d == n) return false;
+                    for (int i = end - n; i < end; i++) if (f.digit(i) != d) return false;
+                    return end - n == 0 || f.digit(end - n - 1) != d;   // exactly n of them
+                }).explain(Why.lastRun());
+        list.add(DIGIT_PATTERNS, "count-to-the-end", "Count to the end",
+                "It ends by counting up from 1 to its last digit: ...1.23, ...12.34 and so on", "4,075,812.34", f -> {
+                    int n = f.last();
+                    if (n < 3 || f.len() < n) return false;
+                    for (int i = 0; i < n; i++) if (f.digit(f.len() - n + i) != i + 1) return false;
+                    return true;
+                }).explain(Why.lastCountUp());
+        list.add(DIGIT_PATTERNS, "fibonacci-finish", "Fibonacci finish",
+                "The last digit is the two digits before it added together, like 3 + 5 = 8 in ...3.58", "1,240,913.58",
+                f -> f.len() >= 3 && f.last() == f.digit(f.len() - 3) + f.digit(f.len() - 2)).explain(Why.lastSum());
+        list.add(DIGIT_PATTERNS, "last-of-its-kind", "Last of its kind",
+                "The last digit is the only odd digit, or the only even one, like 2,486,402.67", "2,486,402.67", f -> {
+                    if (f.len() < 3) return false;
+                    int lastOdd = f.last() % 2;
+                    for (int i = 0; i < f.len() - 1; i++) if (f.digit(i) % 2 == lastOdd) return false;
+                    return true;
+                }).explain(Why.lastParity());
         list.add(DIGIT_PATTERNS, "best-for-last", "Best for last", "The last digit is bigger than every other digit",
                 "41,275.89", f -> {
                     for (int i = 0; i < f.len() - 1; i++) if (f.digit(i) >= f.last()) return false;
