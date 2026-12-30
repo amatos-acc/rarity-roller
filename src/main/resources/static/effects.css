@@ -169,7 +169,7 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 .title.mythic { font-size: clamp(3.4rem, 18vw, 11rem); letter-spacing: .1em;
                 background-image: linear-gradient(90deg, #ff5c5c, #ffd23f, #5cff9d, #5cc8ff, #c58bff, #ff6bd6, #ff5c5c);
                 background-size: 300% 100%; filter: drop-shadow(0 0 12px #fff) drop-shadow(0 0 40px #ffd23f);
-                animation: title-mythic var(--life) ease-out forwards, slide 3s linear infinite; }
+                animation: title-mythic var(--life) ease-out forwards; }   /* no sliding rainbow: repainting the glowing title every frame cost about 15 fps */
 @keyframes title-mythic {
   0%   { opacity: 0; transform: translate(-50%, -50%) scale(3); }
   8%   { opacity: 1; transform: translate(-50%, -50%) scale(.95); }

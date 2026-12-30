@@ -814,20 +814,17 @@ const SOUNDS = {
     [84, 88, 91, 96, 100].forEach((n, i) => bell(note(n), 5.7 + i * 0.22, 0.07, 2.8));
     timpani(5.5, 0.7);
     timpani(5.75, 0.5);
-    // Pegasus: a bright neigh far off, great wingbeats sweeping round, a harp glissando for the
-    // rainbow, and a chime as it alights.
-    tone({ at: 10.3, freq: note(79), to: note(86), type: 'sawtooth', gain: 0.025, attack: 0.05, hold: 0.2, release: 0.5, filter: 2500, vibrato: 30, rate: 14 });
-    for (let i = 0; i < 11; i++) whoosh(10.4 + i * 0.5, 0.45, 300, 1100, 0.07 + Math.sin(i / 10 * Math.PI) * 0.06, 1);
-    for (let i = 0; i < 28; i++) pluck(60 + [0, 2, 4, 7, 9][i % 5] + 12 * Math.floor(i / 5) % 36, 10.6 + i * 0.18, 0.035, 0.9);
+    // One rising note per tier, worst first, as each light reaches the card.
+    const below = BAD_TIERS.length + TIERS.indexOf('Mythic');   // they all arrive within 4.8 s
+    for (let i = 0; i < below; i++) {
+      const step = Math.floor(i * 15 / below);   // climbs three octaves of a five-note scale
+      pluck(60 + 12 * Math.floor(step / 5) + [0, 2, 4, 7, 9][step % 5], 10.5 + i * 4.8 / below + 1.45, 0.05, 0.9);
+    }
     pad([48, 55, 60, 64], 10.5, 0.03, 2, 4, 1.5, 1);
-    bell(note(88), 15.9, 0.07, 2.4); bell(note(95), 15.94, 0.05, 2.4);
-    // The laurel floats down and crowns the card.
-    for (let i = 0; i < 8; i++) bell(note(96 - i * 2), 16.7 + i * 0.26, 0.03, 1.4);
-    boom(18.9, 0.6, 2);
-    [60, 64, 67, 72, 76].forEach(n => brass(n, 18.9, 3, 0.06));
-    choir([48, 60, 67, 72, 76, 79, 84], 19, 0.04, 2.4);
-    for (let i = 0; i < 7; i++) pop(19.3 + i * 0.36, 0.2);
-    whoosh(21.3, 1.3, 400, 2400, 0.08, 1);
+    boom(16.8, 0.7, 2);
+    [60, 64, 67, 72, 76].forEach(n => brass(n, 16.8, 3.5, 0.06));
+    choir([48, 60, 67, 72, 76, 79, 84], 17.2, 0.04, 3.4);
+    for (let i = 0; i < 9; i++) pop(17.1 + i * 0.52, 0.2);
     fanfare(21.5, 72, 0.14);
     choir([48, 55, 60, 64, 67, 72, 76, 79, 84], 21.6, 0.05, 4);
     boom(21.5, 0.9, 2.5);

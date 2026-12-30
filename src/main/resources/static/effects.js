@@ -2033,10 +2033,9 @@ const TIER_FX = {
   },
   // Mythic (69 s): the gods themselves, in seven acts (act 7: the hand from the clouds).
   //   1. The storm: black sky, driving rain, seven lightning strikes on the card.
-  //   2. Heaven breaks: the temple rises on golden clouds, a beam of light, a halo, a choir.
-  //   3. Pegasus sweeps down out of the light, loops round the card trailing a rainbow, and
-  //      alights on top of it, wings raised.
-  //   4. A golden laurel wreath floats down and crowns the card; rainbow rays and fireworks.
+  //   2. Heaven breaks: a beam of light, a halo, a rainbow aurora and a choir.
+  //   3. The pantheon: the zodiac turns, and a light for every tier below spirals into the card.
+  //   4. Ascension: the card rises on wings while fireworks fill the sky.
   //   5. The title: "MYTHIC", 1 in 50,000,000, confetti and fireworks everywhere.
   //   6. Peace: golden light settles and everything fades.
   Mythic() {
@@ -2082,82 +2081,29 @@ const TIER_FX = {
       spray(back(), 140, () => ({ x: rand(0, innerWidth), y: rand(innerHeight * 0.3, innerHeight + 20), dx: rand(-40, 40),
                                   dy: -rand(200, 500), s: 6, c: '#fff0b8', life: rand(2200, 3800), delay: rand(0, 4500), g: 12 }));
     });
-    // Act 3: Pegasus. The winged horse of the gods sweeps down out of the light, loops round the
-    // card trailing a rainbow, and alights on top of it, wings raised.
-    const pw = Math.min(W * 0.3, 340), ph = pw * 200 / 300;
-    const perch = { x: Math.min(W - pw - 4, c.right - pw * 0.8), y: c.top + 4 - ph * 0.93 };   // the horse's top-left when perched, hooves on the card's top edge, at its right corner
-    const rx = c.width * 0.5 + pw * 0.45, ry = c.height * 0.5 + ph * 0.35;
-    const keys = [
-      { t: 0, x: W + pw * 0.2, y: ih * 0.02, k: 0.45 },
-      { t: 0.16, x: W * 0.62, y: ih * 0.08, k: 0.6 },
-      { t: 0.3, x: c.x - rx - pw / 2, y: c.y - ph / 2, k: 0.85 },   // down the left side
-      { t: 0.44, x: c.x - pw / 2, y: c.y + ry - ph / 2, k: 1.05 },  // under the card, near and big
-      { t: 0.58, x: c.x + rx - pw / 2, y: c.y - ph / 2, k: 0.9 },   // up the right side
-      { t: 0.76, x: c.x + c.width * 0.25, y: Math.max(-ph * 0.2, c.top - ph * 1.6), k: 0.8 },   // over the top, then down onto the corner
-      { t: 1, x: perch.x, y: perch.y, k: 1 },
-    ];
-    let horse = null;
-    later(10200, () => {
-      horse = fx(back(), 'pegasus', { '--w': px(pw) });
-      horse.innerHTML = ART.storyPegasus();
-      horse.style.zIndex = 3;
-      glow(back(), W, 0, { c: 'rgba(255, 252, 235, .9)', s: Math.max(W, ih) * 0.7, life: 1400, peak: 0.8 });
-    });
-    let lastX = null, facing = 1;
-    run(10300, 5600, t => {
-      if (!horse) return;
-      const e = t < 0.9 ? t : 0.9 + (1 - (1 - (t - 0.9) / 0.1) ** 2) * 0.1;   // it eases into the landing
-      const p = flight(keys, e), cx = p.x + pw / 2, cy = p.y + ph / 2;
-      if (lastX !== null && Math.abs(p.x - lastX) > 0.6) facing = p.x < lastX ? 1 : -1;   // the drawing faces left
-      if (t > 0.93) facing = 1;   // lands facing left, into the card
-      lastX = p.x;
-      horse.style.transform = 'translate(' + p.x.toFixed(1) + 'px, ' + p.y.toFixed(1) + 'px) scale(' + (p.k * facing).toFixed(3) + ', ' + p.k.toFixed(3) + ')';
-      // In front of the card while it passes below it, behind it otherwise.
-      const under = (e > 0.36 && e < 0.52) || e > 0.95;   // and when it stands on the card
-      if (horse.dataset.under !== String(under)) { horse.dataset.under = under; (under ? front() : back()).appendChild(horse); }
-      if (t < 0.96) for (let j = 0; j < 2; j++) bit(back(), cx + rand(-pw * 0.1, pw * 0.1) * p.k + facing * pw * 0.3 * p.k, cy + rand(-10, 10), { s: rand(10, 16) * p.k, c: 'hsl(' + Math.round((t * 900 + j * 30) % 360) + ' 90% 70%)', life: rand(800, 1200), g: 12, s0: 1, s1: 0.3 });
-      if (t === 1) {
-        horse.classList.add('perched');
-        // If its raised wings would poke off the top of the screen, it settles a little smaller,
-        // shrinking round its hooves so they stay on the card.
-        requestAnimationFrame(() => {
-          const top = Math.min(...[...horse.querySelectorAll('.pwing'), horse].map(el => el.getBoundingClientRect().top));
-          const hoof = c.top + 4, tall = (hoof - top) * 1.12, room = hoof - 10;
-          if (tall > room) {
-            horse.style.transformOrigin = '50% 93%';
-            horse.style.transition = 'transform ' + ms(500) + ' ease-out';
-            horse.style.transform += ' scale(' + Math.max(0.5, room / tall).toFixed(3) + ')';
-          }
-        });
-        glow(back(), perch.x + pw / 2, c.top, { c: 'rgba(255, 246, 200, .9)', s: pw * 2, life: 1400, peak: 0.85 });
-        ring(back(), perch.x + pw / 2, c.top, { c: '#fff0b8', to: 8, life: 900, w: 3 });
-        spray(back(), 30, () => ({ x: perch.x + pw * rand(0.3, 0.8), y: c.top, dx: rand(-160, 160), dy: -rand(40, 200), s: rand(3, 6), c: '#ffe9a8', life: rand(700, 1200), g: 10 }));
-        quake(5, 400);
-        move('gleam 1.4s ease-out');
-      }
-    });
-    // Act 4: a golden laurel wreath floats down from heaven and crowns the card; fireworks.
-    later(16700, () => {
-      const lw = Math.min(c.width * 0.5, 260), wreath = at(fx(back(), 'slaurel', { '--w': px(lw) }), c.x - c.width * 0.12 - lw / 2, 0);   // left of the horse
-      wreath.innerHTML = ART.storyLaurel();
-      wreath.style.zIndex = 3;
-      const y1 = c.top - 28 - lw * 130 / 200 * 0.85;   // above the card as it rises
-      run(0, 2200, t => { const e = 1 - (1 - t) ** 3; wreath.style.transform = 'translateY(' + (-lw + (y1 + lw) * e).toFixed(1) + 'px) rotate(' + (Math.sin(t * 8) * 6 * (1 - t)).toFixed(1) + 'deg)'; });
-      appear(wreath, 0, 600, T - 16700 - 600 - 9000, 1200);
-      later(2200, () => {
-        glow(back(), c.x, c.top, { c: 'rgba(255, 220, 120, .95)', s: c.width * 1.6, life: 1600, peak: 0.9 });
-        rays(back(), c.x, c.y, { c: 'rgba(255, 255, 255, .35)', size: 2600, life: T - 19000, spin: 60, cls: 'rainbow' });
-        move('exalt 9s ease-in-out');
-        quake(8, 800);
+    // Act 3: the zodiac, and one light for every tier below Mythic, worst first.
+    later(10500, () => {
+      runeCircle('#ffe9a8', Math.min(1300, innerWidth * 2), ZODIAC, 0.9, (T - 11200) / 1000);
+      runeCircle('#ffffff', Math.min(760, innerWidth * 1.2), RUNES, 0.6, (T - 11600) / 1000, 300)
+        .querySelector('svg').style.animation = 'turn 9s linear infinite reverse';
+      const all = [...BAD_TIERS].reverse().concat(TIERS.slice(0, TIERS.indexOf('Mythic')));
+      const gap = 4800 / all.length;   // they all arrive within 4.8 s, however many tiers there are
+      all.forEach((tier, i) => {
+        const a = (i / all.length) * 2 * Math.PI, d = Math.max(innerWidth, innerHeight) * 0.6;
+        bit(back(), c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, { s: 14, c: colorOf(tier), dx: -Math.cos(a) * d, dy: -Math.sin(a) * d,
+            life: 1500, delay: i * gap, s0: 1, s1: 0.2, g: 16, cls: 'inward' });
+        later(i * gap + 1450, () => glow(back(), c.x, c.y, { c: colorOf(tier), s: 260, life: 500 }));
       });
-      for (let i = 0; i < 7; i++) firework(rand(innerWidth * 0.1, innerWidth * 0.9), rand(innerHeight * 0.08, innerHeight * 0.45), 'rainbow', 60, 220, 2600 + i * 360);
+      later(4800 + 1500, () => { glow(back(), c.x, c.y, { c: '#fff', s: c.width * 1.8, life: 1000, peak: 0.9 }); move('gleam 1.6s ease-out'); quake(8, 900); });
     });
-    // The horse takes off again as the title comes, over the card and away up to the left.
-    later(21300, () => {
-      if (!horse) return;
-      horse.classList.remove('perched');
-      run(0, 2600, t => { const e = t * t; horse.style.transform = 'translate(' + (perch.x - e * (perch.x + pw * 1.6)).toFixed(1) + 'px, ' + (perch.y - e * (perch.y + ph * 1.5)).toFixed(1) + 'px) scale(' + (1 - e * 0.5).toFixed(3) + ')';
-        if (t === 1) horse.remove(); });
+    // Act 4: ascension.
+    later(16500, () => {
+      move('exalt 11s ease-in-out');
+      wings('rainbow', T - 17300, '#fff6f0', true);
+      rays(back(), c.x, c.y, { c: 'rgba(255, 255, 255, .35)', size: 2600, life: T - 17200, spin: 60, cls: 'rainbow' });
+      for (let i = 0; i < 9; i++) {
+        firework(rand(innerWidth * 0.1, innerWidth * 0.9), rand(innerHeight * 0.08, innerHeight * 0.45), 'rainbow', 60, 220, 600 + i * 520);
+      }
     });
     // Act 5: the title.
     later(21500, () => {
