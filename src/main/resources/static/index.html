@@ -617,7 +617,7 @@
   };
 
   // Tier order and placeholder colours (the order is used to list the Collection).
-  // Each tier is about twice as rare as the one before (see Tier.java). A tier added between
+  // Each tier is rarer than the one before, in growing steps (see Tier.java). A tier added between
   // two others gets the colour halfway between theirs.
   const colors = {
     Common: '#9aa0a6', Uncommon: '#7fd17f', Noted: '#69ca91', Unusual: '#4fc3a1', Curious: '#4dbcc6',
@@ -2497,7 +2497,7 @@
   // again on the next visit.
   // 2: diminishing returns. 3: roll points keep four decimals. 4: every point is 100 times
   // bigger (same precision, two decimals).
-  const POINTS_VERSION = '7';   // 5: the 41 tiers. 6: the 50 tiers (and the renamed ones). 7: Zenith in, Awkward out
+  const POINTS_VERSION = '8';   // 5: the 41 tiers. 6: the 50 tiers (and the renamed ones). 7: Zenith in, Awkward out. 8: growing steps
   const POINTS_VERSION_KEY = 'rarityRoller.pointsVersion';
 
   async function rescoreSavedRolls() {

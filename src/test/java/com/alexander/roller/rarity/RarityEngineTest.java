@@ -131,7 +131,7 @@ class RarityEngineTest {
         assertEquals(Tier.INFINITE, roll("-273.15").tier());  // #3
         assertEquals(Tier.TRANSCENDENT, roll("-1.62").tier());   // #6
         // Tiny numbers no longer win just by matching many categories at once.
-        assertEquals(Tier.TITANIC, roll("1.00").tier());   // one of the 60 Titanic rolls
+        assertEquals(Tier.PRIMORDIAL, roll("1.00").tier());   // one of the 80 Primordial rolls
 
         // A roll's tier and odds always agree with the leaderboard.
         for (String v : new String[] {"482,019.55", "-995,377.77", "12,321.00", "777,777.77"}) {
