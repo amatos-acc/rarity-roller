@@ -1126,6 +1126,51 @@ final class Why {
         };
     }
 
+    // ---------- The leading digit ----------
+
+    /** The first digit against the smallest of all the others ("Underdog lead"). */
+    static Explainer smallestFirst() {
+        return (f, out) -> {
+            showDigits(f, out);
+            int rest = 10;
+            for (int i = 1; i < f.len(); i++) rest = Math.min(rest, f.digit(i));
+            out.mark(0);
+            out.line("The first digit is " + f.first() + "; the smallest of all the others is " + rest + ".");
+        };
+    }
+
+    /** Every copy of the first digit, highlighted and counted ("Says it, means it"). */
+    static Explainer leaderCount() {
+        return (f, out) -> {
+            showDigits(f, out);
+            int k = f.first(), c = f.count(k);
+            for (int i = 0; i < f.len(); i++) if (f.digit(i) == k) out.mark(i);
+            out.line("The first digit is " + k + ", and there " + (c == 1 ? "is " : "are ") + times(c, k) + " in all (highlighted).");
+        };
+    }
+
+    /** The first digit and the run of one digit right after it ("Head count"). */
+    static Explainer leaderRun() {
+        return (f, out) -> {
+            showDigits(f, out);
+            int n = f.first(), run = 0;
+            if (f.len() > 1) { run = 1; while (1 + run < f.len() && f.digit(1 + run) == f.digit(1)) run++; }
+            out.mark(0).markOther(1, 1 + run);
+            out.line("The first digit is " + n + (run == 0 ? ", and nothing follows it."
+                    : "; after it come " + times(run, f.digit(1)) + " in a row (highlighted)."));
+        };
+    }
+
+    /** The first few digits, as many as the first digit says ("Launch countdown"). */
+    static Explainer leaderCountdown() {
+        return (f, out) -> {
+            showDigits(f, out);
+            int to = Math.min(Math.max(f.first(), 1), f.len());
+            out.markRange(0, to);
+            out.line("The first digit is " + f.first() + ", so look at the first " + word(to) + " digits: " + spaced(f, 0, to) + ".");
+        };
+    }
+
     /** Adds the decimals in the second colour, for rules that test the decimals too. */
     static Explainer andTheDecimals() {
         return (f, out) -> out.markOther(f.len() - 2, f.len());

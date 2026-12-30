@@ -267,6 +267,34 @@ final class DigitPatternCategories {
                     for (int i = 1; i < f.len(); i++) if (f.digit(i) >= f.first()) return false;
                     return true;
                 }).explain(Why.biggestEnd(true));
+        // The leading digit, 1 to 5 on this range (the millions digit of a seven-digit roll).
+        list.add(DIGIT_PATTERNS, "underdog-lead", "Underdog lead", "The first digit is smaller than every other digit",
+                "1,482,936.57", f -> {
+                    if (f.whole() < 1 || f.len() < 3) return false;
+                    for (int i = 1; i < f.len(); i++) if (f.digit(i) <= f.first()) return false;
+                    return true;
+                }).explain(Why.smallestFirst());
+        list.add(DIGIT_PATTERNS, "says-it-means-it", "Says it, means it",
+                "The first digit is 3, 4 or 5 and appears exactly that many times, like the three 3s in 3,130,372.58",
+                "3,130,372.58", f -> f.first() >= 3 && f.first() <= 5 && f.count(f.first()) == f.first())
+                .explain(Why.leaderCount());
+        list.add(DIGIT_PATTERNS, "head-count", "Head count",
+                "A first digit of 2 to 5, then exactly that many of one other digit in a row, like 3,777,104.25",
+                "3,777,104.25", f -> {
+                    int n = f.first();
+                    if (n < 2 || n > 5 || f.len() < n + 1) return false;
+                    int d = f.digit(1);
+                    if (d == n) return false;
+                    for (int i = 2; i <= n; i++) if (f.digit(i) != d) return false;
+                    return f.len() == n + 1 || f.digit(n + 1) != d;   // exactly n of them
+                }).explain(Why.leaderRun());
+        list.add(DIGIT_PATTERNS, "launch-countdown", "Launch countdown",
+                "It starts by counting down to 1 from its first digit: 321... or 4,321...", "4,321,058.77", f -> {
+                    int n = f.first();
+                    if (n < 3 || n > 5 || f.whole() < 100) return false;   // the countdown must be in the whole part
+                    for (int i = 0; i < n; i++) if (f.digit(i) != n - i) return false;
+                    return true;
+                }).explain(Why.leaderCountdown());
         list.add(DIGIT_PATTERNS, "best-for-last", "Best for last", "The last digit is bigger than every other digit",
                 "41,275.89", f -> {
                     for (int i = 0; i < f.len() - 1; i++) if (f.digit(i) >= f.last()) return false;

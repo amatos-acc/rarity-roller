@@ -124,6 +124,9 @@ final class DecimalCategories {
                 "419,014.19", f -> f.whole() > 0 && f.dec() == NumberSets.digitSum(f.whole())).explain(Why.wholeAndDecimals().then(Why.say(f -> "The whole part's digits add up to " + NumberSets.digitSum(f.whole()) + ".")));
         list.add(DECIMALS, "echo-start", "Echo start", "The decimals are the first digit twice, like 3,215.33", "3,215.33",
                 f -> f.whole() >= 10 && f.tenths() == f.first() && f.hundredthsDigit() == f.first()).explain(Why.firstAndDecimals().then(Why.say(f -> "The first digit is " + f.first() + ", so twice it would be ." + f.first() + f.first() + ".")));
+        list.add(DECIMALS, "leader-squared", "Leader squared", "The decimals are the first digit squared: .01, .04, .09, .16 or .25, like 3,482,117.09",
+                "3,482,117.09", f -> f.whole() >= 1 && f.first() <= 5 && f.dec() == f.first() * f.first())
+                .explain(Why.firstAndDecimals().then(Why.say(f -> "The first digit is " + f.first() + ", and " + f.first() + "² = " + f.first() * f.first() + ", so the decimals would be ." + String.format("%02d", f.first() * f.first()) + ".")));
         list.add(DECIMALS, "one-cent-more", "One cent more", "The decimals are the whole part's last two digits plus 1",
                 "4,537.38", f -> f.whole() >= 10 && f.dec() == f.whole() % 100 + 1).explain(Why.lastTwoAndDecimals().then(Why.say(f -> "The whole part's last two digits plus 1: " + f.whole() % 100 + " + 1 = " + (f.whole() % 100 + 1) + ".")));
         list.add(DECIMALS, "one-cent-less", "One cent less", "The decimals are the whole part's last two digits minus 1",
