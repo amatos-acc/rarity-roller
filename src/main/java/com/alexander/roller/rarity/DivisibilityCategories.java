@@ -16,6 +16,7 @@ final class DivisibilityCategories {
                 {3, "Trio", "-4,512.36"}, {4, "Four square", "4,512.36"}, {6, "Half dozen", "4,512.36"},
                 {7, "Seven days", "7,012.18"}, {8, "Pieces of eight", "4,514.40"}, {9, "Nine lives", "4,512.33"},
                 {11, "Legs eleven", "1,234.31"}, {12, "Dozen", "-4,512.36"}, {13, "Baker's dozen", "1,000.09"},
+                {17, "Seventeen", "1,700.17"},
                 {32, "Thirty-two", "3,200.64"}, {99, "Ninety-nine", "4,516.38"}, {365, "Year-round", "3,650.00"},
                 {1024, "Kilobyte", "10,240.00"},
         };

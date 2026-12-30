@@ -129,6 +129,9 @@ final class GameCategories {
     private static void addTierFillers(CategoryList list) {
         list.add(GAMES, "2048-tile", "2048 tile", "Has 2048 in it, the tile you chase in the game 2048", "120,483.75",
                 f -> f.contains("2048")).explain(Why.contains("2048"));
+        list.add(GAMES, "phone-line", "Phone line",
+                "Contains a column or diagonal of a phone keypad: 147, 258, 369, 159 or 357, either way round",
+                "4,015,920.36", f -> phoneLineAt(f.digits()) >= 0).explain(Why.phoneLine());
         list.add(GAMES, "knight-dialer", "Knight dialer", "Each digit is a chess knight's move from the last one on a phone keypad",
                 "167,616.06", f -> {
                     if (f.len() < 3) return false;
@@ -186,5 +189,18 @@ final class GameCategories {
                 f -> (f.whole() >= 1 && f.whole() <= 20) || f.whole() == 25 || f.whole() == 50).explain(Why.wholePart());
         list.exactly(GAMES, "track-race", "Track race", "A running race in metres: 100, 200, 400, 800, 1,500, 5,000 or 10,000", "1,500.00",
                 "100.00", "200.00", "400.00", "800.00", "1,500.00", "5,000.00", "10,000.00");
+    }
+
+    /** The keypad's columns and diagonals (rows are counting runs, covered elsewhere), both ways round. */
+    static final String[] PHONE_LINES = {"147", "741", "258", "852", "369", "963", "159", "951", "357", "753"};
+
+    /** Where the first keypad line starts in the digits, or -1. */
+    static int phoneLineAt(String digits) {
+        int best = -1;
+        for (String line : PHONE_LINES) {
+            int at = digits.indexOf(line);
+            if (at >= 0 && (best < 0 || at < best)) best = at;
+        }
+        return best;
     }
 }

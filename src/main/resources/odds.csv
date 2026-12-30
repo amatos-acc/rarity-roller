@@ -275,6 +275,7 @@ all-even,2343749
 all-odd,2539000
 high-notes,174720
 prime-parts,436864
+fibonacci-parts,13436929
 binary,1023
 trinary,39365
 two-tone,58268
@@ -305,6 +306,8 @@ sudoku-row,1048320
 four-nines,5024350
 four-zeros,4156128
 fifty-five,5952588
+prime-total,247666606
+square-total,82683304
 digit-sum-ten,84926
 only-one-two-three,59022
 two-quads,196182
@@ -323,6 +326,7 @@ divisible-by-9,111111111
 divisible-by-11,90909091
 divisible-by-12,83333333
 divisible-by-13,76923077
+divisible-by-17,58823529
 divisible-by-32,31250001
 divisible-by-99,10101011
 divisible-by-365,2739727
@@ -575,6 +579,7 @@ under-par,18
 world-record,12
 video-game-numbers,1000
 2048-tile,699950
+phone-line,68121934
 knight-dialer,14548
 golf-course,150001
 roulette,7399

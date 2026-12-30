@@ -40,6 +40,9 @@ final class DigitMixCategories {
         list.add(DIGIT_MIX, "high-notes", "High notes", "Every digit is 6 to 9", "86,697.78", f -> f.allDigits(x -> x >= 6)).explain(Why.everyDigit("6 to 9", x -> x >= 6));
         list.add(DIGIT_MIX, "prime-parts", "Prime parts", "Every digit is 2, 3, 5 or 7", "52,737.25",
                 f -> f.allDigits(x -> x == 2 || x == 3 || x == 5 || x == 7)).explain(Why.everyDigit("2, 3, 5 or 7", x -> x == 2 || x == 3 || x == 5 || x == 7));
+        list.add(DIGIT_MIX, "fibonacci-parts", "Fibonacci parts", "Every digit is a Fibonacci number: 0, 1, 2, 3, 5 or 8",
+                "3,128,502.13", f -> f.allDigits(x -> x <= 3 || x == 5 || x == 8))
+                .explain(Why.everyDigit("0, 1, 2, 3, 5 or 8", x -> x <= 3 || x == 5 || x == 8));
         list.add(DIGIT_MIX, "binary", "Binary", "Only 0s and 1s", "101,101.10", f -> f.allDigits(x -> x <= 1)).explain(Why.everyDigit("a 0 or a 1", x -> x <= 1));
         list.add(DIGIT_MIX, "trinary", "Trinary", "Only 0s, 1s and 2s", "120,211.02", f -> f.allDigits(x -> x <= 2)).explain(Why.everyDigit("0, 1 or 2", x -> x <= 2));
         list.add(DIGIT_MIX, "two-tone", "Two-tone", "Uses exactly two different digits", "1,211.21", f -> f.distinct() == 2).explain(Why.tally(c -> c >= 1));
@@ -126,6 +129,14 @@ final class DigitMixCategories {
         list.add(DIGIT_MIX, "four-nines", "Four nines", "At least four 9s", "9,199.95", f -> f.count(9) >= 4).explain(Why.count(9));
         list.add(DIGIT_MIX, "four-zeros", "Four zeros", "Exactly four 0s", "100,200.31", f -> f.count(0) == 4).explain(Why.count(0));
         list.add(DIGIT_MIX, "fifty-five", "Fifty-five", "Digits add up to exactly 55", "99,997.93", f -> f.sum() == 55).explain(Why.digitSum());
+        list.add(DIGIT_MIX, "prime-total", "Prime total", "The digits add up to a prime number", "1,203,400.12",
+                f -> NumberSets.isPrime(f.sum())).explain(Why.digitSum().then(Why.say(f -> NumberSets.isPrime(f.sum())
+                        ? f.sum() + " is prime." : f.sum() + " is not prime.")));
+        list.add(DIGIT_MIX, "square-total", "Square total", "The digits add up to a perfect square, like 36 or 49", "4,869,513.00",
+                f -> f.sum() > 0 && NumberSets.isSquare(f.sum())).explain(Why.digitSum().then(Why.say(f -> {
+                    int r = (int) Math.round(Math.sqrt(f.sum()));
+                    return r * r == f.sum() ? f.sum() + " = " + r + " × " + r + "." : f.sum() + " is between " + r * r + " and " + (r + 1) * (r + 1) + ", so not a square.";
+                })));
         list.add(DIGIT_MIX, "digit-sum-ten", "Perfect ten", "Digits add up to exactly 10", "2,035.00", f -> f.sum() == 10).explain(Why.digitSum());
         list.add(DIGIT_MIX, "only-one-two-three", "Only 1, 2, 3", "Three digits or more, using only 1s, 2s and 3s", "3,212.13",
                 f -> f.len() >= 3 && f.count(1) + f.count(2) + f.count(3) == f.len()).explain(Why.everyDigit("1, 2 or 3", x -> x >= 1 && x <= 3));

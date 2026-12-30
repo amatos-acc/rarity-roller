@@ -1171,6 +1171,21 @@ final class Why {
         };
     }
 
+    /** Finds a phone keypad column or diagonal in the digits ("Phone line"). */
+    static Explainer phoneLine() {
+        return (f, out) -> {
+            showDigits(f, out);
+            int at = GameCategories.phoneLineAt(f.digits());
+            out.line("On a phone keypad (1 2 3 / 4 5 6 / 7 8 9) the columns are 147, 258, 369 and the diagonals 159, 357.");
+            if (at >= 0) {
+                out.markRange(at, at + 3);
+                out.line(f.digits().substring(at, at + 3) + " is one of them, starting at the " + ordinal(at + 1) + " digit (highlighted).");
+            } else {
+                out.line("None of them appears, either way round.");
+            }
+        };
+    }
+
     // ---------- The last digit ----------
 
     /** The last digit against the smallest of all the others ("Underdog finish"). */
