@@ -21,11 +21,12 @@ class TierEffectTest {
         assertEquals(4_000, Tier.NOTED.effectMillis());
         assertEquals(10_000, Tier.EXCEPTIONAL.effectMillis());
         assertEquals(20_000, Tier.ENCHANTED.effectMillis());
-        assertEquals(60_000, Tier.MYTHIC.effectMillis());
-        assertEquals(56_200, Tier.IMMORTAL.effectMillis());
-        assertEquals(67_400, Tier.TRANSCENDENT.effectMillis());   // the same curve, past Mythic
-        assertEquals(75_400, Tier.INFINITE.effectMillis());
-        assertEquals(84_600, Tier.ZENITH.effectMillis());
+        assertEquals(69_000, Tier.MYTHIC.effectMillis());   // 15% past the curve: the top tiers gained a closing act
+        assertEquals(64_600, Tier.IMMORTAL.effectMillis());
+        assertEquals(77_600, Tier.TRANSCENDENT.effectMillis());   // the same curve, past Mythic
+        assertEquals(86_800, Tier.INFINITE.effectMillis());
+        assertEquals(97_200, Tier.ZENITH.effectMillis());
+        assertEquals(29_000, Tier.ETHEREAL.effectMillis());   // 12.6 s of script, stretched by 15%
         assertEquals(37_400, Tier.BLIGHTED.effectMillis());
         assertEquals(5_400, Tier.BLAND.effectMillis());
         assertEquals(56_800, Tier.OBLIVION.effectMillis());   // from its real odds, 28 rolls: about 1 in 36 million

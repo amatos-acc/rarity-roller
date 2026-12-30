@@ -304,7 +304,7 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
           background: linear-gradient(160deg, #fff7a8, #f5df52); box-shadow: 2px 4px 10px #0007;
           transform: rotate(9deg) scale(1.7); animation: sticky 1.95s ease-out forwards; }
 .sticky svg { width: 100%; height: 100%; padding: 8px; box-sizing: border-box; overflow: visible; }
-.sticky path { fill: none; stroke: #2f7a52; stroke-width: 2.6; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1;
+.sticky svg:not(.note) path { fill: none; stroke: #2f7a52; stroke-width: 2.6; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1;
                animation: draw .55s ease-in-out .4s forwards; }
 @keyframes sticky { 0% { opacity: 0; transform: rotate(9deg) scale(1.7); } 12% { opacity: 1; transform: rotate(9deg) scale(.94); }
                     17% { transform: rotate(9deg) scale(1); } 78% { opacity: 1; transform: rotate(9deg); }
@@ -794,7 +794,7 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 @keyframes title-infinite {
   0%   { opacity: 0; letter-spacing: 1.2em; filter: blur(22px); }
   16%  { opacity: 1; letter-spacing: .35em; filter: blur(0); }
-  85%  { opacity: 1; letter-spacing: .42em; }
+  85%  { opacity: 1; letter-spacing: .35em; }   /* held still: a drifting letter-spacing repainted the huge glowing title every frame (60 fps) */
   100% { opacity: 0; letter-spacing: .6em; filter: blur(8px); }
 }
 .title.infinite-sub { font: 600 clamp(.9rem, 3.4vw, 1.5rem)/1 system-ui, sans-serif; letter-spacing: .3em; color: #eef2ff;
@@ -1535,8 +1535,8 @@ body.fx-cosmos :is(main > h1, nav, #view-roll > .muted, #roll, #key-hint, #total
 @keyframes fframe { 0% { opacity: 1; } 33.33% { opacity: 0; } }
 /* Titanic: the painted tablet and columns (the column grows up out of the ground), the giant's feet. */
 .slab.story { box-shadow: none; border-radius: 0; filter: drop-shadow(0 24px 30px rgba(0, 0, 0, .6)); }
-.column.story { display: block; overflow: hidden; filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .6)); }
-.column.story svg { position: absolute; left: -3px; top: 0; }
+.column.story { display: block; overflow: visible; clip-path: inset(0 -40px); filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .6)); }
+.column.story svg { position: absolute; left: 0; top: 0; overflow: visible; }
 .giantfoot { left: 0; top: 0; transform-origin: 50% 100%; will-change: transform; filter: drop-shadow(0 20px 30px rgba(0, 0, 0, .5)); }
 .giantfoot svg { display: block; width: 100%; overflow: visible; }
 .flamedefs { width: 0; height: 0; overflow: hidden; }
@@ -1619,3 +1619,168 @@ body.fx-cosmos :is(main > h1, nav, #view-roll > .muted, #roll, #key-hint, #total
 .ribbon.story svg { height: 100%; }
 .echo.story { border: 2px dashed rgba(251, 247, 255, .8); filter: none; box-shadow: 0 0 30px rgba(205, 167, 211, .6);
   background: rgba(205, 167, 211, .16); text-shadow: 1.5px 1.5px 0 #221a2e; }
+/* Storybook shapes for particles: inked, so no glow filter (cheaper with many moving at once). */
+.bit.shape.inked { filter: none; }
+/* Arcane, storybook: painted rune circles, a spellbook, floating candles. */
+.magic.story { filter: none; }
+.magic.story text.srune { fill: #fbf2dc; stroke: #221a2e; stroke-width: .5px; paint-order: stroke; font-size: 10px; }
+.spellbook { width: 150px; transform: translate(-50%, -50%); opacity: 0; animation: spellbook var(--life) ease-in-out forwards; }
+.spellbook svg, .floatcandle svg, .toadstool svg { display: block; width: 100%; overflow: visible; }
+@keyframes spellbook { 0% { opacity: 0; transform: translate(-50%, 0) scale(.6); } 10%, 90% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -62%) scale(1.03); } 100% { opacity: 0; transform: translate(-50%, -40%); } }
+.floatcandle { width: 26px; transform: translate(-50%, -50%); opacity: 0;
+  animation: fadein .8s ease-out var(--delay) forwards, bob var(--bob) ease-in-out var(--delay) infinite alternate, fade .8s ease-in calc(var(--delay) + var(--life)) forwards; }
+@keyframes bob { from { translate: 0 -6px; } to { translate: 0 6px; } }
+@keyframes fadein { to { opacity: 1; } }
+.floatcandle .cflame, .candle .cflame { transform-box: fill-box; transform-origin: 50% 100%; animation: candleflick .18s ease-in-out infinite alternate; }
+@keyframes candleflick { from { transform: scaleY(1) skewX(-3deg); } to { transform: scaleY(.88) skewX(3deg); } }
+/* Enchanted, storybook: painted trees (no glow filter), toadstools, inked vines, a painted fairy ring. */
+.trees.story svg { filter: none; }
+.trees.far.story { filter: blur(1px) saturate(.7); }
+.toadstool { width: var(--s); transform: translate(-50%, -100%) scale(0); transform-origin: 50% 100%;
+  animation: sprout .7s cubic-bezier(.3, 1.6, .5, 1) var(--delay) forwards; }
+@keyframes sprout { to { transform: translate(-50%, -100%) scale(1); } }
+.vines.story path { stroke: #5fbf6a; stroke-width: 3; filter: none; stroke-linecap: round; }
+.vines.story path.vink { stroke: #221a2e; stroke-width: 5.5; }
+.spell-ring.story { border: 2.5px solid #221a2e; box-shadow: 0 0 30px #ff9fe0aa; background: radial-gradient(ellipse, #ffd6f2aa, #ff9fe033 60%, transparent 72%); }
+/* Fabled / Storied, storybook. */
+.castle.story svg { filter: none; }
+.fairy.story { filter: drop-shadow(0 0 10px #ffe9a8); }
+.page.story i { box-shadow: 0 0 0 1.5px #221a2e, 3px 4px 0 rgba(34, 26, 46, .25); }
+.quill.story { filter: none; }
+/* Heroic, storybook: a painted cape, painted starbursts, inked lettering. */
+.cape { width: var(--w); transform: translate(-50%, 0); transform-origin: 50% 0; opacity: 0; animation: cape var(--life) ease-out forwards; }
+.cape svg, .starburst.story svg, .curtain.story svg, .beetle svg, .epicsun svg { display: block; width: 100%; height: 100%; overflow: visible; }
+@keyframes cape { 0% { opacity: 0; transform: translate(-50%, 0) scaleY(.1); } 8% { opacity: 1; transform: translate(-50%, 0) scaleY(1.05); }
+  14%, 90% { opacity: 1; transform: translate(-50%, 0) scaleY(1); } 100% { opacity: 0; transform: translate(-50%, 0) scaleY(1); } }
+.cape .billow { transform-origin: 50% 0; animation: billow 1.4s ease-in-out infinite alternate; }
+@keyframes billow { from { transform: skewX(-6deg) scaleX(.96); } to { transform: skewX(6deg) scaleX(1.04); } }
+.starburst.story { background: none; clip-path: none; }
+.kapow.story { -webkit-text-stroke: 3px #221a2e; text-shadow: 5px 5px 0 #221a2e; font-family: 'Comic Sans MS', 'Chalkboard SE', system-ui, sans-serif; }
+.panel-frame.story { border-color: #221a2e; box-shadow: 0 0 0 4px #fbf3dc, inset 0 0 0 4px #fbf3dc; }
+.comic.story { background: #fbf3dc; border: 2px solid #221a2e; box-shadow: 3px 3px 0 #221a2e; font-family: 'Comic Sans MS', 'Chalkboard SE', system-ui, sans-serif; }
+/* Epic: the painted sun rising behind the mountains. */
+.epicsun { width: var(--s); height: var(--s); opacity: 0; transform: translate(-50%, -20%); animation: epicsun var(--life) ease-out forwards; }
+@keyframes epicsun { 0% { opacity: 0; transform: translate(-50%, -10%); } 10% { opacity: 1; } 85% { opacity: 1; transform: translate(-50%, -125%); } 100% { opacity: 0; transform: translate(-50%, -128%); } }
+.epicsun svg { animation: turn 60s linear infinite; }
+/* Majestic: painted velvet curtains, an inked carpet. */
+.curtain.story { background: none; box-shadow: none; }
+.carpet.story .rug { fill: #9a0f2a; stroke: #221a2e; stroke-width: 3; }
+.carpet.story .trim { stroke: #e0a92e; filter: none; }
+/* Exceptional: painted bugs; inked error boxes. */
+.beetle { width: 46px; transform: translate(-50%, -50%); z-index: 3; }
+.beetle .legs { transform-box: fill-box; transform-origin: center; animation: scuttle .12s steps(2) infinite; }
+@keyframes scuttle { from { transform: scaleY(1); } to { transform: scaleY(-1); } }
+.toast.story { border: 2px solid #221a2e; border-left: 6px solid #ff2a6d; box-shadow: 4px 4px 0 #221a2e; border-radius: 3px; }
+.exception.story { text-shadow: 1.5px 1.5px 0 #221a2e; }
+.bsod.story { background: #2a5ac4 radial-gradient(ellipse at 30% 30%, #3a6ad4, transparent 60%); text-shadow: 3px 3px 0 #221a2e; }
+/* Noted .. Dazzling, storybook. */
+.sticky.story { background: none; box-shadow: none; }
+.sticky.story svg.note { position: absolute; inset: 0; padding: 0; }
+.sticky.story svg:not(.note) path { stroke: #c4203a; }
+.huh.story { color: #4fc3a1; -webkit-text-stroke: 2px #221a2e; text-shadow: 3px 3px 0 #221a2e; }
+.lens.story { width: 96px; height: 96px; border: none; border-radius: 0; background: none; box-shadow: none; }
+.lens.story::after { display: none; }
+.lens.story svg, .trophy svg, .disco.story svg, .ghoul.story svg { display: block; width: 100%; overflow: visible; }
+.bit.t.inkq { -webkit-text-stroke: 1.5px #221a2e; text-shadow: 2px 2px 0 #221a2e; font-weight: 900; }
+.eyes.stare.story i { border: 1.5px solid #221a2e; }
+.ghoul.story { filter: none; }
+.gem.story { filter: drop-shadow(0 0 10px #5c8dff); }
+.trophy { width: var(--s); transform: translate(-50%, 0) scale(.6); opacity: 0; animation: trophy 3.4s ease-out .2s forwards; }
+@keyframes trophy { 0% { opacity: 0; transform: translate(-50%, 0) scale(.6); } 25% { opacity: 1; transform: translate(-50%, -78%) scale(1.05); }
+  32%, 82% { opacity: 1; transform: translate(-50%, -72%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -72%) scale(1); } }
+.crowd.story path, .crowd.story circle { stroke: #221a2e; stroke-width: 1.4; }
+.remark.story { border: 2px solid #221a2e; box-shadow: 3px 3px 0 #221a2e; }
+.disco.story { width: 84px; height: 84px; }
+.disco.story::before { background: #221a2e; }
+.disco.story .spin { width: 100%; height: 100%; animation: discotwist 1.2s steps(4) infinite; }
+@keyframes discotwist { 50% { transform: scaleX(-1); } }
+.sticky.story svg:not(.note) { position: relative; }   /* the pen star above the note */
+/* Bland .. Grim, storybook. */
+.printer.story { filter: none; }
+.receipt.story .paper { border: 1.5px solid #221a2e; }
+.wilt.story .stem { stroke: #5f7a3a; stroke-width: 3; }
+.wilt.story .leaf, .wilt.story ellipse, .wilt.story circle { stroke: #221a2e; stroke-width: 1; }
+.balloon.story { filter: none; }
+.pfft.story, .bonk.story { -webkit-text-stroke: 1.5px #221a2e; text-shadow: 3px 3px 0 #221a2e; }
+.skyrocket.story { border: 1.5px solid #221a2e; }
+.baretree { position: absolute; }
+.baretree svg, .skycloud svg, .cloud.story svg { display: block; width: 100%; overflow: visible; }
+.skycloud { width: var(--w); transform: translate(-50%, 0); opacity: 0; animation: skycloud var(--life) ease-in-out var(--delay) forwards; }
+@keyframes skycloud { 0% { opacity: 0; transform: translate(calc(-50% - var(--dx)), -30px); } 15%, 85% { opacity: .95; } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), 0); } }
+.cloud.story { filter: none; }
+.reaper.story { filter: none; }
+.scythe, .bonehand { filter: none; }
+/* Doomed .. Forsaken, storybook. */
+.tollbell { width: 110px; transform: translate(-50%, 0); transform-origin: 50% 0; opacity: 0; animation: tollbell var(--life) ease-in-out forwards; }
+.tollbell svg, .hauntedhouse svg, .kelpstrand svg, .bare svg, .eye.story svg { display: block; width: 100%; overflow: visible; }
+@keyframes tollbell { 0% { opacity: 0; transform: translate(-50%, -40px) rotate(0); } 8% { opacity: 1; transform: translate(-50%, 0) rotate(18deg); }
+  22% { transform: translate(-50%, 0) rotate(-18deg); } 36% { transform: translate(-50%, 0) rotate(16deg); } 50% { transform: translate(-50%, 0) rotate(-14deg); }
+  64% { transform: translate(-50%, 0) rotate(12deg); } 78% { transform: translate(-50%, 0) rotate(-8deg); } 90% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, 0) rotate(0); } }
+.hauntedhouse { width: var(--w); transform: translate(-50%, -100%); }
+.hauntedhouse .lit { animation: candlelit 1.3s ease-in-out infinite alternate; }
+.ghost.story { filter: drop-shadow(0 0 10px rgba(190, 215, 255, .5)); }
+.ghost.drift.story { filter: drop-shadow(0 0 10px rgba(190, 215, 255, .5)); }
+.ghost.story .wing { transform-box: fill-box; transform-origin: 50% 30%; animation: armwave .6s ease-in-out infinite alternate; }
+@keyframes armwave { from { transform: rotate(-4deg); } to { transform: rotate(4deg) translateY(-3px); } }
+.candle.story::before { display: none; }
+.candle.story.out .cflame { opacity: 0; transition: opacity .15s; }
+.kelpstrand { height: var(--h); aspect-ratio: 60 / 300; transform: translate(-50%, -100%) scaleY(0); transform-origin: 50% 100%; animation: sprout 1.4s ease-out var(--delay) forwards; }
+.kelpstrand .kelp { transform-box: fill-box; transform-origin: 50% 100%; animation: kelpsway var(--sw) ease-in-out infinite alternate; }
+@keyframes kelpsway { from { transform: skewX(-7deg); } to { transform: skewX(7deg); } }
+.eye.story { filter: drop-shadow(0 0 24px #ffb00066); }
+.bare { width: var(--w); transform: translate(-50%, -100%); }
+.road.story .tarmac { fill: #1a1a24; stroke: #221a2e; stroke-width: 3; }
+.crow.story { filter: drop-shadow(0 0 1.5px #9aa4d0); }
+/* Shattered .. Oblivion, storybook. */
+.glassframe.story path { stroke: #221a2e; stroke-width: 1.8; filter: none; fill: rgba(200, 228, 255, .22); }
+.plaguedoc { width: var(--w); transform: translate(-50%, -50%) scale(.8); opacity: 0; animation: plaguedoc var(--life) ease-out forwards; }
+.plaguedoc svg, .gator.story svg, .vortex.painted svg { display: block; width: 100%; overflow: visible; }
+@keyframes plaguedoc { 0% { opacity: 0; transform: translate(-50%, -46%) scale(.8); } 15%, 85% { opacity: 1; transform: translate(-50%, -56%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -56%) scale(1); } }
+.chain.story i { border-color: #6a6e78; box-shadow: 0 0 0 1.5px #221a2e, inset 0 0 0 1.5px #221a2e; }
+.chain.story i:nth-child(even) { background: #6a6e78; }
+.gator.story { width: 120px; height: 40px; zoom: 1.2; }
+.vortex.painted { width: 1100px; height: 1100px; background: none; -webkit-mask: none; mask: none; }
+/* Closing acts of the top tiers (storybook). Each piece fades in, holds, and fades by --life. */
+@keyframes closer { 0% { opacity: 0; } 12%, 88% { opacity: 1; } 100% { opacity: 0; } }
+.aurora { left: -5%; right: -5%; top: 0; height: 48vh; opacity: 0; animation: closer var(--life) ease-in-out forwards; }
+.aurora svg { width: 100%; height: 100%; display: block; animation: auroraw 3s ease-in-out infinite alternate; transform-origin: 50% 0; }
+@keyframes auroraw { from { transform: skewX(-4deg) scaleY(.95); } to { transform: skewX(4deg) scaleY(1.05); } }
+.constellation.whale { animation: closer var(--life) ease-in-out forwards; }
+.constellation.whale path { animation: draw .6s ease-out var(--delay) forwards; }
+.constellation.whale use.cstar { animation: dot .4s ease-out var(--delay) forwards; }
+.gmask, .gates, .stonesword, .titan, .godhand, .portal, .sgalaxy, .srainbow, .fern, .pegg, .sbird { display: block; }
+.gmask svg, .gates svg, .stonesword svg, .titan svg, .godhand svg, .portal svg, .sgalaxy svg, .srainbow svg, .fern svg, .pegg svg, .sbird svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.gmask { width: var(--w); transform: translate(-50%, -30%); opacity: 0; animation: gmask var(--life) ease-out forwards; filter: drop-shadow(0 0 24px #ffd86b); }
+@keyframes gmask { 0% { opacity: 0; transform: translate(-50%, 0) scale(.8); } 18% { opacity: 1; transform: translate(-50%, -78%) scale(1); } 88% { opacity: 1; transform: translate(-50%, -74%); } 100% { opacity: 0; transform: translate(-50%, -74%); } }
+.gates { width: var(--w); aspect-ratio: 300 / 240; transform: translate(-50%, -58%); opacity: 0; animation: closer var(--life) ease-in-out forwards; }
+.gates .swing { transform-box: view-box; transform-origin: 0 0; animation: gateopen 1.4s ease-in-out .5s forwards; }
+@keyframes gateopen { to { transform: scaleX(.18); } }
+.stonesword { height: var(--h); aspect-ratio: 120 / 300; transform: translate(-50%, 0); opacity: 0; animation: stonesword var(--life) ease-out forwards; }
+@keyframes stonesword { 0% { opacity: 0; transform: translate(-50%, 0); } 25% { opacity: 1; transform: translate(-50%, -100%); } 88% { opacity: 1; transform: translate(-50%, -100%); } 100% { opacity: 0; transform: translate(-50%, -100%); } }
+.titan { width: var(--w); aspect-ratio: 400 / 260; transform: translate(-50%, 0); opacity: 0; animation: titan var(--life) ease-out forwards; }
+@keyframes titan { 0% { opacity: 0; transform: translate(-50%, 0); } 10% { opacity: 1; } 45% { transform: translate(-50%, calc(-1 * var(--rise))); } 88% { opacity: 1; transform: translate(-50%, calc(-1 * var(--rise))); } 100% { opacity: 0; transform: translate(-50%, calc(-1 * var(--rise))); } }
+.fern { height: var(--h); aspect-ratio: 80 / 160; transform: translate(-50%, -100%) rotate(var(--r)) scale(0); transform-origin: 50% 100%; animation: fern 1.2s cubic-bezier(.3, 1.4, .5, 1) var(--delay) forwards; }
+@keyframes fern { to { transform: translate(-50%, -100%) rotate(var(--r)) scale(1); } }
+.pegg { width: var(--w); aspect-ratio: 80 / 100; transform: translate(-50%, -100%) scale(0); animation: pegg 1s cubic-bezier(.3, 1.5, .5, 1) forwards; filter: drop-shadow(0 0 18px #ffb03b); }
+@keyframes pegg { to { transform: translate(-50%, -100%) scale(1); } }
+.pegg .crack { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.pegg.cracking .crack { animation: draw .8s ease-out forwards; }
+.pegg.cracking svg { animation: eggshake .12s linear infinite alternate; }
+@keyframes eggshake { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.pegg.hatch { animation: hatchpop .5s ease-in forwards; }
+@keyframes hatchpop { 0% { transform: translate(-50%, -100%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -100%) scale(1.8); opacity: 0; } }
+.godhand { width: var(--w); aspect-ratio: 300 / 200; opacity: 0; animation: godhand var(--life) ease-out forwards; z-index: 3; }
+@keyframes godhand { 0% { opacity: 0; transform: translate(-60%, -30%); } 30% { opacity: 1; transform: translate(0, 0); } 88% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(-10%, -10%); } }
+.portal { height: var(--h); aspect-ratio: 300 / 400; transform: translate(-50%, 0); opacity: 0; animation: portal var(--life) ease-out forwards; }
+@keyframes portal { 0% { opacity: 0; transform: translate(-50%, -60%) scale(.7); } 25% { opacity: 1; transform: translate(-50%, -100%) scale(1); } 88% { opacity: 1; transform: translate(-50%, -100%); } 100% { opacity: 0; transform: translate(-50%, -100%); } }
+.portal .swirl { animation: turn 4s linear infinite; }
+.sgalaxy { will-change: transform, opacity; width: var(--w); aspect-ratio: 1; transform: translate(-50%, -50%) scale(.2) rotate(0); opacity: 0; animation: sgalaxy var(--life) ease-out forwards; }
+@keyframes sgalaxy { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.2) rotate(0); } 20% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1) rotate(-80deg); } }
+.srainbow { width: var(--w); aspect-ratio: 2; transform: translate(-50%, -100%); opacity: 0; animation: srainbow var(--life) ease-in-out forwards; transform-origin: 50% 100%; will-change: transform, opacity; }
+/* Rises from the clouds and fades in: transform and opacity only, so the big arc is painted once. */
+@keyframes srainbow { 0% { opacity: 0; transform: translate(-50%, -100%) scaleY(.2); } 30% { opacity: 1; transform: translate(-50%, -100%) scaleY(1); } 88% { opacity: 1; transform: translate(-50%, -100%) scaleY(1); } 100% { opacity: 0; transform: translate(-50%, -100%) scaleY(1); } }
+.sbird { width: var(--s); transform: translate(-50%, -50%); }
+.sbird .bwing { transform-box: fill-box; transform-origin: 50% 100%; animation: bwing .22s ease-in-out infinite alternate; }
+@keyframes bwing { to { transform: scaleY(-.6); } }
+svg.infribbon { will-change: opacity; }   /* its own layer: the moving sweep repaints alone */

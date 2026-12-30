@@ -3,8 +3,8 @@
 //
 // The guiding rule: each tier is twice as rare as the one before it, so its effect should feel
 // about twice as good. Every step up therefore:
-//   - lasts about 12.5% longer (4 s for Noted, rising with rarity to 60 s for Mythic and
-//     75 s for Infinite),
+//   - lasts about 12.5% longer (4 s for Noted, rising with rarity to 69 s for Mythic and
+//     97 s for Zenith; the twelve top tiers are 15% past the curve),
 //   - reaches further: the card, then the space around it, then the whole page,
 //   - adds a layer: more particles, a backdrop, a bigger sound, then a second, third... act.
 // Ten steps up, a two-second flourish has become a full show; the last few are small films.
@@ -22,17 +22,18 @@ const FX_SLOW = 2;
 
 /**
  * Each effect's length as its script is written, in milliseconds (2 s for Noted up to 30 s
- * for Mythic; Transcendent and Infinite carry on up the same curve to 37.7 s). It really plays
+ * for Mythic; Transcendent and Infinite carry on up the same curve to 37.7 s). The twelve top
+ * tiers, Ethereal to Zenith, are 15% longer than the curve: each gained a closing act. It really plays
  * for FX_SLOW times this: fxLength gives that, and the server's
  * Tier.effectMillis() matches it.
  */
 const FX_MS = {
   Noted: 2000, Unusual: 2200, Curious: 2500, Scarce: 2800, Rare: 3200, Prized: 3600, Remarkable: 4000,
   Dazzling: 4500, Exceptional: 5000, Majestic: 5600, Epic: 6300, Heroic: 7100, Storied: 7900, Fabled: 8900,
-  Enchanted: 10000, Arcane: 11200, Ethereal: 12600, Celestial: 14100, Relic: 15800, Exalted: 17700,
-  Legendary: 19900, Titanic: 22300, Primordial: 25000, Immortal: 28100, Mythic: 30000, Transcendent: 33700,
-  Infinite: 37700,
-  Zenith: 42300,
+  Enchanted: 10000, Arcane: 11200, Ethereal: 14500, Celestial: 16200, Relic: 18200, Exalted: 20400,
+  Legendary: 22900, Titanic: 25600, Primordial: 28700, Immortal: 32300, Mythic: 34500, Transcendent: 38800,
+  Infinite: 43400,
+  Zenith: 48600,
   Bland: 2700, Wilted: 3000, Flat: 3300, Dud: 3700, Bleak: 4200, Dismal: 5300, Grim: 5900,
   Doomed: 6600, Haunted: 7500, Cursed: 8400, Abyssal: 9400, Forsaken: 10500,
   Shattered: 11800, Wretched: 13200, Plagued: 14900, Damned: 16700, Blighted: 18700, Oblivion: 28400,
@@ -437,9 +438,9 @@ function cracks(layer, cls, x, y, n, reach, startMs = 0, spread = 600) {
 }
 
 /** A circle of runes behind the card: magic circles, hexes and the zodiac. */
-function runeCircle(color, size, glyphs, peak = 0.9, life = 3.6, delay = 0) {
+function runeCircle(color, size, glyphs, peak = 0.9, life = 3.6, delay = 0, story = false) {
   const c = cardCenter();
-  const el = at(fx(back(), 'magic', { '--c': color, '--size': px(size), '--peak': peak, '--life': ms(life * 1000),
+  const el = at(fx(back(), 'magic' + (story ? ' story' : ''), { '--c': color, '--size': px(size), '--peak': peak, '--life': ms(life * 1000),
                                       '--delay': ms(delay) }), c.x, c.y);
   const ring = [...glyphs].map((g, i, all) =>
     '<text transform="rotate(' + (i * 360 / all.length) + ') translate(0 -86.5)">' + g + '\uFE0E</text>').join('');
@@ -453,6 +454,7 @@ function runeCircle(color, size, glyphs, peak = 0.9, life = 3.6, delay = 0) {
       + '<polygon points="' + triangle(60) + '" stroke-width=".6"/>'
       + '<polygon points="' + triangle(60) + '" stroke-width=".6" transform="rotate(180)"/>'
       + '<circle r="30" stroke-width=".5"/></g></svg>';
+  if (story) el.innerHTML = ART.storyRuneCircle(glyphs, color);   // painted: brushed rings, lettered runes
   return el;
 }
 
@@ -519,8 +521,8 @@ const TIER_FX = {
   // Noted (4 s): duly noted. A sticky note slaps onto the card's corner, a pen doodles a star on
   // it, and it peels off.
   Noted() {
-    const note = fx(resultCard(), 'sticky');
-    note.innerHTML = '<svg viewBox="0 0 40 40"><path pathLength="1" d="M20 7 L23.5 16 L33 16.5 L25.5 22.5 L28 32 L20 26.5 L12 32 L14.5 22.5 L7 16.5 L16.5 16 Z"/></svg>';
+    const note = fx(resultCard(), 'sticky story');
+    note.innerHTML = ART.storyNote().replace('<svg ', '<svg class="note" ') + '<svg viewBox="0 0 40 40"><path pathLength="1" d="M20 7 L23.5 16 L33 16.5 L25.5 22.5 L28 32 L20 26.5 L12 32 L14.5 22.5 L7 16.5 L16.5 16 Z"/></svg>';
     move('nudge .5s ease-out .12s');
   },
 
@@ -528,7 +530,7 @@ const TIER_FX = {
   // the card tilts its head, and two of the digits swap places... then snap back.
   Unusual() {
     move('tilt 1.3s ease-in-out');
-    fx(resultCard(), 'huh big', {}, '?!');
+    fx(resultCard(), 'huh big story', {}, '?!');
     const ds = digits().filter(d => /\d/.test(d.textContent));
     if (ds.length >= 2) {
       const i = Math.floor(rand(0, ds.length - 1)), j = Math.min(ds.length - 1, i + 1 + Math.floor(rand(0, 3)));
@@ -543,14 +545,15 @@ const TIER_FX = {
   // passes, and question marks float up.
   Curious() {
     const b = numberBox(), left = resultCard().getBoundingClientRect().left;
-    const lens = fx(resultCard(), 'lens', { '--from': px(b.x - 30), '--to': px(b.x + b.w - 50) });
+    const lens = fx(resultCard(), 'lens story', { '--from': px(b.x - 30), '--to': px(b.x + b.w - 50) });
+    lens.innerHTML = ART.storyLens();
     lens.style.top = px(b.y + b.h / 2 - 40);
     for (const d of digits()) {
       const r = d.getBoundingClientRect(), t = (r.left + r.width / 2 - left - b.x) / b.w;
       move('peer .55s ease-in-out ' + ms(250 + t * 1500), d);
     }
     spray(resultCard(), 4, i => ({ x: rand(10, 90) + '%', y: rand(10, 35) + '%', c: '#4dbcc6', s: rand(18, 26),
-                                   dy: -50, dx: rand(-20, 20), life: 1300, delay: 300 + i * 380, g: 8 }), '?');
+                                   dy: -50, dx: rand(-20, 20), life: 1300, delay: 300 + i * 380, g: 0, cls: 'inkq' }), '?');
   },
 
   // Scarce (5.6 s): a jump-scare. The lights cut out, and eyes open one by one all over the
@@ -565,7 +568,7 @@ const TIER_FX = {
       let x, y, tries = 0;
       do { x = rand(40, innerWidth - 40); y = rand(30, innerHeight - 30); }   // anywhere but on the card
       while (tries++ < 40 && x > c.left - 50 && x < c.right + 50 && y > c.top - 30 && y < c.bottom + 30);
-      const pair = at(fx(back(), 'eyes stare' + (Math.random() < 0.3 ? ' red' : ''),
+      const pair = at(fx(back(), 'eyes stare story' + (Math.random() < 0.3 ? ' red' : ''),
                          { '--delay': ms(250 + i * 55), '--k': rand(0.6, 1.5).toFixed(2) }), x, y);
       pair.append(document.createElement('i'), document.createElement('i'));
       eyes.push(pair);
@@ -573,8 +576,8 @@ const TIER_FX = {
     later(1300, () => eyes.forEach(pair => pair.classList.add('wink')));
     later(1750, () => eyes.forEach(pair => pair.classList.add('gone')));
     later(2050, () => {
-      at(fx(front(), 'ghoul'), c.x, c.y).innerHTML = ART.ghoul();
-      flash('#fff', 0.35, 180);
+      at(fx(front(), 'ghoul story'), c.x, c.y).innerHTML = ART.storyGhoul();
+      glow(back(), c.x, c.y, { c: 'rgba(255,255,255,.8)', s: Math.max(c.width, c.height) * 1.8, life: 300, peak: 0.6 });
       move('startle .7s ease-out');
       quake(9, 500);
     });
@@ -586,11 +589,11 @@ const TIER_FX = {
     move('gleam 1.6s ease-out');
     fx(resultCard(), 'fx-clip glint');
     const c = cardCenter();
-    at(fx(resultCard(), 'gem'), '50%', '0%').innerHTML = ART.gem();
+    at(fx(resultCard(), 'gem story'), '50%', '0%').innerHTML = ART.storyGem();
     ['#ff5c5c', '#ffb347', '#ffe85a', '#5cff9d', '#5cc8ff', '#8c7bff', '#ff6bd6'].forEach((col, i) =>
       at(fx(back(), 'prism', { '--c': col, '--a': (-54 + i * 18) + 'deg', '--delay': ms(450 + i * 50) }), c.x, c.top - 20));
     spray(resultCard(), 9, i => ({ x: rand(5, 95) + '%', y: rand(10, 90) + '%', c: '#9ab8ff', s: 22, delay: 300 + i * 220,
-                                   life: 1100, spin: 180, g: 10, cls: 'pop' }), '✦');
+                                   life: 1100, spin: 180, g: 0, shape: 'sstar', cls: 'pop inked' }));
   },
 
   // Prized (7.2 s): first prize. A gold glow opens behind the card, a big rosette drops onto
@@ -602,7 +605,9 @@ const TIER_FX = {
     glow(back(), c.x, c.y, { c: '#ffd23f', s: Math.max(c.width, c.height) * 2.4, life: 2800, peak: 0.5 });
     const card = resultCard();
     const rosette = fx(card, 'rosette big', { '--to-x': px(card.offsetWidth / 2 - 14), '--to-y': px(-card.offsetHeight / 2 + 4) });
-    rosette.innerHTML = ART.rosette();
+    rosette.innerHTML = ART.storyRosette();
+    // A painted trophy rises behind the card.
+    at(fx(back(), 'trophy', { '--s': px(Math.min(220, c.height * 0.9)) }), c.x, c.top + 20).innerHTML = ART.storyTrophy();
     const colours = ['#ffd23f', '#5c8dff', '#ff5c8a', '#fff', '#5cff9d', '#ffb347'];
     // The rosette lands: a pop of confetti out of it.
     later(380, () => spray(front(), 40, () => {
@@ -631,16 +636,18 @@ const TIER_FX = {
   // light up the whole page, bystanders chime in all around, and the card nods along.
   Remarkable() {
     move('nod .6s ease-out, nod .6s ease-out 1.6s');
-    backdrop('linear-gradient(to top, #3a4060 0%, #1a1e2c 26%, #06080d 55%)', 0, 300, 3000, 600, 0.85);
+    backdrop('linear-gradient(to top, #3a4060 0%, #1a1e2c 26%, #06080d 55%)', 0, 300, 3000, 600, 0.75);
+    paintSky(['40,50,90', '70,80,120', '20,24,40', '90,90,140'], 0, 300, 3000, 600, 0.6, 26);
+    storyPage(FX_MS.Remarkable, 6, 0);
     // The crowd: rows further back are smaller, higher and hazier. A pale copy of each person,
     // nudged up, peeks out above them: the light behind the crowd catching heads and shoulders.
-    const crowd = screenSvg(back(), 'crowd');
+    const crowd = screenSvg(back(), 'crowd story');
     crowd.style.setProperty('--life', ms(7200));
     const phones = [];
     const rows = [
-      { base: 0.8, r: [8, 11], step: [24, 34], fill: '#262b3b', rim: 0.2, phone: 0.12 },
-      { base: 0.87, r: [12, 16], step: [34, 48], fill: '#12151e', rim: 0.4, phone: 0.22 },
-      { base: 0.95, r: [18, 24], step: [50, 70], fill: '#000', rim: 0.65, phone: 0.3 },
+      { base: 0.8, r: [8, 11], step: [24, 34], fill: '#4a4a6a', rim: 0.2, phone: 0.12 },
+      { base: 0.87, r: [12, 16], step: [34, 48], fill: '#34344e', rim: 0.4, phone: 0.22 },
+      { base: 0.95, r: [18, 24], step: [50, 70], fill: '#221e34', rim: 0.65, phone: 0.3 },
     ];
     const H = innerHeight;
     for (const row of rows) {
@@ -673,13 +680,13 @@ const TIER_FX = {
     const spots = [['4%', '-6%'], ['62%', '-8%'], ['68%', '40%'], ['4%', '50%'], ['34%', '82%'], ['70%', '80%']];
     const words = shuffle(REMARKS);
     shuffle(spots).slice(0, 4).forEach(([left, top], i) =>
-      at(fx(resultCard(), 'remark', { '--delay': ms(i * 330) }, words[i]), left, top));
+      at(fx(resultCard(), 'remark story', { '--delay': ms(i * 330) }, words[i]), left, top));
     // More voices from around the page, away from the card.
     const c = cardCenter();
     [[0.12, 0.22], [0.82, 0.3], [0.1, 0.62], [0.86, 0.66]].forEach(([fxp, fyp], i) => {
       const x = innerWidth * fxp, y = innerHeight * fyp;
       if (x > c.left - 60 && x < c.right + 60) return;
-      at(fx(front(), 'remark', { '--delay': ms(500 + i * 380) }, words[(i + 4) % words.length]), x, y);
+      at(fx(front(), 'remark story', { '--delay': ms(500 + i * 380) }, words[(i + 4) % words.length]), x, y);
     });
     // Camera flashes, each from a phone that is up: it lights up the page.
     for (let i = 0; i < 14; i++) {
@@ -687,7 +694,7 @@ const TIER_FX = {
       later(when, () => {
         const up = phones.filter(p => p.at <= when);
         const from = up.length ? pick(up) : { x: rand(0, innerWidth), y: H * rand(0.75, 0.9) };
-        flash('#fff', rand(0.18, 0.42), 240);
+        glow(back(), c.x, c.y, { c: 'rgba(255,255,255,.7)', s: Math.max(c.width, c.height) * rand(1.3, 1.8), life: 260, peak: rand(0.25, 0.45) });
         glow(front(), from.x, from.y, { c: '#fff', s: rand(160, 260), life: 380 });
         spray(front(), 6, () => ({ x: from.x, y: from.y, dx: rand(-40, 40), dy: rand(-40, 40), c: '#fff', s: rand(3, 5), life: 420, g: 10, cls: 'pop' }));
       });
@@ -699,7 +706,9 @@ const TIER_FX = {
   Dazzling() {
     const c = cardCenter(), T = FX_MS.Dazzling;
     backdrop('#0b0a14', 0, 400, T - 1300, 700, 0.6);
-    const ball = at(fx(back(), 'disco', { '--life': ms(T - 200) }), c.x, Math.max(70, c.top - 80));
+    paintSky(['50,20,80', '90,30,110', '20,10,40', '110,50,140'], 0, 400, T - 1300, 700, 0.7, 28);
+    storyPage(T, 6, 0);
+    const ball = at(fx(back(), 'disco story', { '--life': ms(T - 200) }), c.x, Math.max(70, c.top - 80));
     const spots = at(fx(back(), 'discospots', { '--life': ms(T - 400) }), c.x, Math.max(70, c.top - 80));
     const far = Math.hypot(innerWidth, innerHeight) * 0.6;
     for (let i = 0; i < 34; i++) {
@@ -708,17 +717,17 @@ const TIER_FX = {
       spot.style.transform = 'rotate(' + rand(0, 360) + 'deg) translateY(' + px(rand(90, far)) + ')';
       spots.appendChild(spot);
     }
-    ball.innerHTML = '<i></i>';
+    ball.innerHTML = '<div class="spin">' + ART.storyDisco() + '</div>';
     later(700, () => move('gleam 1.4s ease-out, gleam 1.4s ease-out 1.6s, gleam 1.2s ease-out 3s'));
     spray(back(), 18, i => ({ x: c.x + rand(-c.width * 0.8, c.width * 0.8), y: c.y + rand(-c.height, c.height), c: pick(['#e6dcff', '#fff', '#ffd6f4']),
-                              s: rand(16, 28), delay: 600 + i * 190, life: 1000, spin: 180, g: 12, cls: 'pop' }), '✦');
+                              s: rand(16, 28), delay: 600 + i * 190, life: 1000, spin: 180, g: 0, shape: 'sstar', cls: 'pop inked' }));
   },
 
   // Exceptional (10 s): the program can't cope. An exception is thrown, the whole screen tears
   // and glitches, error toasts pile up, the page crashes to a blue screen for a moment, and
   // finally it's handled.
   Exceptional(roll) {
-    const box = fx(resultCard(), 'exception', {}, '⚠ Uncaught ExceptionalRollException');
+    const box = fx(resultCard(), 'exception story', {}, '⚠ Uncaught ExceptionalRollException');
     for (const line of ['    at Luck.beat(odds = ' + oneIn(roll.oneIn) + ')', '    at RarityRoller.roll(index.html)']) {
       const small = document.createElement('small');
       small.textContent = line;
@@ -740,15 +749,28 @@ const TIER_FX = {
       });
     }
     ['⚠ ExceptionalRollException', '⚠ OddsOverflowError', '⚠ LuckOutOfBoundsException'].forEach((text, i) =>
-      later(900 + i * 420, () => fx(front(), 'toast', { '--i': i }, text)));
+      later(900 + i * 420, () => fx(front(), 'toast story', { '--i': i }, text)));
     // A blue screen, just for a moment.
     later(2300, () => {
-      const crash = fx(front(), 'bsod', {}, ':(');
+      const crash = fx(front(), 'bsod story', {}, ':(');
       const note = document.createElement('small');
       note.textContent = 'Your roll ran into a problem: it was too exceptional. Collecting luck... 100% complete';
       crash.appendChild(note);
     });
     later(3300, () => fx(resultCard(), 'handled', {}, '✓ Exception handled: it was just that good'));
+    // The cause: painted bugs scuttle out across the card and away.
+    const beetle = ART.storyBeetle();
+    [[400, 1], [1100, -1], [1900, 1]].forEach(([when, dir]) => later(when, () => {
+      const c = cardCenter(), bug = fx(front(), 'beetle');
+      bug.innerHTML = beetle;
+      const y0 = c.top + rand(c.height * 0.2, c.height * 0.8), y1 = c.top + rand(c.height * 0.2, c.height * 0.8);
+      run(0, 1800, t => {
+        const x = dir > 0 ? c.left - 60 + t * (c.width + 120) : c.right + 60 - t * (c.width + 120), y = y0 + (y1 - y0) * t + Math.sin(t * 14) * 10;
+        at(bug, x, y);
+        bug.style.transform = 'translate(-50%, -50%) rotate(' + (dir > 0 ? 90 : -90) + 'deg)';
+        if (t === 1) bug.remove();
+      });
+    }));
   },
 
   // Majestic (11.2 s): a royal coronation. Velvet curtains open on the card and a red carpet rolls
@@ -757,12 +779,14 @@ const TIER_FX = {
   // and gold fireworks goes up as gold glitter falls.
   Majestic() {
     const c = cardCenter(), T = FX_MS.Majestic;
-    backdrop('radial-gradient(ellipse at 50% 40%, #3a1060, #12041f 70%)', 0, 500, T - 1300, 800, 0.75);
-    fx(front(), 'curtain l');
-    fx(front(), 'curtain r');
+    paintSky(['70,20,110', '110,40,140', '30,8,50', '150,70,160'], 0, 500, T - 1300, 800, 0.9, 30);
+    storyPage(T);
+    const curtain = ART.storyCurtain();
+    fx(front(), 'curtain story l').innerHTML = curtain;
+    fx(front(), 'curtain story r').innerHTML = curtain;
     // The red carpet, wider as it comes towards us, unrolls from the bottom of the page.
     later(500, () => {
-      const carpet = screenSvg(back(), 'carpet'), top = c.bottom - 8, tw = c.width * 0.36, bw = Math.max(c.width * 1.15, 300);
+      const carpet = screenSvg(back(), 'carpet story'), top = c.bottom - 8, tw = c.width * 0.36, bw = Math.max(c.width * 1.15, 300);
       carpet.style.setProperty('--out', ms(T - 1500));
       const edge = (k, d) => 'M' + (c.x + k * tw / 2) + ' ' + top + ' L' + (c.x + k * bw / 2) + ' ' + (innerHeight + 4);
       carpet.appendChild(svg('path', { class: 'rug', d: 'M' + (c.x - tw / 2) + ' ' + top + ' L' + (c.x + tw / 2) + ' ' + top
@@ -774,12 +798,12 @@ const TIER_FX = {
     later(900, () => {
       for (const side of ['l', 'r']) {
         const k = side === 'l' ? -1 : 1;
-        at(fx(back(), 'trumpet ' + side, { '--w': px(tw) }), c.x + k * (c.width / 2 + tw * 0.32), c.top + 24).innerHTML = ART.trumpet();
+        at(fx(back(), 'trumpet ' + side, { '--w': px(tw) }), c.x + k * (c.width / 2 + tw * 0.32), c.top + 24).innerHTML = ART.storyTrumpet();
       }
     });
     // The crown is lowered from above and settles on the top of the card.
     later(1600, () => {
-      at(fx(front(), 'crown-drop', { '--drop': px(-(c.top + 140)), '--out': ms(T - 1600 - 600) }), c.x, c.top + 16).innerHTML = ART.crown();
+      at(fx(front(), 'crown-drop', { '--drop': px(-(c.top + 140)), '--out': ms(T - 1600 - 600) }), c.x, c.top + 16).innerHTML = ART.storyCrown();
     });
     later(2450, () => {
       move('gleam 1.4s ease-out');
@@ -806,8 +830,19 @@ const TIER_FX = {
   // in. Beat 2: the closing credits roll up between the bars (starring the roll), and a last
   // great lens flare sweeps across before the bars open.
   Epic(roll) {
-    const c = cardCenter();
-    flash('#fff', 0.4, 500);
+    const c = cardCenter(), T = FX_MS.Epic, W = innerWidth, H = innerHeight;
+    // An epic vista: a painted dawn sky, and a sun rising behind three ranges of inked mountains.
+    paintSky(['70,40,110', '200,110,90', '40,24,70', '240,170,100'], 0, 600, T - 1600, 900, 0.95, 32);
+    storyPage(T);
+    const sun = at(fx(back(), 'epicsun', { '--s': px(Math.min(W, H) * 0.45), '--life': ms(T - 600) }), Math.min(W - 80, c.right + Math.max(60, (W - c.right) * 0.5)), H * 0.6);
+    sun.innerHTML = ART.storySun(400);
+    const vista = fx(back(), 'storyhills');
+    vista.innerHTML = ART.storyHills(W, H, [{ y: H * 0.62, rise: H * 0.22, color: '#7a5a8a', inkOp: 0.5 }, { y: H * 0.78, rise: H * 0.16, color: '#5a3a6a', inkOp: 0.7 },
+      { y: H * 0.93, rise: H * 0.1, color: '#3a2448' }]);
+    vista.firstChild.style.position = 'absolute';
+    vista.firstChild.style.inset = '0';
+    appear(vista, 0, 900, T - 1800, 900);
+    glow(back(), c.x, c.y, { c: 'rgba(255,240,220,.9)', s: Math.max(c.width, c.height) * 2, life: 600, peak: 0.7 });
     fx(front(), 'letterbox top');
     fx(front(), 'letterbox bottom', {}, pick(SUBTITLES));
     fx(front(), 'shade');
@@ -839,17 +874,22 @@ const TIER_FX = {
         }
       });
     });
-    later(5300, () => { flare(true); flash('#efe4ff', 0.5, 500); });
+    later(5300, () => { flare(true); glow(back(), c.x, c.y, { c: 'rgba(239,228,255,.95)', s: Math.max(W, H) * 0.7, life: 900, peak: 0.8 }); });
   },
 
   // Heroic (14.2 s): a comic-book hero. The page turns into a comic panel, the card lands with a
   // shake, and three huge sound effects go off: KA-POW!, WHAM!, BOOM!
   Heroic() {
-    const c = cardCenter();
-    backdrop('radial-gradient(circle, rgba(0,0,0,.28) 1.3px, transparent 1.7px) 0 0 / 11px 11px, '
-             + 'radial-gradient(ellipse at 50% 45%, #ffcf3f, #e0457b 75%)', 0, 200, 6200, 700, 0.85);
-    fx(front(), 'panel-frame');
+    const c = cardCenter(), T = FX_MS.Heroic;
+    backdrop('radial-gradient(ellipse at 50% 45%, #ffcf3f, #e0457b 75%)', 0, 200, 6200, 700, 0.85);   // bright comic colours under the paint
+    paintSky(['255,220,90', '240,110,130', '255,170,70', '220,80,130'], 0, 200, 6200, 700, 0.8, 30);
+    storyPage(T, 6, 0);
+    backdrop('radial-gradient(circle, rgba(34,26,46,.3) 1.3px, transparent 1.8px) 0 0 / 11px 11px', 0, 200, 6200, 700, 0.6);   // printed dots over the paint
+    fx(front(), 'panel-frame story');
     move('land .7s cubic-bezier(.3, .7, .4, 1)');
+    // The card is the hero: a cape unfurls behind it.
+    const cape = at(fx(back(), 'cape', { '--w': px(c.width * 0.95), '--life': ms(T - 900) }), c.x, c.top + 10);
+    cape.innerHTML = ART.storyCape(pick(['#c4203a', '#2a5ac4', '#7a2ac4']));
     at(fx(back(), 'speedlines'), c.x, c.y);
     quake(7, 500, 300);
     for (const [side, spot, dx] of [['left', '4%', -34], ['left', '24%', -14], ['right', '4%', 34], ['right', '24%', 14]]) {
@@ -860,28 +900,29 @@ const TIER_FX = {
                    ['BOOM!', 3700, c.x + c.width * 0.1, c.bottom + 40, '#ff5c5c', -6]];
     for (const [word, when, x, y, color, tiltDeg] of words) {
       later(when, () => {
-        at(fx(back(), 'starburst', { '--c': color }), x, y);
-        at(fx(front(), 'kapow', { '--c': color, '--tilt': tiltDeg + 'deg' }, word), x, y);
+        at(fx(back(), 'starburst story', { '--c': color }), x, y).innerHTML = ART.storyBurst(color);
+        at(fx(front(), 'kapow story', { '--c': color, '--tilt': tiltDeg + 'deg' }, word), x, y);
         burst(color, 30, 1.1);
         if (when > 300) quake(5, 350);
       });
     }
-    fx(resultCard(), 'comic', {}, pick(['MEANWHILE, A HERO ROLLS...', 'THIS LOOKS LIKE A JOB FOR LUCK!', 'WITH GREAT ROLLS...']));
-    later(5000, () => at(fx(front(), 'comic bottom', {}, 'TO BE CONTINUED...!'), c.x, innerHeight - 70));
+    fx(resultCard(), 'comic story', {}, pick(['MEANWHILE, A HERO ROLLS...', 'THIS LOOKS LIKE A JOB FOR LUCK!', 'WITH GREAT ROLLS...']));
+    later(5000, () => at(fx(front(), 'comic bottom story', {}, 'TO BE CONTINUED...!'), c.x, innerHeight - 70));
   },
 
   // Storied (15.8 s): the stuff of legend. A great book opens behind the card, pages flutter,
   // the legend writes itself above the card, and a quill signs underneath.
   Storied(roll) {
-    const c = cardCenter();
-    backdrop('radial-gradient(ellipse at 50% 45%, #3b2a14, #120b04 72%)', 0, 600, 6600, 700, 0.8);
+    const c = cardCenter(), T = FX_MS.Storied;
+    paintSky(['90,60,30', '130,90,50', '40,26,12', '150,110,60'], 0, 600, T - 1300, 700, 0.9, 30);
+    storyPage(T);
     const book = at(fx(back(), 'book'), c.x, c.y), bw = Math.min(innerWidth * 0.98, c.width * 2), bh = c.height * 1.5;
     Object.assign(book.style, { width: px(bw), height: px(bh) });
-    book.innerHTML = ART.book(bw, bh);
+    book.innerHTML = ART.storyBook(bw, bh);
     // Loose pages blow across: each tumbles in 3D while its paper bends and flaps.
     for (let i = 0; i < 30; i++) {
       const size = rand(34, 58);
-      const page = fx(back(), 'page', { '--w': px(size), '--dx': px(innerWidth + 160), '--dy': px(rand(-200, 200)),
+      const page = fx(back(), 'page story', { '--w': px(size), '--dx': px(innerWidth + 160), '--dy': px(rand(-200, 200)),
         '--rx': rand(-540, 540) + 'deg', '--ry': rand(-720, 720) + 'deg', '--rz': rand(-360, 360) + 'deg',
         '--flap': rand(0.35, 0.7).toFixed(2) + 's', '--life': ms(rand(2200, 3400)), '--delay': ms(rand(400, 4200)) });
       page.innerHTML = '<i></i>';
@@ -894,7 +935,7 @@ const TIER_FX = {
       const ink = screenSvg(front(), 'ink');
       ink.appendChild(svg('path', { pathLength: 1, d: 'M' + (c.left + 20) + ' ' + (c.bottom + 26) + ' C' + (c.x - 60) + ' '
         + (c.bottom + 4) + ' ' + (c.x + 60) + ' ' + (c.bottom + 50) + ' ' + (c.right - 20) + ' ' + (c.bottom + 22) }));
-      at(fx(front(), 'quill', { '--dx': px(c.width - 40) }), c.left + 20, c.bottom + 26).innerHTML = ART.quill();
+      at(fx(front(), 'quill story', { '--dx': px(c.width - 40) }), c.left + 20, c.bottom + 26).innerHTML = ART.storyQuill();
     });
     later(5600, () => banner('Storied', false, 'storybook', 'STORIED!'));
   },
@@ -903,25 +944,25 @@ const TIER_FX = {
   // loops around the card leaving a trail of dust, and the tale begins and ends.
   Fabled() {
     const c = cardCenter(), T = FX_MS.Fabled;
-    backdrop('radial-gradient(ellipse at 50% 30%, #3a1f4a, #0d0716 72%)', 0, 700, T - 1600, 800, 0.88);
+    paintSky(['50,30,80', '80,50,110', '20,14,40', '110,70,130'], 0, 700, T - 1600, 800, 0.95, 32);
+    storyPage(T);
     spray(back(), 50, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight * 0.7), s: rand(1.5, 3.5), c: '#fff6d8',
                                life: T - 600, delay: rand(200, 1800), op: rand(0.5, 1), g: 6, cls: 'starry' }));
     // The moon, up to the right: it lights the castle's right-hand walls and the mountains.
     glow(back(), innerWidth * 0.82, innerHeight * 0.16, { c: '#fff3c8', s: 260, life: T - 400, peak: 0.8 });
-    appear(at(fx(back(), 'moon small'), innerWidth * 0.82, innerHeight * 0.16), 300, 1500, T - 2600, 800).innerHTML = ART.moon();
-    const castle = fx(back(), 'castle');
-    castle.innerHTML = ART.castle();
+    appear(at(fx(back(), 'moon small story'), innerWidth * 0.82, innerHeight * 0.16), 300, 1500, T - 2600, 800).innerHTML = ART.storyMoon();
+    // A fairy-tale tower on a hill, a cottage beside it and a winding path.
+    const castle = fx(back(), 'castle story');
+    castle.innerHTML = ART.storyTower();
     appear(castle, 500, 1500, T - 3000, 800);
-    // Mist drifting between the mountains and the castle, and low over the ground in front.
-    for (const [bottom, op, count] of [[30, 0.5, 4], [4, 0.7, 4]]) {
-      for (let i = 0; i < count; i++) {
-        const mist = fx(back(), 'mist', { '--b': bottom + 'vh', '--drift': px(rand(-160, 160)), '--life': ms(T - 1200) });
-        mist.style.left = px(rand(-0.3, 0.9) * innerWidth);
-        appear(mist, 800 + i * 300, 1800, T - 4400, 900, op);
-      }
+    const mist = ART.storyMist();
+    for (let i = 0; i < 5; i++) {
+      const w = rand(500, 900);
+      at(fx(back(), 'emist', { '--w': px(w), '--dx': px(rand(120, 300) * pick([-1, 1])), '--life': ms(rand(6000, 8000)), '--delay': ms(800 + i * 700) }),
+         rand(-w / 2, innerWidth - w / 2), innerHeight * rand(0.55, 0.85)).innerHTML = mist;
     }
-    const fairy = fx(front(), 'fairy');
-    fairy.innerHTML = ART.fairy();
+    const fairy = fx(front(), 'fairy story');
+    fairy.innerHTML = ART.storyFairy();
     run(900, 5600, t => {
       const a = t * 4 * Math.PI - Math.PI / 2;
       const x = c.x + Math.cos(a) * (c.width / 2 + 50), y = c.y + Math.sin(2 * a) * (c.height / 2 + 30);
@@ -942,21 +983,29 @@ const TIER_FX = {
   // glows under the card, petals rain down, and the spell goes off in a shower of sparkles.
   Enchanted() {
     const c = cardCenter(), T = FX_MS.Enchanted;
-    backdrop('radial-gradient(ellipse at 50% 55%, #2b0f2a, #050a07 75%)', 0, 700, T - 1700, 1000, 0.9);
-    // A far row of trees across the page, small and hazy, then a mist, then the near trees at the sides.
-    appear(fx(back(), 'trees far'), 0, 1600, T - 2800, 1000).innerHTML = Array.from({ length: 7 }, () => ART.tree()).join('');
-    for (let i = 0; i < 3; i++) {
-      const mist = fx(back(), 'mist green', { '--b': '6vh', '--drift': px(rand(-140, 140)), '--life': ms(T - 1200) });
-      mist.style.left = px(rand(-0.2, 0.8) * innerWidth);
-      appear(mist, 600 + i * 400, 1800, T - 4000, 1000, 0.6);
+    paintSky(['40,16,50', '70,30,80', '14,24,20', '90,40,100'], 0, 700, T - 1700, 1000, 0.95, 34);
+    storyPage(T);
+    // A far row of painted trees across the page, hazy, then mist, then the near trees at the sides (one drawing, reused).
+    const tree = ART.storyTree();
+    appear(fx(back(), 'trees far story'), 0, 1600, T - 2800, 1000).innerHTML = tree.repeat(7);
+    const mist = ART.storyMist();
+    for (let i = 0; i < 4; i++) {
+      const w = rand(500, 900);
+      at(fx(back(), 'emist', { '--w': px(w), '--dx': px(rand(120, 300) * pick([-1, 1])), '--life': ms(rand(6000, 8000)), '--delay': ms(600 + i * 900) }),
+         rand(-w / 2, innerWidth - w / 2), innerHeight * rand(0.6, 0.85)).innerHTML = mist;
     }
-    for (const side of ['l', 'r']) appear(fx(back(), 'trees ' + side), 0, 1200, T - 2400, 1000).innerHTML = ART.tree() + ART.tree();
+    for (const side of ['l', 'r']) appear(fx(back(), 'trees story ' + side), 0, 1200, T - 2400, 1000).innerHTML = tree + tree;
+    // Glowing toadstools along the forest floor.
+    const shrooms = [ART.storyMushroom('#e0507a'), ART.storyMushroom('#b06bff'), ART.storyMushroom('#ff9f40')];
+    for (let i = 0; i < 9; i++) {
+      at(fx(back(), 'toadstool', { '--s': px(rand(26, 46)), '--delay': ms(400 + i * 160) }), rand(0, innerWidth), innerHeight - rand(6, 40)).innerHTML = shrooms[i % 3];
+    }
     for (const tree of document.querySelectorAll('#fx-back .trees svg')) tree.style.animationDelay = '-' + rand(0, 4).toFixed(1) + 's';
     spray(back(), 70, () => ({ x: rand(0, innerWidth), y: rand(innerHeight * 0.2, innerHeight), dx: rand(-90, 90), dy: rand(-90, 60),
                                s: rand(3, 6), c: '#d8ff7a', life: rand(3000, 5000), delay: rand(200, T - 5000), g: 12, cls: 'firefly' }));
     // Vines along every edge of the card, with flowers blooming on them.
     const w = resultCard().offsetWidth, h = resultCard().offsetHeight;
-    const vines = svg('svg', { class: 'fx vines', viewBox: '0 0 ' + w + ' ' + h });
+    const vines = svg('svg', { class: 'fx vines story', viewBox: '0 0 ' + w + ' ' + h });
     [[0, h, 0, 0], [0, 0, w, 0], [w, h, w, 0], [w, 0, 0, 0], [0, h, w, h]].forEach(([x1, y1, x2, y2], e) => {
       const len = Math.hypot(x2 - x1, y2 - y1), steps = Math.max(3, Math.round(len / 46));
       const nx = -(y2 - y1) / len, ny = (x2 - x1) / len;
@@ -968,23 +1017,29 @@ const TIER_FX = {
         if (Math.random() < 0.5) {
           const delay = 600 + e * 250 + t1 * 1200;
           bit(resultCard(), x1 + (x2 - x1) * t1, y1 + (y2 - y1) * t1, { s: 20, c: pick(['#ffb8ea', '#fff0a8', '#c9a8ff']),
-              delay, life: T - 1500 - delay, spin: 120, g: 6, cls: 'bloom', shape: 'flower' });
+              delay, life: T - 1500 - delay, spin: 120, g: 6, cls: 'bloom inked', shape: 'sflower' });
         }
       }
+      vines.appendChild(svg('path', { d, pathLength: 1, class: 'vink', style: '--delay:' + ms(e * 250) }));   // ink under the green
       vines.appendChild(svg('path', { d, pathLength: 1, style: '--delay:' + ms(e * 250) }));
     });
     resultCard().appendChild(vines);
     move('gleam 2s ease-out .5s');
     // Act 2.
     later(4800, () => {
-      at(fx(back(), 'spell-ring'), c.x, c.bottom + 10);
+      at(fx(back(), 'spell-ring story'), c.x, c.bottom + 10);
+      // A fairy ring of toadstools springs up round the circle of light.
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * 2 * Math.PI;
+        at(fx(back(), 'toadstool', { '--s': px(rand(24, 34)), '--delay': ms(200 + i * 90) }), c.x + Math.cos(a) * 250, c.bottom + 4 + Math.sin(a) * 58).innerHTML = shrooms[i % 3];
+      }
       caption('A spell is cast...', 'story', 0, 2600);
-      sprayIn(back(), 100, 1800, () => ({ x: rand(-40, innerWidth + 40), y: -20, dx: rand(-120, 120), dy: innerHeight + 60,
+      sprayIn(back(), 90, 1800, () => ({ x: rand(-40, innerWidth + 40), y: -20, dx: rand(-120, 120), dy: innerHeight + 60,
                                           s: rand(12, 20), c: pick(['#ffb8ea', '#ff8fd0', '#ffd6f2']), spin: rand(-400, 400),
-                                          life: rand(3000, 4500), delay: rand(0, 1800), g: 4, fall: true, s0: 1 }), '❀');
+                                          life: rand(3000, 4500), delay: rand(0, 1800), g: 4, fall: true, s0: 1, shape: 'spetal', cls: 'inked' }));
     });
     later(7000, () => {
-      flash('#ffd6f2', 0.45, 600);
+      glow(back(), c.x, c.y, { c: 'rgba(255,214,242,.9)', s: Math.max(c.width, c.height) * 2.4, life: 1300, peak: 0.8 });
       ring(back(), c.x, c.y, { c: '#ff9fe0', to: 28, life: 1300 });
       firework(c.x, c.y, '#ffb8ea', 70, 260);
       move('gleam 1.6s ease-out');
@@ -996,13 +1051,23 @@ const TIER_FX = {
   // air. Act 3: it all goes off: a blinding flash, shockwaves and a storm of runes.
   Arcane() {
     const c = cardCenter(), T = FX_MS.Arcane;
-    backdrop('radial-gradient(ellipse at 50% 45%, #3b0f2e, #08030c 72%)', 0, 600, T - 1600, 1000, 0.92);
-    runeCircle(colors.Arcane, Math.min(1100, innerWidth * 1.7), RUNES, 0.95, (T - 400) / 1000, 0);
-    runeCircle('#c9a8ff', Math.min(680, innerWidth * 1.1), [...RUNES].reverse().join(''), 0.85, (T - 800) / 1000, 400)
+    paintSky(['70,16,60', '110,36,100', '28,6,36', '140,50,130'], 0, 600, T - 1600, 1000, 0.95, 34);
+    storyPage(T);
+    runeCircle(colors.Arcane, Math.min(1100, innerWidth * 1.7), RUNES, 0.95, (T - 400) / 1000, 0, true);
+    runeCircle('#c9a8ff', Math.min(680, innerWidth * 1.1), [...RUNES].reverse().join(''), 0.85, (T - 800) / 1000, 400, true)
       .querySelector('svg').style.animation = 'turn 7s linear infinite reverse';
-    runeCircle('#ffd6f2', Math.min(380, innerWidth * 0.7), RUNES.slice(0, 12), 0.8, (T - 1200) / 1000, 800);
+    runeCircle('#ffd6f2', Math.min(380, innerWidth * 0.7), RUNES.slice(0, 12), 0.8, (T - 1200) / 1000, 800, true);
+    // A spellbook floats up under the card, and painted candles drift round it.
+    const book = at(fx(back(), 'spellbook', { '--life': ms(T - 900) }), c.x, Math.min(innerHeight - 50, c.bottom + 40));
+    book.innerHTML = ART.storySpellbook();
+    const candle = ART.storyCandle();
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * 2 * Math.PI, el = at(fx(back(), 'floatcandle', { '--delay': ms(600 + i * 200), '--life': ms(T - 1400 - i * 200), '--bob': rand(1.6, 2.6).toFixed(2) + 's' }),
+        c.x + Math.cos(a) * (c.width / 2 + rand(60, 140)), c.y + Math.sin(a) * (c.height / 2 + rand(40, 110)));
+      el.innerHTML = candle;
+    }
     spray(resultCard(), 30, () => ({ x: rand(0, 100) + '%', y: rand(30, 100) + '%', dx: rand(-50, 50), dy: rand(-220, -90),
-                                     s: 18, c: colors.Arcane, life: rand(1600, 2600), delay: rand(100, 3000), g: 8 }),
+                                     s: 18, c: '#fbf2dc', life: rand(1600, 2600), delay: rand(100, 3000), g: 8 }),
           () => pick([...RUNES]));
     // Act 2.
     later(3500, () => {
@@ -1012,7 +1077,7 @@ const TIER_FX = {
     gather(back(), 60, c.x, c.y, 3500, 3000, { c: () => pick(['#f05ca8', '#c9a8ff', '#fff']) });
     // Act 3.
     later(7200, () => {
-      flash('#fff', 0.95, 900);
+      glow(back(), c.x, c.y, { c: 'rgba(255,214,242,.95)', s: Math.max(innerWidth, innerHeight) * 0.8, life: 1200, peak: 0.85 });
       quake(10, 900);
       for (const delay of [0, 180, 400]) ring(front(), c.x, c.y, { c: pick(['#f05ca8', '#c9a8ff']), to: 34, life: 1400, delay });
       // 45 runes (page elements) built over 0.9 s, and the rest of the blast as plain particles,
@@ -1030,7 +1095,7 @@ const TIER_FX = {
     });
   },
 
-  // Ethereal (25.2 s): not of this world, in three acts. Act 1: the world fades to a pale dusk
+  // Ethereal (29 s): not of this world, in four acts (act 4: the aurora and the lanterns). Act 1: the world fades to a pale dusk
   // and mist rolls through, and the card floats. Act 2: ghostly copies of it drift away.
   // Act 3: pale ribbons of light wave across the sky; the card dissolves into light, its echoes
   // rush back from every side, and it forms again with a shockwave: "Not of this world."
@@ -1100,9 +1165,19 @@ const TIER_FX = {
       quake(4, 500);
       caption('Not of this world.', 'ethereal', 300, 2200);
     });
+    // Closing act: an aurora unfurls across the sky and every lantern is let go at once.
+    later(11700, () => {
+      const W = innerWidth, H = innerHeight, c2 = cardCenter();
+      fx(back(), 'aurora', { '--life': ms(T - 11700 - 300) }).innerHTML = ART.storyAurora();
+      const lamp = ART.storyLantern();
+      for (let i = 0; i < 26; i++) at(fx(back(), 'slantern', { '--s': px(rand(22, 46)), '--dx': px(rand(-60, 60)), '--rise': px(H * rand(0.8, 1.2)),
+        '--life': ms(rand(2200, 2700)), '--delay': ms(rand(0, 500)) }), rand(0, W), H * rand(0.85, 1.02)).innerHTML = lamp;
+      glow(back(), c2.x, c2.y, { c: 'rgba(200,255,230,.7)', s: Math.max(c2.width, c2.height) * 2.6, life: T - 11700 - 300, peak: 0.6 });
+      caption('...and the sky answered.', 'whisper pale', 600, 1800);
+    });
   },
 
-  // Celestial (28.2 s): the heavens, in three acts. Act 1: night falls, hundreds of stars come
+  // Celestial (32.4 s): the heavens, in four acts (act 4: the star whale). Act 1: night falls, hundreds of stars come
   // out and the Milky Way appears. Act 2: a constellation is drawn around the card, planets
   // circle it and the moon rises. Act 3: a meteor shower, while a star beside the card swells
   // into a red giant, shudders, collapses... and goes supernova: a blinding flash, shells of
@@ -1162,9 +1237,24 @@ const TIER_FX = {
       move('gleam 1.6s ease-out');
       quake(7, 800);
     });
+    // Closing act: a great whale of stars is drawn across the sky and swims away; a last meteor shower.
+    later(13100, () => {
+      const W = innerWidth, H = innerHeight, k = Math.min(W / 900, H / 600), ox = W * 0.5 - 360 * k, oy = H * 0.06;
+      const whale = [[40, 120], [120, 70], [240, 50], [380, 60], [500, 100], [600, 150], [660, 110], [720, 60], [700, 150], [620, 190], [480, 210], [320, 200], [180, 180], [80, 160]];
+      const sky2 = screenSvg(back(), 'constellation whale');
+      sky2.style.setProperty('--life', ms(T - 13100 - 300));
+      whale.forEach(([x, y], i) => {
+        const [nx, ny] = whale[(i + 1) % whale.length], X = ox + x * k, Y = oy + y * k;
+        sky2.appendChild(svg('path', { d: 'M' + X + ' ' + Y + ' L' + (ox + nx * k) + ' ' + (oy + ny * k), pathLength: 1, style: '--delay:' + ms(i * 70) }));
+        sky2.appendChild(svg('use', { href: '#sstar', x: X - 12, y: Y - 12, width: 24, height: 24, class: 'cstar', style: '--delay:' + ms(i * 70) }));
+      });
+      sky2.appendChild(svg('use', { href: '#sstar4', x: ox + 200 * k - 10, y: oy + 100 * k - 10, width: 20, height: 20, class: 'cstar', style: '--delay:' + ms(900) }));
+      for (let i = 0; i < 30; i++) shooter('shooting big', rand(-40, -25), 300 + i * 50, 240, 22, rand(W * 0.3, W * 1.2), rand(-40, H * 0.5));
+      caption('The sky remembers.', 'whisper pale', 700, 1600);
+    });
   },
 
-  // Relic (31.6 s): an ancient relic unearthed, in three acts. Act 1: the ground shakes, sand
+  // Relic (36.4 s): an ancient relic unearthed, in four acts (act 4: the golden mask). Act 1: the ground shakes, sand
   // pours down, and the card turns to old stone. Act 2: great stone doors grind open behind it,
   // golden light blazes out, and an ancient frame of glyphs draws itself. Act 3: a storm of gold
   // dust, the card gleams back to life, and "UNEARTHED".
@@ -1219,9 +1309,19 @@ const TIER_FX = {
             dx: -Math.sin(a) * 160, dy: Math.cos(a) * 160, life: 1500, g: 8 });
       });
     });
+    // Closing act: the treasure. A golden mask rises behind the card in a blaze of light, and gold rains down.
+    later(14800, () => {
+      const c2 = cardCenter(), mw = Math.min(innerHeight * 0.55, c2.width * 0.7);
+      rays(back(), c2.x, c2.y, { c: 'rgba(255, 216, 107, .45)', life: T - 14800 - 300, spin: 30 });
+      at(fx(back(), 'gmask', { '--w': px(mw), '--life': ms(T - 14800 - 300) }), c2.x, c2.top).innerHTML = ART.storyMask();
+      glow(back(), c2.x, c2.y, { c: 'rgba(255,216,107,.9)', s: Math.max(c2.width, c2.height) * 2.4, life: T - 14800 - 300, peak: 0.75 });
+      sprayIn(front(), 60, 1200, () => ({ x: rand(0, innerWidth), y: -20, dx: rand(-40, 40), dy: innerHeight + 40, s: rand(14, 22), c: '#e0a92e',
+        life: rand(1600, 2400), delay: rand(0, 1400), spin: rand(-500, 500), g: 0, fall: true, s0: 1, shape: 'scoin', cls: 'inked' }));
+      caption('The treasure was real.', 'whisper', 700, 1700);
+    });
   },
 
-  // Exalted (35.4 s): raised on high, in three acts. Act 1: darkness, then a shaft of light comes
+  // Exalted (40.8 s): raised on high, in four acts (act 4: the gates of heaven). Act 1: darkness, then a shaft of light comes
   // down onto the card. Act 2: light rises from below too, the card is lifted, angel wings
   // unfold behind it and feathers drift down. Act 3: a choir, a halo, "ALL RISE", and golden
   // light streams up the whole page.
@@ -1278,9 +1378,21 @@ const TIER_FX = {
                                   s: rand(3, 6), c: pick(['#ffe08a', '#fff2d6', '#ffb86b']), life: rand(1800, 3000),
                                   delay: rand(0, T - 14200), g: 10 }));
     });
+    // Closing act: the gates of heaven appear above the card and swing open, pouring out light.
+    later(16700, () => {
+      const c2 = cardCenter(), gw = Math.min(innerWidth * 0.9, c2.width * 1.7);
+      at(fx(back(), 'gates', { '--w': px(gw), '--life': ms(T - 16700 - 300) }), c2.x, c2.y).innerHTML = ART.storyGates();
+      later(500, () => {
+        glow(back(), c2.x, c2.y, { c: 'rgba(255,246,214,.95)', s: Math.max(innerWidth, innerHeight) * 0.9, life: T - 17200 - 300, peak: 0.8 });
+        rays(back(), c2.x, c2.y, { c: 'rgba(255, 243, 200, .45)', life: T - 17200 - 300, spin: 30 });
+        spray(front(), 24, () => ({ x: c2.x + rand(-gw / 2, gw / 2), y: c2.y + rand(-60, 60), dx: rand(-200, 200), dy: rand(-160, 120), s: rand(18, 30), c: '#fffaf0',
+          life: rand(1600, 2200), spin: rand(-180, 180), g: 0, shape: 'feather', cls: 'inked' }));
+      });
+      caption('Welcome home.', 'whisper', 900, 1600);
+    });
   },
 
-  // Legendary (39.8 s): the stuff of legends, in four acts. Act 1: rumbling, embers rise.
+  // Legendary (45.8 s): the stuff of legends, in five acts (act 5: the sword in the stone). Act 1: rumbling, embers rise.
   // Act 2: a wall of fire climbs the page: rows of flickering flames, small and hazy far back,
   // big and blurred up front at the sides, with tongues of fire breaking off and rising.
   // Act 3: a dragon appears far off over the fire, small and hazy behind the card, swoops in
@@ -1310,8 +1422,8 @@ const TIER_FX = {
       // are drawn and shared, so the fire costs little to make.
       const put = storyFire(6);
       const flame = (layer, x, w, bottom, o) => { const delay = rand(0, 1400); put(layer, x, w, bottom, o, L - delay - rand(0, 1600), delay); };
-      for (let i = 0; i < 24; i++) flame(back(), rand(0, innerWidth), rand(28, 56), innerHeight * rand(0.16, 0.26), 0.5, 3);   // far
-      for (let i = 0; i < 26; i++) flame(back(), rand(-40, innerWidth + 40), rand(60, 120), rand(-40, -10), 0.9, 0);           // near
+      for (let i = 0; i < 18; i++) flame(back(), rand(0, innerWidth), rand(28, 56), innerHeight * rand(0.16, 0.26), 0.5, 3);   // far
+      for (let i = 0; i < 20; i++) flame(back(), rand(-40, innerWidth + 40), rand(66, 128), rand(-40, -10), 0.9, 0);           // near
       for (let i = 0; i < 8; i++) {                                                                                             // in front
         const x = i % 2 ? rand(c.right + 30, innerWidth + 80) : rand(-80, c.left - 30);
         flame(front(), x, rand(130, 200), rand(-140, -90), 0.8, 7);
@@ -1399,9 +1511,23 @@ const TIER_FX = {
       [['#ffd23f', 1400], ['#ff9f43', 1900], ['#ff5e1a', 2400], ['#fff2b0', 3000], ['#ffd23f', 3500], ['#ff9f43', 4100]].forEach(([col, when]) =>
         firework(rand(innerWidth * 0.1, innerWidth * 0.9), rand(innerHeight * 0.1, innerHeight * 0.45), col, 60, 200, when));
     });
+    // Closing act: the sword in the stone rises up behind the card, and light breaks from its blade.
+    later(18800, () => {
+      // Beside the card where there is room, so the whole blade shows; else behind it.
+      const c2 = cardCenter(), room = innerWidth - c2.right, sx = room > 110 ? c2.right + room / 2 : c2.x, sh = Math.min(innerHeight * 0.8, room > 110 ? room * 3.4 : c2.height * 2.2);
+      at(fx(back(), 'stonesword', { '--h': px(sh), '--life': ms(T - 18800 - 300) }), sx, innerHeight + 10).innerHTML = ART.storySword();
+      const sy = innerHeight + 10 - sh * 0.62;
+      later(900, () => {
+        rays(back(), sx, sy, { c: 'rgba(255, 233, 168, .45)', life: T - 19700 - 300, spin: 30 });
+        glow(back(), sx, sy, { c: 'rgba(255,233,168,.95)', s: Math.max(c2.width, c2.height) * 1.6, life: T - 19700 - 300, peak: 0.85 });
+        ring(back(), sx, sy, { c: '#ffe9a8', to: 20, life: 1200 });
+        quake(5, 600);
+      });
+      caption('The legend was true.', 'story', 1100, 1700);
+    });
   },
 
-  // Titanic (44.6 s): a giant's work, in four acts. Act 1: giant footsteps shake the page, each
+  // Titanic (51.2 s): a giant's work, in five acts (act 5: the titan rises). Act 1: giant footsteps shake the page, each
   // closer, as a vast shadow falls over it. Act 2: a colossal stone tablet slams down behind the
   // card: rubble, rings of dust, the ground cracks. Act 3: two great columns rise and lightning
   // strikes between them. Act 4: "TITANIC" in stone, and the last, biggest quake.
@@ -1437,7 +1563,7 @@ const TIER_FX = {
     // Act 2: the tablet.
     // The tablet stands behind the card but always fits in the window, so both lines of its
     // inscription can be read, however tall the card is.
-    const sw = Math.min(innerWidth * 0.96, c.width * 1.45), sh = Math.min(c.height * 2.1, innerHeight - 16);
+    const sw = Math.max(c.width + 40, Math.min(innerWidth * 0.96 - 2 * (90 + 26), c.width * 1.45)), sh = Math.min(c.height * 2.1, innerHeight - 16);   // sw leaves room for a column each side
     const sy = Math.min(Math.max(c.y, sh / 2 + 8), innerHeight - sh / 2 - 8), bottom = sy + sh / 2;
     // The ground the tablet will stand on: a painted, inked strip of earth.
     const ground = fx(back(), 'storyhills');
@@ -1464,7 +1590,7 @@ const TIER_FX = {
     });
     // Act 3: the columns and the lightning.
     later(11000, () => {
-      const w = Math.max(50, Math.min(140, (innerWidth - sw) / 2 - 10));
+      const w = Math.max(50, Math.min(140, (innerWidth - sw) / 2 - 30));   // a margin to the screen edge
       for (const side of [-1, 1]) {
         // Each column stands on the same ground as the tablet and rises exactly to its top.
         const col = fx(back(), 'column story', { '--life': ms(T - 11800), '--h': px(sh) });
@@ -1488,9 +1614,19 @@ const TIER_FX = {
                                   c: '#6e6555', spin: rand(-300, 300), life: rand(1600, 2800), delay: rand(400, 3800), fall: true,
                                   g: 0, s0: 1, cls: 'rock' }));
     });
+    // Closing act: a stone titan rises from the earth behind the card and opens its eyes.
+    later(21100, () => {
+      const c2 = cardCenter(), tw = Math.min(innerWidth * 1.1, 1100);
+      const top = Math.max(-tw * 0.1, c2.top - 50 - tw * 0.65 * 0.354);   // its eyes end up just above the card
+      at(fx(back(), 'titan', { '--w': px(tw), '--rise': px(innerHeight + 4 - top), '--life': ms(T - 21100 - 300) }), c2.x, innerHeight + 4).innerHTML = ART.storyTitan();
+      quake(8, 2200);
+      spray(back(), 70, () => ({ x: rand(0, innerWidth), y: innerHeight - rand(0, 40), dx: rand(-80, 80), dy: -rand(60, 220), s: rand(20, 46),
+        c: 'rgba(150,140,120,.5)', life: rand(1400, 2200), delay: rand(0, 1400), g: 0, s0: 0.5, s1: 1.6, cls: 'puffball' }));
+      later(1500, () => glow(back(), c2.x, top + tw * 0.23, { c: 'rgba(122,255,216,.8)', s: tw * 0.4, life: T - 22600 - 300, peak: 0.6 }));
+    });
   },
 
-  // Primordial (50 s): the dawn of time, in five acts. Act 1: total darkness and a single point
+  // Primordial (57.4 s): the dawn of time, in six acts (act 6: the first dawn). Act 1: total darkness and a single point
   // of light. Act 2: the big bang. Act 3: nebulas bloom and the first stars ignite. Act 4: a
   // molten world forms behind the card under a hail of meteors, and the ground splits with lava.
   // Act 5: primordial ooze bubbles up, the first life glows, and "PRIMORDIAL".
@@ -1586,9 +1722,19 @@ const TIER_FX = {
       caption('the dawn of time', 'divine', 1400, 4000);
       quake(12, 1800, 600);
     });
+    // Closing act: the first dawn. A painted sun climbs out of the steaming sea, and ferns unfurl.
+    later(24000, () => {
+      const W = innerWidth, H = innerHeight, c2 = cardCenter();
+      at(fx(back(), 'epicsun', { '--s': px(Math.min(W, H) * 0.5), '--life': ms(T - 24000 - 300) }), c2.x, H * 0.75).innerHTML = ART.storySun(400);
+      glow(back(), c2.x, H * 0.6, { c: 'rgba(255,200,120,.85)', s: Math.max(W, H), life: T - 24000 - 300, peak: 0.7 });
+      const fern = ART.storyFern();
+      for (let i = 0; i < 16; i++) at(fx(back(), 'fern', { '--h': px(rand(H * 0.18, H * 0.34)), '--delay': ms(300 + i * 90), '--r': rand(-14, 14).toFixed(0) + 'deg' }),
+        (i / 15) * W + rand(-20, 20), H + 6).innerHTML = fern;
+      caption('...and then, life.', 'story', 900, 1800);
+    });
   },
 
-  // Immortal (56.2 s): the phoenix, in five acts. Act 1: darkness, rising embers, the card glows
+  // Immortal (64.6 s): the phoenix, in six acts (act 6: the egg hatches). Act 1: darkness, rising embers, the card glows
   // with heat. Act 2: it bursts into flame and burns to ash. Act 3: the ash swirls back together
   // and a heart beats inside it. Act 4: rebirth: a blinding flash, the card returns, and a giant
   // phoenix rises out of it, wings wider than the screen, and screams; it shrinks, circles the
@@ -1653,8 +1799,26 @@ const TIER_FX = {
       for (let i = 0; i < 6; i++) firework(rand(innerWidth * 0.1, innerWidth * 0.9), rand(innerHeight * 0.1, innerHeight * 0.45),
                                            pick(['#ffb03b', '#ff7a1a', '#ffe08a']), 50, 170, 600 + i * 650);
     });
+    // Closing act: rebirth. A glowing egg settles above the card, cracks, and bursts into a ring of fire.
+    later(26900, () => {
+      const c2 = cardCenter(), ew = Math.min(130, c2.height * 0.6);
+      const egg = at(fx(front(), 'pegg', { '--w': px(ew) }), c2.x, c2.top - 10);
+      egg.innerHTML = ART.storyEgg();
+      later(1600, () => egg.classList.add('cracking'));
+      later(2600, () => {
+        egg.classList.add('hatch');
+        glow(back(), c2.x, c2.top, { c: 'rgba(255,176,59,.95)', s: Math.max(innerWidth, innerHeight) * 0.9, life: T - 29500 - 300, peak: 0.85 });
+        for (const [col, d] of [['#ffd27a', 0], ['#ff7a1a', 150], ['#e0401a', 300]]) ring(back(), c2.x, c2.top, { c: col, to: 30, life: 1500, delay: d, w: 7 });
+        const put = storyFire(4);
+        for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * Math.PI; put(back(), c2.x + Math.cos(a) * (c2.width * 0.62), rand(50, 90), innerHeight - (c2.y + Math.sin(a) * c2.height * 0.7), 0.9, T - 29500 - 400, rand(0, 300)); }
+        spray(front(), 40, () => { const a = rand(0, 2 * Math.PI), d = rand(120, 380);
+          return { x: c2.x, y: c2.top, dx: Math.cos(a) * d, dy: Math.sin(a) * d, s: rand(16, 26), c: '#ffb03b', life: rand(1200, 1800), spin: rand(-300, 300), g: 0, shape: 'feather', cls: 'inked' }; });
+        quake(8, 700);
+        caption('Reborn.', 'story', 300, 1500);
+      });
+    });
   },
-  // Mythic (60 s): the gods themselves, in six acts.
+  // Mythic (69 s): the gods themselves, in seven acts (act 7: the hand from the clouds).
   //   1. The storm: black sky, driving rain, seven lightning strikes on the card.
   //   2. Heaven breaks: a beam of light, a halo, a rainbow aurora and a choir.
   //   3. The pantheon: the zodiac turns, and a light for every tier below spirals into the card.
@@ -1744,9 +1908,24 @@ const TIER_FX = {
     // Act 6: peace.
     later(27200, () => spray(back(), 80, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), dx: rand(-20, 20), dy: -rand(40, 120),
                                                    s: 5, c: '#ffe9a8', life: rand(2000, 2700), g: 12 })));
+    // Closing act: a great hand reaches down out of the clouds and touches the card with a spark.
+    later(28700, () => {
+      const c2 = cardCenter(), hw = Math.min(innerWidth * 0.62, 640);
+      const hand = at(fx(front(), 'godhand', { '--w': px(hw), '--life': ms(T - 28700 - 300) }), 0, Math.max(0, c2.top - hw * 0.5));
+      hand.innerHTML = ART.storyGodHand();
+      const tipX = hw * 0.97, tipY = Math.max(0, c2.top - hw * 0.5) + hw * 0.38;
+      later(1500, () => {
+        glow(back(), Math.min(tipX, c2.left + 30), tipY, { c: 'rgba(255,250,220,.95)', s: Math.max(c2.width, c2.height) * 2.4, life: T - 30200 - 300, peak: 0.9 });
+        ring(front(), Math.min(tipX, c2.left + 30), tipY, { c: '#fffae0', to: 24, life: 1300, w: 5 });
+        spray(front(), 60, () => { const a = rand(0, 2 * Math.PI), d = rand(40, 260);
+          return { x: Math.min(tipX, c2.left + 30), y: tipY, dx: Math.cos(a) * d, dy: Math.sin(a) * d, s: rand(3, 6), c: '#fffae0', life: rand(700, 1300), g: 10 }; });
+        quake(6, 500);
+        move('gleam 1.6s ease-out');
+      });
+    });
   },
 
-  // Transcendent (67.4 s): beyond, in five acts. Act 1: stillness, deep indigo, and everything
+  // Transcendent (77.6 s): beyond, in six acts (act 6: the portal). Act 1: stillness, deep indigo, and everything
   // starts to float upwards. Act 2: sacred geometry draws itself around the card. Act 3: a
   // tesseract, a four-dimensional cube, turns through itself. Act 4: every tier below rises past
   // the card as a stream of light, and the card lifts. Act 5: white light, "TRANSCENDENT".
@@ -1857,8 +2036,19 @@ const TIER_FX = {
       sprayIn(front(), 60, 5400, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), s: 18, c: pick(['#ece4ff', '#fff', '#d9c9ff']),
                                           life: rand(900, 1400), delay: rand(600, 5600), spin: 90, g: 12, cls: 'pop' }), '✦');
     });
+    // Closing act: a stone portal rises behind the card; light swirls inside it and pours out.
+    later(32300, () => {
+      const c2 = cardCenter(), ph = Math.min(innerHeight * 0.9, c2.height * 2.4);
+      at(fx(back(), 'portal', { '--h': px(ph), '--life': ms(T - 32300 - 300) }), c2.x, innerHeight + 4).innerHTML = ART.storyPortal();
+      later(1000, () => {
+        glow(back(), c2.x, c2.y, { c: 'rgba(255,248,224,.95)', s: Math.max(innerWidth, innerHeight), life: T - 33300 - 300, peak: 0.8 });
+        rays(back(), c2.x, c2.y, { c: 'rgba(255, 243, 200, .45)', life: T - 33300 - 300, spin: 30 });
+        gather(front(), 70, c2.x, c2.y, 0, 1400, { c: () => pick(['#fff3c8', '#c8b4ff', '#9af0ff']), s: 5 });
+      });
+      caption('Beyond.', 'whisper pale', 1600, 1800);
+    });
   },
-  // Zenith (84.6 s): the summit climb. It plays only for the top two rolls.
+  // Zenith (97.2 s): the summit climb, ending beyond the summit under a rainbow. It plays only for the top two rolls.
   //   1. Night: the page fades, the stars and the Moon come out, and the card (you) steps back
   //      to the foot of a mountain whose summit is lost in the clouds.
   //   2. The climb (40 s): the mountain scrolls down past the card, with far ranges sliding slowly
@@ -2057,9 +2247,24 @@ const TIER_FX = {
     all.forEach((tier, i) => firework(rand(W * 0.06, W * 0.94), rand(ih * 0.06, ih * 0.5), colorOf(tier), 30 + Math.round(i / 3), 140 + i * 2, 29000 + i * 175));
     for (let i = 0; i < 24; i++) later(31000 + i * 260, () =>   // golden motes drifting up in the light
       spray(front(), 4, () => ({ x: rand(0, W), y: rand(ih * 0.4, ih), dx: rand(-20, 20), dy: rand(-140, -60), s: rand(2, 4), c: '#ffe9b0', life: rand(1800, 2600), g: 10 })));
+    // Closing act: beyond the summit. A rainbow arcs over the sea of clouds and a flock of birds flies past.
+    later(40800, () => {
+      const W = innerWidth, H = innerHeight, c2 = cardCenter(), rw = Math.max(W * 1.1, 900);
+      at(fx(back(), 'srainbow', { '--w': px(rw), '--life': ms(T - 40800 - 300) }), c2.x, c2.y + rw * 0.1).innerHTML = ART.storyRainbow();
+      glow(back(), c2.x, c2.y, { c: 'rgba(255,240,200,.8)', s: Math.max(W, H) * 0.9, life: T - 40800 - 300, peak: 0.6 });
+      const bird = ART.storyBird();
+      for (let i = 0; i < 14; i++) {
+        const b = fx(front(), 'sbird', { '--s': px(rand(30, 56)) }), y0 = H * rand(0.12, 0.42), sp = rand(3200, 4200), d = rand(400, 2400);
+        b.innerHTML = bird;
+        b.firstChild.style.animationDelay = '-' + rand(0, 0.4).toFixed(2) + 's';
+        later(d, () => run(0, sp, t => { at(b, -80 + t * (W + 160), y0 + Math.sin(t * 6 + i) * 20); if (t === 1) b.remove(); }));
+      }
+      sprayIn(front(), 40, 1600, () => ({ x: rand(0, W), y: -20, dx: rand(-60, 60), dy: H + 40, s: rand(14, 20), c: pick(['#ffb8ea', '#fff3c8', '#c8e0ff']),
+        life: rand(2600, 3400), delay: rand(0, 1800), spin: rand(-400, 400), g: 0, fall: true, s0: 1, shape: 'spetal', cls: 'inked' }));
+    });
   },
 
-  // Infinite (75.4 s): the whole universe, in six acts. It plays only for the top five rolls.
+  // Infinite (86.8 s): the whole universe, in seven acts (act 7: the galaxy). It plays only for the top five rolls.
   //   1. Hush: the page goes black and the stars come out one by one.
   //   2. Pulling back: the card shrinks and drifts aside at each step out. The Earth (clouds, city
   //      lights, its Moon) and then the Solar System (the Sun, eight planets, the asteroid belt, a
@@ -2219,7 +2424,8 @@ const TIER_FX = {
     later(26400, () => {
       glow(back(), c.x, c.y, { c: '#fff', s: Math.max(innerWidth, innerHeight) * 0.9, life: 1800, peak: 0.9 });   // the burst, from behind the card
       quake(12, 1600);
-      const d = points.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+      // Every other point is smooth enough under a thick ribbon, and halves the cost of ~50 animated paths.
+      const d = points.filter((p, i) => i % 2 === 0).map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
       const sign = screenSvg(back(), 'infribbon');
       const thick = Math.max(16, Math.min(30, w * 0.05)), seg = 1 / all.length;
       sign.appendChild(svg('path', { d, class: 'halo', style: 'stroke-width:' + (thick * 2.6).toFixed(0) }));
@@ -2229,8 +2435,11 @@ const TIER_FX = {
       all.forEach((tier, i) => sign.appendChild(svg('path', { d, pathLength: 1, class: 'band',
         style: 'stroke:' + colorOf(tier) + ';stroke-width:' + thick + ';stroke-dasharray:' + (seg + 0.003).toFixed(4) + ' 1;stroke-dashoffset:' + (-i * seg).toFixed(4) + ';--delay:' + ms(200 + i * 40) })));
       sign.appendChild(svg('path', { d, class: 'shine', style: 'stroke-width:' + (thick * 0.18).toFixed(1) + ';--delay:' + ms(2200) }));
-      sign.appendChild(svg('path', { d, pathLength: 1, class: 'sweep', style: 'stroke-width:' + (thick * 0.9).toFixed(0) + ';--delay:' + ms(2400) }));
       appear(sign, 0, 150, 5400, 600);
+      // The moving sweep gets a layer of its own, so the fifty still bands are not repainted every frame.
+      const sweep = screenSvg(back(), 'infribbon');
+      sweep.appendChild(svg('path', { d, pathLength: 1, class: 'sweep', style: 'stroke-width:' + (thick * 0.9).toFixed(0) + ';--delay:' + ms(2400) }));
+      appear(sweep, 0, 150, 5400, 600);
     });
     later(27400, () => {
       // The roll's digits ride round the ribbon, one behind another.
@@ -2279,6 +2488,15 @@ const TIER_FX = {
     // Act 6: stillness.
     later(34200, () => spray(back(), 90, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), dx: rand(-15, 15), dy: rand(-15, 15),
                                                    s: rand(2, 5), c: '#e6dcff', life: rand(2400, 3200), g: 10 })));
+    // Closing act: a painted galaxy blooms behind the card and turns, filling the sky.
+    later(36200, () => {
+      const c2 = cardCenter(), gw = Math.max(innerWidth, innerHeight) * 1.3;
+      at(fx(back(), 'sgalaxy', { '--w': px(gw), '--life': ms(T - 36200 - 300) }), c2.x, c2.y).innerHTML = ART.storyGalaxy();
+      glow(back(), c2.x, c2.y, { c: 'rgba(255,232,160,.85)', s: gw * 0.5, life: T - 36200 - 300, peak: 0.7 });
+      sprayIn(back(), 80, 2000, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), s: rand(14, 22), c: pick(['#fff3c8', '#c8e0ff', '#ffd6f2']), life: rand(1000, 1600),
+        delay: rand(0, 2400), spin: 120, g: 0, shape: 'sstar', cls: 'pop inked' }));
+      caption('...and on, forever.', 'whisper pale', 1400, 2200);
+    });
   },
 };
 
@@ -2293,8 +2511,8 @@ Object.assign(TIER_FX, {
     move('bland 2.5s steps(1)', fxPart('number'));
     move('pale 2.5s ease-in-out');
     const room = innerWidth - c.right, x = room > 200 ? c.right + Math.min(room / 2, 120) : c.right - 90, y = c.top + 6;
-    at(fx(front(), 'printer'), x, y).innerHTML = ART.printer();
-    const receipt = at(fx(front(), 'receipt'), x, y + 24);
+    at(fx(front(), 'printer story'), x, y).innerHTML = ART.storyPrinter();
+    const receipt = at(fx(front(), 'receipt story'), x, y + 24);
     const paper = fx(receipt, 'paper');
     for (const line of ['RARITY ROLLER', '- - - - - - - - -', 'ROLL  ' + roll.display, 'TIER       BLAND', 'FLAVOUR     0.00',
                         'EXCITEMENT  0.00', '- - - - - - - - -', 'THANK YOU', 'COME AGAIN']) {
@@ -2308,7 +2526,7 @@ Object.assign(TIER_FX, {
   // by one. The card sags with it.
   Wilted() {
     const card = resultCard(), w = card.clientWidth, h = card.clientHeight, bx = w * 0.84, by = h;
-    const flower = at(fx(card, 'wilt'), bx, by);
+    const flower = at(fx(card, 'wilt story'), bx, by);
     flower.innerHTML = '<svg viewBox="0 0 40 80"><path class="stem" d="M20 80 C20 60 18 45 20 22"/>'
         + '<path class="leaf" d="M20 58 C10 52 8 46 6 42 C14 44 18 50 20 58Z"/><path class="leaf" d="M20 48 C30 42 33 37 34 33 C26 35 22 40 20 48Z"/>'
         + '<g class="head">' + [0, 60, 120, 180, 240, 300].map(a =>
@@ -2316,7 +2534,7 @@ Object.assign(TIER_FX, {
         + '<circle cx="20" cy="21" r="4.5"/></g></svg>';
     // Once it has drooped (about 40 degrees), the head is up and to the right of the stem's foot.
     spray(card, 6, i => ({ x: bx + 38, y: by - 50, dx: rand(-40, 10), dy: rand(40, 90), s: rand(7, 10), c: pick(['#c98a9a', '#b88a6a', '#a8806e']),
-                           life: rand(1300, 1700), delay: 1300 + i * 230, spin: rand(-200, 200), g: 0, s0: 1, s1: 0.8, fall: true, cls: 'petal' }));
+                           life: rand(1300, 1700), delay: 1300 + i * 230, spin: rand(-200, 200), g: 0, s0: 1, s1: 0.8, fall: true, shape: 'spetal', cls: 'inked' }));
     later(1100, () => move('droop 2.6s ease-in-out'));
   },
 
@@ -2326,7 +2544,8 @@ Object.assign(TIER_FX, {
   Flat() {
     const c = cardCenter();
     const balloon = fx(front(), 'balloon');
-    balloon.innerHTML = ART.balloon(pick(['#e8485a', '#3a8aff', '#3ac46a', '#ffb02e']));
+    balloon.classList.add('story');
+    balloon.innerHTML = ART.storyBalloon(pick(['#e8485a', '#3a8aff', '#3ac46a', '#ffb02e']));
     const home = [c.right - 50, c.top - 46];
     at(balloon, ...home);
     // The flight: a wild wandering path through random points, ending on top of the card.
@@ -2345,7 +2564,7 @@ Object.assign(TIER_FX, {
       balloon.style.transform = 'translate(-50%, -50%) rotate(' + ang.toFixed(0) + 'deg) scale(' + (1 - 0.35 * t).toFixed(2) + ')';
     });
     later(1900, () => { balloon.classList.add('limp'); balloon.style.transform = ''; at(balloon, ...land); quake(2, 200); });
-    at(fx(front(), 'pfft gust', {}, 'PFFFFFFT!'), Math.min(c.right - 40, innerWidth - 240), Math.max(20, c.top - 90));
+    at(fx(front(), 'pfft gust story', {}, 'PFFFFFFT!'), Math.min(c.right - 40, innerWidth - 240), Math.max(20, c.top - 90));
     later(1000, () => move('deflate 3s ease-in-out', fxPart('number')));
     later(1950, () => move('droop 2.6s ease-in-out'));
     const b = numberBox();
@@ -2360,20 +2579,20 @@ Object.assign(TIER_FX, {
   Dud() {
     const c = cardCenter();
     const x = c.x + rand(-c.width * 0.3, c.width * 0.3), peak = Math.max(40, c.top - 60);
-    at(fx(front(), 'skyrocket', { '--rise': px(peak - innerHeight - 10) }), x, innerHeight + 10);
+    at(fx(front(), 'skyrocket story', { '--rise': px(peak - innerHeight - 10) }), x, innerHeight + 10);
     const side = x < c.x ? -1 : 1, off = c.x + side * (c.width / 2 + 40) - x;   // just past the card's edge
     later(1100, () => {
       for (let i = 0; i < 8; i++) at(fx(front(), 'smoke big', { '--dx': px(rand(-40, 40)), '--delay': ms(i * 70) }), x + rand(-10, 10), peak);
       spray(front(), 12, () => ({ x, y: peak, dx: rand(-50, 50), dy: rand(70, 160), s: 5, c: '#d9b26b', life: 1000,
                                   delay: rand(0, 200), fall: true, g: 4, s0: 1 }));
-      at(fx(front(), 'pfft huge', {}, 'pffft...'), Math.min(x + 20, innerWidth - 190), Math.max(10, peak - 34));
+      at(fx(front(), 'pfft huge story', {}, 'pffft...'), Math.min(x + 20, innerWidth - 190), Math.max(10, peak - 34));
       at(fx(front(), 'stick', { '--fall': px(c.top - peak - 6), '--off': px(off), '--floor': px(innerHeight - peak - 14) }), x, peak);
     });
     // The stick lands on the card's head.
     later(1750, () => {
-      at(fx(front(), 'bonk', {}, 'BONK!'), x + 16 * side, c.top - 30);
-      spray(front(), 6, i => ({ x, y: c.top - 6, dx: Math.cos(i) * 40, dy: Math.sin(i) * 18 - 22, s: 14, c: '#ffe07a',
-                                life: 900, g: 8, spin: 200 }), '★');
+      at(fx(front(), 'bonk story', {}, 'BONK!'), x + 16 * side, c.top - 30);
+      spray(front(), 6, i => ({ x, y: c.top - 6, dx: Math.cos(i) * 40, dy: Math.sin(i) * 18 - 22, s: 16, c: '#ffe07a',
+                                life: 900, g: 0, spin: 200, shape: 'sstar', cls: 'inked' }));
       move('bonked 2s ease-out');
       quake(3, 300);
     });
@@ -2388,14 +2607,22 @@ Object.assign(TIER_FX, {
   // Bleak (8.4 s): a bleak winter. Frost creeps over the card, it shivers, its breath fogs, and
   // snow falls over the whole page.
   Bleak() {
-    backdrop('#0d1622', 0, 500, 2800, 800, 0.35);
+    const T = FX_MS.Bleak;
+    paintSky(['110,130,160', '150,170,200', '70,85,110', '180,195,215'], 0, 500, 2800, 800, 0.6, 26);
+    storyPage(T, 6, 0);
+    // A bare tree on a snowy hill, at the side of the page.
+    const W = innerWidth, H = innerHeight, hill = fx(back(), 'storyhills');
+    hill.innerHTML = ART.storyHills(W, H, [{ y: H * 0.9, rise: H * 0.05, color: '#e8eef6', inkOp: 0.7 }]) + '<div class="baretree" style="left:' + px(W * 0.06) + ';top:' + px(H * 0.88 - Math.min(W * 0.28, 300) * 1.2) + ';width:' + px(Math.min(W * 0.28, 300)) + '">' + ART.storyBareTree() + '</div>';
+    hill.firstChild.style.position = 'absolute';
+    hill.firstChild.style.inset = '0';
+    appear(hill, 0, 700, T - 1500, 800);
     move('shiver .07s linear 22');
     const clip = fx(resultCard(), 'fx-clip');
     fx(clip, 'fx-clip frost');
-    spray(clip, 32, () => ({ x: rand(2, 96) + '%', y: '-4%', dx: rand(-30, 30), dy: resultCard().offsetHeight + 30, s: rand(10, 20),
-                             c: '#dbeeff', life: rand(2600, 3800), delay: rand(0, 1800), spin: 180, g: 4, s0: 1, shape: 'snowflake' }));
-    spray(back(), 70, () => ({ x: rand(0, innerWidth), y: -14, dx: rand(-40, 40), dy: innerHeight + 40, s: rand(8, 16),
-                               c: '#dbeeff', life: rand(3200, 4200), delay: rand(0, 1600), spin: 180, g: 4, s0: 1, shape: 'snowflake' }));
+    spray(clip, 24, () => ({ x: rand(2, 96) + '%', y: '-4%', dx: rand(-30, 30), dy: resultCard().offsetHeight + 30, s: rand(12, 20),
+                             c: '#f4f9ff', life: rand(2600, 3800), delay: rand(0, 1800), spin: 180, g: 0, s0: 1, shape: 'ssnow', cls: 'inked' }));
+    spray(back(), 60, () => ({ x: rand(0, innerWidth), y: -14, dx: rand(-40, 40), dy: innerHeight + 40, s: rand(10, 18),
+                               c: '#f4f9ff', life: rand(3200, 4200), delay: rand(0, 1600), spin: 180, g: 0, s0: 1, shape: 'ssnow', cls: 'inked' }));
     const c = cardCenter();
     for (const when of [600, 1700, 2800]) {
       later(when, () => bit(front(), c.x + rand(-40, 40), c.bottom - 10, { s: 40, c: 'rgba(220, 235, 255, .35)', dx: rand(-30, 30),
@@ -2406,8 +2633,15 @@ Object.assign(TIER_FX, {
   // Dismal (10.6 s): a dismal day. A storm cloud parks over the card, the page goes grey, rain pours
   // everywhere, puddles ripple, and thunder rumbles far away.
   Dismal() {
-    backdrop('#1b1f26', 0, 500, 3900, 900, 0.55);
-    fx(resultCard(), 'cloud').innerHTML = ART.cloud();
+    const T = FX_MS.Dismal;
+    backdrop('#1b1f26', 0, 500, 3900, 900, 0.45);
+    paintSky(['70,76,90', '100,106,120', '40,44,54', '120,126,140'], 0, 500, 3900, 900, 0.7, 30);
+    storyPage(T, 6, 0);
+    // Storm clouds roll over the whole sky, and one parks over the card.
+    const cloud = ART.storyStormCloud();
+    for (let i = 0; i < 5; i++) at(fx(back(), 'skycloud', { '--w': px(rand(280, 460)), '--dx': px(rand(-80, 80)), '--delay': ms(i * 250), '--life': ms(T - 900 - i * 250) }),
+      innerWidth * (i / 4) + rand(-60, 60), rand(10, innerHeight * 0.18)).innerHTML = cloud;
+    fx(resultCard(), 'cloud story').innerHTML = cloud;
     const clip = fx(resultCard(), 'fx-clip'), fall = resultCard().offsetHeight + 40;
     spray(clip, 120, () => ({ x: rand(15, 85) + '%', y: '-6%', dy: fall, s: 2, c: '#a9c6e8', life: rand(450, 750),
                               delay: rand(300, 4200), g: 0, s0: 1, cls: 'rain' }));
@@ -2422,14 +2656,16 @@ Object.assign(TIER_FX, {
   // Grim (11.8 s): the Grim Reaper passes by. The page darkens, a scythe's shadow sweeps across
   // the card twice, an hourglass runs out on it, and a cold voice speaks.
   Grim() {
-    const c = cardCenter();
-    backdrop('#0b0b0d', 0, 400, 4600, 900, 0.7);
-    at(fx(back(), 'reaper'), c.x, c.y).innerHTML = ART.reaper();   // looming behind the card
+    const c = cardCenter(), T = FX_MS.Grim;
+    backdrop('#0b0b0d', 0, 400, 4600, 900, 0.6);
+    paintSky(['40,40,50', '60,60,74', '20,20,26', '80,76,96'], 0, 400, 4600, 900, 0.8, 30);
+    storyPage(T, 6, 0);
+    at(fx(back(), 'reaper story'), c.x, c.y).innerHTML = ART.storyReaper();   // looming behind the card
     [[200, 'scythe'], [2700, 'scythe back']].forEach(([when, cls]) => later(when, () => {
-      at(fx(front(), cls), c.x + c.width * 0.15, c.y + c.height * 0.4).innerHTML = ART.scythe();
+      at(fx(front(), cls), c.x + c.width * 0.15, c.y + c.height * 0.4).innerHTML = ART.storyScythe();
       later(700, () => move('shiver .07s linear 10'));
     }));
-    fx(resultCard(), 'hourglass').innerHTML = ART.hourglass();
+    fx(resultCard(), 'hourglass').innerHTML = ART.storyHourglass();
     // The ragged hem trails smoke.
     const rw = Math.min(innerWidth * 0.8, 540), hem = c.y + rw * 1.6 * 0.42;
     spray(back(), 46, () => ({ x: c.x + rand(-rw * 0.45, rw * 0.45), y: hem + rand(-30, 10), dx: rand(-140, 140), dy: -rand(20, 90),
@@ -2437,7 +2673,7 @@ Object.assign(TIER_FX, {
     // A bony hand creeps out from the right and curls its fingers over the edge of the card.
     later(1100, () => {
       const hand = at(fx(front(), 'bonehand', { '--life': ms(4200) }), c.right - 92, c.y - 30);
-      hand.innerHTML = ART.bonehand();
+      hand.innerHTML = ART.storyBonehand();
     });
     caption(pick(['not today...', 'your time will come...', 'the reaper takes note.']), 'whisper grey', 3500, 2300);
   },
@@ -2446,7 +2682,9 @@ Object.assign(TIER_FX, {
   // thumps and splits, and cracks run out across the page. Act 2: the sky turns red, a funeral
   // bell tolls, ash falls, and "DOOMED".
   Doomed() {
-    const c = cardCenter();
+    const c = cardCenter(), T = FX_MS.Doomed;
+    paintSky(['60,20,20', '90,30,30', '30,8,8', '110,40,40'], 0, 600, 2600, 600, 0.5, 26);
+    storyPage(T, 6, 0);
     fx(front(), 'vignette');
     move('thump 3.6s ease-in-out');
     const w = resultCard().offsetWidth, h = resultCard().offsetHeight;
@@ -2461,7 +2699,10 @@ Object.assign(TIER_FX, {
     cracks(back(), 'rift', c.x, c.y, 9, Math.hypot(innerWidth, innerHeight) / 2, 700, 700);
     // Act 2.
     later(3400, () => {
-      backdrop('radial-gradient(ellipse at 50% 40%, #4a0606, #0c0101 72%)', 0, 500, 2000, 700, 0.8);
+      backdrop('radial-gradient(ellipse at 50% 40%, #4a0606, #0c0101 72%)', 0, 500, 2000, 700, 0.6);
+      paintSky(['120,20,10', '160,40,20', '60,8,4', '180,60,30'], 0, 500, 2000, 700, 0.8, 30);
+      // A funeral bell swings and tolls above the card.
+      at(fx(back(), 'tollbell', { '--life': ms(T - 3600) }), c.x, Math.max(10, c.top - 150)).innerHTML = ART.storyBell();
       banner('Doomed', false, 'gloom doom', 'DOOMED');
       quake(4, 500);
     });
@@ -2474,8 +2715,14 @@ Object.assign(TIER_FX, {
   // the page. Act 2: the lights fail, a great ghost sweeps across with a wail, the card is
   // possessed, ectoplasm drips, "HAUNTED", and: boo.
   Haunted() {
-    const c = cardCenter();
-    backdrop('radial-gradient(ellipse at 50% 18%, #2a3d5e 0%, #0b1424 42%, #02040a 78%)', 0, 500, 5600, 900, 0.9);
+    const c = cardCenter(), T = FX_MS.Haunted, ghostArt = ART.storyGhost();
+    backdrop('radial-gradient(ellipse at 50% 18%, #2a3d5e 0%, #0b1424 42%, #02040a 78%)', 0, 500, 5600, 900, 0.7);
+    paintSky(['40,60,100', '60,80,120', '14,20,40', '80,100,140'], 0, 500, 5600, 900, 0.8, 30);
+    storyPage(T, 6, 0);
+    // A cold moon over a crooked house on the hill.
+    appear(at(fx(back(), 'moon small story'), innerWidth * 0.84, innerHeight * 0.14), 200, 1200, T - 2200, 800).innerHTML = ART.storyMoon();
+    const hw = Math.min(innerWidth * 0.42, 420);
+    appear(at(fx(back(), 'hauntedhouse', { '--w': px(hw) }), Math.max(hw * 0.4, c.left - hw * 0.15), innerHeight), 300, 1400, T - 2600, 900).innerHTML = ART.storyHauntedHouse();
     tint(front(), '#bcd6ff', 'flick', 0.3, 2600);
     move('shiver .07s linear 16');
     // Pale wisps drifting through.
@@ -2486,12 +2733,12 @@ Object.assign(TIER_FX, {
                life: rand(3500, 5200), delay: rand(0, 3500), cls: 'wisp', s0: 0.8, s1: 1.2 };
     });
     [[-1, 200], [1, 1500]].forEach(([side, when]) => later(when, () => {
-      at(fx(back(), 'ghost peek', { '--dx': px(side * 70) }), c.x + side * (c.width / 2 - 40), c.y - 30).innerHTML = ART.ghost();
+      at(fx(back(), 'ghost peek story', { '--dx': px(side * 70) }), c.x + side * (c.width / 2 - 40), c.y - 30).innerHTML = ghostArt;
     }));
     // Ghosts drift across the page, some near, some far.
     const drift = (start, dur, y, size, alpha, leftToRight) => later(start, () => {
-      const ghost = fx(back(), 'ghost drift', { '--w': px(size), '--a': alpha });
-      ghost.innerHTML = ART.ghost();
+      const ghost = fx(back(), 'ghost drift story', { '--w': px(size), '--a': alpha });
+      ghost.innerHTML = ghostArt;
       run(0, dur, t => {
         const x = leftToRight ? -size + t * (innerWidth + 2 * size) : innerWidth + size - t * (innerWidth + 2 * size);
         at(ghost, x, y + Math.sin(t * Math.PI * 3) * 30);
@@ -2504,8 +2751,8 @@ Object.assign(TIER_FX, {
     // Act 2.
     later(3500, () => {
       tint(front(), '#000', 'flick', 0.65, 1400);   // the lights fail
-      const ghost = fx(front(), 'ghost fly');
-      ghost.innerHTML = ART.ghost();
+      const ghost = fx(front(), 'ghost fly story');
+      ghost.innerHTML = ghostArt;
       run(0, 2600, t => {
         at(ghost, -120 + t * (innerWidth + 240), c.y - 40 + Math.sin(t * Math.PI * 4) * 50);
         if (t === 1) ghost.remove();
@@ -2524,9 +2771,11 @@ Object.assign(TIER_FX, {
   // the card is possessed and ghostly wisps rise. Act 2: six candles light around the card,
   // whispers come from nowhere... then every candle blows out at once.
   Cursed() {
-    const c = cardCenter();
-    backdrop('radial-gradient(ellipse at 50% 50%, #142a0c, #030602 72%)', 0, 600, 6800, 900, 0.75);
-    runeCircle(badColors.Cursed, Math.min(760, innerWidth * 1.3), '◬⛤◭⌬◬⛤◭⌬◬⛤◭⌬◬⛤◭⌬', 0.85, 7.8);
+    const c = cardCenter(), T = FX_MS.Cursed;
+    backdrop('radial-gradient(ellipse at 50% 50%, #142a0c, #030602 72%)', 0, 600, 6800, 900, 0.6);
+    paintSky(['30,60,20', '50,90,30', '10,24,6', '70,110,40'], 0, 600, 6800, 900, 0.8, 30);
+    storyPage(T, 6, 0);
+    runeCircle(badColors.Cursed, Math.min(760, innerWidth * 1.3), '◬⛤◭⌬◬⛤◭⌬◬⛤◭⌬◬⛤◭⌬', 0.85, 7.8, 0, true);
     tint(front(), '#3f6b1f', 'flick', 0.3, 2400);
     move('possessed 2.4s steps(1)');
     spray(resultCard(), 28, () => ({ x: rand(0, 92) + '%', y: '88%', dx: rand(-40, 40), dy: -150, s: 30, c: 'rgba(150, 220, 110, .6)',
@@ -2536,8 +2785,8 @@ Object.assign(TIER_FX, {
     later(3600, () => {
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * 2 * Math.PI + Math.PI / 6;
-        const candle = at(fx(back(), 'candle', { '--delay': ms(i * 180) }), c.x + Math.cos(a) * (c.width / 2 + 50), c.y + Math.sin(a) * (c.height / 2 + 40));
-        candle.innerHTML = ART.candle();
+        const candle = at(fx(back(), 'candle story', { '--delay': ms(i * 180) }), c.x + Math.cos(a) * (c.width / 2 + 50), c.y + Math.sin(a) * (c.height / 2 + 40));
+        candle.innerHTML = ART.storyCandle();
         candles.push(candle);
       }
     });
@@ -2557,8 +2806,15 @@ Object.assign(TIER_FX, {
   // light rays fade, bubbles stream up and the card sinks. Act 2: in the black, a glowing lure
   // bobs... and a giant eye opens behind the card, looks around, and closes.
   Abyssal() {
-    const c = cardCenter();
+    const c = cardCenter(), T = FX_MS.Abyssal;
     fx(back(), 'water');
+    storyPage(T, 6, 0);
+    // Painted kelp sways up from the sea floor.
+    const kelp = [ART.storyKelp('#2a5a4a'), ART.storyKelp('#3a6a3a')];
+    for (let i = 0; i < 9; i++) {
+      const x = i < 5 ? rand(0, innerWidth * 0.25) : rand(innerWidth * 0.75, innerWidth);
+      at(fx(back(), 'kelpstrand', { '--h': px(rand(innerHeight * 0.35, innerHeight * 0.7)), '--delay': ms(rand(300, 2000)), '--sw': rand(2.4, 4).toFixed(2) + 's' }), x, innerHeight + 10).innerHTML = kelp[i % 2];
+    }
     for (let i = 0; i < 5; i++) fx(back(), 'godray', { '--i': i });
     move('sinkdeep 9s ease-in-out');
     spray(back(), 120, () => ({ x: rand(0, innerWidth), y: innerHeight + 40, dx: rand(-40, 40), dy: -rand(innerHeight * 0.6, innerHeight * 1.2),
@@ -2572,8 +2828,8 @@ Object.assign(TIER_FX, {
     later(5600, () => {
       // The giant eye opens above the card, where its pupil can be seen, looks about, then fixes on it.
       const ew = Math.min(innerWidth * 0.75, 900);
-      const eye = at(fx(back(), 'eye'), c.x, Math.max(ew * 0.2, c.top - ew * 0.06));
-      eye.innerHTML = ART.eye();
+      const eye = at(fx(back(), 'eye story'), c.x, Math.max(ew * 0.2, c.top - ew * 0.06));
+      eye.innerHTML = ART.storyEye();
       eye.style.width = px(ew);
     });
   },
@@ -2588,10 +2844,18 @@ Object.assign(TIER_FX, {
     const vx = c.x, vy = Math.max(36, c.top - 70), ground = innerHeight - vy + 20;
     // A dim night sky down to the horizon, and dark ground below it.
     backdrop('linear-gradient(#222a48, #10142a ' + vy + 'px, #050507 ' + (vy + 1) + 'px, #030304)', 0, 1400, T - 2600, 1200, 0.97);
+    paintSky(['40,46,80', '60,66,100', '16,18,34', '80,80,110'], 0, 1400, T - 2600, 1200, 0.5, 26);
+    storyPage(T, 6, 0);
     move('roadaway 10s ease-in-out');
-    appear(at(fx(back(), 'moon dim'), innerWidth * 0.84, Math.max(30, vy * 0.45)), 600, 1500, T - 3800, 1200, 0.7).innerHTML = ART.moon();
+    appear(at(fx(back(), 'moon dim story'), innerWidth * 0.84, Math.max(30, vy * 0.45)), 600, 1500, T - 3800, 1200, 0.7).innerHTML = ART.storyMoon();
+    // Bare trees along the horizon.
+    const tree = ART.storyBareTree('#1c1a26');
+    for (const [x, s2] of [[0.08, 1], [0.2, 0.6], [0.78, 0.7], [0.92, 1.1]]) {
+      const tw = Math.min(innerWidth * 0.14, 150) * s2;
+      appear(at(fx(back(), 'bare', { '--w': px(tw) }), innerWidth * x, vy + 4), 800, 1500, T - 3600, 1200).innerHTML = tree;
+    }
     // The road, its centre line in dashes that shrink towards the horizon.
-    const road = screenSvg(back(), 'road'), bw = Math.max(innerWidth * 0.9, c.width * 1.6);
+    const road = screenSvg(back(), 'road story'), bw = Math.max(innerWidth * 0.9, c.width * 1.6);
     road.style.setProperty('--out', ms(T - 1400));
     road.appendChild(svg('path', { class: 'tarmac', d: 'M' + (vx - 4) + ' ' + vy + ' L' + (vx + 4) + ' ' + vy + ' L' + (vx + bw / 2) + ' '
       + (innerHeight + 4) + ' L' + (vx - bw / 2) + ' ' + (innerHeight + 4) + ' Z' }));
@@ -2603,13 +2867,13 @@ Object.assign(TIER_FX, {
     // A street lamp beside the road, flickering, with a crow on top.
     const lx = Math.max(40, c.left - 70), lb = Math.min(innerHeight - 10, c.bottom + 60);
     const lamp = at(fx(back(), 'lamp'), lx, lb);
-    lamp.innerHTML = '<div class="cone"></div>' + ART.lamppost();
-    const perched = at(fx(back(), 'crow perched'), lx, lb - 258);
-    perched.innerHTML = ART.crow();
+    lamp.innerHTML = '<div class="cone"></div>' + ART.storyLamppost();
+    const crow = ART.storyCrow(), perched = at(fx(back(), 'crow perched story'), lx, lb - 258);
+    perched.innerHTML = crow;
     // Crows cross the sky.
     [[1200, 0.5], [1900, 0.75], [2500, 0.3]].forEach(([t, h]) => {   // across the sky band, h is a share of it
-      at(fx(back(), 'crow cross', { '--delay': ms(t), '--dx': px(-innerWidth - 160), '--life': ms(rand(2600, 3200)) }),
-         innerWidth + 60, 20 + (vy - 10) * h).innerHTML = ART.crow();
+      at(fx(back(), 'crow cross story', { '--delay': ms(t), '--dx': px(-innerWidth - 160), '--life': ms(rand(2600, 3200)) }),
+         innerWidth + 60, 20 + (vy - 10) * h).innerHTML = crow;
     });
     // Far down the road, a house with a lit doorway.
     const house = at(fx(back(), 'farhouse'), vx + 46, vy + 4);
@@ -2644,19 +2908,24 @@ Object.assign(TIER_FX, {
   // of it falls out.
   Shattered(roll) {
     const c = cardCenter(), T = FX_MS.Shattered;
-    backdrop('#07090c', 0, 900, T - 2100, 1200, 0.75);
+    backdrop('#07090c', 0, 900, T - 2100, 1200, 0.6);
+    paintSky(['30,40,56', '50,64,84', '14,18,26', '70,84,104'], 0, 900, T - 2100, 1200, 0.8, 30);
+    storyPage(T, 6, 0);
     move('shiver .07s linear 12');
     later(1300, () => {
-      flash('#dff1ff', 0.5, 300);
+      glow(back(), c.x, c.y, { c: 'rgba(223,241,255,.85)', s: Math.max(c.width, c.height) * 2, life: 400, peak: 0.6 });
       cracks(front(), 'glasscrack', c.x + rand(-30, 30), c.y + rand(-20, 20), 16, Math.hypot(innerWidth, innerHeight), 0, 500);
       quake(5, 400);
     });
     later(2300, () => cracks(front(), 'glasscrack thin', rand(innerWidth * 0.2, innerWidth * 0.8), rand(innerHeight * 0.2, innerHeight * 0.8), 9, 500, 0, 300));
     // Act 2: the screen falls apart.
     later(3800, () => {
-      flash('#fff', 0.6, 500);
+      glow(back(), c.x, c.y, { c: 'rgba(255,255,255,.9)', s: Math.max(innerWidth, innerHeight) * 0.8, life: 700, peak: 0.7 });
       quake(10, 900);
-      for (let i = 0; i < 90; i++) {
+      // Painted shards tumble down (one shared drawing), and the clipped glass pieces with them.
+      sprayIn(front(), 40, 500, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight * 0.8), s: rand(26, 60), c: '#cfe6ff', life: rand(1600, 2600), delay: rand(0, 500),
+        dx: rand(-120, 120), dy: innerHeight * rand(0.7, 1.2), spin: rand(-540, 540), s0: 1, s1: 0.9, g: 0, fall: true, shape: 'sshard', cls: 'inked' }));
+      for (let i = 0; i < 50; i++) {
         // One corner in each of three regions of the square, so every shard is a wide triangle, never a sliver.
         const s = rand(30, 100), pts = [[rand(0, 35), rand(0, 40)], [rand(65, 100), rand(10, 50)], [rand(20, 80), rand(70, 100)]]
             .map(([x, y]) => x.toFixed(0) + '% ' + y.toFixed(0) + '%');
@@ -2666,7 +2935,7 @@ Object.assign(TIER_FX, {
       }
       move('droop 3s ease-in-out .4s');
       // What is left of the window: jagged glass along every edge of the page.
-      const frame = screenSvg(front(), 'glassframe'), W = innerWidth, H = innerHeight;
+      const frame = screenSvg(front(), 'glassframe story'), W = innerWidth, H = innerHeight;
       frame.style.setProperty('--out', ms(T - 3800 - 900));
       const edge = (len, tooth) => { let d = ''; for (let a = 0; a < len;) { const b = Math.min(len, a + rand(40, 120)); d += tooth(a, b, rand(14, 80), rand(a, b)); a = b; } return d; };
       const d = edge(W, (a, b, k, m) => 'M' + a + ' 0 L' + b + ' 0 L' + m + ' ' + k + ' Z ')
@@ -2693,13 +2962,12 @@ Object.assign(TIER_FX, {
       });
       spray(front(), 24, () => { const top = Math.random() < 0.5;
         return { x: top ? rand(0, innerWidth) : pick([rand(0, 60), rand(innerWidth - 60, innerWidth)]), y: top ? pick([rand(0, 50), rand(innerHeight - 50, innerHeight)]) : rand(0, innerHeight),
-                 s: 18, c: '#dff1ff', life: rand(700, 1100), delay: rand(0, 3800), spin: 90, g: 10, cls: 'pop' }; }, '✦');   // one font size: new sizes are slow to draw
+                 s: 18, c: '#dff1ff', life: rand(700, 1100), delay: rand(0, 3800), spin: 90, g: 0, shape: 'sstar', cls: 'pop inked' }; });
     });
     // The card cracks...
     const hx = c.left + rand(60, Math.min(160, c.width * 0.35)), hy = c.top + rand(c.height * 0.35, c.height * 0.6);
     later(7600, () => {
       cracks(front(), 'glasscrack cardcrack', hx, hy, 7, Math.min(hx - c.left, c.bottom - hy, c.height * 0.4) * 0.95 + 20, 0, 300);
-      flash('#dff1ff', 0.3, 200);
       quake(4, 300);
       move('shiver .07s linear 6');
     });
@@ -2721,17 +2989,27 @@ Object.assign(TIER_FX, {
   // towards it. Act 3: mud splats onto the card and drips down, and "WRETCHED...".
   Wretched() {
     const c = cardCenter(), T = FX_MS.Wretched;
-    backdrop('linear-gradient(#0c1208, #1d2a12 60%, #2c3a16)', 0, 1200, T - 2700, 1200, 0.85);
-    for (let i = 0; i < 9; i++) {
+    backdrop('linear-gradient(#0c1208, #1d2a12 60%, #2c3a16)', 0, 1200, T - 2700, 1200, 0.7);
+    paintSky(['40,56,24', '60,76,34', '20,28,10', '80,90,40'], 0, 1200, T - 2700, 1200, 0.8, 30);
+    storyPage(T, 6, 0);
+    // Dead trees at the swamp's edge, and painted swamp fog drifting.
+    const tree = ART.storyBareTree('#2a2a1c');
+    for (const [x, s2] of [[0.04, 1.2], [0.16, 0.8], [0.86, 1], [0.97, 0.7]]) {
+      const tw = Math.min(innerWidth * 0.2, 220) * s2;
+      appear(at(fx(back(), 'bare', { '--w': px(tw) }), innerWidth * x, innerHeight * 0.72), 400, 1500, T - 3000, 1200).innerHTML = tree;
+    }
+    const fog = [ART.storyMist('#9ab070', '#b8c890'), ART.storyMist('#8aa060', '#a8b880')];
+    for (let i = 0; i < 8; i++) {
       const w = rand(420, 900);
-      at(fx(i < 6 ? back() : front(), 'mist swamp', { '--w': px(w), '--dx': px(rand(160, 380) * pick([-1, 1])),
-          '--life': ms(rand(5200, 6400)), '--delay': ms(rand(0, 2400)) }), rand(-w / 2, innerWidth - w / 2), rand(innerHeight * 0.35, innerHeight - w * 0.3));
+      at(fx(i < 6 ? back() : front(), 'emist', { '--w': px(w), '--dx': px(rand(160, 380) * pick([-1, 1])),
+          '--life': ms(rand(5200, 6400)), '--delay': ms(rand(0, 2400)) }), rand(-w / 2, innerWidth - w / 2), rand(innerHeight * 0.35, innerHeight - w * 0.3)).innerHTML = fog[i % 2];
     }
     // The water rises until it covers the bottom of the card (which sinks into it), and goes down at the end.
     const line = Math.min(innerHeight - 60, c.bottom - c.height * 0.4 + 30);
     fx(front(), 'swamp-water', { '--line': px(line), '--life': ms(T - 200) });
     move('sinkswamp 13s ease-in-out');
-    for (const side of ['l', 'r']) fx(front(), 'reeds ' + side).innerHTML = ART.cattails();
+    const reeds = ART.storyCattails();
+    for (const side of ['l', 'r']) fx(front(), 'reeds ' + side).innerHTML = reeds;
     spray(front(), 40, () => ({ x: rand(0, innerWidth), y: innerHeight + 10, dy: line - innerHeight + rand(-10, 20), dx: rand(-20, 20), s: rand(6, 16),
                                 c: 'rgba(170, 200, 100, .7)', life: rand(1800, 2800), delay: rand(3200, T - 3600), g: 0, cls: 'bubble' }));
     // Act 2: flies.
@@ -2748,7 +3026,7 @@ Object.assign(TIER_FX, {
     // The alligator surfaces at the waterline and drifts towards the card.
     later(6300, () => {
       const x0 = Math.max(70, c.left - 170);
-      at(fx(front(), 'gator', { '--glide': px(Math.min(260, c.left - x0 + 60)) }), x0, line).innerHTML = '<i class="snout"></i><i class="eye"></i><i class="eye"></i>';
+      at(fx(front(), 'gator story', { '--glide': px(Math.min(260, c.left - x0 + 60)) }), x0, line).innerHTML = ART.storyGator();
     });
     // Act 3: mud.
     later(7400, () => {
@@ -2769,7 +3047,9 @@ Object.assign(TIER_FX, {
   // on a plague door, and quarantine tape is stretched over it: "PLAGUED...".
   Plagued() {
     const c = cardCenter(), T = FX_MS.Plagued;
-    backdrop('radial-gradient(circle at 50% 45%, #7a7424, #2e2c0e 75%)', 0, 1200, T - 2700, 1200, 0.85);
+    backdrop('radial-gradient(circle at 50% 45%, #7a7424, #2e2c0e 75%)', 0, 1200, T - 2700, 1200, 0.7);
+    paintSky(['120,116,40', '150,140,60', '60,58,20', '170,160,70'], 0, 1200, T - 2700, 1200, 0.75, 30);
+    storyPage(T, 6, 0);
     later(600, () => tint(front(), '#a8a82a', 'flick', 0.18, 1600));
     for (const delay of [900, 1500, 2300]) later(delay, () => move('shiver .07s linear 5'));
     // Act 2: three waves of locusts, each one thicker (the particle engine draws them).
@@ -2781,7 +3061,11 @@ Object.assign(TIER_FX, {
       }
       quake(3, 4000);
     });
-    // Act 3: boils swell and pop.
+    // Act 3: the plague doctor looms out of the haze behind the card; boils swell and pop.
+    later(8000, () => {
+      const dw = Math.min(innerWidth * 0.5, 420);
+      at(fx(back(), 'plaguedoc', { '--w': px(dw), '--life': ms(T - 8000 - 900) }), c.x, c.y).innerHTML = ART.storyPlagueDoctor();
+    });
     later(8400, () => {
       banner('Plagued', false, 'gloom', 'PLAGUED...');
       // On the front layer, not inside the card: a bad tier's card is drained of colour.
@@ -2822,12 +3106,18 @@ Object.assign(TIER_FX, {
   // bell tolls, embers fall like snow, and "DAMNED...".
   Damned() {
     const c = cardCenter(), T = FX_MS.Damned;
-    backdrop('linear-gradient(#0a0202, #2a0505 65%, #5a0d02)', 0, 1000, T - 2400, 1200, 0.9);
+    backdrop('linear-gradient(#0a0202, #2a0505 65%, #5a0d02)', 0, 1000, T - 2400, 1200, 0.75);
+    paintSky(['90,16,8', '130,30,10', '40,6,4', '160,50,20'], 0, 1000, T - 2400, 1200, 0.8, 32);
+    storyPage(T, 6, 0);
     later(500, () => { cracks(back(), 'rift', c.x, innerHeight, 12, innerHeight * 0.9, 0, 900); quake(6, 1200); });
     // Act 2: hellfire.
     later(2600, () => {
-      tint(front(), '#ff3a1a', 'pulse', 0.35, 900);
+      glow(back(), innerWidth / 2, innerHeight * 1.05, { c: 'rgba(255,90,20,.8)', s: Math.max(innerWidth, innerHeight) * 1.2, life: 1400, peak: 0.8 });
       fx(back(), 'hellfire', { '--life': ms(T - 4200) });
+      // Painted hellfire: hand-drawn flames (a few drawings, shared) roar up all along the bottom.
+      const put = storyFire(5), L = T - 4400;
+      for (let i = 0; i < 18; i++) { const d = rand(0, 1600); put(back(), rand(0, innerWidth), rand(40, 70), innerHeight * rand(0.1, 0.2), 0.55, L - d, d); }
+      for (let i = 0; i < 20; i++) { const d = rand(0, 1400); put(back(), rand(-40, innerWidth + 40), rand(80, 150), rand(-50, -10), 0.9, L - d, d); }
       spray(back(), 240, () => ({ x: rand(-20, innerWidth + 20), y: innerHeight + 20, dx: rand(-40, 40), dy: -rand(innerHeight * 0.3, innerHeight * 0.75),
                                   s: rand(8, 22), c: pick(['#ff3a1a', '#ff7a1a', '#ffb03b', '#c21a00']), life: rand(1200, 2200),
                                   delay: rand(0, 6000), g: 14, s0: 1, s1: 0.2, cls: 'wisp' }));
@@ -2837,15 +3127,16 @@ Object.assign(TIER_FX, {
     later(6200, () => {
       const len = Math.hypot(c.width, c.height) + 260;
       [-24, 24].forEach((angle, k) => {
-        const chain = at(fx(front(), 'chain', { '--a': angle + 'deg', '--delay': ms(k * 650) }), c.x, c.y);
+        const chain = at(fx(front(), 'chain story', { '--a': angle + 'deg', '--delay': ms(k * 650) }), c.x, c.y);
         chain.style.width = px(len);
         for (let i = 0; i < Math.ceil(len / 26); i++) chain.appendChild(document.createElement('i'));
-        later(k * 650 + 260, () => { quake(12, 600); flash('#ff3a1a', 0.3, 300); move('shiver .07s linear 6'); });
+        later(k * 650 + 260, () => { quake(12, 600); glow(back(), c.x, c.y, { c: 'rgba(255,58,26,.8)', s: Math.max(c.width, c.height) * 2, life: 400, peak: 0.6 }); move('shiver .07s linear 6'); });
       });
     });
     // Act 4.
     later(9600, () => {
       banner('Damned', false, 'doom', 'DAMNED...');
+      at(fx(back(), 'tollbell', { '--life': ms(T - 9600 - 600) }), c.x, Math.max(10, c.top - 160)).innerHTML = ART.storyBell('#4a2a1a');
       spray(back(), 80, () => ({ x: rand(0, innerWidth), y: -10, dx: rand(-40, 40), dy: innerHeight + 30, s: rand(2, 5), c: pick(['#ff7a1a', '#ffb03b', '#6a6060']),
                                  life: rand(3200, 4800), delay: rand(0, 3000), g: 6, fall: true, s0: 1 }));
       caption('abandon all hope.', 'whisper damned', 1400, 3800);
@@ -2856,7 +3147,15 @@ Object.assign(TIER_FX, {
   // drift up. Act 3: the digits wither, dead leaves fall, and "BLIGHTED...".
   Blighted() {
     const c = cardCenter(), T = FX_MS.Blighted;
-    backdrop('#0b0d08', 0, 1500, T - 3000, 1400, 0.85);
+    backdrop('#0b0d08', 0, 1500, T - 3000, 1400, 0.7);
+    paintSky(['50,56,36', '70,74,50', '24,26,16', '86,84,60'], 0, 1500, T - 3000, 1400, 0.8, 32);
+    storyPage(T, 6, 0);
+    // A dead orchard: blighted trees all along the bottom of the page.
+    const tree = ART.storyBareTree('#2a2618');
+    for (let i = 0; i < 7; i++) {
+      const tw = Math.min(innerWidth * 0.18, 200) * rand(0.6, 1.2);
+      appear(at(fx(back(), 'bare', { '--w': px(tw) }), innerWidth * (i / 6) + rand(-30, 30), innerHeight + 6), 600 + i * 200, 1600, T - 3600, 1400).innerHTML = tree;
+    }
     later(400, () => tint(front(), '#2f3a24', 'pulse', 0.4, 2400));
     // Act 1: rot creeps in from every edge towards the card.
     later(900, () => {
@@ -2890,7 +3189,7 @@ Object.assign(TIER_FX, {
     later(5200, () => {
       fx(fx(resultCard(), 'fx-clip'), 'rotspread', { '--life': ms(T - 6600) });
       move('shiver .07s linear 8');
-      spray(back(), 70, () => ({ x: rand(c.left - 80, c.right + 80), y: rand(c.top, c.bottom + 60), dx: rand(-60, 60), dy: -rand(120, 360),
+      spray(back(), 45, () => ({ x: rand(c.left - 80, c.right + 80), y: rand(c.top, c.bottom + 60), dx: rand(-60, 60), dy: -rand(120, 360),
                                  s: rand(6, 14), c: 'rgba(130, 140, 100, .55)', life: rand(2600, 4200), delay: rand(0, 4500), g: 0, cls: 'puffball' }));
     });
     // Act 3: wither, leaves, and the title.
@@ -2898,7 +3197,7 @@ Object.assign(TIER_FX, {
       digits().forEach((d, i) => d.style.animation = slowAnimation('wither 6s ease-in-out ' + (i * 0.08).toFixed(2) + 's'));
       spray(back(), 50, () => ({ x: rand(0, innerWidth), y: -20, dx: rand(-120, 60), dy: innerHeight + 40, s: rand(8, 14),
                                  c: pick(['#5a4a2a', '#4a3a22', '#3a3a22']), life: rand(4200, 6000), delay: rand(0, 4000),
-                                 spin: rand(-500, 500), g: 0, fall: true, s0: 1, s1: 1, cls: 'deadleaf' }));
+                                 spin: rand(-500, 500), g: 0, fall: true, s0: 1, s1: 1, shape: 'sleaf', cls: 'inked' }));
       banner('Blighted', false, 'gloom', 'BLIGHTED...');
       caption('nothing grows here anymore.', 'whisper blight', 1500, 4200);
     });
@@ -2916,6 +3215,9 @@ Object.assign(TIER_FX, {
     // Act 2: the vortex, with a dark eye.
     later(2200 * K, () => {
       at(fx(back(), 'vortex'), c.x, c.y).style.animationDuration = ms(9000 * K);
+      const painted = at(fx(back(), 'vortex painted'), c.x, c.y);   // a painted whirlpool over the old swirl
+      painted.style.animationDuration = ms(9000 * K);
+      painted.innerHTML = ART.storyVortex();
       at(fx(back(), 'vortex inner'), c.x, c.y).style.animationDuration = ms(8400 * K);
       at(fx(back(), 'vortex-eye'), c.x, c.y).style.animationDuration = ms(9000 * K);
       quake(2, 4500 * K);

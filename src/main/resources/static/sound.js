@@ -447,6 +447,10 @@ const SOUNDS = {
     boom(9.95, 0.3, 1.4);
     choir([55, 62, 67, 71, 74, 79], 9.95, 0.04, 1.8);
     [86, 91, 95, 98].forEach((n, i) => bell(note(n), 9.98 + i * 0.07, 0.05, 2));
+    // Closing act (12.6 s): the aurora, a soft rising shimmer and a choir.
+    pad([62, 69, 74, 78], 12.6, 0.025, 0.6, 0.8, 0.6, 3);
+    for (let i = 0; i < 8; i++) bell(note(86 + [0, 2, 5, 7][i % 4]), 12.7 + i * 0.18, 0.03, 1.6);
+    choir([62, 69, 74, 78, 81], 13.2, 0.03, 1);
   },
   // Celestial: twinkling bells for the stars, a slow pad and a choir for the constellation,
   // meteors whooshing, a deep swelling rumble as the star grows, a sucked-in collapse, then the
@@ -466,6 +470,11 @@ const SOUNDS = {
     for (let i = 0; i < 4; i++) pop(12.15 + i * 0.18, 0.15);
     [84, 88, 91, 96, 100, 103].forEach((n, i) => bell(note(n), 12.15 + i * 0.06, 0.06, 2.2));
     pad([60, 67, 72, 76, 79], 12.2, 0.03, 0.3, 1.2, 1.2);
+    // Closing act (14.1 s): the star whale, a deep song and twinkling bells, meteors whooshing.
+    tone({ at: 14.2, freq: note(43), to: note(50), gain: 0.06, attack: 0.5, hold: 0.4, release: 0.6, vibrato: 4, rate: 3 });
+    tone({ at: 15.0, freq: note(50), to: note(45), gain: 0.05, attack: 0.4, hold: 0.3, release: 0.5, vibrato: 4, rate: 3 });
+    for (let i = 0; i < 14; i++) bell(note(84 + scale[i % 5]), 14.1 + i * 0.07, 0.03, 1.4);
+    for (let i = 0; i < 6; i++) whoosh(14.4 + i * 0.25, 0.5, 6000, 800, 0.04, 3);
   },
   // Relic: the earth rumbles and sand hisses, stone doors grind open on a gong and a choir,
   // and a final call of horns.
@@ -482,6 +491,10 @@ const SOUNDS = {
     timpani(10.6, 0.55);
     timpani(10.9, 0.4);
     [88, 92, 95].forEach((n, i) => bell(note(n), 10.8 + i * 0.2, 0.04, 2));
+    // Closing act (15.8 s): the golden mask, a gong, a choir and coins chiming down.
+    bell(note(40), 15.8, 0.25, 4);
+    choir([52, 59, 64, 68, 71], 15.9, 0.035, 1.4);
+    for (let i = 0; i < 18; i++) bell(note(91 + Math.floor(Math.random() * 8)), 16.1 + Math.random() * 1.2, 0.025, 0.6);
   },
   // Exalted: a shaft of light, a rising chord as the card is lifted, wings beating, a full
   // choir and bells for the halo, and "ALL RISE" on the horns.
@@ -498,6 +511,11 @@ const SOUNDS = {
     [60, 64, 67, 72].forEach(n => brass(n, 12, 2.4, 0.07));
     timpani(12, 0.6);
     timpani(12.3, 0.45);
+    // Closing act (17.7 s): the gates of heaven creak open on a great choir and bells.
+    noise({ at: 18.0, gain: 0.08, attack: 0.3, hold: 0.5, release: 0.4, type: 'bandpass', freq: 400, to: 250, q: 4 });
+    choir([48, 55, 60, 64, 67, 72, 76], 18.2, 0.045, 1.6);
+    [84, 88, 91, 96, 100].forEach((n, i) => bell(note(n), 18.25 + i * 0.12, 0.05, 2));
+    [60, 64, 67, 72].forEach(n => brass(n, 18.3, 1.4, 0.06));
   },
   // Legendary: embers crackle, a roaring fire, a dragon's roar and wingbeats, then a royal
   // fanfare and fireworks for the crown.
@@ -513,6 +531,10 @@ const SOUNDS = {
     boom(10.2, 0.55, 1.6);
     fanfare(13.6, 67, 0.13);
     [15, 15.5, 16, 16.6, 17.1, 17.7].forEach(at => pop(at, 0.22));
+    // Closing act (19.9 s): the sword rises from the stone, grinding, then rings out with a fanfare.
+    noise({ at: 19.9, gain: 0.25, attack: 0.3, hold: 0.6, release: 0.3, type: 'lowpass', freq: 300 });
+    bell(note(79), 20.8, 0.1, 3); bell(note(91), 20.82, 0.06, 3);
+    fanfare(20.9, 72, 0.12);
   },
   // Titanic: giant footsteps that get closer, a colossal slam, stone columns grinding up,
   // two lightning strikes, and a final crash under a wall of brass.
@@ -533,6 +555,11 @@ const SOUNDS = {
     timpani(16.6, 0.6);
     timpani(16.9, 0.7);
     choir([36, 43, 48, 55], 16.5, 0.04, 3);
+    // Closing act (22.3 s): the stone titan rises, the ground rumbling, and opens its eyes.
+    noise({ at: 22.3, gain: 0.4, attack: 0.5, hold: 1.2, release: 0.6, type: 'lowpass', freq: 160 });
+    [22.4, 23.0, 23.6].forEach((at, i) => boom(at, 0.35 + i * 0.1, 1.2));
+    [40, 47, 52].forEach(n => brass(n, 23.8, 1.2, 0.07));
+    bell(note(76), 23.8, 0.05, 2);
   },
   // Primordial: silence and a single high tone, the big bang, the hum of the first stars,
   // meteors pounding a molten world, then bubbling life and a primal chorus.
@@ -552,6 +579,10 @@ const SOUNDS = {
     [45, 52, 57, 64, 69].forEach(n => brass(n, 19.4, 3, 0.06));
     timpani(19.4, 0.7);
     timpani(19.7, 0.5);
+    // Closing act (25 s): the first dawn: a warm rising chord, birdsong-like trills, then life.
+    for (const [from, to] of [[48, 60], [55, 67], [64, 76]]) tone({ at: 25, freq: note(from), to: note(to), gain: 0.04, attack: 1, hold: 0.8, release: 0.8, vibrato: 2 });
+    for (let i = 0; i < 10; i++) tone({ at: 25.6 + i * 0.15, freq: note(91 + (i % 3) * 2), gain: 0.02, attack: 0.01, release: 0.1, vibrato: 12, rate: 20 });
+    choir([60, 64, 67, 72], 26, 0.035, 1.2);
   },
   // Immortal: crackling embers and a low hum, a roaring ignition and fire, a hush of falling
   // ash, a heartbeat that grows stronger, the rebirth (a huge swell, a phoenix cry, choir and
@@ -587,6 +618,13 @@ const SOUNDS = {
     fanfare(23, 57, 0.12);
     choir([45, 57, 61, 64, 69, 73, 76], 24.1, 0.05, 3.2);
     for (let i = 0; i < 6; i++) pop(23.6 + i * 0.6, 0.2);
+    // Closing act (28.1 s): the egg glows and taps, cracks, then hatches in a burst of fire and bells.
+    pad([57, 64, 69], 28.1, 0.03, 0.6, 1.2, 0.3, 4);
+    [29.0, 29.2, 29.35, 29.5].forEach(at => click(at, 0.12, 2200));
+    boom(29.6, 0.6, 1.6);
+    noise({ at: 29.6, gain: 0.25, attack: 0.05, hold: 0.6, release: 0.8, type: 'bandpass', freq: 900, q: 1 });
+    [81, 85, 88, 93].forEach((n, i) => bell(note(n), 29.65 + i * 0.08, 0.06, 2));
+    choir([57, 64, 69, 73, 76], 29.7, 0.04, 1.2);
   },
   // Transcendent: a pure high tone in the stillness, harp-like plucks as each circle of the
   // sacred geometry draws, a hovering otherworldly chord while the tesseract turns, rising
@@ -612,6 +650,11 @@ const SOUNDS = {
     choir([45, 57, 64, 69, 71, 76, 81, 88], 27.2, 0.05, 5);
     pad([33, 45, 52, 57, 64, 71], 27.2, 0.03, 1, 5, 2.5, 1);
     for (let i = 0; i < 12; i++) bell(note(pick([93, 96, 100, 105])), 27.8 + i * 0.4, 0.025, 2);
+    // Closing act (33.7 s): the stone portal grinds up, then swirls open with a shimmering choir.
+    noise({ at: 33.7, gain: 0.25, attack: 0.3, hold: 0.5, release: 0.3, type: 'lowpass', freq: 250 });
+    tone({ at: 34.6, freq: note(60), to: note(84), gain: 0.03, attack: 0.8, hold: 0.4, release: 0.6, vibrato: 6 });
+    choir([60, 67, 72, 76, 79, 84], 34.8, 0.04, 1.6);
+    for (let i = 0; i < 10; i++) bell(note(88 + [0, 4, 7][i % 3]), 34.8 + i * 0.12, 0.03, 1.6);
   },
   // Zenith: a night wind at the foot of the mountain, then a steady climbing drum. Crickets and an
   // owl in the forest, rain, wind and thunder in the storm, a howling gale and icy bells on the
@@ -660,6 +703,11 @@ const SOUNDS = {
     for (let i = 0; i < 49; i++) pop(29 + i * 0.175, 0.07 + i * 0.002);   // a firework for every tier
     pad([50, 57, 62, 66, 73], 37.5, 0.025, 1, 1.8, 2.2, 2);
     });
+    // Closing act (42.3 s): beyond the summit: a rainbow chord, wings flapping, a last joyful fanfare.
+    [48, 52, 55, 60, 64, 67, 72].forEach((n, i) => bell(note(n + 24), 42.3 + i * 0.1, 0.04, 2));
+    for (let i = 0; i < 10; i++) whoosh(42.8 + i * 0.16, 0.2, 500, 1500, 0.04, 1);
+    fanfare(43.3, 72, 0.11);
+    choir([48, 60, 64, 67, 72, 76], 44.4, 0.04, 1.6);
   },
   // Infinite: a hush and the stars appearing (high bells), a rising rush as the view pulls back,
   // a deep slow drone for the galaxy, a shimmer as the web lights up, one rising note for each of
@@ -703,6 +751,10 @@ const SOUNDS = {
     choir([48, 55, 60, 64, 67, 72], 33.65, 0.04, 2.4);
     [96, 100, 103, 108].forEach((n, i) => bell(note(n), 28 + i * 0.35, 0.05, 3));
     pad([48, 55, 60, 64, 71], 33.5, 0.025, 1, 1.5, 2.2, 2);
+    // Closing act (37.7 s): a galaxy blooms: a vast slow pad and endless twinkles.
+    pad([41, 48, 53, 57, 60, 65], 37.7, 0.025, 1, 1.5, 1, 2);
+    for (let i = 0; i < 24; i++) bell(note(84 + [0, 2, 4, 7, 9][i % 5] + (i % 2) * 12), 37.8 + i * 0.13, 0.025, 1.4);
+    choir([53, 60, 65, 69, 72], 38.6, 0.035, 1.6);
   },
   // Mythic: the storm (thunder with every strike, driving rain), heaven opens (choir and bells),
   // a rising note for every tier spiralling in, ascension on the horns, fireworks, the grand
@@ -731,6 +783,12 @@ const SOUNDS = {
     for (let i = 0; i < 12; i++) pop(21.8 + i * 0.42, 0.22);
     [84, 88, 91, 96].forEach((n, i) => bell(note(n), 27.2 + i * 0.4, 0.05, 2.6));
     pad([60, 67, 72, 76], 27, 0.025, 1, 1, 1.8, 2);
+    // Closing act (30 s): a great hand reaches down: a swelling organ chord, then the touch, a bright spark.
+    pad([36, 43, 48, 55, 60], 30, 0.03, 0.8, 1, 0.5, 1);
+    whoosh(30.2, 0.9, 200, 2000, 0.08, 1);
+    bell(note(96), 31.5, 0.08, 2.5); bell(note(103), 31.52, 0.05, 2.5);
+    boom(31.5, 0.4, 1.2);
+    choir([48, 55, 60, 64, 67, 72], 31.6, 0.045, 1.1);
   },
 
   // ----- Bad tiers, worst last -----

@@ -147,7 +147,8 @@ public enum Tier {
      * for Noted (1 in 4), rising evenly with each doubling of rarity, to 30 s for Mythic (1 in
      * 50 million), rounded to a tenth of a second; the page plays every script EFFECT_SLOWDOWN
      * times slower, so 4 s to 60 s. Immortal, Transcendent, Infinite and Zenith sit on the same
-     * curve (56.2 s, 67.4 s, 75.4 s, 84.8 s). Bad tiers use the same scale, and Oblivion uses its
+     * curve. The twelve top tiers (Ethereal to Zenith) then play 15% longer, for their closing
+     * acts: Mythic 69 s, Zenith 97.2 s. Bad tiers use the same scale, and Oblivion uses its
      * real odds (56.8 s). The bad tiers below Bleak keep the lengths they had before Awkward was
      * removed (one step rarer), because their effects are timed to them. Common, Uncommon, Meh
      * and Dull have no effect (0). The page's FX_MS table in effects.js holds the script lengths.
@@ -158,8 +159,18 @@ public enum Tier {
                      : bad && rollOneIn > BLEAK.rollOneIn ? rollOneIn * 2   // as before Awkward went
                      : rollOneIn;
         double t = (log2(oneIn) - 2) / (log2(MYTHIC.rollOneIn) - 2);   // Noted 0 ... Mythic 1
-        return Math.round(2000 * Math.pow(15, t) / 100) * 100 * EFFECT_SLOWDOWN;
+        long script = Math.round(2000 * Math.pow(15, t) / 100) * 100;
+        // The storybook redraw gave the top twelve tiers a new closing act each: 15% longer.
+        if (STRETCHED.contains(this)) script = Math.round(script * STORYBOOK_STRETCH / 100) * 100;
+        return script * EFFECT_SLOWDOWN;
     }
+
+    /** How much longer the redrawn top tiers' effects play (each gained a closing act). */
+    static final double STORYBOOK_STRETCH = 1.15;
+
+    /** The tiers whose effects were redrawn with a new closing act, Ethereal up to Zenith. */
+    static final java.util.Set<Tier> STRETCHED = java.util.EnumSet.of(ETHEREAL, CELESTIAL, RELIC, EXALTED, LEGENDARY,
+        TITANIC, PRIMORDIAL, IMMORTAL, MYTHIC, TRANSCENDENT, INFINITE, ZENITH);
 
     private static double log2(double x) {
         return Math.log(x) / Math.log(2);
