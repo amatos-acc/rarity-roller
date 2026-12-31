@@ -38,6 +38,7 @@ class LoginTest {
     @Autowired AccountService accounts;
     @Autowired PlayerRepository players;
     @Autowired PasswordEncoder encoder;
+    @Autowired SavedRollRepository rolls;
 
     private static final String PASSWORD = "correct horse";
 
@@ -134,6 +135,77 @@ class LoginTest {
     private void assertSignupFails(String name, String password, String confirm, String why) {
         SignupException e = assertThrows(SignupException.class, () -> accounts.register(name, password, confirm));
         assertTrue(e.getMessage().contains(why), e.getMessage());
+    }
+
+    @Test
+    void commonPasswordsAndTheUsernameAreRefused() {
+        assertSignupFails("Common1", "password123", "password123", "most common");
+        assertSignupFails("Common1", "QWERTYUIOP", "QWERTYUIOP", "most common");   // any case
+        assertSignupFails("Common1", "12345678", "12345678", "most common");
+        assertSignupFails("SameAsName", "sameasname", "sameasname", "can't be your username");
+        assertTrue(AccountService.COMMON.size() > 50);
+    }
+
+    /** Wrong passwords from a browser that isn't trusted, until the next try must wait. */
+    private void guessUntilSlowedDown(String name) throws Exception {
+        for (int i = 0; i <= LoginThrottle.FREE_FAILURES; i++) {
+            mvc.perform(formLogin().user(name).password("guess " + i)).andExpect(redirectedUrl("/login?error"));
+        }
+    }
+
+    @Test
+    void wrongPasswordsSlowANameDownInsteadOfLockingIt() throws Exception {
+        accounts.register("Guessed", PASSWORD, PASSWORD);
+        guessUntilSlowedDown("Guessed");
+        mvc.perform(formLogin().user("guessed").password(PASSWORD))   // even the right one must wait
+                .andExpect(redirectedUrl("/login?wait=1")).andExpect(unauthenticated());
+        mvc.perform(get("/login").param("wait", "1"))
+                .andExpect(content().string(containsString("Too many wrong passwords")))
+                .andExpect(content().string(containsString("Wait <span>1</span> seconds")));
+
+        accounts.register("NotGuessed", PASSWORD, PASSWORD);           // other names are fine
+        mvc.perform(formLogin().user("NotGuessed").password(PASSWORD)).andExpect(authenticated());
+    }
+
+    @Test
+    void aBrowserYouLoggedInFromBeforeIsNeverSlowedDownBySomeoneElse() throws Exception {
+        accounts.register("Owner", PASSWORD, PASSWORD);
+        // You log in once: the browser gets its trusted cookie.
+        Cookie trusted = mvc.perform(formLogin().user("Owner").password(PASSWORD))
+                .andExpect(cookie().exists("rrd_owner"))
+                .andExpect(cookie().httpOnly("rrd_owner", true))
+                .andReturn().getResponse().getCookie("rrd_owner");
+
+        guessUntilSlowedDown("Owner");                                  // someone else, no cookie
+
+        mvc.perform(post("/login").with(csrf()).param("username", "Owner").param("password", PASSWORD).cookie(trusted))
+                .andExpect(redirectedUrl("/")).andExpect(authenticated().withUsername("Owner"));
+        // A made-up cookie doesn't count as trusted.
+        mvc.perform(post("/login").with(csrf()).param("username", "Owner").param("password", PASSWORD)
+                        .cookie(new Cookie("rrd_owner", "123.fake")))
+                .andExpect(result -> assertTrue(result.getResponse().getRedirectedUrl().startsWith("/login?wait="),
+                        "treated like any other browser: it has to wait"));
+    }
+
+    @Test
+    void signingUpTrustsTheBrowserToo() throws Exception {
+        mvc.perform(post("/signup").with(csrf())
+                        .param("username", "Signer2").param("password", PASSWORD).param("confirm", PASSWORD))
+                .andExpect(cookie().exists("rrd_signer2"));
+    }
+
+    @Test
+    void rollingFasterThanOnceASecondIsRefusedWithHowLongToWait() throws Exception {
+        accounts.register("Speedy", PASSWORD, PASSWORD);
+        MockHttpSession session = (MockHttpSession) mvc.perform(formLogin().user("Speedy").password(PASSWORD))
+                .andReturn().getRequest().getSession(false);
+        mvc.perform(post("/api/roll").with(csrf()).session(session)).andExpect(status().isOk());
+        mvc.perform(post("/api/roll").with(csrf()).session(session))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "1"))
+                .andExpect(jsonPath("$.waitMillis").isNumber());
+        assertEquals(1, players.findByUsernameKey("speedy").map(p -> rolls.countByPlayer(p)).orElseThrow(),
+                "the refused roll wasn't saved");
     }
 
     // ---------- Logging in and out ----------

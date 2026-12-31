@@ -1752,7 +1752,15 @@ account.then(me => {
     try {
       // A POST, with the CSRF token in a header: the server saves the roll to your account.
       const { csrf } = await account;
-      const response = await fetch('/api/roll', { method: 'POST', headers: { [csrf.headerName]: csrf.token } });
+      const ask = () => fetch('/api/roll', { method: 'POST', headers: { [csrf.headerName]: csrf.token } });
+      let response = await ask();
+      // One roll a second (RollLimiter.java). Rolling faster than that just waits the rest of
+      // the second and rolls by itself.
+      if (response.status === 429) {
+        const { waitMillis } = await response.json();
+        await new Promise(done => setTimeout(done, waitMillis + 30));
+        response = await ask();
+      }
       if (!response.ok) throw new Error('roll failed');
       const roll = await response.json();
       const newIds = record(roll);

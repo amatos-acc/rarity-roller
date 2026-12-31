@@ -32,12 +32,14 @@ public class AccountController {
     private final AccountService accounts;
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository contextRepository;
+    private final TrustedBrowsers trustedBrowsers;
 
     public AccountController(AccountService accounts, AuthenticationManager authenticationManager,
-                             SecurityContextRepository contextRepository) {
+                             SecurityContextRepository contextRepository, TrustedBrowsers trustedBrowsers) {
         this.accounts = accounts;
         this.authenticationManager = authenticationManager;
         this.contextRepository = contextRepository;
+        this.trustedBrowsers = trustedBrowsers;
     }
 
     /** The login page (templates/login.html). Someone already logged in goes straight to the game. */
@@ -73,6 +75,7 @@ public class AccountController {
         context.setAuthentication(auth);
         SecurityContextHolder.setContext(context);
         contextRepository.saveContext(context, request, response);
+        trustedBrowsers.trust(request, response, auth.getName());   // the browser that made the account
         return "redirect:/";
     }
 

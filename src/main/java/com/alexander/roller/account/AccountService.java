@@ -1,8 +1,14 @@
 package com.alexander.roller.account;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -19,6 +25,21 @@ public class AccountService {
     /** BCrypt only reads the first 72 bytes of a password; longer ones are refused, not cut short. */
     public static final int PASSWORD_MAX_BYTES = 72;
     private static final Pattern NAME_CHARS = Pattern.compile("[A-Za-z0-9_-]+");
+    /** Passwords too common to allow, from common-passwords.txt (lines starting with # are notes). */
+    static final Set<String> COMMON = loadCommonPasswords();
+
+    private static Set<String> loadCommonPasswords() {
+        try (InputStream in = AccountService.class.getResourceAsStream("/common-passwords.txt")) {
+            if (in == null) throw new IllegalStateException("common-passwords.txt is missing");
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines()
+                    .map(String::strip)
+                    .filter(line -> !line.isEmpty() && !line.startsWith("#"))
+                    .map(line -> line.toLowerCase(Locale.ROOT))
+                    .collect(Collectors.toUnmodifiableSet());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
 
     /** A sign-up the form can't accept; the message is shown to the player as it is. */
     public static class SignupException extends RuntimeException {
@@ -60,6 +81,12 @@ public class AccountService {
         }
         if (password.getBytes(StandardCharsets.UTF_8).length > PASSWORD_MAX_BYTES) {
             throw new SignupException("That password is too long (" + PASSWORD_MAX_BYTES + " bytes at most).");
+        }
+        if (password.equalsIgnoreCase(name)) {
+            throw new SignupException("Your password can't be your username.");
+        }
+        if (COMMON.contains(password.toLowerCase(Locale.ROOT))) {
+            throw new SignupException("That password is one of the most common ones, so it's easy to guess. Pick another.");
         }
         if (!password.equals(confirm)) {
             throw new SignupException("The two passwords don't match.");

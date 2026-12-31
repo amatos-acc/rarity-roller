@@ -12,9 +12,11 @@
   <p class="subtitle">Every number has a story.</p>
   <span class="flourish">✦ ✦ ✦</span>
 
-  <!-- Spring Security sends people back here with ?error after a wrong password, and with
-       ?logout after logging out. -->
+  <!-- People come back here with ?error after a wrong password, ?wait=seconds after too
+       many in a row (LoginThrottle.java), and ?logout after logging out. -->
   <p class="note error" th:if="${param.error}">Wrong username or password.</p>
+  <p class="note error" th:if="${param.wait}">Too many wrong passwords for that name.
+    Wait <span th:text="${param.wait}">30</span> seconds, then try again.</p>
   <p class="note ok" th:if="${param.logout}">You've logged out. See you soon!</p>
 
   <!-- th:action makes Thymeleaf add the hidden CSRF token field to this form. -->
