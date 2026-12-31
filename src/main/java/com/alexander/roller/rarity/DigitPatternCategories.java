@@ -2,6 +2,8 @@ package com.alexander.roller.rarity;
 
 import static com.alexander.roller.rarity.Theme.*;
 
+import java.util.Set;
+
 /** Digit patterns: runs, staircases, palindromes and shapes in the digits. */
 final class DigitPatternCategories {
 
@@ -295,6 +297,41 @@ final class DigitPatternCategories {
                     for (int i = 0; i < n; i++) if (f.digit(i) != n - i) return false;
                     return true;
                 }).explain(Why.leaderCountdown());
+        // The first two to five digits. Each rule needs those digits in the whole part, so 1.23
+        // doesn't count as starting 1, 2, 3.
+        Set<Long> squareOpeners = Set.of(16L, 25L, 36L, 49L, 64L, 81L);
+        list.add(DIGIT_PATTERNS, "square-opener", "Square opener", "The first two digits are a square: 16, 25, 36, 49, 64 or 81",
+                "2,507,318.64", f -> f.whole() >= 10 && squareOpeners.contains(f.leading(2)))
+                .explain(Why.start(2).then(Why.say(f -> squareOpeners.contains(f.leading(2))
+                        ? f.leading(2) + " = " + (long) Math.sqrt(f.leading(2)) + " × " + (long) Math.sqrt(f.leading(2)) + "."
+                        : f.leading(2) + " isn't a square.")));
+        list.add(DIGIT_PATTERNS, "adding-start", "Adding start", "The third digit is the first two added, like 2,571,… (2 + 5 = 7)",
+                "2,571,904.36", f -> f.whole() >= 100 && f.digit(2) == f.digit(0) + f.digit(1))
+                .explain(Why.start(3).then(Why.say(f -> f.digit(0) + " + " + f.digit(1) + " = " + (f.digit(0) + f.digit(1))
+                        + ", and the third digit is " + f.digit(2) + ".")));
+        list.add(DIGIT_PATTERNS, "steady-start", "Steady start",
+                "The first three digits go up or down in equal steps of 2 or more, like 1,357,… or 4,208,…", "1,357,062.48", f -> {
+                    if (f.whole() < 100) return false;
+                    int step = f.digit(1) - f.digit(0);
+                    return Math.abs(step) >= 2 && f.digit(2) - f.digit(1) == step;
+                }).explain(Why.start(3).then(Why.say(f -> "Steps of " + (f.digit(1) - f.digit(0)) + " and " + (f.digit(2) - f.digit(1)) + ".")));
+        list.add(DIGIT_PATTERNS, "hollow-start", "Hollow start", "The first digit, then two 0s, like 4,003,218.55",
+                "4,003,218.55", f -> f.whole() >= 100 && f.digit(1) == 0 && f.digit(2) == 0).explain(Why.start(3));
+        list.add(DIGIT_PATTERNS, "doubling-opener", "Doubling opener", "Starts 124 or 248, each digit double the one before",
+                "2,483,107.96", f -> f.whole() >= 100 && (f.leading(3) == 124 || f.leading(3) == 248)).explain(Why.start(3));
+        list.add(DIGIT_PATTERNS, "born-in", "Born in", "The first four digits are a year from 1900 to 2099, like 1,987,452.10",
+                "1,987,452.10", f -> f.whole() >= 1_000 && f.leading(4) >= 1_900 && f.leading(4) <= 2_099).explain(Why.start(4));
+        list.add(DIGIT_PATTERNS, "stutter-start", "Stutter start", "The first two digits repeat right away, like 2,525,…",
+                "2,525,170.83", f -> f.whole() >= 1_000 && f.digit(0) != f.digit(1)
+                        && f.digit(2) == f.digit(0) && f.digit(3) == f.digit(1)).explain(Why.start(4));
+        list.add(DIGIT_PATTERNS, "palindrome-start", "Palindrome start", "The first five digits read the same both ways, like 12,321,…",
+                "1,232,108.47", f -> f.whole() >= 10_000 && f.digit(0) == f.digit(4) && f.digit(1) == f.digit(3)).explain(Why.start(5));
+        list.add(DIGIT_PATTERNS, "opening-run", "Opening run", "The first five digits count up by 1, like 2,345,6…",
+                "2,345,691.07", f -> {
+                    if (f.whole() < 10_000) return false;
+                    for (int i = 1; i < 5; i++) if (f.digit(i) != f.digit(i - 1) + 1) return false;
+                    return true;
+                }).explain(Why.start(5));
         // The middle digit: the 5th of nine (the hundreds digit), the 4th of seven, the 3rd of five.
         list.add(DIGIT_PATTERNS, "center-stage", "Center stage", "The middle digit is bigger than every other digit, like 1,234,951.02",
                 "1,234,951.02", f -> {
