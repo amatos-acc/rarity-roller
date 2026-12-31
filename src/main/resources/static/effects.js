@@ -6590,7 +6590,15 @@ const EFFECT_NOTES = {
 async function preview(tier) {
   if (reveal) return;   // let the current reveal finish first
   wakeAudio();
-  const roll = await (await fetch('/api/roll')).json();
+  // A random number from the whole range, described by /api/check: that only looks a number up,
+  // so nothing is saved and it doesn't count as a roll. (POST /api/roll would save one.)
+  const [r] = crypto.getRandomValues(new Uint32Array(1));
+  const hundredths = Math.floor((r / 2 ** 32) * 1_000_000_001) - 500_000_000;   // -5,000,000.00 to 5,000,000.00
+  const text = (hundredths < 0 ? '-' : '') + Math.floor(Math.abs(hundredths) / 100) + '.'
+             + String(Math.abs(hundredths) % 100).padStart(2, '0');
+  const response = await fetch('/api/check?number=' + encodeURIComponent(text));
+  if (!response.ok) return;   // the server isn't reachable; the button can be pressed again
+  const roll = await response.json();
   roll.tier = tier;
   roll.bad = BAD_TIERS.includes(tier);
   roll.bottomOneIn = roll.bottomOneIn || 1000;
