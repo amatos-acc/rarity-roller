@@ -3,6 +3,7 @@ package com.alexander.roller.account;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.LocalDate;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -44,15 +45,20 @@ public class Rescorer implements ApplicationRunner {
     private final AppSettingRepository settings;
     private final SavedRollRepository rolls;
     private final CollectedCategoryRepository collected;
+    private final FoundCategoryDayRepository days;
+    private final GameZone zone;
     private final PlayerRepository players;
 
     public Rescorer(RarityEngine rarity, Leaderboard leaderboard, AppSettingRepository settings,
-                    SavedRollRepository rolls, CollectedCategoryRepository collected, PlayerRepository players) {
+                    SavedRollRepository rolls, CollectedCategoryRepository collected,
+                    FoundCategoryDayRepository days, GameZone zone, PlayerRepository players) {
         this.rarity = rarity;
         this.leaderboard = leaderboard;
         this.settings = settings;
         this.rolls = rolls;
         this.collected = collected;
+        this.days = days;
+        this.zone = zone;
         this.players = players;
     }
 
@@ -68,10 +74,12 @@ public class Rescorer implements ApplicationRunner {
 
     /**
      * A short summary of the scoring rules: every category with its points, every tier with
-     * its cutoff, and the range. If any of them changes, so does this.
+     * its cutoff, the range, and the leaderboard's time zone (it decides which day a roll
+     * counts for). If any of them changes, so does this.
      */
     String fingerprint() {
-        StringBuilder rules = new StringBuilder("range=").append(Roll.MAX).append('\n');
+        StringBuilder rules = new StringBuilder("range=").append(Roll.MAX).append('\n')
+                .append("zone=").append(zone.zone().getId()).append('\n');
         for (Category c : rarity.categories()) {
             rules.append(c.id()).append('=').append(rarity.odds().points(c)).append('\n');
         }
@@ -86,7 +94,7 @@ public class Rescorer implements ApplicationRunner {
         }
     }
 
-    /** Scores every saved roll again and rebuilds every collection. */
+    /** Scores every saved roll again and rebuilds every collection and the categories by day. */
     void rescore() {
         List<Long> numbers = rolls.distinctNumbers();
         for (long hundredths : numbers) {
@@ -94,17 +102,22 @@ public class Rescorer implements ApplicationRunner {
             rolls.rescore(hundredths, result.pointsHundredths(), result.tier().label());
         }
         collected.deleteAllInBatch();
+        days.deleteAllInBatch();
         for (Player player : players.findAll()) {
             Map<String, CollectedCategory> found = new LinkedHashMap<>();
+            Map<String, FoundCategoryDay> byDay = new LinkedHashMap<>();   // "2026-12-31 sevens" → row
             for (SavedRoll r : rolls.findByPlayerOrderByRolledAtAscIdAsc(player)) {
+                LocalDate day = zone.day(r.getRolledAt());
                 for (var match : rarity.evaluate(new Roll(r.getHundredths())).matches()) {
-                    CollectedCategory c = found.get(match.category().id());
+                    String id = match.category().id();
+                    CollectedCategory c = found.get(id);
                     if (c != null) c.foundAgain();
-                    else found.put(match.category().id(),
-                            new CollectedCategory(player, match.category().id(), r.getHundredths(), r.getRolledAt()));
+                    else found.put(id, new CollectedCategory(player, id, r.getHundredths(), r.getRolledAt()));
+                    byDay.putIfAbsent(day + " " + id, new FoundCategoryDay(player, day, id, r.getRolledAt()));
                 }
             }
             collected.saveAll(found.values());
+            days.saveAll(byDay.values());
         }
         if (!numbers.isEmpty()) log.info("Scoring rules changed: scored {} saved numbers again and rebuilt the collections.", numbers.size());
     }

@@ -46,6 +46,8 @@ class ProgressTest {
     @Autowired SavedRollRepository rolls;
     @Autowired CollectedCategoryRepository collected;
     @Autowired AppSettingRepository settings;
+    @Autowired FoundCategoryDayRepository days;
+    @Autowired GameZone zone;
 
     private static final String PASSWORD = "correct horse";
 
@@ -135,6 +137,25 @@ class ProgressTest {
         }
         long distinct = numbers.stream().flatMap(n -> roll(n).matches().stream().map(CategoryView::id)).distinct().count();
         assertEquals(distinct, p.collection().size());
+
+        // Today's categories, for the leaderboard: each once, however many rolls matched it.
+        long today = days.foundFrom(zone.day(Instant.now())).stream().filter(f -> f.username().equals("Tally")).count();
+        assertEquals(distinct, today);
+    }
+
+    @Test
+    void theLeaderboardEndpointAnswersAndRefusesUnknownBoards() throws Exception {
+        MockHttpSession session = logIn("Ranked1");
+        mvc.perform(post("/api/roll").with(csrf()).session(session)).andExpect(status().isOk());
+        mvc.perform(get("/api/leaderboard").param("board", "rolls").param("window", "today").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.board").value("rolls"))
+                .andExpect(jsonPath("$.window").value("today"))
+                .andExpect(jsonPath("$.you.username").value("Ranked1"));
+        mvc.perform(get("/api/leaderboard").param("board", "collectors").session(session))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.you.found").isNumber());
+        mvc.perform(get("/api/leaderboard").param("board", "nope").session(session)).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/leaderboard").param("window", "year").session(session)).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -165,6 +186,11 @@ class ProgressTest {
         assertEquals(now.matches().size(), p.collection().size());
         assertEquals("2026-01-01", p.collection().get(now.matches().get(0).id()).date());
         assertEquals(rescorer.fingerprint(), settings.findById(Rescorer.SETTING).orElseThrow().getValue());
+        // The categories by day are rebuilt too: all on 1 January (in the leaderboard's zone).
+        long onThatDay = days.foundFrom(zone.day(Instant.parse("2026-01-01T00:00:00Z"))).stream()
+                .filter(f -> f.username().equals("Rescored") && zone.day(f.firstAt()).equals(zone.day(Instant.parse("2026-01-01T00:00:00Z"))))
+                .count();
+        assertEquals(now.matches().size(), onThatDay);
     }
 
     private static Tier tier(RollResponse r) {
