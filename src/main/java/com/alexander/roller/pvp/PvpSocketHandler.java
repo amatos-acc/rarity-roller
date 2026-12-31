@@ -65,8 +65,8 @@ public class PvpSocketHandler extends TextWebSocketHandler {
             JsonNode msg = json.readTree(message.getPayload());
             String type = msg.path("type").asString("");
             switch (type) {
-                case "create" -> sit(session, rooms.create(), msg.path("name").asString(""));
-                case "join" -> sit(session, rooms.find(msg.path("code").asString("")), msg.path("name").asString(""));
+                case "create" -> sit(session, rooms.create());
+                case "join" -> sit(session, rooms.find(msg.path("code").asString("")));
                 case "configure" -> {
                     Mode mode = parseMode(msg.path("mode").asString(""));
                     int bestOf = msg.path("bestOf").asInt(3);
@@ -99,8 +99,14 @@ public class PvpSocketHandler extends TextWebSocketHandler {
         lastReaction.remove(session.getId());
     }
 
-    /** Puts a connection in a room. The seat comes first so the new player gets the first state too. */
-    private void sit(WebSocketSession session, Room room, String name) {
+    /**
+     * Puts a connection in a room under the player's account name. Only logged-in players can
+     * open the connection (SecurityConfig), and the name comes from that login, not from the
+     * message, so nobody can play under someone else's name. The seat comes first so the new
+     * player gets the first state too.
+     */
+    private void sit(WebSocketSession session, Room room) {
+        String name = session.getPrincipal() == null ? "" : session.getPrincipal().getName();
         if (seats.containsKey(session.getId())) throw new IllegalStateException("You're already in a room.");
         seats.put(session.getId(), new Seat(session, room));
         try {

@@ -16,6 +16,13 @@
     nav button[aria-selected="true"] { background: #2c313a; color: #e8eaed; }
     [hidden] { display: none !important; }
 
+    /* Who is logged in, top left (the sound button is top right). */
+    #account { position: fixed; top: 12px; left: 12px; z-index: 7; display: flex; align-items: center; gap: 8px;
+               font-size: .85rem; color: #9aa0a6; background: #1c2027; border-radius: 999px; padding: .3rem .4rem .3rem .9rem; }
+    #account b { color: #e8eaed; }
+    #account button { font-size: .8rem; padding: .25rem .75rem; background: #2c313a; color: #c4c7cc; }
+    #account button:hover { color: #fff; }
+
     /* Roll view: the result card. --tier is the tier colour and --glow how far it shines;
        both are set from JavaScript for each roll. */
     #result { --tier: #2c313a; --glow: 0px; max-width: 520px; margin: 1rem auto 1.5rem; text-align: left;
@@ -388,6 +395,13 @@
 <div id="veil"></div>
 <div id="fx-back"></div>
 <div id="fx-front"></div>
+<!-- Filled in from /api/me once the page loads. The form posts to Spring Security's /logout
+     with the CSRF token, which a plain link couldn't carry. -->
+<form id="account" method="post" action="/logout" hidden>
+  <span>Playing as <b id="account-name"></b></span>
+  <input type="hidden" id="account-csrf">
+  <button type="submit">Log out</button>
+</form>
 <button id="sound-toggle" aria-pressed="true" title="Every tier with an effect has a sound: from Noted up and from Bland down">🔊 Sound on</button>
 <main>
   <h1>Rarity Roller</h1>
@@ -544,8 +558,7 @@
       <h2>Play against friends</h2>
       <p class="muted">Make a room, share its code, and roll against each other: 2 to 8 players.
         Your PvP rolls count toward your collection and history too.</p>
-      <label class="pvp-field">Your nickname
-        <input id="pvp-name" maxlength="16" placeholder="Player" autocomplete="off"></label>
+      <p class="pvp-field">You play as <b class="account-name-copy"></b>.</p>
       <div class="pvp-row">
         <button id="pvp-create">Create a room</button>
         <span class="muted">or</span>
@@ -597,6 +610,26 @@
   </div>
 </main>
 <script>
+// ---------- Logged in ----------
+// Every page and API call needs a login (SecurityConfig). If the login runs out while the page
+// is open, the API answers 401: send the player to the login page instead of failing quietly.
+{
+  const plainFetch = window.fetch;
+  window.fetch = async (...args) => {
+    const response = await plainFetch(...args);
+    if (response.status === 401) location.href = '/login';
+    return response;
+  };
+}
+fetch('/api/me').then(r => r.json()).then(me => {
+  document.getElementById('account-name').textContent = me.username;
+  document.querySelectorAll('.account-name-copy').forEach(e => e.textContent = me.username);
+  const csrf = document.getElementById('account-csrf');
+  csrf.name = me.csrf.parameterName;
+  csrf.value = me.csrf.token;
+  document.getElementById('account').hidden = false;
+}).catch(() => {});
+
   const $ = id => document.getElementById(id);
   const fmt = n => n.toLocaleString('en-US');
   // Odds below 10 keep one decimal, so 1 in 1.11 shows as "1 in 1.1", not "1 in 1".

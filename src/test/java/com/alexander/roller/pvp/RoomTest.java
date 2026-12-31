@@ -220,7 +220,7 @@ class RoomTest {
         assertEquals("Alex", room.join("a", "  Alex  "));
         assertEquals("alex 2", room.join("b", "alex"), "names are unique, ignoring case");
         assertEquals("Player", room.join("c", "   "));
-        assertEquals(16, room.join("d", "A very very long nickname").length());
+        assertEquals(Room.NAME_LENGTH, room.join("d", "A very very long nickname here").length());
         assertThrows(IllegalStateException.class, () -> room.start("b"), "only the host starts");
         assertThrows(IllegalArgumentException.class, () -> room.configure("a", Mode.CLASSIC, 4));
         for (int i = 0; i < 4; i++) room.join("x" + i, "X");

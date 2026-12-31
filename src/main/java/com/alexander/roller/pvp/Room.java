@@ -40,7 +40,7 @@ public class Room {
     static final long FLIP_MILLIS = 1_000;     // between one card opening and the next
     static final long EFFECT_BUFFER_MILLIS = 1_000;   // after the effect, before the next round
     static final long TIE_MILLIS = 3_000;      // time to read "exact tie" before the sudden death
-    static final int NAME_LENGTH = 16;
+    static final int NAME_LENGTH = 20;   // as long as a username
 
     public enum Phase { LOBBY, ROLLING, REVEAL }
 
@@ -159,7 +159,7 @@ public class Room {
         return name;
     }
 
-    /** Trims a nickname to something safe to show: one line, at most 16 characters. */
+    /** Trims a nickname to something safe to show: one line, at most NAME_LENGTH characters. */
     static String cleanName(String wanted) {
         String name = wanted == null ? "" : wanted.strip().replaceAll("\\s+", " ");
         if (name.length() > NAME_LENGTH) name = name.substring(0, NAME_LENGTH).strip();

@@ -6,7 +6,6 @@
 // It runs after index.html's script and effects.js, so it can use their helpers: $, record,
 // remember, colorOf, playSound, tierEffect, burst, banner and so on.
 (() => {
-  const NAME_KEY = 'rarityRoller.pvpName.v1';
   const MODES = [
     ['CLASSIC', 'Classic Duel', 'More points wins'],
     ['LIMBO', 'Limbo', 'Fewest points wins'],
@@ -96,20 +95,13 @@
   }
 
   // ---------- Entry screen: create or join ----------
-  $('pvp-name').value = localStorage.getItem(NAME_KEY) || '';
-  const myName = () => {
-    const name = $('pvp-name').value.trim();
-    localStorage.setItem(NAME_KEY, name);
-    return name;
-  };
-
   $('pvp-create').addEventListener('click', () => {
     $('pvp-entry-error').textContent = '';
-    send({ type: 'create', name: myName() });
+    send({ type: 'create' });
   });
   function join() {
     $('pvp-entry-error').textContent = '';
-    send({ type: 'join', code: $('pvp-code-input').value, name: myName() });
+    send({ type: 'join', code: $('pvp-code-input').value });
   }
   $('pvp-join').addEventListener('click', join);
   $('pvp-code-input').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase(); });

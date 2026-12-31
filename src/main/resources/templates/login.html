@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in · Rarity Roller</title>
+  <link rel="stylesheet" href="/auth.css">
+</head>
+<body>
+<main class="page">
+  <h1>Rarity Roller</h1>
+  <p class="subtitle">Every number has a story.</p>
+  <span class="flourish">✦ ✦ ✦</span>
+
+  <!-- Spring Security sends people back here with ?error after a wrong password, and with
+       ?logout after logging out. -->
+  <p class="note error" th:if="${param.error}">Wrong username or password.</p>
+  <p class="note ok" th:if="${param.logout}">You've logged out. See you soon!</p>
+
+  <!-- th:action makes Thymeleaf add the hidden CSRF token field to this form. -->
+  <form method="post" th:action="@{/login}">
+    <label for="username">Username</label>
+    <input type="text" id="username" name="username" autocomplete="username" required autofocus>
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" autocomplete="current-password" required>
+    <label class="check"><input type="checkbox" name="remember-me"> Remember me for 30 days</label>
+    <button type="submit">Log in</button>
+  </form>
+  <p class="switch">New here? <a th:href="@{/signup}">Make an account</a></p>
+</main>
+</body>
+</html>

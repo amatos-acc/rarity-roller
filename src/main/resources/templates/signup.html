@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign up · Rarity Roller</title>
+  <link rel="stylesheet" href="/auth.css">
+</head>
+<body>
+<main class="page">
+  <h1>Rarity Roller</h1>
+  <p class="subtitle">Start your collection.</p>
+  <span class="flourish">✦ ✦ ✦</span>
+
+  <!-- th:text escapes the message, so nothing typed into the form can become HTML. -->
+  <p class="note error" th:if="${error}" th:text="${error}">Something was wrong.</p>
+
+  <form method="post" th:action="@{/signup}">
+    <label for="username">Username</label>
+    <input type="text" id="username" name="username" th:value="${username}" autocomplete="username"
+           minlength="3" maxlength="20" pattern="[A-Za-z0-9_\-]+" required autofocus>
+    <p class="hint">3 to 20 letters, digits, _ or -. Everyone sees it on the leaderboard.</p>
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" autocomplete="new-password" minlength="8" required>
+    <p class="hint">At least 8 characters.</p>
+    <label for="confirm">Password again</label>
+    <input type="password" id="confirm" name="confirm" autocomplete="new-password" minlength="8" required>
+    <button type="submit">Make my account</button>
+  </form>
+  <p class="switch">Already have one? <a th:href="@{/login}">Log in</a></p>
+</main>
+</body>
+</html>
