@@ -48,6 +48,7 @@ const Sparks = (() => {
     in: bezier(0.42, 0, 1, 1),
     inOut: bezier(0.42, 0, 0.58, 1),
     inward: bezier(0.6, 0, 0.9, 0.5),
+    fall: bezier(0.35, 0, 0.85, 0.55),   // .bit.fall in effects.css: slow at first, then faster and faster
     linear: t => t,
   };
 
@@ -101,6 +102,35 @@ const Sparks = (() => {
     return sprite;
   }
 
+  // ---------- Little pictures ----------
+  // The painted particle shapes from art.js (SHAPES: petals, stars, flowers, notes...) used to be
+  // a page element each, an inline SVG. A few dozen of those falling over a busy scene made the
+  // page drop frames (each is its own layer for the graphics card to blend). Instead each shape is
+  // drawn once per colour into an image, and the canvas stamps that image, turned and scaled.
+  const SHAPE_KINDS = new Set(['inked', 'pop', 'bloom']);
+  const sprites = new Map();
+  /** The image for a shape in a colour: { img, w, h (its size for a particle 1 px wide), ready }. */
+  function shapeSprite(name, colour) {
+    const key = name + '|' + colour;
+    let sprite = sprites.get(key);
+    if (sprite) return sprite;
+    const src = typeof SHAPES !== 'undefined' && SHAPES[name];
+    const vb = src && /viewBox="\s*([-\d.]+)[\s,]+([-\d.]+)[\s,]+([-\d.]+)[\s,]+([-\d.]+)/.exec(src);
+    if (!vb) return null;
+    // A margin round the picture, so ink lines that stick out past its box aren't cut off.
+    const [x0, y0, vw, vh] = vb.slice(1).map(Number), pad = Math.max(vw, vh) * 0.15;
+    const fit = 1 / Math.max(vw, vh);   // the picture fits a particle's square, as the old element's SVG did
+    const W = (vw + 2 * pad) * fit, H = (vh + 2 * pad) * fit, RES = 112;   // pixels on the longer side
+    const text = src.replace(/viewBox="[^"]*"/, 'viewBox="' + (x0 - pad) + ' ' + (y0 - pad) + ' ' + (vw + 2 * pad) + ' ' + (vh + 2 * pad) + '"')
+      .replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="' + Math.round(RES * W / Math.max(W, H)) + '" height="' + Math.round(RES * H / Math.max(W, H)) + '" color="' + colour + '"');
+    const img = new Image();
+    sprite = { img, w: W, h: H, ready: false };
+    img.onload = () => { sprite.ready = true; };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text);
+    sprites.set(key, sprite);
+    return sprite;
+  }
+
   // ---------- Layers ----------
   const layers = new Map();   // #fx-back or #fx-front -> { canvas, ctx, w, h, dpr, list }
   let frame = 0;
@@ -147,11 +177,13 @@ const Sparks = (() => {
    * it to effects.css (text, pictures, special shapes, colours a canvas can't read).
    */
   function add(parent, x, y, o, text) {
-    if (text || o.shape || !parent || !parent.isConnected) return false;
+    if (text || !parent || !parent.isConnected) return false;
     const kinds = (o.cls || '').split(/\s+/).filter(Boolean);
-    if (!kinds.every(k => DRAWN.has(k))) return false;
+    if (!kinds.every(k => (o.shape ? SHAPE_KINDS : DRAWN).has(k))) return false;
     const rgba = parseColour(o.c ?? '#fff');
     if (!rgba) return false;
+    const sprite = o.shape ? shapeSprite(o.shape, o.c ?? '#fff') : null;
+    if (o.shape && !sprite) return false;
     const whole = parent.id === 'fx-back' || parent.id === 'fx-front';
     // A particle on the card (or inside it) is placed from the card's corner, like a page
     // element would be: that only works if the card is what it is placed from.
@@ -165,20 +197,23 @@ const Sparks = (() => {
     const anchor = whole ? null : parent;
     const clip = style && style.overflow !== 'visible' ? parseFloat(style.borderTopLeftRadius) || 0 : null;
 
-    const kind = kinds[0] || 'dot';
+    const kind = kinds.find(k => k !== 'inked') || (sprite ? 'shape' : 'dot');
+    const inked = kinds.includes('inked');
     const glow = o.g ?? 6;
     const light = luminance(rgba);
     const soft = kind === 'wisp' || kind === 'puffball';
     const flat = kind === 'confetti' || kind === 'rain';
     // Light adds up only for bright, glowing particles: dark smoke and ash must stay dark.
-    const additive = !flat && (soft ? light > 0.6 : light > 0.3 && glow >= 2);
+    const additive = !sprite && !flat && (soft ? light > 0.6 : light > 0.3 && glow >= 2);
     layer.list.push({
       kind, x: px0, y: py0, dx: o.dx ?? 0, dy: o.dy ?? 0,
       start: performance.now() + (o.delay ?? 0) * FX_SLOW, life: Math.max(16, (o.life ?? 1600) * FX_SLOW),
       s: o.s ?? 6, s0: o.s0 ?? 0.6, s1: o.s1 ?? 1, op: (o.op ?? 1) * rgba[3], glow, rgb: rgba.slice(0, 3),
-      spin: (o.spin ?? 0) * Math.PI / 180, fall: !!o.fall, additive,
-      ease: kind === 'inward' ? EASE.inward : kind === 'rain' || kind === 'locust' ? EASE.linear
+      spin: (o.spin ?? 0) * Math.PI / 180, fall: !!o.fall && !sprite, additive,
+      // A picture moves along its old CSS curve: falling ones speed up as they go.
+      ease: sprite ? (o.fall ? EASE.fall : EASE.out) : kind === 'inward' ? EASE.inward : kind === 'rain' || kind === 'locust' ? EASE.linear
           : kind === 'firefly' || kind === 'blob' ? EASE.inOut : EASE.out,
+      sprite, glowing: sprite && !inked,   // an inked picture has no halo (as .bit.shape.inked had none)
       flip: rand01() * 6 + 4,   // confetti: how fast it tumbles
       gen: fxGen, anchor, clip,
     });
@@ -234,6 +269,19 @@ const Sparks = (() => {
     const k = Math.max(0, scale(p, t, e));
     const size = p.s * k;
     ctx.globalCompositeOperation = p.additive ? 'lighter' : 'source-over';
+
+    if (p.sprite) {
+      // A little picture: stamped, turning by its spin as it goes (a pop turns half way by its peak).
+      if (!p.sprite.ready) return;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(p.spin * (p.kind === 'pop' ? Math.min(1, t * 1.25) : p.kind === 'bloom' ? t : e));
+      if (p.glowing) drawGlow(ctx, p, 0, 0, size, alpha * 0.7);
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(p.sprite.img, -p.sprite.w * size / 2, -p.sprite.h * size / 2, p.sprite.w * size, p.sprite.h * size);
+      ctx.restore();
+      return;
+    }
 
     if (p.kind === 'confetti' || p.kind === 'rain' || p.kind === 'grain') {
       ctx.save();

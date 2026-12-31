@@ -257,6 +257,9 @@ function fanfare(at, root, gain = 0.12) {
   noise({ at: at + 1.05, gain: gain * 1.2, attack: 0.005, release: 1.5, type: 'highpass', freq: 5000 });
 }
 
+/** When Storied's quill finishes signing, in seconds: the legend types at 45 ms a letter from 1.2 s (about 70 letters). */
+const signedAt = () => 1.2 + 70 * 0.045 + 0.3;
+
 // One sound per tier, each themed on the tier's name and timed to its effect. Times are seconds
 // after the roll lands, matching the milliseconds in effects.js.
 const SOUNDS = {
@@ -276,10 +279,18 @@ const SOUNDS = {
     tone({ at: 0.95, freq: 500, to: 1100, gain: 0.03, attack: 0.02, release: 0.15 });
     tone({ at: 1.7, freq: 1100, to: 500, gain: 0.03, attack: 0.02, release: 0.12 });
     click(1.68, 0.12, 2500);
+    // The dizzy swirl: a slide-whistle spiral down, then a little cuckoo-clock "coo-coo".
+    tone({ at: 0.4, freq: 1400, to: 500, gain: 0.025, attack: 0.05, release: 0.9, vibrato: 40, rate: 9 });
+    for (const [at, n] of [[1.95, 84], [2.12, 80]]) tone({ at, freq: note(n), type: 'triangle', gain: 0.04, attack: 0.01, release: 0.18, filter: 2000 });
+    for (let i = 0; i < 4; i++) click(0.2 + i * 0.26, 0.03, 1500 + i * 200);   // the wobble lines twitching
   },
   // Curious: three soft notes that ask a question.
   Curious() {
     [72, 76, 79, 78].forEach((n, i) => pluck(n, 0.2 + i * 0.32, 0.07, 0.7));
+    // Tiptoeing along with the glass, a ponderous "hmm" hum, and a plink for each dot of "hmm...".
+    for (let i = 0; i < 6; i++) noise({ at: 0.15 + i * 0.32, gain: 0.03, attack: 0.004, release: 0.07, type: 'bandpass', freq: 600 + (i % 2) * 150, q: 3 });
+    tone({ at: 1.25, freq: note(52), to: note(50), type: 'sawtooth', gain: 0.03, attack: 0.15, hold: 0.25, release: 0.3, filter: 700, vibrato: 3 });
+    [0, 1, 2].forEach(k => pluck(86 + k * 2, 1.5 + k * 0.18, 0.04, 0.4));
   },
   // Scarce: the lights snap off, a low drone and a heartbeat while eyes open with soft wet ticks,
   // a dry blink from all of them at once, a beat of silence, then the horror sting and a scream.
@@ -297,9 +308,22 @@ const SOUNDS = {
   },
   // Rare: a crystal shimmer as the gem splits the light.
   Rare() {
+    // The case's lid creaks open, and a music box inside plays four notes as the gem rises.
+    tone({ at: 0.1, freq: 260, to: 420, type: 'sawtooth', gain: 0.02, attack: 0.05, hold: 0.2, release: 0.15, filter: 1200, vibrato: 30, rate: 22 });
+    [91, 88, 84, 91, 96].forEach((n, i) => bell(note(n), 0.25 + i * 0.22, 0.02, 1.1));
+    // Each glint in the ring tinkles in turn.
+    for (let k = 0; k < 8; k++) tone({ at: 0.7 + k * 0.1, freq: note(100 + (k % 3) * 2), gain: 0.012, attack: 0.003, release: 0.3 });
+    pad([64, 71, 76, 83], 0.8, 0.015, 0.6, 1.2, 1.2, 2);   // the rainbow's soft glow
     whoosh(0, 0.5, 2000, 8000, 0.04, 4);
     [88, 91, 95, 100, 103].forEach((n, i) => bell(note(n), 0.35 + i * 0.07, 0.04, 1.6));
     pad([76, 83, 88], 0.45, 0.025, 0.3, 1, 1.2, 3);
+    // The spilled stones: each tumbles with a glassy tick and lands with a clink, then winks.
+    for (let k = 0; k < 4; k++) {
+      const at = 0.9 + k * 0.16;
+      for (let j = 0; j < 3; j++) click(at + 0.25 + j * 0.12, 0.03, 5000 + k * 400);
+      bell(note(96 + k * 2), at + 0.8, 0.025, 0.5);
+      tone({ at: at + 0.95, freq: note(103 + k), gain: 0.01, attack: 0.003, release: 0.25 });
+    }
   },
   // Prized: a party popper and a "ta-da!".
   Prized() {
@@ -308,6 +332,18 @@ const SOUNDS = {
     pluck(72, 0.5, 0.11, 0.4);
     pluck(79, 0.68, 0.11, 0.4);
     [72, 76, 79, 84].forEach(n => tone({ at: 0.68, freq: note(n), type: 'triangle', gain: 0.05, attack: 0.01, hold: 0.6, release: 1 }));
+    // The party blowers: two buzzy toots each time they unroll, and paper rustling.
+    for (const at of [0.6, 1.5]) {
+      for (const n of [67, 71]) tone({ at, freq: note(n) * 0.98, to: note(n), type: 'sawtooth', gain: 0.035, attack: 0.02, hold: 0.2, release: 0.12, filter: 1800, vibrato: 14, rate: 18 });
+      noise({ at: at + 0.05, gain: 0.03, attack: 0.05, release: 0.2, type: 'highpass', freq: 3000 });
+    }
+    noise({ at: 0.9, gain: 0.025, attack: 0.3, hold: 0.8, release: 0.6, type: 'bandpass', freq: 4000, q: 0.7 });
+    // A small crowd cheers.
+    for (const n of [60, 64, 67]) tone({ at: 1.1, freq: note(n), to: note(n + 4), type: 'sawtooth', gain: 0.018, attack: 0.2, hold: 0.5, release: 0.8, filter: 1100, vibrato: 6 });
+    noise({ at: 1.1, gain: 0.04, attack: 0.2, hold: 0.5, release: 0.9, type: 'bandpass', freq: 1400, q: 0.8 });
+    // The medal swings down with a jingle and settles with a twinkle.
+    for (let i = 0; i < 4; i++) bell(note(91 - i * 2), 0.75 + i * 0.18, 0.015, 0.4);
+    [96, 100, 103].forEach((n, i) => tone({ at: 1.35 + i * 0.09, freq: note(n), gain: 0.012, attack: 0.003, release: 0.3 }));
   },
   // Remarkable: the crowd goes "ooh!", with a camera shutter for every flash.
   Remarkable() {
@@ -316,6 +352,18 @@ const SOUNDS = {
     }
     for (const at of [0.55, 1, 1.25, 2, 2.6]) { click(at, 0.12, 2500); click(at + 0.06, 0.08, 1800); }
     pad([72, 76, 79], 1.6, 0.02, 0.4, 1, 1.2);
+    // The papers: each front page spins in with a fluttering whoosh and lands with a slap, and a
+    // newsboy's bicycle bell rings for the extra edition.
+    for (const at of [1.7, 2.5]) {
+      whoosh(at, 0.7, 600, 3000, 0.05, 1.5);
+      noise({ at: at + 0.75, gain: 0.12, attack: 0.002, release: 0.1, type: 'bandpass', freq: 1800, q: 1 });
+    }
+    for (const at of [3.3, 3.45]) bell(note(93), at, 0.03, 0.5);
+    // Murmurs through the crowd.
+    for (let i = 0; i < 5; i++) tone({ at: 1.9 + i * 0.4, freq: note(55 + (i % 3) * 3), to: note(57 + (i % 3) * 3), type: 'sawtooth', gain: 0.012, attack: 0.15, hold: 0.2, release: 0.3, filter: 700 });
+    // The reporters push in: a shuffle of feet, the thump of a mic being tapped, a squeal of feedback.
+    for (const at of [1, 1.35, 2.3]) { noise({ at, gain: 0.04, attack: 0.1, release: 0.2, type: 'bandpass', freq: 700, q: 1 }); noise({ at: at + 0.4, gain: 0.07, attack: 0.002, release: 0.06, type: 'lowpass', freq: 300 }); }
+    tone({ at: 1.5, freq: 2200, to: 2600, gain: 0.012, attack: 0.1, hold: 0.15, release: 0.2 });
   },
   // Dazzling: a funky bass line and a four-on-the-floor beat while the disco ball spins, with a
   // sparkle for every glint.
@@ -329,6 +377,17 @@ const SOUNDS = {
     }
     pad([67, 71, 74, 78], 0.6, 0.025, 0.4, 2.6, 0.8, 3);
     for (let i = 0; i < 18; i++) bell(note(pick([91, 95, 98, 102])), 0.6 + i * 0.19, 0.02, 0.6);
+    // Hand claps on two and four, string stabs, and a riser into the glitter drop.
+    for (let i = 0; i < 7; i++) { const at = 0.85 + i * 0.5; noise({ at, gain: 0.07, attack: 0.002, release: 0.09, type: 'bandpass', freq: 1500, q: 1.2 });
+      noise({ at: at + 0.012, gain: 0.05, attack: 0.002, release: 0.07, type: 'bandpass', freq: 1100, q: 1.2 }); }
+    for (const [at, chord] of [[1.1, [67, 71, 74]], [1.6, [69, 72, 76]], [2.1, [71, 74, 78]]]) chord.forEach(n => tone({ at, freq: note(n), type: 'sawtooth', gain: 0.022, attack: 0.01, release: 0.18, filter: 2400 }));
+    whoosh(1.9, 0.7, 300, 6000, 0.06, 3);
+    [86, 90, 93, 98, 102].forEach((n, i) => bell(note(n), 2.6 + i * 0.06, 0.03, 1.4));
+    for (let i = 0; i < 4; i++) tone({ at: 2.6 + i * 0.25, freq: note([79, 83, 86, 91][i]), type: 'triangle', gain: 0.03, attack: 0.01, release: 0.3 });
+    // The record player: a needle drop's crackle, a scratch back and forth, and a little run of notes.
+    for (let i = 0; i < 20; i++) click(0.5 + i * 0.17 + Math.random() * 0.1, 0.012, 3000 + Math.random() * 3000);
+    for (const [at, f, t] of [[2.3, 600, 1800], [2.42, 1800, 500]]) noise({ at, gain: 0.05, attack: 0.02, release: 0.08, type: 'bandpass', freq: f, to: t, q: 3 });
+    [74, 76, 79, 81, 83].forEach((n, i) => pluck(n, 3.1 + i * 0.12, 0.035, 0.4));
   },
   // Exceptional: error beeps, glitch noise, toast pings, and a success chime.
   Exceptional() {
@@ -339,6 +398,19 @@ const SOUNDS = {
     }
     [0.9, 1.32, 1.74].forEach((at, i) => tone({ at, freq: note(79 - i * 2), type: 'square', gain: 0.035, attack: 0.002, release: 0.15, filter: 2500 }));
     [72, 76, 79, 84].forEach((n, i) => pluck(n, 3.3 + i * 0.08, 0.08, 1.2));
+    // Someone types the fix, fast, on a clacky keyboard.
+    for (let i = 0; i < 46; i++) click(0.6 + i * 0.052 + Math.random() * 0.02, 0.035, 2600 + Math.random() * 1400);
+    for (const at of [1.15, 1.9, 2.55]) noise({ at, gain: 0.05, attack: 0.002, release: 0.05, type: 'bandpass', freq: 900, q: 2 });   // the return key
+    // The jar drops on the card with a glassy clink, and the cork pops in.
+    bell(note(96), 3.7, 0.04, 0.4);
+    noise({ at: 3.7, gain: 0.08, attack: 0.002, release: 0.06, type: 'bandpass', freq: 3500, q: 2 });
+    tone({ at: 4.65, freq: 500, to: 180, gain: 0.08, attack: 0.002, release: 0.08 });
+    [79, 84].forEach((n, i) => pluck(n, 4.7 + i * 0.1, 0.06, 0.6));
+    // The rubber duck squeaks each time it is asked, the third time pleased.
+    for (const [at, up] of [[1.3, 1.25], [2, 1.25], [2.7, 1.6]]) tone({ at, freq: 900, to: 900 * up, type: 'triangle', gain: 0.05, attack: 0.01, release: 0.14, vibrato: 60, rate: 30 });
+    // The card cracks, and the plasters are slapped on.
+    noise({ at: 2.9, gain: 0.1, attack: 0.001, release: 0.12, type: 'highpass', freq: 2500 });
+    for (const at of [3.35, 3.51]) noise({ at, gain: 0.09, attack: 0.002, release: 0.07, type: 'bandpass', freq: 1200, q: 1 });
   },
   // Majestic: a royal trumpet call as the curtains swish open, the carpet rolls out, the heralds
   // sound a full fanfare, a twinkle as the crown comes down and a clink as it lands, a deep
@@ -357,10 +429,18 @@ const SOUNDS = {
     [48, 55, 60, 64, 67].forEach(n => brass(n, 2.65, 1.2, 0.04));
     for (let i = 0; i < 5; i++) { boom(3 + i * 0.26, 0.28, 0.9); pop(3.15 + i * 0.26, 0.12); }
     [72, 76, 79, 84].forEach((n, i) => brass(n, 3.6 + i * 0.12, 1.4 - i * 0.12, 0.05));
+    // The proclamation: parchment unrolling, a crier's "hear ye" call on the horn, and the seal pressed.
+    noise({ at: 3.1, gain: 0.04, attack: 0.3, hold: 0.3, release: 0.4, type: 'bandpass', freq: 2500, q: 0.8 });
+    brass(79, 3.3, 0.18, 0.04); brass(79, 3.55, 0.4, 0.04);
+    tone({ at: 3.9, freq: 140, to: 70, gain: 0.12, attack: 0.003, release: 0.15 });
   },
   // Epic: a cinematic "BRAAAM", a riser, a second, bigger BRAAAM, a soft theme under the credits,
   // and a final shimmering hit with the last lens flare.
   Epic() {
+    // The clapperboard snaps: a sharp wooden clack.
+    noise({ at: 0.32, gain: 0.25, attack: 0.001, release: 0.05, type: 'bandpass', freq: 2200, q: 1.5 });
+    tone({ at: 0.32, freq: 900, to: 300, gain: 0.08, attack: 0.001, release: 0.06 });
+    whoosh(0.45, 0.3, 2000, 500, 0.04, 2);
     for (const [n, g] of [[36, 0.1], [43, 0.08], [48, 0.07], [31, 0.09]]) {
       tone({ at: 0.3, freq: note(n), type: 'sawtooth', gain: g, attack: 0.05, hold: 1.2, release: 1.2, filter: 700 });
     }
@@ -375,6 +455,9 @@ const SOUNDS = {
     whoosh(5.0, 0.4, 1000, 8000, 0.06, 3);
     [74, 78, 81, 86].forEach((n, i) => bell(note(n + 12), 5.3 + i * 0.05, 0.04, 1.6));
     pad([50, 62, 66, 69], 5.3, 0.03, 0.05, 0.4, 0.9);
+    // The projector clatters away under the music: a soft film-gate rattle and a whirring motor.
+    for (let i = 0; i < 40; i++) click(0.6 + i * 0.12, 0.012, 1800);
+    tone({ at: 0.6, freq: 110, gain: 0.012, attack: 0.4, hold: 4, release: 0.6, filter: 400, vibrato: 4, rate: 8 });
   },
   // Heroic: punches and smacks for each comic word, and a heroic horn call.
   Heroic() {
@@ -388,6 +471,25 @@ const SOUNDS = {
     }
     [72, 76, 79].forEach((n, i) => brass(n, 2.1 + i * 0.12, 0.15, 0.08));
     fanfare(5, 67, 0.1);
+    // The city at night: a low traffic hum and two far-off car horns.
+    noise({ gain: 0.03, attack: 0.8, hold: 5, release: 1, type: 'lowpass', freq: 300 });
+    for (const [at, n] of [[1.3, 62], [1.45, 66], [4.1, 60]]) tone({ at, freq: note(n), type: 'square', gain: 0.012, attack: 0.01, hold: 0.12, release: 0.08, filter: 900 });
+    // The emblem stamps on with a metal clang.
+    bell(note(64), 0.6, 0.06, 1.2);
+    noise({ at: 0.6, gain: 0.12, attack: 0.002, release: 0.1, type: 'bandpass', freq: 2600, q: 2 });
+    // The hero speaks (a bright chatter of blips), then Doctor Odds grumbles (low, wobbling).
+    for (let i = 0; i < 8; i++) tone({ at: 1.0 + i * 0.07, freq: note(76 + (i % 3) * 2), type: 'square', gain: 0.018, attack: 0.004, release: 0.05, filter: 2200 });
+    for (let i = 0; i < 7; i++) tone({ at: 1.75 + i * 0.09, freq: note(50 - (i % 2) * 3), type: 'sawtooth', gain: 0.03, attack: 0.01, release: 0.08, filter: 700, vibrato: 10 });
+    // The fist: a rushing whoosh, a huge smack, and the villain whistling away up into the sky.
+    whoosh(2.6, 0.3, 300, 3000, 0.12, 2);
+    boom(2.9, 0.5, 0.9);
+    noise({ at: 2.9, gain: 0.35, attack: 0.001, release: 0.12, type: 'bandpass', freq: 1600, q: 0.8 });
+    tone({ at: 2.95, freq: 500, to: 2400, type: 'triangle', gain: 0.04, attack: 0.05, release: 1, vibrato: 25, rate: 9 });
+    bell(note(103), 3.9, 0.04, 0.6);
+    // Searchlights hum on, and the three panels slap down.
+    tone({ at: 3.6, freq: 120, gain: 0.02, attack: 0.3, hold: 2.5, release: 0.8, filter: 500, vibrato: 3 });
+    for (let k = 0; k < 3; k++) { noise({ at: 4.3 + k * 0.26, gain: 0.18, attack: 0.002, release: 0.07, type: 'bandpass', freq: 1400, q: 1.2 }); timpani(4.3 + k * 0.26, 0.2); }
+    for (let k = 0; k < 3; k++) pop(5.5 + k * 0.22, 0.14);
   },
   // Storied: pages riffling, a lute tune, a typewriter writing the legend, and a quill.
   Storied() {
@@ -397,6 +499,29 @@ const SOUNDS = {
     noise({ at: 4.8, gain: 0.05, attack: 0.3, hold: 0.6, release: 0.4, type: 'bandpass', freq: 5000, to: 3000, q: 4 });
     [60, 64, 67, 72].forEach(n => pluck(n, 5.6, 0.07, 2));
     pad([60, 67, 72, 76], 5.6, 0.025, 0.4, 1, 1);
+    // Candles crackle softly the whole time.
+    for (let i = 0; i < 26; i++) click(0.3 + i * 0.26 + Math.random() * 0.15, 0.015, 1200 + Math.random() * 1500);
+    // Each pop-up stands up with a papery "fwip".
+    for (const at of [0.7, 1.0, 1.2, 1.4]) { noise({ at, gain: 0.08, attack: 0.02, release: 0.12, type: 'bandpass', freq: 1800, to: 3600, q: 2 }); pluck(79 + Math.round(at * 4), at + 0.1, 0.03, 0.5); }
+    // The illuminated capital: a little shimmer.
+    [88, 91, 95].forEach((n, i) => bell(note(n), 1.0 + i * 0.05, 0.02, 1));
+    // The knight gallops past: hoofbeats coming and going, and a horn call.
+    for (let i = 0; i < 24; i++) {
+      const at = 1.9 + i * 0.11, near = 1 - Math.abs(i - 12) / 13;
+      noise({ at, gain: 0.04 + near * 0.1, attack: 0.002, release: 0.05, type: 'bandpass', freq: i % 2 ? 900 : 650, q: 2 });
+    }
+    [67, 72, 76, 72, 79].forEach((n, i) => brass(n, 2.6 + i * 0.13, i === 4 ? 0.4 : 0.06, 0.05));
+    // The wax seal is pressed: a soft thump and a squish.
+    timpani(signedAt() + 0.7, 0.2);
+    noise({ at: signedAt() + 0.72, gain: 0.05, attack: 0.01, release: 0.15, type: 'lowpass', freq: 600 });
+    // The paper dragon roars (a growl through a paper rasp), the owl hoots, and the leaves turn.
+    tone({ at: 2.6, freq: 90, to: 60, type: 'sawtooth', gain: 0.06, attack: 0.1, hold: 0.3, release: 0.5, filter: 600, vibrato: 12, rate: 14 });
+    noise({ at: 2.6, gain: 0.05, attack: 0.1, release: 0.6, type: 'bandpass', freq: 500, q: 3 });
+    for (const at of [0.8, 1.05, 4.2]) tone({ at, freq: note(64), to: note(60), gain: 0.04, attack: 0.04, release: 0.35, vibrato: 6 });
+    for (const at of [4.7, 5.15]) whoosh(at, 0.5, 2500, 900, 0.07, 1.5);
+    // The paper birds take off: a flurry of wingbeats, rising.
+    for (let i = 0; i < 30; i++) noise({ at: 6 + i * 0.05, gain: 0.03, attack: 0.005, release: 0.05, type: 'bandpass', freq: 2500 + i * 60, q: 2.5 });
+    [72, 76, 79, 84, 88].forEach((n, i) => pluck(n, 6.1 + i * 0.12, 0.04, 1.4));
   },
   // Fabled: a music-box lullaby over night air, a harp sweep for the title, and a happy ending.
   Fabled() {
@@ -406,6 +531,23 @@ const SOUNDS = {
     [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24].forEach((s, i) => pluck(72 + s, 3.3 + i * 0.05, 0.07, 1.4));
     [60, 64, 67, 72, 76].forEach(n => tone({ at: 6.6, freq: note(n), gain: 0.04, attack: 0.3, hold: 0.8, release: 1.2, vibrato: 2 }));
     bell(note(96), 6.6, 0.05, 2);
+    // The pumpkin coach: little hooves and a jingle of harness bells as it rolls past.
+    for (let i = 0; i < 26; i++) { click(1.8 + i * 0.14, 0.035, i % 2 ? 1000 : 750); if (i % 3 === 0) bell(note(pick([93, 96, 98])), 1.8 + i * 0.14, 0.012, 0.4); }
+    // The dragon's wingbeats far off, crossing the moon.
+    for (let i = 0; i < 9; i++) noise({ at: 2.3 + i * 0.28, gain: 0.03, attack: 0.08, release: 0.15, type: 'lowpass', freq: 300 });
+    // The unicorn's horn shines with a glassy glissando.
+    [84, 88, 91, 96, 100].forEach((n, i) => tone({ at: 3.3 + i * 0.06, freq: note(n), type: 'triangle', gain: 0.025, attack: 0.01, release: 1 }));
+    // The frog: two croaks, then the poof and a royal little trumpet.
+    for (const at of [2.0, 3.6]) tone({ at, freq: 120, to: 90, type: 'square', gain: 0.03, attack: 0.01, release: 0.15, filter: 500, vibrato: 30, rate: 40 });
+    whoosh(4.3, 0.6, 1000, 6000, 0.05, 4);
+    noise({ at: 4.9, gain: 0.08, attack: 0.005, release: 0.3, type: 'bandpass', freq: 3000, q: 1 });
+    [72, 76, 79, 84].forEach((n, i) => brass(n, 5.0 + i * 0.1, i === 3 ? 0.4 : 0.05, 0.035));
+    // The beanstalk shoots up with a rising swoop of creaks and leafy rustles.
+    tone({ at: 5.4, freq: 150, to: 600, type: 'sawtooth', gain: 0.02, attack: 0.6, release: 0.3, filter: 900 });
+    for (let i = 0; i < 12; i++) noise({ at: 5.5 + i * 0.06, gain: 0.03, attack: 0.01, release: 0.06, type: 'highpass', freq: 3000 });
+    // The shooting star, and the clock striking midnight: twelve soft chimes.
+    whoosh(6.1, 0.5, 4000, 9000, 0.03, 4);
+    for (let i = 0; i < 12; i++) bell(note(i % 2 ? 67 : 72), 7.3 + i * 0.12, 0.025, 0.8);
   },
   // Enchanted: wind chimes and fireflies in the forest, then the spell rises and bursts.
   Enchanted() {
@@ -416,6 +558,22 @@ const SOUNDS = {
     [84, 88, 91, 96, 100, 103].forEach((n, i) => bell(note(n), 7 + i * 0.05, 0.05, 2));
     boom(7, 0.25, 1);
     pad([72, 76, 79, 84], 7.1, 0.035, 0.2, 1.4, 1.2, 3);
+    // The old oak wakes: a deep creak of wood, then it speaks in a slow, rumbling murmur.
+    tone({ at: 1.8, freq: 70, to: 55, type: 'sawtooth', gain: 0.04, attack: 0.3, release: 0.6, filter: 300, vibrato: 6, rate: 3 });
+    noise({ at: 1.8, gain: 0.04, attack: 0.2, release: 0.5, type: 'bandpass', freq: 400, to: 200, q: 6 });
+    for (let i = 0; i < 10; i++) tone({ at: 2.3 + i * 0.18, freq: note(41 + [0, 3, 2, 5, 3][i % 5]), type: 'sawtooth', gain: 0.035, attack: 0.04, release: 0.14, filter: 500 });
+    // The fox wakes with a small curious yip.
+    tone({ at: 2.6, freq: 900, to: 1300, type: 'triangle', gain: 0.03, attack: 0.01, release: 0.12 });
+    // The root gate grows with a soft groan, and each rune lights with a chime.
+    noise({ at: 2.6, gain: 0.05, attack: 0.6, release: 0.5, type: 'lowpass', freq: 250 });
+    for (let i = 0; i < 7; i++) bell(note([76, 79, 81, 84, 86, 88, 91][i]), 3.6 + i * 0.12, 0.02, 1.2);
+    // The rose under glass: a glassy shimmer.
+    [96, 100, 103].forEach((n, i) => tone({ at: 3.4 + i * 0.1, freq: note(n), gain: 0.015, attack: 0.2, hold: 0.4, release: 1 }));
+    // The spiral winds in: a rising sweep of tiny bells.
+    for (let i = 0; i < 14; i++) bell(note(72 + i * 2), 5.8 + i * 0.08, 0.015, 0.5);
+    // The rose blooms and the butterflies rise: a soft harp run up and away.
+    [72, 76, 79, 84, 88, 91, 96, 100].forEach((n, i) => pluck(n, 7.2 + i * 0.12, 0.035, 1.4));
+    for (let i = 0; i < 16; i++) noise({ at: 7.4 + i * 0.09, gain: 0.012, attack: 0.005, release: 0.04, type: 'highpass', freq: 6000 });
   },
   // Arcane: humming runes, magic gathering into a rising roar, and an arcane blast.
   Arcane() {
@@ -430,6 +588,35 @@ const SOUNDS = {
     thunder(7.2, 0.35);
     [50, 57, 62, 66, 69, 74].forEach(n => brass(n, 7.25, 1.6, 0.05));
     [86, 93, 98].forEach((n, i) => bell(note(n), 7.3 + i * 0.15, 0.05, 2.5));
+    // The study: potions bubbling (soft blips) all through, and the cat's purr and meow.
+    for (let i = 0; i < 40; i++) tone({ at: 0.3 + i * 0.2 + Math.random() * 0.1, freq: 300 + Math.random() * 500, to: 700 + Math.random() * 600, gain: 0.012, attack: 0.005, release: 0.06 });
+    tone({ at: 0.4, freq: 30, gain: 0.04, attack: 0.3, hold: 1.4, release: 0.4, vibrato: 4, rate: 22, filter: 200 });
+    tone({ at: 1.6, freq: note(76), to: note(70), type: 'triangle', gain: 0.03, attack: 0.05, hold: 0.15, release: 0.25, vibrato: 8 });
+    // The crystal ball shows the roll: a glassy swirl. The staff rises with a hum.
+    for (let i = 0; i < 6; i++) tone({ at: 2.4 + i * 0.07, freq: note(91 + i), gain: 0.015, attack: 0.05, release: 0.8 });
+    tone({ at: 2.0, freq: note(50), type: 'triangle', gain: 0.03, attack: 0.5, hold: 4.6, release: 0.8, vibrato: 3 });
+    // Sigils written in the air: four scratchy strokes of light.
+    for (let k = 0; k < 4; k++) noise({ at: 2.5 + k * 0.22, gain: 0.04, attack: 0.05, release: 0.4, type: 'bandpass', freq: 3000, to: 6000, q: 5 });
+    // The beam pours in (a bright, wavering tone) and the tomes flap round the card.
+    tone({ at: 3.5, freq: note(69), type: 'sawtooth', gain: 0.025, attack: 0.3, hold: 3, release: 0.4, filter: 1800, vibrato: 6, rate: 7 });
+    for (let i = 0; i < 24; i++) noise({ at: 3.6 + i * 0.15, gain: 0.025, attack: 0.01, release: 0.06, type: 'bandpass', freq: 1500, q: 2 });
+    // The blast: potions boil over in a rush of bubbles, and the cat yowls.
+    for (let i = 0; i < 20; i++) tone({ at: 7.25 + i * 0.03, freq: 400 + Math.random() * 900, to: 1500, gain: 0.015, attack: 0.004, release: 0.05 });
+    tone({ at: 7.3, freq: note(79), to: note(86), type: 'triangle', gain: 0.03, attack: 0.04, hold: 0.2, release: 0.3, vibrato: 12 });
+    // The cauldron: a slow glooping bubble under everything; the mirror's faint other-worldly hum.
+    for (let i = 0; i < 18; i++) tone({ at: 0.8 + i * 0.5, freq: 140 + Math.random() * 60, to: 260, gain: 0.025, attack: 0.01, release: 0.12, filter: 600 });
+    pad([83, 88, 90], 1.2, 0.008, 1, 5, 2, 5);
+    // The four elements: a crackle of fire, a splash of water, a rumble of earth and a gust of air as they circle, then they rush in.
+    noise({ at: 3.7, gain: 0.04, attack: 0.05, release: 0.4, type: 'highpass', freq: 2500 });
+    noise({ at: 4.2, gain: 0.04, attack: 0.05, release: 0.5, type: 'bandpass', freq: 900, q: 1 });
+    noise({ at: 4.7, gain: 0.06, attack: 0.1, release: 0.6, type: 'lowpass', freq: 150 });
+    whoosh(5.2, 0.8, 500, 2500, 0.05, 2);
+    whoosh(6.4, 0.7, 4000, 300, 0.08, 2);
+    bell(note(84), 7.1, 0.05, 1.5);
+    // The seal: a deep stamp, a chord that settles, embers fading.
+    boom(8.5, 0.3, 1.2);
+    timpani(9.0, 0.3);
+    [50, 57, 62, 69, 74].forEach(n => tone({ at: 9.0, freq: note(n), gain: 0.03, attack: 0.3, hold: 0.8, release: 1.4, vibrato: 2 }));
   },
   // Ethereal: an airy shimmer and rising tones, echoing bells as the copies drift off, a choir for
   // the ribbons, a rising swell as the card dissolves, a reversed whoosh as the echoes rush back,
@@ -451,6 +638,18 @@ const SOUNDS = {
     pad([62, 69, 74, 78], 12.6, 0.025, 0.6, 0.8, 0.6, 3);
     for (let i = 0; i < 8; i++) bell(note(86 + [0, 2, 5, 7][i % 4]), 12.7 + i * 0.18, 0.03, 1.6);
     choir([62, 69, 74, 78, 81], 13.2, 0.03, 1);
+    // Things not of this world: the jellyfish pulse with soft, breathing glass tones; the lantern
+    // boat's water laps; each spirit fish leaps with a splash and lands with another.
+    for (let i = 0; i < 6; i++) [0, 0.7].forEach(d => tone({ at: 0.8 + i * 0.9 + d, freq: note(84 + (i % 3) * 3), gain: 0.008, attack: 0.3, release: 0.6, vibrato: 3 }));
+    for (let i = 0; i < 20; i++) noise({ at: 1.2 + i * 0.6, gain: 0.012, attack: 0.1, release: 0.3, type: 'bandpass', freq: 500, q: 2 });
+    for (const at of [2.6, 5.2, 7.6, 9.4, 11.2]) {
+      noise({ at, gain: 0.05, attack: 0.005, release: 0.25, type: 'bandpass', freq: 1800, q: 1 });
+      [88, 93].forEach((n, k) => bell(note(n), at + 0.4 + k * 0.1, 0.012, 0.6));
+      noise({ at: at + 0.9, gain: 0.04, attack: 0.005, release: 0.2, type: 'bandpass', freq: 1400, q: 1 });
+    }
+    // The stag's stars light one by one in the sky (a rising chime each), then join with a soft chord.
+    for (let i = 0; i < 20; i++) bell(note(79 + [0, 2, 4, 7, 9, 12, 14][i % 7]), 11.7 + i * 0.06, 0.009, 0.8);
+    [67, 71, 74, 79].forEach(n => tone({ at: 13.1, freq: note(n), gain: 0.012, attack: 0.4, release: 2.2, vibrato: 2 }));
   },
   // Celestial: twinkling bells for the stars, a slow pad and a choir for the constellation,
   // meteors whooshing, a deep swelling rumble as the star grows, a sucked-in collapse, then the
@@ -480,6 +679,39 @@ const SOUNDS = {
     tone({ at: 15.0, freq: note(50), to: note(45), gain: 0.05, attack: 0.4, hold: 0.3, release: 0.5, vibrato: 4, rate: 3 });
     for (let i = 0; i < 14; i++) bell(note(84 + scale[i % 5]), 14.1 + i * 0.07, 0.03, 1.4);
     for (let i = 0; i < 6; i++) whoosh(14.4 + i * 0.25, 0.5, 6000, 800, 0.04, 3);
+    // The astronomer points (a little "hm!" of a plucked note), the comet hisses over with a rising
+    // shimmer, the moon snores softly, and the sky ship creaks past with a slow sea-shanty of bells.
+    [1.5, 6.2].forEach(at => pluck(67, at, 0.05, 0.5));
+    noise({ at: 1.4, gain: 0.03, attack: 1.2, release: 1.6, type: 'bandpass', freq: 3000, q: 1.5 });
+    for (let i = 0; i < 10; i++) bell(note(91 + scale[i % 5]), 1.6 + i * 0.22, 0.012, 1);
+    for (let i = 0; i < 9; i++) tone({ at: 0.9 + i, freq: 90, to: 70, gain: 0.012, attack: 0.3, release: 0.4, type: 'triangle' });
+    [62, 66, 69, 66, 64, 62, 61, 62].forEach((n, i) => bell(note(n + 12), 2.4 + i * 0.9, 0.02, 1.4));
+    for (let i = 0; i < 6; i++) tone({ at: 2.8 + i * 1.4, freq: 200, to: 160, gain: 0.01, attack: 0.05, release: 0.3, type: 'sawtooth', filter: 600 });
+    // The moon wakes with a yawn; the astronomer cheers and scratches his red ring on the chart.
+    tone({ at: 10.5, freq: note(60), to: note(67), gain: 0.03, attack: 0.3, hold: 0.2, release: 0.5, vibrato: 3 });
+    for (let i = 0; i < 4; i++) pluck(72 + i * 4, 10.4 + i * 0.25, 0.05, 0.4);
+    noise({ at: 12.0, gain: 0.03, attack: 0.05, release: 0.6, type: 'highpass', freq: 3500 });
+    // The whale blows its fountain of stars.
+    noise({ at: 14.5, gain: 0.06, attack: 0.05, release: 0.8, type: 'bandpass', freq: 900, q: 0.8 });
+    for (let i = 0; i < 8; i++) bell(note(96 + scale[i % 5]), 14.6 + i * 0.05, 0.02, 1);
+    // Fallen stars land on the hill with little glassy plinks; the jar's catch rings out; the
+    // planets swing round the card, each humming its own low note as it passes.
+    for (let i = 0; i < 5; i++) bell(note(96 - i * 2), 10.25 + i * 0.1, 0.02, 0.5);
+    bell(note(88), 10.9, 0.04, 1.6); bell(note(95), 10.95, 0.025, 1.6);
+    [43, 47, 50, 55, 52].forEach((n, i) => tone({ at: 10.8 + i * 0.08, freq: note(n), gain: 0.012, attack: 0.8, hold: 1.4, release: 1.2, vibrato: 2, rate: 1 + i * 0.3 }));
+    // The star hound is drawn note by note and barks twice, bright and far away, as it leaps.
+    for (let i = 0; i < 13; i++) bell(note(86 + scale[i % 5]), 6.9 + i * 0.11, 0.01, 0.6);
+    [8.7, 9.25].forEach(at => tone({ at, freq: note(76), to: note(70), gain: 0.025, attack: 0.01, release: 0.18, type: 'triangle' }));
+    // The lamplighter climbs (soft wooden taps for the rungs) and each star he lights catches
+    // with a tiny whoomph and a chime climbing the scale; the eyepiece turns with a brass click.
+    for (let i = 0; i < 12; i++) click(1.3 + i * 0.28, 0.03, 900);
+    for (let k = 0; k < 8; k++) { noise({ at: 1.5 + k * 0.4, gain: 0.025, attack: 0.01, release: 0.15, type: 'lowpass', freq: 700 }); bell(note(79 + scale[k % 5] + (k > 4 ? 12 : 0)), 1.52 + k * 0.4, 0.018, 1.2); }
+    click(2.6, 0.06, 1500); click(2.7, 0.05, 2200);
+    // The hound's paws patter across the sky and back; the calves answer their mother in high,
+    // thin songs; the moon's cap tips with a little rising chime.
+    for (let i = 0; i < 10; i++) { click(9.0 + i * 0.13, 0.025, 1200); click(11.6 + i * 0.16, 0.02, 1200); }
+    [15.6, 16.4].forEach((at, i) => tone({ at, freq: note(62 + i * 5), to: note(67 + i * 5), gain: 0.025, attack: 0.3, hold: 0.2, release: 0.4, vibrato: 5, rate: 4 }));
+    [79, 83, 86].forEach((n, i) => bell(note(n), 15.0 + i * 0.12, 0.02, 1));
   },
   // Relic: the earth rumbles and sand hisses, stone doors grind open on a gong and a choir,
   // and a final call of horns.
@@ -504,6 +736,41 @@ const SOUNDS = {
     bell(note(40), 15.8, 0.25, 4);
     choir([52, 59, 64, 68, 71], 15.9, 0.035, 1.4);
     for (let i = 0; i < 18; i++) bell(note(91 + Math.floor(Math.random() * 8)), 16.1 + Math.random() * 1.2, 0.025, 0.6);
+    // Camel bells as the train plods past; the sphinx grinds up out of the sand and its eyes
+    // ignite with a low gong; the explorer's spade bites the sand stroke by stroke.
+    for (let i = 0; i < 12; i++) bell(note(i % 2 ? 86 : 81), 0.3 + i * 0.36, 0.01, 0.4);
+    noise({ at: 1.2, gain: 0.08, attack: 0.3, hold: 1.2, release: 0.6, type: 'lowpass', freq: 260 });
+    bell(note(43), 3.3, 0.06, 3); bell(note(55), 3.32, 0.04, 2.5);
+    for (let i = 0; i < 7; i++) noise({ at: 2.9 + i * 0.28, gain: 0.05, attack: 0.005, release: 0.12, type: 'bandpass', freq: 1400, q: 1 });
+    // In the hall: the cartouches hum gold; the sarcophagus lid creaks, the mummy moans a cheerful
+    // "hello", and the explorer squeaks.
+    [7.0, 7.3].forEach(at => [60, 67].forEach(n => tone({ at, freq: note(n), gain: 0.015, attack: 0.4, release: 1.2 })));
+    tone({ at: 7.9, freq: 140, to: 200, gain: 0.03, attack: 0.1, hold: 0.5, release: 0.2, type: 'sawtooth', filter: 700 });
+    tone({ at: 8.4, freq: note(50), to: note(45), gain: 0.04, attack: 0.2, hold: 0.4, release: 0.4, vibrato: 6, rate: 5 });
+    tone({ at: 8.6, freq: note(84), to: note(91), gain: 0.03, attack: 0.01, release: 0.2, type: 'triangle' });
+    // The Eye of Horus opens with a shimmering harp; the chest's lid flies up on a spill of coins;
+    // the treasure heaps rise with a cascade of clinks.
+    for (let i = 0; i < 8; i++) pluck(62 + [0, 3, 5, 7, 10, 12, 15, 17][i], 10.5 + i * 0.07, 0.04, 1);
+    noise({ at: 12.5, gain: 0.06, attack: 0.005, release: 0.2, type: 'lowpass', freq: 600 });
+    for (let i = 0; i < 16; i++) bell(note(90 + (i * 5) % 12), 12.55 + i * 0.05 + Math.random() * 0.03, 0.015, 0.4);
+    for (let i = 0; i < 20; i++) bell(note(86 + (i * 7) % 14), 14.9 + i * 0.06 + Math.random() * 0.04, 0.012, 0.35);
+    tone({ at: 16.2, freq: note(72), to: note(79), gain: 0.03, attack: 0.02, release: 0.3, type: 'triangle' });
+    // The dust devil hisses; the Anubis eyes light with two deep notes; the scarab's wings whirr
+    // round the card and it lands with a click.
+    noise({ at: 0.4, gain: 0.03, attack: 0.8, hold: 1.8, release: 0.8, type: 'bandpass', freq: 1200, q: 3 });
+    [[10.9, 38], [10.95, 45]].forEach(([at, n]) => tone({ at, freq: note(n), gain: 0.05, attack: 0.05, release: 1.8, type: 'triangle' }));
+    tone({ at: 11.2, freq: 180, gain: 0.015, attack: 0.2, hold: 2.8, release: 0.2, type: 'sawtooth', filter: 1200, vibrato: 30, rate: 40 });
+    click(14.4, 0.08, 2400);
+    // The sun boat's slow oar strokes; the cobras rise with a hiss and a snake-charmer's reed.
+    for (let i = 0; i < 6; i++) noise({ at: 0.3 + i * 0.75, gain: 0.02, attack: 0.15, release: 0.4, type: 'lowpass', freq: 400 });
+    noise({ at: 15.7, gain: 0.05, attack: 0.05, release: 0.9, type: 'highpass', freq: 4000 });
+    [62, 63, 66, 67, 66, 63, 62, 63].forEach((n, i) => tone({ at: 15.9 + i * 0.22, freq: note(n + 12), gain: 0.02, attack: 0.03, release: 0.2, type: 'sawtooth', filter: 1800, vibrato: 6, rate: 6 }));
+    // A storm of bats: fluttering wing beats and thin squeaks; the papyrus rustles open and a reed
+    // pen scratches the number in.
+    for (let i = 0; i < 24; i++) noise({ at: 5.6 + i * 0.05, gain: 0.02, attack: 0.005, release: 0.05, type: 'bandpass', freq: 900, q: 2 });
+    for (let i = 0; i < 6; i++) tone({ at: 5.7 + i * 0.14, freq: 5200 + i * 300, to: 6400, gain: 0.006, attack: 0.005, release: 0.05 });
+    noise({ at: 12.6, gain: 0.04, attack: 0.05, release: 0.5, type: 'bandpass', freq: 2400, q: 0.7 });
+    for (let i = 0; i < 12; i++) noise({ at: 13.5 + i * 0.13, gain: 0.02, attack: 0.005, release: 0.06, type: 'highpass', freq: 5000 });
   },
   // Exalted: a shaft of light, a rising chord as the card is lifted, wings beating, a full
   // choir and bells for the halo, and "ALL RISE" on the horns.
@@ -530,6 +797,41 @@ const SOUNDS = {
     choir([48, 55, 60, 64, 67, 72, 76], 18.2, 0.045, 1.6);
     [84, 88, 91, 96, 100].forEach((n, i) => bell(note(n), 18.25 + i * 0.12, 0.05, 2));
     [60, 64, 67, 72].forEach(n => brass(n, 18.3, 1.4, 0.06));
+    // Doves: soft wing claps and cooing as they spiral up the light. The cherubs' lyres strum
+    // little rising arpeggios and they sing a high, sweet line.
+    for (let i = 0; i < 14; i++) noise({ at: 0.9 + i * 0.25, gain: 0.02, attack: 0.005, release: 0.06, type: 'bandpass', freq: 1200, q: 1.5 });
+    for (let i = 0; i < 4; i++) tone({ at: 1.4 + i * 0.7, freq: note(64), to: note(60), gain: 0.012, attack: 0.08, hold: 0.1, release: 0.2, vibrato: 8, rate: 9 });
+    for (let k = 0; k < 4; k++) [72, 76, 79, 84].forEach((n, i) => pluck(n, 1.6 + k * 0.6 + i * 0.06, 0.03, 0.8));
+    [79, 81, 83, 84, 86, 84].forEach((n, i) => tone({ at: 2.0 + i * 0.4, freq: note(n), gain: 0.012, attack: 0.08, hold: 0.2, release: 0.3, vibrato: 4, rate: 5 }));
+    // The harp of light answers each fanfare with a sweeping glissando.
+    for (const at of [7.8, 9.2, 11.0, 12.4]) for (let i = 0; i < 9; i++) pluck(60 + [0, 2, 4, 5, 7, 9, 11, 12, 14][i], at + i * 0.04, 0.025, 1.2);
+    // The throne rises with a deep organ swell; the cherubs flit round the card with a flurry of bells.
+    [36, 43, 48, 55].forEach(n => tone({ at: 11.0, freq: note(n), gain: 0.025, attack: 0.8, hold: 1.5, release: 1.5, type: 'triangle' }));
+    for (let i = 0; i < 18; i++) bell(note(88 + [0, 2, 4, 7, 9][i % 5]), 11.4 + i * 0.2, 0.012, 0.8);
+    // Doves burst out of the gates; the angel choirs sing a rising "Ahh".
+    for (let i = 0; i < 12; i++) noise({ at: 17.5 + i * 0.09, gain: 0.025, attack: 0.005, release: 0.08, type: 'bandpass', freq: 1300, q: 1.5 });
+    choir([55, 60, 64, 67, 71, 74], 17.7, 0.035, 2.4);
+    // The belfry peals four times, three bells each; the cloud banks part with a long soft rush;
+    // the lantern angels' footsteps tap up the stair; the glory opens with a shimmering chord;
+    // the golden road unrolls with a rising sweep.
+    for (const at of [1.8, 5.0, 12.0, 17.4]) for (let i = 0; i < 6; i++) bell(note([72, 76, 79][i % 3]), at + i * 0.25, 0.03, 1.6);
+    whoosh(4.8, 2.6, 400, 1600, 0.05, 1);
+    for (let i = 0; i < 30; i++) click(6.6 + i * 0.25, 0.015, 1600);
+    [67, 71, 74, 79, 83].forEach((n, i) => tone({ at: 11.05 + i * 0.05, freq: note(n), gain: 0.012, attack: 0.5, hold: 1, release: 1.5, vibrato: 3 }));
+    whoosh(16.7, 1.4, 200, 2400, 0.04, 1);
+    // The lilies open one by one with soft glassy chimes.
+    for (let i = 0; i < 11; i++) bell(note(84 + [0, 4, 7, 12, 7, 4][i % 6]), 6.0 + i * 0.12, 0.012, 0.9);
+    // The organ of the heavens: four great chords, each with a deep pedal note under it.
+    [[48, 55, 60, 64, 67], [45, 52, 57, 60, 64], [41, 48, 53, 57, 60, 65], [43, 50, 55, 59, 62, 67]].forEach((chord, k) => {
+      const at = [11.0, 12.0, 13.5, 15.0][k];
+      chord.forEach(n => tone({ at, freq: note(n), type: 'square', gain: 0.012, attack: 0.08, hold: 0.8, release: 0.6, filter: 1800 }));
+      tone({ at, freq: note(chord[0] - 12), type: 'triangle', gain: 0.05, attack: 0.1, hold: 0.9, release: 0.8 });
+    });
+    // The archangel descends on great slow wingbeats; the laurel crown lands with a bright chord.
+    for (let i = 0; i < 4; i++) whoosh(17.0 + i * 0.5, 0.5, 180, 700, 0.06, 1);
+    choir([60, 64, 67, 72, 76, 79], 17.2, 0.03, 1.6);
+    [88, 91, 96, 100].forEach((n, i) => bell(note(n), 19.1 + i * 0.06, 0.05, 2.2));
+    [72, 76, 79, 84].forEach(n => brass(n, 19.1, 0.8, 0.05));
   },
   // Legendary: embers crackle, a roaring fire, a dragon's roar and wingbeats, then a royal
   // fanfare and fireworks for the crown.
@@ -553,6 +855,17 @@ const SOUNDS = {
     noise({ at: 19.9, gain: 0.25, attack: 0.3, hold: 0.6, release: 0.3, type: 'lowpass', freq: 300 });
     bell(note(79), 20.8, 0.1, 3); bell(note(91), 20.82, 0.06, 3);
     fanfare(20.9, 72, 0.12);
+    // The bard's lute: a strummed minor chord every 1.3 s while he tells the tale, and his fire crackling.
+    for (let k = 0; k < 9; k++) [57, 60, 64, 69].forEach((n, i) => pluck(n + (k % 3 === 2 ? -2 : 0), 0.6 + k * 1.3 + i * 0.05, 0.025, 1.4));
+    for (let i = 0; i < 40; i++) click(Math.random() * 12.5, 0.02, 2500 + Math.random() * 2500);
+    // The villagers cheer: a roar of voices, whistles and claps as the crown lands.
+    noise({ at: 13.7, gain: 0.08, attack: 0.3, hold: 2.5, release: 1.5, type: 'bandpass', freq: 900, q: 0.8 });
+    for (let i = 0; i < 3; i++) tone({ at: 14.0 + i * 0.9, freq: 1800, to: 2600, gain: 0.015, attack: 0.02, hold: 0.15, release: 0.1 });
+    for (let i = 0; i < 30; i++) click(13.9 + Math.random() * 3.5, 0.03, 1800 + Math.random() * 800);
+    // Hoofbeats as the knights ride along the far hill.
+    for (let i = 0; i < 36; i++) noise({ at: 14.4 + i * 0.22 + (i % 2) * 0.06, gain: 0.03, attack: 0.002, release: 0.05, type: 'lowpass', freq: 500 });
+    // The Round Table's shields light one by one, a chime for each.
+    for (let k = 0; k < 12; k++) bell(note(72 + [0, 2, 4, 7, 9, 12][k % 6]), 19.3 + k * 0.16, 0.02, 1.2);
   },
   // Titanic: giant footsteps that get closer, a colossal slam, stone columns grinding up,
   // two lightning strikes, and a final crash under a wall of brass.
@@ -580,6 +893,26 @@ const SOUNDS = {
     [22.4, 23.0, 23.6].forEach((at, i) => boom(at, 0.35 + i * 0.1, 1.2));
     [40, 47, 52].forEach(n => brass(n, 23.8, 1.2, 0.07));
     bell(note(76), 23.8, 0.05, 2);
+    // Each giant foot lands with a crushing thud; the far mountains rumble down one after another.
+    for (const at of [1.85, 3.45, 5.05]) { boom(at, 0.5, 1.2); noise({ at, gain: 0.08, attack: 0.01, release: 0.8, type: 'lowpass', freq: 300 }); }
+    for (let i = 0; i < 6; i++) noise({ at: 13 + i * 0.5, gain: 0.06, attack: 0.1, hold: 0.4, release: 0.8, type: 'lowpass', freq: 180 });
+    // The little village rattles with every step (crockery and timbers), and its folk squeak as they run.
+    for (const at of [0.6, 2, 3.3, 4.5]) for (let i = 0; i < 6; i++) click(at + 0.05 + i * 0.05, 0.03, 2500 + Math.random() * 2000);
+    for (let i = 0; i < 6; i++) tone({ at: 1.0 + i * 0.7, freq: 1400, to: 1900, gain: 0.012, attack: 0.01, hold: 0.06, release: 0.08 });
+    // The chisel rings on the stone as each name is cut.
+    for (let i = 0; i < 7; i++) tone({ at: 8.5 + i * 0.42, freq: 2400, gain: 0.04, attack: 0.002, release: 0.25, type: 'triangle' });
+    // Atlas rises far off with a long, deep groan; the stone hand bursts out, and crushes its boulder.
+    tone({ at: 11.2, freq: 55, to: 70, type: 'sawtooth', gain: 0.05, attack: 1, hold: 1.2, release: 1, filter: 300 });
+    boom(13.8, 0.45, 1.2);
+    whoosh(14.5, 1.3, 150, 600, 0.1, 1);
+    boom(15.8, 0.5, 0.8);
+    for (let i = 0; i < 16; i++) click(16.1 + Math.random() * 0.6, 0.06, 900 + Math.random() * 1500);
+    // The chains strain and creak, then burst with a great iron clang.
+    for (let i = 0; i < 6; i++) tone({ at: 16.7 + i * 0.18, freq: 180 + i * 20, to: 140, type: 'sawtooth', gain: 0.03, attack: 0.02, hold: 0.08, release: 0.1, filter: 900 });
+    bell(note(50), 17.9, 0.18, 2.2); bell(note(57), 17.92, 0.12, 2);
+    for (let i = 0; i < 18; i++) click(18.2 + Math.random() * 2, 0.05, 1500 + Math.random() * 1500);
+    // The gods' lightning crashes round the rising titan.
+    [23.2, 24.1, 24.9].forEach((at, i) => thunder(at, 0.3 + i * 0.1));
   },
   // Primordial: silence and a single high tone, the big bang, a stormy hum, waves rolling in and
   // volcanoes rumbling, bubbling sea life, thunder on the water, then a primal chorus.
@@ -609,6 +942,33 @@ const SOUNDS = {
     for (const [from, to] of [[48, 60], [55, 67], [64, 76]]) tone({ at: 25, freq: note(from), to: note(to), gain: 0.04, attack: 1, hold: 0.8, release: 0.8, vibrato: 2 });
     for (let i = 0; i < 10; i++) tone({ at: 25.6 + i * 0.15, freq: note(91 + (i % 3) * 2), gain: 0.02, attack: 0.01, release: 0.1, vibrato: 12, rate: 20 });
     choir([60, 64, 67, 72], 26, 0.035, 1.2);
+    // Dinosaur footfalls and a long, low bellow; the pterosaurs' thin cries overhead.
+    for (let i = 0; i < 14; i++) noise({ at: 24.2 + i * 0.6, gain: 0.05, attack: 0.01, release: 0.3, type: 'lowpass', freq: 160 });
+    tone({ at: 25, freq: 70, to: 55, gain: 0.05, attack: 0.4, hold: 1, release: 0.8, type: 'sawtooth', filter: 400, vibrato: 3, rate: 4 });
+    for (let i = 0; i < 4; i++) tone({ at: 24.6 + i * 0.7, freq: 1600, to: 1100, gain: 0.015, attack: 0.02, hold: 0.1, release: 0.2, type: 'triangle' });
+    // The dust ring swirls in, the young Earth glows with a hot hum, a world strikes it with a
+    // deep crash, and the Moon whooshes round it.
+    whoosh(4.0, 1.2, 200, 1200, 0.06, 1);
+    tone({ at: 4.5, freq: 70, gain: 0.05, attack: 0.5, hold: 0.8, release: 0.8, type: 'sawtooth', filter: 300 });
+    boom(5.8, 0.45, 1.4);
+    whoosh(5.9, 1.4, 1500, 400, 0.05, 2);
+    // The plesiosaur: bubbles and a long, low call through the water.
+    tone({ at: 13.6, freq: 180, to: 120, gain: 0.04, attack: 0.3, hold: 0.6, release: 0.6, type: 'triangle', vibrato: 6, rate: 4 });
+    for (let i = 0; i < 14; i++) tone({ at: 12.4 + i * 0.35, freq: 500 + Math.random() * 400, to: 900, gain: 0.012, attack: 0.005, release: 0.05 });
+    // The first fish flops onto the shore, wet squelch by wet squelch.
+    for (let i = 0; i < 8; i++) noise({ at: 16.4 + i * 0.3, gain: 0.04, attack: 0.005, release: 0.1, type: 'bandpass', freq: 400, q: 3 });
+    // Meteors whistle down and splash.
+    for (let i = 0; i < 9; i++) { whoosh(19.2 + i * 0.52, 0.9, 3000, 400, 0.04, 2); noise({ at: 20.1 + i * 0.52, gain: 0.06, attack: 0.005, release: 0.4, type: 'lowpass', freq: 800 }); }
+    // The tyrannosaur roars twice; the stegosaurus plods; dragonflies buzz past.
+    for (const at of [25.8, 27.6]) {
+      tone({ at, freq: 140, to: 60, type: 'sawtooth', gain: 0.14, attack: 0.1, hold: 0.9, release: 0.7, filter: 800, vibrato: 25, rate: 18 });
+      noise({ at, gain: 0.12, attack: 0.1, hold: 0.8, release: 0.6, type: 'bandpass', freq: 500, q: 1 });
+    }
+    for (let i = 0; i < 10; i++) noise({ at: 24.7 + i * 0.7, gain: 0.06, attack: 0.005, release: 0.3, type: 'lowpass', freq: 160 });
+    for (let i = 0; i < 6; i++) tone({ at: 25.0 + i * 0.4, freq: 220, gain: 0.012, attack: 0.1, hold: 0.6, release: 0.3, type: 'sawtooth', filter: 1200, vibrato: 30, rate: 40 });
+    // The eggs crack and the babies peep; the first flower opens with a soft chime.
+    for (let i = 0; i < 5; i++) { click(26.2 + i * 0.38, 0.05, 2200); tone({ at: 26.5 + i * 0.38, freq: 1600, to: 2200, gain: 0.015, attack: 0.01, release: 0.12 }); }
+    [79, 84, 88, 91].forEach((n, i) => bell(note(n), 28.4 + i * 0.1, 0.02, 1.6));
   },
   // Immortal: crackling embers and a low hum, a ticking clock and a music box through four
   // seasons, glass shattering into a roar of fire, a heartbeat that grows stronger, the rebirth (a huge swell, a phoenix cry, choir and
@@ -660,6 +1020,21 @@ const SOUNDS = {
     noise({ at: 29.6, gain: 0.25, attack: 0.05, hold: 0.6, release: 0.8, type: 'bandpass', freq: 900, q: 1 });
     [81, 85, 88, 93].forEach((n, i) => bell(note(n), 29.65 + i * 0.08, 0.06, 2));
     choir([57, 64, 69, 73, 76], 29.7, 0.04, 1.2);
+    // The temple braziers whoosh alight one by one.
+    for (const at of [0.6, 1.1, 1.7, 2.2]) { whoosh(at, 0.5, 300, 1500, 0.07, 1); noise({ at: at + 0.3, gain: 0.03, attack: 0.2, hold: 1.5, release: 1, type: 'lowpass', freq: 500 }); }
+    // The Moon's phases: a soft glassy note for each month.
+    for (let k = 0; k < 9; k++) bell(note(81 + [0, 2, 4, 7, 9, 7, 4, 2, 0][k]), 4.9 + k * 0.85, 0.012, 1.4);
+    // The old king's statue cracks and crumbles, piece by piece.
+    for (let i = 0; i < 5; i++) { noise({ at: 9.6 + i * 1.3, gain: 0.08, attack: 0.005, release: 0.4, type: 'lowpass', freq: 700 }); for (let k = 0; k < 5; k++) click(9.7 + i * 1.3 + k * 0.08, 0.03, 1200); }
+    // The star trails wheel with a high, slow shimmer.
+    pad([84, 88, 91], 12.8, 0.006, 1, 1.5, 1, 4);
+    // Flowers of fire pop open along the ground.
+    for (let i = 0; i < 12; i++) { pop(17.6 + i * 0.26, 0.05); pluck(72 + [0, 4, 7, 12][i % 4], 17.7 + i * 0.26, 0.02, 0.8); }
+    // The ouroboros curls round with a long fiery hiss.
+    noise({ at: 22.8, gain: 0.06, attack: 0.4, hold: 1.4, release: 1, type: 'highpass', freq: 3000 });
+    tone({ at: 22.8, freq: 90, to: 140, type: 'sawtooth', gain: 0.04, attack: 0.5, hold: 1, release: 1, filter: 500 });
+    // The chick cheeps, and cheeps again.
+    for (const at of [30.6, 31.1, 31.3]) tone({ at, freq: 2200, to: 3000, gain: 0.03, attack: 0.005, hold: 0.04, release: 0.06 });
   },
   // Transcendent: a pure high tone in the stillness, a deep swell and harp runs as the world tree
   // grows, a glass chime for every light that opens on it, a hovering chord as it sways, rising
@@ -695,6 +1070,35 @@ const SOUNDS = {
     tone({ at: 34.6, freq: note(60), to: note(84), gain: 0.03, attack: 0.8, hold: 0.4, release: 0.6, vibrato: 6 });
     choir([60, 67, 72, 76, 79, 84], 34.8, 0.04, 1.6);
     for (let i = 0; i < 10; i++) bell(note(88 + [0, 4, 7][i % 3]), 34.8 + i * 0.12, 0.03, 1.6);
+    // The mandala unfolds with a slow, shimmering chord of bowls.
+    [48, 55, 62, 67, 74].forEach((n, i) => bell(note(n + 12), 27 + i * 0.4, 0.03, 5));
+    // The cairn's stones click into place one by one; paper cranes rustle past.
+    for (let i = 0; i < 6; i++) click(0.6 + i * 0.5, 0.06, 900);
+    for (let i = 0; i < 12; i++) whoosh(0.9 + i * 0.16, 0.2, 2000, 3000, 0.012, 1);
+    // The light whale sings: long, sliding, far-off calls.
+    for (let k = 0; k < 3; k++) tone({ at: 4.5 + k * 3.2, freq: 300, to: 520 - k * 60, type: 'sine', gain: 0.03, attack: 0.6, hold: 0.8, release: 1, vibrato: 4, rate: 3 });
+    // Bubble worlds pop softly; prayer flags flap; the moths' wings whisper.
+    for (let i = 0; i < 6; i++) tone({ at: 6.2 + i * 1.5, freq: 1400, to: 2400, gain: 0.015, attack: 0.005, release: 0.08 });
+    noise({ at: 6.6, gain: 0.012, attack: 1, hold: 12, release: 2, type: 'bandpass', freq: 1800, q: 1 });
+    // The pagoda's bells and the wind chimes, ringing when the lights let go.
+    for (let k = 0; k < 6; k++) bell(note(88 + [0, 3, 5, 7, 10, 12][k]), 10.6 + k * 0.5, 0.012, 1.5);
+    for (let k = 0; k < 16; k++) bell(note(91 + [0, 2, 4, 7, 9][k % 5]), 15.3 + k * 0.17, 0.014, 1.6);
+    // The koi's water shimmer, and the light dragon's long breath as it winds up the trunk.
+    pad([79, 83, 86], 9.4, 0.01, 0.8, 3, 1.5, 5);
+    whoosh(15.4, 5.2, 200, 1600, 0.05, 1);
+    // The lotus opens with a rising harp; the hummingbird hums; the swans call.
+    for (let k = 0; k < 10; k++) pluck(67 + [0, 2, 4, 7, 9, 12, 14, 16, 19, 24][k], 21.8 + k * 0.18, 0.03, 1.4);
+    tone({ at: 22.4, freq: 180, type: 'sawtooth', gain: 0.01, attack: 0.1, hold: 4, release: 0.3, filter: 800, vibrato: 20, rate: 50 });
+    for (const at of [22.6, 23.4]) tone({ at, freq: 600, to: 520, type: 'triangle', gain: 0.03, attack: 0.03, hold: 0.25, release: 0.3 });
+    // The temple bell booms three times.
+    for (const at of [26.8, 28.2, 29.6]) { boom(at, 0.2, 2.4); bell(note(45), at, 0.08, 5); bell(note(57), at, 0.04, 4); }
+    // Sky lanterns rise with a warm choir; the third eye opens with a shimmer.
+    choir([62, 66, 69, 74], 27.4, 0.02, 4);
+    for (let k = 0; k < 8; k++) bell(note(96 - k), 30.0 + k * 0.06, 0.01, 1.2);
+    // The stair of light: a rising scale for each step; the spirit deer's hooves and bells.
+    for (let k = 0; k < 14; k++) bell(note(72 + [0, 2, 4, 5, 7, 9, 11][k % 7] + Math.floor(k / 7) * 12), 33.8 + k * 0.12, 0.016, 1.2);
+    for (let k = 0; k < 6; k++) click(34.3 + k * 0.3, 0.04, 700);
+    [84, 88, 91].forEach((n, k) => bell(note(n), 36.0 + k * 0.15, 0.02, 2));
   },
   // Zenith: a night wind at the foot of the mountain, then a steady climbing drum. Crickets and an
   // owl in the forest, rain, wind and thunder in the storm, a howling gale and icy bells on the
@@ -748,6 +1152,35 @@ const SOUNDS = {
     for (let i = 0; i < 10; i++) whoosh(42.8 + i * 0.16, 0.2, 500, 1500, 0.04, 1);
     fanfare(43.3, 72, 0.11);
     choir([48, 60, 64, 67, 72, 76], 44.4, 0.04, 1.6);
+    // The eagles' far, high cries over the summit.
+    for (let i = 0; i < 5; i++) tone({ at: 23.5 + i * 3, freq: 2200, to: 1500, gain: 0.012, attack: 0.05, hold: 0.2, release: 0.4, vibrato: 30, rate: 12 });
+    // Base camp: the campfire crackles and the kettle whistles; the wolf howls at the Moon.
+    for (let k = 0; k < 14; k++) click(0.3 + k * 0.17, 0.03, 1500 + Math.random() * 1500);
+    tone({ at: 1.4, freq: 1800, to: 2100, gain: 0.012, attack: 0.3, hold: 0.6, release: 0.3 });
+    tone({ at: 0.9, freq: 380, to: 620, type: 'triangle', gain: 0.04, attack: 0.4, hold: 0.9, release: 0.9, vibrato: 6, rate: 5 });
+    // The forest: the bear's friendly grunt, the marmot's whistles, the owl's hoot.
+    tone({ at: 3.8, freq: 140, to: 110, type: 'sawtooth', gain: 0.03, attack: 0.05, hold: 0.2, release: 0.2, filter: 500 });
+    for (let k = 0; k < 3; k++) tone({ at: 5.2 + k * 0.5, freq: 2600, to: 2300, gain: 0.02, attack: 0.01, hold: 0.12, release: 0.05 });
+    for (const at of [6.6, 7.0]) tone({ at, freq: 400, to: 360, type: 'triangle', gain: 0.03, attack: 0.05, hold: 0.2, release: 0.2 });
+    // The storm: the hut's door creaks and the rope team's ice axes chink.
+    for (let k = 0; k < 8; k++) click(9.2 + k * 0.55, 0.04, 3500);
+    // The ice: the goat's hooves clatter, the snowman's twig creaks, the yeti gives a happy roar.
+    for (let k = 0; k < 9; k++) click(13.6 + k * 0.33, 0.05, 1200);
+    tone({ at: 16.2, freq: 220, to: 160, type: 'sawtooth', gain: 0.05, attack: 0.1, hold: 0.5, release: 0.4, filter: 700, vibrato: 10, rate: 12 });
+    // The clouds: the paraglider's canopy flutters past.
+    noise({ at: 19.5, gain: 0.03, attack: 0.5, hold: 1.5, release: 0.8, type: 'bandpass', freq: 900, q: 2 });
+    // The summit flag snaps open; the cloud sheep baa; the cable car hums up its wire with a bell.
+    noise({ at: 24.1, gain: 0.05, attack: 0.01, release: 0.2, type: 'bandpass', freq: 700, q: 2 });
+    for (const at of [25.0, 26.4]) tone({ at, freq: 500, to: 470, type: 'sawtooth', gain: 0.02, attack: 0.05, hold: 0.35, release: 0.2, filter: 1200, vibrato: 18, rate: 9 });
+    tone({ at: 25.2, freq: 90, type: 'sawtooth', gain: 0.015, attack: 0.5, hold: 3.6, release: 0.5, filter: 300 });
+    [0, 0.4].forEach(d => bell(note(84), 29.2 + d, 0.03, 1.4));
+    // The brass band strikes up: an oompah march under the fireworks.
+    for (let k = 0; k < 16; k++) { brass(k % 2 ? 55 : 48, 28.6 + k * 0.45, 0.15, 0.03); if (k % 2) brass(64 + [0, 2, 4, 5, 7, 5, 4, 2][(k >> 1) % 8], 28.6 + k * 0.45, 0.3, 0.02); }
+    for (let k = 0; k < 8; k++) timpani(28.6 + k * 0.9, 0.08);
+    // The airship's propeller thrums; paper planes swish; a teacup clinks at the picnic.
+    tone({ at: 33.4, freq: 60, type: 'square', gain: 0.012, attack: 1, hold: 6, release: 2, filter: 200, vibrato: 4, rate: 15 });
+    for (let k = 0; k < 6; k++) whoosh(36.2 + k * 0.7, 0.5, 1500, 2500, 0.015, 1);
+    for (const at of [38.8, 39.1]) bell(note(96), at, 0.02, 0.6);
   },
   // Infinite: a hush and the stars appearing (high bells), a rising rush as the view pulls back,
   // a deep slow drone for the galaxy, a harp note for every page of the book of everything, one rising note for each of
@@ -803,6 +1236,30 @@ const SOUNDS = {
     pad([41, 48, 53, 57, 60, 65], 37.7, 0.025, 1, 1.5, 1, 2);
     for (let i = 0; i < 24; i++) bell(note(84 + [0, 2, 4, 7, 9][i % 5] + (i % 2) * 12), 37.8 + i * 0.13, 0.025, 1.4);
     choir([53, 60, 65, 69, 72], 38.6, 0.035, 1.6);
+    // The space dog's muffled happy yips inside its helmet.
+    for (const at of [1.0, 1.3, 2.2]) tone({ at, freq: 900, to: 1200, type: 'triangle', gain: 0.02, attack: 0.01, hold: 0.05, release: 0.1, filter: 1500 });
+    // The satellite's beep-beep, and the astronaut's radio crackle.
+    for (let k = 0; k < 10; k++) tone({ at: 3.7 + k * 0.3, freq: 1000, gain: 0.012, attack: 0.005, hold: 0.1, release: 0.02, type: 'square', filter: 2500 });
+    noise({ at: 4.2, gain: 0.02, attack: 0.05, hold: 0.4, release: 0.2, type: 'bandpass', freq: 2500, q: 2 });
+    // The probe: a lonely, slow two-note signal.
+    for (let k = 0; k < 4; k++) bell(note(k % 2 ? 76 : 81), 7.6 + k * 0.8, 0.012, 1.6);
+    // The Pillars of Creation hum; the pulsar ticks; the living world chimes; the black hole groans.
+    pad([48, 55, 62], 11.2, 0.015, 1.5, 3, 1.5, 3);
+    for (let k = 0; k < 12; k++) click(13.7 + k * 0.24, 0.04, 2400);
+    [72, 76, 79, 83].forEach((n, k) => bell(note(n), 15.1 + k * 0.15, 0.015, 1.4));
+    tone({ at: 17.0, freq: 60, to: 30, type: 'sawtooth', gain: 0.06, attack: 0.4, hold: 1, release: 0.8, filter: 200 });
+    whoosh(17.2, 1.6, 2000, 100, 0.05, 1);
+    // The space telescope's mirrors shimmer as they catch the light.
+    for (let k = 0; k < 9; k++) bell(note(91 + (k % 3) * 2), 19.8 + k * 0.4, 0.008, 1);
+    // Two supernovae: a deep boom and a bright crackle each.
+    for (const at of [29.0, 30.2]) { boom(at, 0.3, 1.8); noise({ at: at + 0.1, gain: 0.05, attack: 0.01, release: 1.2, type: 'highpass', freq: 3000 }); }
+    // The rocket roars past; the saucer warbles in and its pilot chirps hello; Orion's stars chime.
+    noise({ at: 32.0, gain: 0.08, attack: 0.3, hold: 0.8, release: 0.6, type: 'lowpass', freq: 600 });
+    tone({ at: 34.8, freq: 700, type: 'sine', gain: 0.03, attack: 0.2, hold: 3, release: 0.4, vibrato: 60, rate: 7 });
+    for (const at of [36.1, 36.25]) tone({ at, freq: 1500, to: 2100, gain: 0.025, attack: 0.01, hold: 0.06, release: 0.06 });
+    for (let k = 0; k < 7; k++) bell(note(84 + [0, 3, 7, 10, 12, 15, 19][k]), 34.6 + k * 0.22, 0.012, 1.6);
+    // The stargazer's dog snores softly.
+    for (let k = 0; k < 3; k++) noise({ at: 38.0 + k * 1.6, gain: 0.015, attack: 0.5, hold: 0.2, release: 0.6, type: 'lowpass', freq: 300 });
   },
   // Mythic: the storm (thunder with every strike, driving rain), heaven opens (choir and bells),
   // a rising note for every tier spiralling in, ascension on the horns, fireworks, the grand
@@ -837,6 +1294,36 @@ const SOUNDS = {
     bell(note(96), 31.5, 0.08, 2.5); bell(note(103), 31.52, 0.05, 2.5);
     boom(31.5, 0.4, 1.2);
     choir([48, 55, 60, 64, 67, 72], 31.6, 0.045, 1.1);
+    // The chariot thunders across the sky: galloping hooves on cloud and a bright fanfare.
+    for (let i = 0; i < 32; i++) noise({ at: 16.8 + i * 0.13, gain: 0.03, attack: 0.005, release: 0.08, type: 'lowpass', freq: 500 });
+    [67, 72, 76, 79, 84].forEach((n, i) => brass(n, 17 + i * 0.12, 0.4, 0.04));
+    // The storm god's face: a deep rumbling growl, then the gale he blows.
+    tone({ at: 0.8, freq: 55, to: 45, type: 'sawtooth', gain: 0.05, attack: 1, hold: 2, release: 1, filter: 220 });
+    whoosh(4.4, 1.3, 400, 2400, 0.09, 2);
+    // Olympus rises with a low brass call.
+    [55, 62, 67].forEach(n => brass(n, 5.9, 2.4, 0.04));
+    // Hippocamps splash through the clouds.
+    for (let i = 0; i < 4; i++) { whoosh(6.6 + i * 0.7, 0.6, 600, 2000, 0.04, 1); noise({ at: 7.2 + i * 0.7, gain: 0.04, attack: 0.01, release: 0.3, type: 'bandpass', freq: 1200, q: 1 }); }
+    // The zodiac beasts: a starry arpeggio for each, the lion with a soft roar.
+    for (let i = 0; i < 5; i++) [0, 4, 7, 12].forEach((n, k) => bell(note(76 + i * 2 + n), 10.9 + i * 1.0 + k * 0.08, 0.014, 1.2));
+    tone({ at: 11.2, freq: 110, to: 70, type: 'sawtooth', gain: 0.04, attack: 0.1, hold: 0.5, release: 0.4, filter: 600, vibrato: 18, rate: 20 });
+    // The muses sing the card upward: three voices and a lyre.
+    choir([72, 76, 79], 16.8, 0.025, 3.6);
+    for (let k = 0; k < 8; k++) pluck([72, 76, 79, 84][k % 4], 17.0 + k * 0.45, 0.03, 1);
+    // The griffin's screech and wingbeats.
+    tone({ at: 18.2, freq: 1800, to: 1100, type: 'sawtooth', gain: 0.03, attack: 0.02, hold: 0.25, release: 0.3, filter: 3000 });
+    for (let k = 0; k < 8; k++) whoosh(17.5 + k * 0.35, 0.3, 300, 900, 0.03, 1);
+    // The Olympians rise in turn, a horn for each, as they hail the card.
+    for (let i = 0; i < 6; i++) brass(60 + [0, 4, 7, 12, 16, 19][i], 22.5 + i * 0.26, 1.2, 0.025);
+    bell(note(84), 24.2, 0.03, 2.4);
+    // The Fates' wheel whirs and the shears snip, three times, without cutting.
+    noise({ at: 26.9, gain: 0.02, attack: 0.3, hold: 1.4, release: 0.5, type: 'bandpass', freq: 600, q: 6 });
+    for (let k = 0; k < 3; k++) click(28.6 + k * 0.5, 0.05, 4000);
+    // Pegasus lands with soft hooves; the owl flutters in and hoots; the laurel chimes.
+    for (let k = 0; k < 4; k++) click(29.2 + k * 0.12, 0.05, 500);
+    for (let k = 0; k < 6; k++) whoosh(29.8 + k * 0.2, 0.15, 500, 1200, 0.02, 1);
+    for (const at of [31.4, 31.9]) tone({ at, freq: 420, to: 380, type: 'triangle', gain: 0.04, attack: 0.05, hold: 0.2, release: 0.2 });
+    [84, 88, 91, 96].forEach((n, i) => bell(note(n), 32.1 + i * 0.12, 0.03, 2));
   },
 
   // ----- Bad tiers, worst last -----
@@ -860,6 +1347,9 @@ const SOUNDS = {
     [67, 71, 74].forEach((n, i) => pluck(n, 0.1 + i * 0.12, 0.05, 0.5));
     tone({ at: 1.1, freq: note(74), to: note(62), type: 'triangle', gain: 0.05, attack: 0.05, hold: 0.3, release: 0.8 });
     for (let i = 0; i < 6; i++) pluck(88 - i * 2, 1.3 + i * 0.23, 0.015, 0.25);
+    // A single sad drip from the can, then a bee's buzz passing by and fading off.
+    tone({ at: 0.85, freq: note(91), to: note(84), gain: 0.04, attack: 0.002, release: 0.12, type: 'triangle' });
+    tone({ at: 1.3, freq: 220, to: 240, gain: 0.012, attack: 0.2, hold: 0.9, release: 0.5, type: 'sawtooth', filter: 900, vibrato: 12, rate: 20 });
   },
   // Flat: a squeaky leak and a long "PFFFFFT" as the balloon zooms round (its pitch falling as it
   // shrinks), a limp flop as it lands, the number hissing flat, and a deflating slide.
@@ -869,6 +1359,11 @@ const SOUNDS = {
     noise({ at: 1.9, gain: 0.12, attack: 0.002, release: 0.1, type: 'lowpass', freq: 500 });
     noise({ at: 1.1, gain: 0.07, attack: 0.05, hold: 1.2, release: 0.6, type: 'highpass', freq: 4000, to: 1500 });
     tone({ at: 2.0, freq: 300, to: 90, type: 'sawtooth', gain: 0.05, attack: 0.05, hold: 0.8, release: 0.5, filter: 800, vibrato: 10, rate: 14 });
+    // The candle goes out with a tiny "fff"; the hat slips off with a papery swish; the blower
+    // wheezes a sad, sagging toot.
+    noise({ at: 0.9, gain: 0.03, attack: 0.01, release: 0.25, type: 'highpass', freq: 3000 });
+    noise({ at: 2.0, gain: 0.025, attack: 0.05, release: 0.4, type: 'bandpass', freq: 2200, q: 1 });
+    tone({ at: 2.5, freq: 440, to: 300, gain: 0.03, attack: 0.05, hold: 0.4, release: 0.3, type: 'square', filter: 1200, vibrato: 20, rate: 9 });
   },
   // Dud: a rocket whistles up... sputters... a long "pffft", a falling whistle, a wooden BONK on
   // the card, a sad trombone, a tap as the stick hits the floor, and its last few fizzles.
@@ -885,12 +1380,21 @@ const SOUNDS = {
     tone({ at: 3.1, freq: note(52), to: note(50), type: 'sawtooth', gain: 0.05, attack: 0.03, hold: 0.45, release: 0.25, filter: 900, vibrato: 6 });
     click(2.55, 0.1, 900);
     [2.6, 2.85, 3.1, 3.35].forEach((at, i) => { for (let k = 0; k < 4 - i; k++) click(at + k * 0.04, 0.05 / (i + 1), 4500); });
+    // The crowd's hopeful "ooh" sags into a groaning "aww"; the second rocket topples with a "fft".
+    tone({ at: 0.6, freq: note(55), to: note(60), gain: 0.02, attack: 0.3, hold: 0.3, release: 0.2, type: 'sawtooth', filter: 700 });
+    tone({ at: 1.2, freq: note(60), to: note(50), gain: 0.03, attack: 0.1, hold: 0.5, release: 0.4, type: 'sawtooth', filter: 600, vibrato: 4, rate: 5 });
+    noise({ at: 3.0, gain: 0.04, attack: 0.01, release: 0.2, type: 'highpass', freq: 2500 });
+    noise({ at: 3.5, gain: 0.05, attack: 0.002, release: 0.08, type: 'lowpass', freq: 500 });
   },
   // Bleak: a cold winter wind, chattering teeth and frozen chimes.
   Bleak() {
     noise({ gain: 0.08, attack: 0.6, hold: 2.4, release: 1, type: 'bandpass', freq: 900, to: 1800, q: 6 });
     for (let i = 0; i < 16; i++) click(0.2 + i * 0.07, 0.04, 2500);
     [76, 75, 71].forEach((n, i) => bell(note(n + 12), 0.8 + i * 0.6, 0.025, 1.6));
+    // Icicles tinkle as they grow; icy gusts howl; the carrot nose drops with a soft thud in the snow.
+    for (let i = 0; i < 10; i++) bell(note(96 + (i % 4) * 2), 0.4 + i * 0.12, 0.008, 0.4);
+    for (const at of [1.2, 2.6]) noise({ at, gain: 0.04, attack: 0.2, hold: 0.3, release: 0.4, type: 'bandpass', freq: 900, to: 1600, q: 3 });
+    noise({ at: 2.9, gain: 0.04, attack: 0.005, release: 0.1, type: 'lowpass', freq: 300 });
   },
   // Dismal: pouring rain and distant thunder.
   Dismal() {
@@ -899,6 +1403,14 @@ const SOUNDS = {
     thunder(2.4, 0.18);
     thunder(3.8, 0.24);
     pad([43, 46, 50], 0.4, 0.025, 1, 3, 1, 1);
+    // A gust as the umbrella flips (with a pop), the boat's last gurgle, the sparrow's damp cheeps.
+    whoosh(1.8, 1.2, 300, 1400, 0.05, 1); pop(1.9, 0.12);
+    for (let i = 0; i < 3; i++) tone({ at: 2.9 + i * 0.12, freq: 300 + i * 60, to: 160, gain: 0.02, attack: 0.01, release: 0.1 });
+    for (let i = 0; i < 4; i++) tone({ at: 1.6 + i * 0.9, freq: note(88), to: note(84), gain: 0.012, attack: 0.005, release: 0.1, type: 'triangle' });
+    // Plink, plink, plonk: the drips into the bucket, deeper as it fills.
+    for (let i = 0; i < 10; i++) tone({ at: 0.75 + i * 0.42, freq: note(96 - i), to: note(90 - i), gain: 0.02, attack: 0.002, release: 0.1 });
+    // The wet cat under its newspaper gives one sour, soggy mew.
+    tone({ at: 1.6, freq: 620, to: 480, gain: 0.035, attack: 0.04, hold: 0.25, release: 0.25, type: 'triangle', vibrato: 12, rate: 7 });
   },
   // Grim: a deep drone, two scythe swishes, sand running out, and a cold low bell.
   Grim() {
@@ -906,6 +1418,11 @@ const SOUNDS = {
     for (const at of [0.35, 2.85]) whoosh(at, 0.9, 400, 3000, 0.14, 3);
     noise({ at: 0.5, gain: 0.025, attack: 0.5, hold: 4, release: 0.6, type: 'highpass', freq: 6000 });
     bell(note(38), 3.5, 0.2, 3.5);
+    // Tombstones grind up out of the earth; each candle snuffs out with a tiny hiss.
+    for (let i = 0; i < 4; i++) noise({ at: 0.6 + i * 0.35, gain: 0.05, attack: 0.05, hold: 0.2, release: 0.3, type: 'lowpass', freq: 220 });
+    for (let i = 0; i < 6; i++) noise({ at: 1.4 + i * 0.45, gain: 0.02, attack: 0.005, release: 0.3, type: 'highpass', freq: 3500 });
+    // Clods of earth patter off the fresh grave.
+    for (let i = 0; i < 5; i++) noise({ at: 0.9 + i * 0.09, gain: 0.04, attack: 0.005, release: 0.1, type: 'lowpass', freq: 400 });
   },
   // Doomed: a racing heartbeat, cracking stone, and a funeral bell tolling twice.
   Doomed() {
@@ -918,6 +1435,17 @@ const SOUNDS = {
     bell(note(43), 3.4, 0.3, 3.5);
     bell(note(43), 5, 0.26, 3.5);
     boom(3.4, 0.3, 1);
+    // Ravens caw round the bell; the procession's muffled drum beats slowly underneath.
+    for (let i = 0; i < 5; i++) tone({ at: 4.0 + i * 0.7, freq: 700, to: 420, gain: 0.025, attack: 0.01, hold: 0.08, release: 0.12, type: 'sawtooth', filter: 1400 });
+    for (let i = 0; i < 10; i++) noise({ at: 4.3 + i * 0.85, gain: 0.07, attack: 0.005, release: 0.4, type: 'lowpass', freq: 140 });
+    // The hand of doom descends on a falling, grinding drone; the bats' wings rattle away.
+    tone({ at: 3.6, freq: 90, to: 45, gain: 0.05, attack: 0.4, hold: 1, release: 1, type: 'sawtooth', filter: 400 });
+    for (let i = 0; i < 16; i++) noise({ at: 3.9 + i * 0.06, gain: 0.02, attack: 0.005, release: 0.05, type: 'bandpass', freq: 800, q: 2 });
+    // The doom clock's hands grind round, then it strikes midnight: twelve low strokes.
+    noise({ at: 2.6, gain: 0.03, attack: 0.2, hold: 0.8, release: 0.3, type: 'bandpass', freq: 300, q: 4 });
+    for (let k = 0; k < 12; k++) bell(note(36), 3.7 + k * 0.16, 0.06, 1.2);
+    // A vulture's dry hiss as it settles on the weathervane.
+    noise({ at: 5.6, gain: 0.03, attack: 0.05, hold: 0.3, release: 0.3, type: 'highpass', freq: 2500 });
   },
   // Haunted: a cold draught, creaks, and a ghost's wail as it flies past.
   Haunted() {
@@ -926,6 +1454,12 @@ const SOUNDS = {
     [79, 78, 74, 73].forEach((n, i) => bell(note(n + 12), 0.8 + i * 0.45, 0.02, 1.4));
     tone({ at: 3.5, freq: 520, to: 880, gain: 0.08, attack: 0.4, hold: 0.4, release: 0.6, vibrato: 18 });
     tone({ at: 4.6, freq: 880, to: 430, gain: 0.08, attack: 0.1, hold: 0.5, release: 1.2, vibrato: 18 });
+    // The rocking chair creaks back and forth; a squeak of a finger on misted glass.
+    for (let i = 0; i < 8; i++) tone({ at: 1.2 + i * 0.8, freq: 180 + (i % 2) * 40, to: 140, gain: 0.015, attack: 0.05, release: 0.25, type: 'sawtooth', filter: 600 });
+    tone({ at: 3.2, freq: 1800, to: 2400, gain: 0.01, attack: 0.05, hold: 1.4, release: 0.2, vibrato: 60, rate: 7 });
+    // A cold breath fogs the card and a hand presses against it from the other side.
+    noise({ at: 4.2, gain: 0.04, attack: 0.4, hold: 0.6, release: 0.8, type: 'bandpass', freq: 900, q: 1 });
+    tone({ at: 4.4, freq: note(66), gain: 0.02, attack: 0.3, hold: 0.8, release: 0.8, type: 'sine', vibrato: 20, rate: 3 });
   },
   // Cursed: a sour drone and a hiss as the hex takes hold, candles lighting one by one,
   // whispers, then every flame blown out at once.
@@ -937,6 +1471,16 @@ const SOUNDS = {
     for (const at of [3.8, 5.1, 6.4]) noise({ at, gain: 0.08, attack: 0.2, hold: 0.8, release: 0.5, type: 'bandpass', freq: 3200, to: 1600, q: 9 });
     whoosh(7.6, 0.4, 2000, 400, 0.18, 1);
     boom(7.7, 0.2, 0.8);
+    // Each pin goes in with a sharp prick and a cry from nowhere; the amulet hums.
+    for (const at of [1.2, 1.8, 2.4]) { click(at, 0.08, 4000); tone({ at: at + 0.02, freq: note(76), to: note(70), gain: 0.02, attack: 0.01, release: 0.2, type: 'triangle' }); }
+    tone({ at: 0.5, freq: 110, gain: 0.015, attack: 1, hold: 4, release: 2, vibrato: 4, rate: 1.1 });
+    // Each pair of eyes opens with a wet little click; a low growl underneath.
+    for (let i = 0; i < 7; i++) click(0.8 + i * 0.5, 0.03, 600);
+    tone({ at: 2.5, freq: 60, gain: 0.03, attack: 0.5, hold: 1.5, release: 0.8, type: 'sawtooth', filter: 200, vibrato: 8, rate: 12 });
+    // The crystal ball hums, the skull swims up in it with a rising, sickly chord, and sparks crackle.
+    pad([49, 52, 55], 1.8, 0.03, 1, 2, 1, 6);
+    tone({ at: 3.2, freq: note(43), to: note(55), gain: 0.04, attack: 0.4, hold: 0.6, release: 0.6, type: 'sawtooth', filter: 900 });
+    for (const at of [3.4, 4.6]) for (let i = 0; i < 6; i++) click(at + i * 0.04 + Math.random() * 0.03, 0.05, 3200);
   },
   // Abyssal: a dark underwater drone, bubbles and sonar pings, then a vast groan as the eye opens.
   Abyssal() {
@@ -949,6 +1493,15 @@ const SOUNDS = {
     }
     tone({ at: 5.6, freq: 70, to: 38, type: 'sawtooth', gain: 0.2, attack: 0.8, hold: 1.4, release: 1.5, filter: 300, vibrato: 3 });
     bell(note(33), 4, 0.15, 4);
+    // The wreck groans; the tentacles surge up with a deep watery whoosh.
+    tone({ at: 1.4, freq: 70, to: 55, gain: 0.04, attack: 0.5, hold: 1.2, release: 1, type: 'sawtooth', filter: 300 });
+    whoosh(5.6, 1.6, 120, 500, 0.08, 1);
+    // The bone fish rattle faintly as they pass.
+    for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) click(2.2 + i * 0.6 + k * 0.05, 0.015, 2600);
+    // The anglerfish's lure pings in the dark; its jaws snap shut with a muffled crunch and bubbles.
+    for (let i = 0; i < 4; i++) bell(note(84), 2.7 + i * 0.5, 0.02, 0.8);
+    noise({ at: 4.9, gain: 0.12, attack: 0.005, release: 0.25, type: 'lowpass', freq: 300 });
+    for (let i = 0; i < 8; i++) pop(4.95 + i * 0.07, 0.03);
   },
   // Forsaken: a cold wind over the empty road, a street lamp's buzz that cuts in and out, crows
   // cawing as they pass, a distant door slam and wings flapping off, a lone bell, footsteps
@@ -970,6 +1523,11 @@ const SOUNDS = {
     for (let k = 0; k < 14; k++) noise({ at: 5.6 + k * 0.26, gain: 0.05 * (1 - k / 15), attack: 0.005, release: 0.08, type: 'lowpass', freq: 500 });
     noise({ at: 7.0, gain: 0.06, attack: 0.002, release: 0.1, type: 'bandpass', freq: 3000, q: 4 });
     bell(note(96), 7.05, 0.02, 0.5);
+    // Wind hisses with each tumbleweed; the sign creaks on its hook.
+    for (const at of [1.0, 3.4, 5.8]) noise({ at, gain: 0.04, attack: 0.4, hold: 1, release: 0.8, type: 'bandpass', freq: 700, q: 2 });
+    for (let i = 0; i < 6; i++) tone({ at: 1.2 + i * 1.2, freq: 320, to: 240, gain: 0.015, attack: 0.1, release: 0.3, type: 'sawtooth', filter: 900 });
+    // The empty swing creaks to and fro on its rope.
+    for (let i = 0; i < 6; i++) tone({ at: 1 + i * 1.2, freq: 900, to: 700, gain: 0.015, attack: 0.1, hold: 0.15, release: 0.2, type: 'sawtooth', filter: 1600 });
   },
   // Shattered: a tense tremble, the crack of glass, a second crack, the whole screen shattering
   // and shards tinkling down, a hollow broken chord, glints off the big shards, the card's own
@@ -990,6 +1548,23 @@ const SOUNDS = {
     for (const at of [9.2, 9.32, 9.4]) { click(at, 0.08, 2200); bell(note(pick([93, 96, 98])), at, 0.02, 0.3); }
     tone({ at: 8.6, freq: note(62), to: note(55), gain: 0.03, attack: 0.3, hold: 0.5, release: 1.2 });
     for (let i = 0; i < 10; i++) bell(note(pick([98, 100, 103, 105])), 9.8 + Math.random() * 1, 0.015, 0.35);
+    // The teacup smashes; the stained glass bursts in a shower of tinkling; the watch ticks, then
+    // its glass cracks and the ticking stops.
+    noise({ at: 2.0, gain: 0.1, attack: 0.002, release: 0.3, type: 'highpass', freq: 2500 });
+    for (let i = 0; i < 8; i++) bell(note(96 + (i * 5) % 12), 2.02 + i * 0.04, 0.02, 0.3);
+    noise({ at: 3.2, gain: 0.14, attack: 0.002, release: 0.6, type: 'highpass', freq: 1800 });
+    for (let i = 0; i < 16; i++) bell(note(90 + (i * 7) % 14), 3.25 + i * 0.05 + Math.random() * 0.04, 0.015, 0.4);
+    for (let i = 0; i < 12; i++) click(4.6 + i * 0.25, 0.04, 3200);
+    noise({ at: 7.0, gain: 0.08, attack: 0.002, release: 0.15, type: 'highpass', freq: 3000 });
+    // The chandelier's drops tinkle as it sways, then it plunges and explodes on the floor.
+    for (let i = 0; i < 10; i++) bell(note(88 + (i * 5) % 7), 0.6 + i * 0.35, 0.015, 0.6);
+    whoosh(4.6, 0.7, 2000, 300, 0.08, 2);
+    noise({ at: 5.3, gain: 0.2, attack: 0.002, release: 0.9, type: 'highpass', freq: 2500 });
+    for (let i = 0; i < 14; i++) bell(note(90 + (i * 7) % 12), 5.32 + Math.random() * 0.4, 0.03, 0.4);
+    // The mirror cracks, the plates topple one by one, and the vase smashes.
+    noise({ at: 2.6, gain: 0.08, attack: 0.002, release: 0.3, type: 'highpass', freq: 4000 });
+    for (let k = 0; k < 7; k++) noise({ at: 6.2 + k * 0.14, gain: 0.07, attack: 0.002, release: 0.2, type: 'bandpass', freq: 3000, q: 2 });
+    noise({ at: 7.5, gain: 0.1, attack: 0.002, release: 0.4, type: 'highpass', freq: 3000 });
   },
   // Wretched: a low swamp drone, bubbles glooping up, water sloshing as it rises, frogs croaking,
   // the flies' whine, a deep glub as the alligator surfaces, wet mud splats, and a sagging chord.
@@ -1010,6 +1585,13 @@ const SOUNDS = {
     }
     tone({ at: 7.4, freq: note(48), to: note(43), type: 'sawtooth', gain: 0.04, attack: 0.3, hold: 0.8, release: 1.4, filter: 500 });
     pad([41, 44, 48], 7.4, 0.03, 1, 3, 2, 1);
+    // The boat gurgles as it sinks; the toads croak back and forth.
+    for (let i = 0; i < 8; i++) tone({ at: 3 + i * 0.7, freq: 200 + Math.random() * 80, to: 120, gain: 0.015, attack: 0.01, release: 0.12 });
+    for (let i = 0; i < 10; i++) tone({ at: 5.2 + i * 0.6, freq: i % 2 ? 140 : 110, to: 90, gain: 0.04, attack: 0.02, hold: 0.08, release: 0.1, type: 'square', filter: 500 });
+    // A muddy hand bursts up out of the bog with a sucking squelch, and sinks back.
+    noise({ at: 5.2, gain: 0.08, attack: 0.05, hold: 0.2, release: 0.4, type: 'lowpass', freq: 250 });
+    tone({ at: 5.25, freq: 180, to: 90, gain: 0.05, attack: 0.02, release: 0.3, type: 'sine' });
+    noise({ at: 8.4, gain: 0.06, attack: 0.1, hold: 0.3, release: 0.5, type: 'lowpass', freq: 200 });
   },
   // Plagued: a sick drone, coughing, the roar of each locust wave (louder each time), wet pops
   // as the boils burst, a brush slapping on the red X, and the tape stretched tight.
@@ -1033,6 +1615,14 @@ const SOUNDS = {
     for (const at of [11.4, 11.9]) noise({ at, gain: 0.1, attack: 0.02, hold: 0.25, release: 0.15, type: 'bandpass', freq: 1200, to: 600, q: 1.5 });
     for (const at of [12.5, 12.85]) { noise({ at, gain: 0.08, attack: 0.01, hold: 0.25, release: 0.05, type: 'highpass', freq: 2000 }); click(at + 0.4, 0.1, 1800); }
     tone({ at: 13, freq: note(46), to: note(41), type: 'sawtooth', gain: 0.035, attack: 0.3, hold: 0.6, release: 1.2, filter: 600 });
+    // Waves of squeaking, scrabbling rats.
+    for (let w = 0; w < 3; w++) for (let i = 0; i < 8; i++) { tone({ at: 1.6 + w * 2.6 + i * 0.12, freq: 3600 + Math.random() * 1200, to: 4800, gain: 0.006, attack: 0.005, release: 0.05 }); click(1.6 + w * 2.6 + i * 0.1, 0.02, 2000); }
+    // Cockroaches skitter; the dead-cart creaks past, its driver's hand bell clanging.
+    for (let i = 0; i < 30; i++) click(3.2 + i * 0.1 + Math.random() * 0.05, 0.02, 4500);
+    for (let i = 0; i < 12; i++) bell(note(76), 6.8 + i * 0.6, 0.04, 0.5);
+    for (let i = 0; i < 8; i++) tone({ at: 5.6 + i * 1.1, freq: 260, to: 200, gain: 0.02, attack: 0.1, hold: 0.2, release: 0.2, type: 'sawtooth', filter: 700 });
+    // The quarantine flag thuds into the ground.
+    boom(7.8, 0.12, 0.4);
   },
   // Damned: the ground splits with a deep rumble, hellfire roars, two chains slam with an iron
   // clang, and a funeral bell tolls over a low choir.
@@ -1048,6 +1638,21 @@ const SOUNDS = {
     }
     choir([36, 43, 48, 51], 9.2, 0.04, 4);
     for (const at of [9.6, 12]) bell(note(38), at, 0.2, 4.5);
+    // The claw bursts up with a roar; geysers spout with a hissing rush; the contract scratches
+    // its signature and goes up in flames.
+    tone({ at: 3.2, freq: 80, to: 50, gain: 0.08, attack: 0.05, hold: 0.6, release: 0.8, type: 'sawtooth', filter: 500, vibrato: 10, rate: 20 });
+    for (const at of [4.2, 5.4, 7.8, 11.0]) noise({ at, gain: 0.08, attack: 0.05, hold: 0.4, release: 0.5, type: 'bandpass', freq: 600, to: 1400, q: 1 });
+    for (let i = 0; i < 10; i++) noise({ at: 10.4 + i * 0.1, gain: 0.02, attack: 0.005, release: 0.06, type: 'highpass', freq: 4000 });
+    noise({ at: 12.0, gain: 0.08, attack: 0.1, hold: 0.6, release: 0.6, type: 'lowpass', freq: 1200 });
+    // The gates of the underworld grind open on a roaring furnace; imps cackle; Cerberus snarls.
+    noise({ at: 2.2, gain: 0.1, attack: 0.4, hold: 1.2, release: 0.6, type: 'lowpass', freq: 180 });
+    tone({ at: 2.2, freq: 55, to: 40, gain: 0.12, attack: 0.5, hold: 1.4, release: 1, type: 'sawtooth', filter: 300 });
+    noise({ at: 2.8, gain: 0.05, attack: 0.6, hold: 9, release: 1.5, type: 'bandpass', freq: 500, q: 0.6 });
+    for (let i = 0; i < 10; i++) tone({ at: 3.1 + i * 0.22 + Math.random() * 0.1, freq: 900 + Math.random() * 400, to: 1400, gain: 0.02, attack: 0.01, hold: 0.05, release: 0.08, type: 'square', filter: 2400 });
+    for (let h = 0; h < 3; h++) tone({ at: 7 + h * 0.1, freq: 90 + h * 20, to: 70, gain: 0.07, attack: 0.05, hold: 0.8, release: 0.4, type: 'sawtooth', filter: 500, vibrato: 30, rate: 18 });
+    // Lost souls wail as they are drawn in; the gate slams shut at the end.
+    for (let i = 0; i < 8; i++) tone({ at: 3.6 + i * 0.6, freq: note(70), to: note(58), gain: 0.012, attack: 0.3, hold: 0.6, release: 0.6, type: 'sine', vibrato: 15, rate: 5 });
+    boom(14.1, 0.35, 1.2);
   },
   // Blighted: a dry, creeping hiss as the rot spreads, a sick drone, spores puffing, a slow
   // wither of falling notes, and dead leaves rattling.
@@ -1059,6 +1664,18 @@ const SOUNDS = {
     [64, 63, 60, 58, 55, 51, 48].forEach((n, i) => tone({ at: 10.4 + i * 0.6, freq: note(n), to: note(n - 1), gain: 0.035, attack: 0.1, hold: 0.3, release: 0.8 }));
     for (let i = 0; i < 30; i++) click(10.6 + Math.random() * 5.5, 0.05, 1800 + Math.random() * 1500);
     pad([40, 43, 46], 10.4, 0.03, 1.5, 4, 2, 1);
+    // The scarecrow's pole creaks as it slumps, the crow caws, rotten apples thud into the dirt.
+    tone({ at: 5.2, freq: 160, to: 110, gain: 0.03, attack: 0.3, hold: 1, release: 0.5, type: 'sawtooth', filter: 500 });
+    tone({ at: 5.6, freq: 700, to: 420, gain: 0.03, attack: 0.01, hold: 0.1, release: 0.15, type: 'sawtooth', filter: 1400 });
+    for (let i = 0; i < 5; i++) noise({ at: 7.1 + i * 0.7, gain: 0.07, attack: 0.002, release: 0.12, type: 'lowpass', freq: 260 });
+    // The windmill and the farmhouse door creak; flies drone over the skull.
+    for (let i = 0; i < 8; i++) tone({ at: 1 + i * 1.6, freq: 520, to: 420, gain: 0.012, attack: 0.15, hold: 0.2, release: 0.3, type: 'sawtooth', filter: 1100 });
+    tone({ at: 3, freq: 210, gain: 0.008, attack: 1, hold: 12, release: 1.5, type: 'sawtooth', filter: 900, vibrato: 8, rate: 11 });
+    // The toadstools puff their spores.
+    for (let k = 0; k < 5; k++) noise({ at: 9.2 + k * 0.3, gain: 0.04, attack: 0.02, release: 0.3, type: 'bandpass', freq: 600, q: 1 });
+    // The blight mother wakes with a deep, splintering groan.
+    tone({ at: 12.6, freq: 70, to: 45, gain: 0.14, attack: 0.6, hold: 1.6, release: 1.2, type: 'sawtooth', filter: 350, vibrato: 6, rate: 4 });
+    for (let i = 0; i < 12; i++) click(12.6 + i * 0.12 + Math.random() * 0.06, 0.06, 700);
   },
   // Oblivion: a vortex rising to a roar, a rushing suck as each piece of the page goes in, the
   // number crumbling, everything sinking into total silence, and one faint tone as the world comes back.
@@ -1073,6 +1690,21 @@ const SOUNDS = {
     for (let i = 0; i < 36; i++) click((6.8 + Math.random() * 2.2) * K, 0.06, 600 + Math.random() * 1600);
     tone({ at: 7 * K, freq: 400, to: 30, type: 'sawtooth', gain: 0.07, attack: 0.3, hold: 1.5 * K, release: 1.2 * K, filter: 600 });
     tone({ at: 14.8 * K, freq: note(69), gain: 0.025, attack: 1.2 * K, hold: 0.4 * K, release: 1.4 * K });
+    // Each ordinary thing torn loose whistles away into the vortex; the eraser scrubs with a dry
+    // rasp; in the silence a match strikes for the last candle, which is blown out.
+    for (let i = 0; i < 14; i++) whoosh((2.6 + i * 0.26) * K, 1.2 * K, 1800, 150, 0.03, 2);
+    for (let i = 0; i < 8; i++) noise({ at: (8.4 + i * 0.15) * K, gain: 0.04, attack: 0.02, release: 0.1, type: 'bandpass', freq: 1800, q: 1 });
+    noise({ at: 10.6 * K, gain: 0.05, attack: 0.005, release: 0.3, type: 'highpass', freq: 3000 });
+    noise({ at: 11.8 * K, gain: 0.04, attack: 0.05, release: 0.4, type: 'bandpass', freq: 900, q: 0.8 });
+    // Each of the stars goes out with a faint high ping; the clock ticks backwards, the pages rustle away.
+    for (let i = 0; i < 12; i++) bell(note(96 - (i % 5)), (1.4 + i * 0.33) * K, 0.012, 0.6);
+    for (let i = 0; i < 14; i++) click((1.2 + i * 0.25) * K, 0.04, 1800 - i * 60);
+    noise({ at: 2 * K, gain: 0.025, attack: 0.5, hold: 1.4, release: 0.8, type: 'bandpass', freq: 3000, q: 0.8 });
+    // The paper world crumples.
+    for (let i = 0; i < 10; i++) noise({ at: (6.4 + i * 0.08) * K, gain: 0.05, attack: 0.005, release: 0.12, type: 'bandpass', freq: 2200, q: 1.5 });
+    // A far door creaks slowly shut on the last light, with a hollow thud.
+    tone({ at: 10 * K, freq: 300, to: 160, gain: 0.025, attack: 0.3, hold: 0.8, release: 0.3, type: 'sawtooth', filter: 900 });
+    boom(10.9 * K, 0.18, 1.4);
   },
 };
 
