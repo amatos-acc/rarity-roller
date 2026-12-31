@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -53,16 +54,37 @@ public class Leaderboard {
 
     /** @param rollsWithPoints for each points total, how many rolls score exactly that */
     Leaderboard(NavigableMap<Long, Long> rollsWithPoints) {
-        int distinct = rollsWithPoints.size();
+        this(Rows.of(rollsWithPoints));
+    }
+
+    /**
+     * Each points total and how many rolls score exactly it, lowest total first, in plain
+     * long arrays. Two million rows take 32 MB this way; as a TreeMap of Long objects they
+     * took about 200 MB, more than a 512 MB server can spare.
+     */
+    record Rows(long[] points, long[] rolls, int size) {
+        static Rows of(NavigableMap<Long, Long> map) {
+            long[] points = new long[map.size()], rolls = new long[map.size()];
+            int i = 0;
+            for (Map.Entry<Long, Long> e : map.entrySet()) {
+                points[i] = e.getKey();
+                rolls[i++] = e.getValue();
+            }
+            return new Rows(points, rolls, i);
+        }
+    }
+
+    private Leaderboard(Rows rows) {
+        int distinct = rows.size();
         points = new long[distinct];
         atLeast = new long[distinct];
         long running = 0;
-        int i = 0;
-        for (Map.Entry<Long, Long> e : rollsWithPoints.descendingMap().entrySet()) {
-            running += e.getValue();
-            points[i] = e.getKey();
+        // Highest total first, counting how many rolls reach each one.
+        for (int i = 0; i < distinct; i++) {
+            int from = distinct - 1 - i;
+            running += rows.rolls()[from];
+            points[i] = rows.points()[from];
             atLeast[i] = running;
-            i++;
         }
         if (running != Roll.OUTCOMES) {
             throw new IllegalStateException("The leaderboard has " + running + " rolls, expected " + Roll.OUTCOMES);
@@ -167,8 +189,10 @@ public class Leaderboard {
         return Integer.toHexString(all.hashCode());
     }
 
-    private static NavigableMap<Long, Long> load(String expectedFingerprint) {
-        NavigableMap<Long, Long> rows = new TreeMap<>();
+    private static Rows load(String expectedFingerprint) {
+        long[] points = new long[1 << 21], rolls = new long[1 << 21];   // grown if a later file needs more
+        int size = 0;
+        long previous = Long.MIN_VALUE;
         String fingerprint = null;
         try (InputStream in = Leaderboard.class.getResourceAsStream("/leaderboard.csv.gz")) {
             if (in == null) throw new IllegalStateException("leaderboard.csv.gz is missing. Run LeaderboardCalculator.");
@@ -178,8 +202,16 @@ public class Leaderboard {
             while ((line = reader.readLine()) != null) {
                 if (line.startsWith(FINGERPRINT_PREFIX)) fingerprint = line.substring(FINGERPRINT_PREFIX.length()).trim();
                 if (line.isBlank() || line.startsWith("#") || line.startsWith("points")) continue;
-                String[] parts = line.split(",");
-                rows.put(Long.parseLong(parts[0]), Long.parseLong(parts[1]));
+                int comma = line.indexOf(',');
+                long p = Long.parseLong(line, 0, comma, 10);
+                if (p <= previous) throw new IllegalStateException("leaderboard.csv.gz is not sorted at " + p);
+                previous = p;
+                if (size == points.length) {
+                    points = Arrays.copyOf(points, size * 2);
+                    rolls = Arrays.copyOf(rolls, size * 2);
+                }
+                points[size] = p;
+                rolls[size++] = Long.parseLong(line, comma + 1, line.length(), 10);
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -188,7 +220,7 @@ public class Leaderboard {
             throw new IllegalStateException("leaderboard.csv.gz is out of date (categories or points changed)."
                     + " Run LeaderboardCalculator.");
         }
-        return rows;
+        return new Rows(points, rolls, size);
     }
 
     static String fingerprintLine(String fingerprint) {
