@@ -3,7 +3,6 @@ package com.alexander.roller.account;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.LocalDate;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,7 +24,7 @@ import com.alexander.roller.roll.Roll;
 
 /**
  * Keeps saved rolls scored by today's rules. Each roll keeps the points and tier it earned,
- * so the leaderboard can sort by them. When categories, their points or the tier cutoffs
+ * so records and the Hall of Fame can sort by them. When categories, their points or the tier cutoffs
  * change, those go stale; at startup this notices (the scoring fingerprint changed) and:
  * <ol>
  *   <li>scores every different number anyone has rolled again, and</li>
@@ -45,20 +44,16 @@ public class Rescorer implements ApplicationRunner {
     private final AppSettingRepository settings;
     private final SavedRollRepository rolls;
     private final CollectedCategoryRepository collected;
-    private final FoundCategoryDayRepository days;
-    private final GameZone zone;
     private final PlayerRepository players;
 
     public Rescorer(RarityEngine rarity, Leaderboard leaderboard, AppSettingRepository settings,
                     SavedRollRepository rolls, CollectedCategoryRepository collected,
-                    FoundCategoryDayRepository days, GameZone zone, PlayerRepository players) {
+                    PlayerRepository players) {
         this.rarity = rarity;
         this.leaderboard = leaderboard;
         this.settings = settings;
         this.rolls = rolls;
         this.collected = collected;
-        this.days = days;
-        this.zone = zone;
         this.players = players;
     }
 
@@ -74,12 +69,10 @@ public class Rescorer implements ApplicationRunner {
 
     /**
      * A short summary of the scoring rules: every category with its points, every tier with
-     * its cutoff, the range, and the leaderboard's time zone (it decides which day a roll
-     * counts for). If any of them changes, so does this.
+     * its cutoff, and the range. If any of them changes, so does this.
      */
     String fingerprint() {
-        StringBuilder rules = new StringBuilder("range=").append(Roll.MAX).append('\n')
-                .append("zone=").append(zone.zone().getId()).append('\n');
+        StringBuilder rules = new StringBuilder("range=").append(Roll.MAX).append('\n');
         for (Category c : rarity.categories()) {
             rules.append(c.id()).append('=').append(rarity.odds().points(c)).append('\n');
         }
@@ -94,7 +87,7 @@ public class Rescorer implements ApplicationRunner {
         }
     }
 
-    /** Scores every saved roll again and rebuilds every collection and the categories by day. */
+    /** Scores every saved roll again and rebuilds every collection. */
     void rescore() {
         List<Long> numbers = rolls.distinctNumbers();
         for (long hundredths : numbers) {
@@ -102,12 +95,9 @@ public class Rescorer implements ApplicationRunner {
             rolls.rescore(hundredths, result.pointsHundredths(), result.tier().label());
         }
         collected.deleteAllInBatch();
-        days.deleteAllInBatch();
         for (Player player : players.findAll()) {
             Map<String, CollectedCategory> found = new LinkedHashMap<>();
-            Map<String, FoundCategoryDay> byDay = new LinkedHashMap<>();   // "2026-12-31 sevens" → row
             for (SavedRoll r : rolls.findByPlayerOrderByRolledAtAscIdAsc(player)) {
-                LocalDate day = zone.day(r.getRolledAt());
                 for (var match : rarity.evaluate(new Roll(r.getHundredths())).matches()) {
                     String id = match.category().id();
                     // The collection only holds finds since their last collection reset.
@@ -116,11 +106,9 @@ public class Rescorer implements ApplicationRunner {
                         if (c != null) c.foundAgain();
                         else found.put(id, new CollectedCategory(player, id, r.getHundredths(), r.getRolledAt()));
                     }
-                    byDay.putIfAbsent(day + " " + id, new FoundCategoryDay(player, day, id, r.getRolledAt()));
                 }
             }
             collected.saveAll(found.values());
-            days.saveAll(byDay.values());
         }
         if (!numbers.isEmpty()) log.info("Scoring rules changed: scored {} saved numbers again and rebuilt the collections.", numbers.size());
     }

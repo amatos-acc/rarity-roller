@@ -55,44 +55,6 @@ public interface SavedRollRepository extends JpaRepository<SavedRoll, Long> {
     List<SavedRoll> findByPlayerAndTierInAndRolledAtAfterOrderByRolledAtAscIdAsc(
             Player player, Collection<String> tiers, Instant after);
 
-    /** Everyone's rolls, highest score first: the start of the global leaderboard. */
-    List<SavedRoll> findAllByOrderByPointsHundredthsDescRolledAtAsc(Pageable page);
-
-    // ---------- The global leaderboard ----------
-
-    /**
-     * Everyone's best rolls since a moment, most points first (on a tie, the older roll ranks
-     * higher). "join fetch" loads each roll's player in the same query, instead of one more
-     * query per row just to show the name.
-     */
-    @Query("""
-            select r from SavedRoll r join fetch r.player
-            where r.rolledAt >= :since
-            order by r.pointsHundredths desc, r.rolledAt asc, r.id asc""")
-    List<SavedRoll> bestSince(Instant since, Pageable page);
-
-    long countByRolledAtGreaterThanEqual(Instant since);
-
-    /** One player's best roll since a moment, ordered the same way as the board. */
-    Optional<SavedRoll> findFirstByPlayerAndRolledAtGreaterThanEqualOrderByPointsHundredthsDescRolledAtAscIdAsc(
-            Player player, Instant since);
-
-    /** How many rolls since a moment rank above this one: its place on the board, minus one. */
-    @Query("""
-            select count(r) from SavedRoll r
-            where r.rolledAt >= :since
-              and (r.pointsHundredths > :points
-                   or (r.pointsHundredths = :points
-                       and (r.rolledAt < :at or (r.rolledAt = :at and r.id < :id))))""")
-    long countAbove(Instant since, long points, Instant at, long id);
-
-    /** Every roll in these tiers since a moment, oldest first, with its player (rare finds). */
-    @Query("""
-            select r from SavedRoll r join fetch r.player
-            where r.tier in :tiers and r.rolledAt >= :since
-            order by r.rolledAt asc, r.id asc""")
-    List<SavedRoll> inTiersSince(Collection<String> tiers, Instant since);
-
     /** Every different number anyone has rolled, for scoring them again. */
     @Query("select distinct r.hundredths from SavedRoll r")
     List<Long> distinctNumbers();

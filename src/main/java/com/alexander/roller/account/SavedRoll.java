@@ -14,7 +14,7 @@ import jakarta.persistence.Table;
 
 /**
  * One roll a player made: one row of the {@code saved_roll} table. The server saves it when it
- * makes the roll, so the history and the leaderboard only ever hold real rolls.
+ * makes the roll, so the history only ever holds real rolls.
  */
 @Entity
 @Table(name = "saved_roll")

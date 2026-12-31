@@ -346,31 +346,6 @@
     #history-empty { color: #9aa0a6; }
     #clear-history:disabled { opacity: .35; cursor: default; }
 
-    /* Leaderboard */
-    #view-leaderboard h2 { font-size: 1.3rem; margin: .5rem 0 1rem; }
-    .lb-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 8px; }
-    .lb-row button { font-size: .9rem; padding: .4rem 1rem; background: #1c2027; color: #9aa0a6; }
-    .lb-row button[aria-pressed="true"] { background: #2c313a; color: #e8eaed; }
-    #lb-windows button { font-size: .8rem; padding: .3rem .85rem; }
-    #lb-about { font-size: .85rem; margin: .4rem 0 1rem; }
-    #lb-list { list-style: none; padding: 0; margin: 0; }
-    #lb-list li, #lb-you li { align-items: center; padding: 8px 10px; border-radius: 10px; }
-    #lb-list li.mine { background: color-mix(in srgb, #7c5cff 14%, transparent); box-shadow: inset 3px 0 0 #7c5cff; }
-    #lb-list li.roll { cursor: pointer; }
-    #lb-list li.roll:hover { background: #1c2027; }
-    .lb-rank { flex: 0 0 2.6rem; font-weight: 800; color: #9aa0a6; font-variant-numeric: tabular-nums; text-align: left; }
-    .lb-rank.gold { color: #ffd23f; } .lb-rank.silver { color: #cfd6e0; } .lb-rank.bronze { color: #d99a5b; }
-    .lb-who { flex: 1; text-align: left; min-width: 0; }
-    .lb-who b { font-variant-numeric: tabular-nums; }
-    .lb-who .lb-name { color: #c4c7cc; font-weight: 600; }
-    .lb-score { text-align: right; white-space: nowrap; }
-    /* Your place: always shown, also when you are outside the top 100. */
-    #lb-you { margin-bottom: 14px; }
-    #lb-you .card { border: 1px solid #7c5cff; border-radius: 14px; padding: 4px 6px 6px;
-                    background: linear-gradient(160deg, color-mix(in srgb, #7c5cff 12%, #171b21), #171b21 70%); }
-    #lb-you .label { font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: #b9a8ff; text-align: left; padding: 6px 10px 0; }
-    #lb-you ul li { border-bottom: 0; }
-    #lb-you .none { color: #9aa0a6; padding: 6px 10px 8px; text-align: left; }
     #clear-history, #clear-checks { font-size: .9rem; padding: .35rem 1rem; margin-top: 1.25rem; background: none;
                                     color: #ff6b8a; border: 1px solid #5a2a35; }
     #clear-history.armed, #clear-checks.armed { background: #ff6b8a; color: #111418; border-color: #ff6b8a; }
@@ -439,7 +414,6 @@
     <button id="tab-history" aria-selected="false">History</button>
     <button id="tab-details" aria-selected="false">Details</button>
     <button id="tab-pvp" aria-selected="false">PvP</button>
-    <button id="tab-leaderboard" aria-selected="false">Leaderboard</button>
   </nav>
 
   <div id="view-roll">
@@ -539,7 +513,7 @@
       <button data-filter="missing" aria-pressed="false">Missing</button>
       <button id="fold-all">Fold all</button>
       <button id="open-all">Open all</button>
-      <button id="reset" title="Forget every category you've found and your rare numbers, and start your collection over. Your rolls stay on the leaderboard.">Reset collection</button>
+      <button id="reset" title="Forget every category you've found and your rare numbers, and start your collection over. Your rolls stay saved.">Reset collection</button>
     </div>
     <div id="tiers"></div>
     <p id="no-results" hidden>No categories match.</p>
@@ -560,7 +534,7 @@
     <h2>Last <span id="history-size"></span> rolls</h2>
     <ul id="history"></ul>
     <p id="history-empty">No rolls yet. Your rolls will show up here.</p>
-    <button id="clear-history" title="Start your history, records, Hall of Fame and lifetime totals over. Your rolls stay on the leaderboard.">Reset history and records</button>
+    <button id="clear-history" title="Start your history, records, Hall of Fame and lifetime totals over. Your rolls stay saved.">Reset history and records</button>
   </div>
 
   <div id="view-details" hidden>
@@ -578,25 +552,6 @@
       <thead><tr><th>Tier</th><th>A category's odds</th><th>Categories</th><th>Found</th></tr></thead>
       <tbody></tbody>
     </table></div>
-  </div>
-
-  <div id="view-leaderboard" hidden>
-    <!-- Everyone's rolls and collections, from the server's saved progress (RankingService.java). -->
-    <h2>Leaderboard</h2>
-    <div class="lb-row" id="lb-boards">
-      <button data-board="rolls" aria-pressed="true">🎲 Best rolls</button>
-      <button data-board="collectors" aria-pressed="false">📚 Top collectors</button>
-      <button data-board="rare" aria-pressed="false">💎 Rare finds</button>
-    </div>
-    <div class="lb-row" id="lb-windows">
-      <button data-window="all" aria-pressed="true">All time</button>
-      <button data-window="week" aria-pressed="false">This week</button>
-      <button data-window="today" aria-pressed="false">Today</button>
-    </div>
-    <p id="lb-about" class="muted"></p>
-    <div id="lb-you"></div>
-    <ol id="lb-list"></ol>
-    <p id="lb-empty" class="muted" hidden></p>
   </div>
 
   <div id="view-pvp" hidden>
@@ -747,7 +702,7 @@ account.then(me => {
   // ---------- Progress lives on the server ----------
   // Every roll is saved to your account by the server the moment it is made (solo and PvP),
   // so progress follows you to any browser and can't be faked (resetting only starts your own
-  // tabs over; the leaderboard keeps every roll). The page loads it once from
+  // tabs over; every roll stays saved). The page loads it once from
   // /api/progress (loadProgress, further down) and then keeps its copy up to date as you roll,
   // in the same shapes it used to keep in this browser. Progress from before accounts stayed
   // in each browser's localStorage; it is cleared here, along with old settings it relied on.
@@ -2166,7 +2121,7 @@ account.then(me => {
 
   // ---------- Resets ----------
   // Two clicks: the first arms the button for a few seconds, the second resets. The server
-  // only changes what your own tabs show: every roll stays saved and on the leaderboard
+  // only changes what your own tabs show: every roll stays saved
   // (ProgressService.resetHistory / resetCollection). It answers with your fresh progress.
   async function resetOnServer(what) {
     const { csrf } = await account;
@@ -2186,7 +2141,7 @@ account.then(me => {
     if (!button.classList.contains('armed')) {
       button.classList.add('armed');
       button.textContent = 'Click again to start over: ' + fmt(records.totals.rolls)
-          + ' rolls, your records and your Hall of Fame (the leaderboard keeps them)';
+          + ' rolls, your records and your Hall of Fame';
       clearTimer = setTimeout(disarmClear, 4000);
       return;
     }
@@ -2534,7 +2489,7 @@ account.then(me => {
     // The Check tab borrows the card, so a roll still spinning skips to its result first.
     if (view === 'check' && reveal) reveal.finish();
     if (view === 'roll' || view === 'check') moveCard(view);
-    for (const name of ['roll', 'check', 'collection', 'history', 'details', 'pvp', 'leaderboard']) {
+    for (const name of ['roll', 'check', 'collection', 'history', 'details', 'pvp']) {
       $('view-' + name).hidden = view !== name;
       $('tab-' + name).setAttribute('aria-selected', String(view === name));
     }
@@ -2542,7 +2497,6 @@ account.then(me => {
     if (view === 'collection') renderCollection();
     if (view === 'history') { disarmClear(); renderHistory(); }
     if (view === 'details') renderDetails();
-    if (view === 'leaderboard') loadLeaderboard();
   }
   $('tab-roll').addEventListener('click', () => show('roll'));
   $('tab-check').addEventListener('click', () => show('check'));
@@ -2550,131 +2504,7 @@ account.then(me => {
   $('tab-history').addEventListener('click', () => show('history'));
   $('tab-details').addEventListener('click', () => show('details'));
   $('tab-pvp').addEventListener('click', () => show('pvp'));
-  $('tab-leaderboard').addEventListener('click', () => show('leaderboard'));
 
-  // ---------- Leaderboard ----------
-  // Three boards, three time windows, the top 100 and "your place", from /api/leaderboard.
-  const leaderboard = { board: 'rolls', window: 'all', asked: 0 };
-  const LB_WINDOW = { all: '', week: ' since Monday', today: ' today' };
-
-  async function loadLeaderboard() {
-    const asked = ++leaderboard.asked;   // only the newest answer is shown, if clicks overtake each other
-    $('lb-about').textContent = leaderboardAbout();
-    let ranking;
-    try {
-      const response = await fetch('/api/leaderboard?board=' + leaderboard.board + '&window=' + leaderboard.window);
-      if (!response.ok) throw new Error('leaderboard');
-      ranking = await response.json();
-    } catch (e) {
-      if (asked === leaderboard.asked) $('lb-empty').textContent = "Couldn't load the leaderboard. Try again in a moment.";
-      $('lb-empty').hidden = false;
-      return;
-    }
-    if (asked !== leaderboard.asked) return;
-    renderLeaderboard(ranking);
-  }
-
-  function leaderboardAbout() {
-    const w = LB_WINDOW[leaderboard.window];
-    switch (leaderboard.board) {
-      case 'rolls': return 'The highest-scoring single rolls by anyone' + w + '. Click one to check it.';
-      case 'collectors': return leaderboard.window === 'all'
-          ? 'Who has found the most of the ' + fmt(allCategories.length) + ' categories.'
-          : 'Who found the most different categories' + w + '. Every category a roll matched counts, found before or not.';
-      default: return 'Rolls of Relic and rarer' + w + '. Every rare roll counts, the same number twice too.'
-          + ' A tie goes to the rarer best find, then to whoever got there first.';
-    }
-  }
-
-  /** One row: rank, who and what, and the score on the right. */
-  function leaderboardRow(entry, board) {
-    const li = document.createElement('li');
-    const rank = document.createElement('span');
-    rank.className = 'lb-rank' + (['', ' gold', ' silver', ' bronze'][entry.rank] || '');
-    rank.textContent = '#' + fmt(entry.rank);
-    const who = document.createElement('span');
-    who.className = 'lb-who';
-    const score = document.createElement('span');
-    score.className = 'lb-score';
-    const name = document.createElement('span');
-    name.className = 'lb-name';
-    name.textContent = entry.username + (entry.mine ? ' (you)' : '');
-    if (board === 'rolls') {
-      li.className = 'roll';
-      li.title = 'Check this number';
-      const num = document.createElement('b');
-      num.textContent = entry.display;
-      const small = document.createElement('small');
-      small.append(name, ' · ' + (entry.pvp ? 'PvP · ' : '') + when(entry.at));
-      who.append(num, small);
-      score.textContent = entry.tier;
-      score.style.color = colorOf(entry.tier);
-      const pts = document.createElement('small');
-      pts.className = 'pts';
-      pts.textContent = fmtRoll(entry.points) + ' points';
-      score.appendChild(pts);
-      li.addEventListener('click', () => { show('check'); check(entry.display); });
-    } else {
-      who.appendChild(name);
-      const count = document.createElement('b');
-      count.textContent = fmt(entry.found);
-      score.appendChild(count);
-      const small = document.createElement('small');
-      if (board === 'collectors') {
-        small.textContent = leaderboard.window === 'all' && allCategories.length
-            ? 'of ' + fmt(allCategories.length) + ' categories' : entry.found === 1 ? 'category' : 'categories';
-      } else {
-        small.textContent = (entry.found === 1 ? 'rare roll' : 'rare rolls') + ' · best ' + entry.bestTier;
-        small.style.color = colorOf(entry.bestTier);
-      }
-      score.appendChild(small);
-    }
-    li.append(rank, who, score);
-    if (entry.mine) li.classList.add('mine');
-    return li;
-  }
-
-  function renderLeaderboard(ranking) {
-    const board = ranking.board;
-    const what = board === 'rolls' ? 'rolls' : 'players';
-    // Your place, also when you are far outside the top 100.
-    const you = document.createElement('div');
-    you.className = 'card';
-    const label = document.createElement('div');
-    label.className = 'label';
-    label.textContent = 'Your place';
-    you.appendChild(label);
-    if (ranking.you) {
-      label.textContent += ' · #' + fmt(ranking.you.rank) + ' of ' + fmt(ranking.placed) + ' ' + what
-          + (board === 'rolls' ? ' (your best roll)' : '');
-      const list = document.createElement('ul');
-      list.appendChild(leaderboardRow({ ...ranking.you, mine: false }, board));
-      you.appendChild(list);
-    } else {
-      const none = document.createElement('div');
-      none.className = 'none';
-      none.textContent = board === 'rolls' ? 'No rolls' + (LB_WINDOW[ranking.window] || ' yet') + '. Roll to get on the board!'
-          : board === 'collectors' ? 'No categories' + (LB_WINDOW[ranking.window] || ' yet') + '.'
-          : 'No rare rolls' + (LB_WINDOW[ranking.window] || ' yet') + '. They start at Relic.';
-      you.appendChild(none);
-    }
-    $('lb-you').replaceChildren(you);
-    $('lb-list').replaceChildren(...ranking.entries.map(e => leaderboardRow(e, board)));
-    $('lb-empty').hidden = ranking.entries.length > 0;
-    $('lb-empty').textContent = 'Nobody is on this board yet.';
-  }
-
-  for (const [group, key] of [['lb-boards', 'board'], ['lb-windows', 'window']]) {
-    for (const button of document.querySelectorAll('#' + group + ' button')) {
-      button.addEventListener('click', () => {
-        leaderboard[key] = button.dataset[key];
-        for (const other of document.querySelectorAll('#' + group + ' button')) {
-          other.setAttribute('aria-pressed', String(other === button));
-        }
-        loadLeaderboard();
-      });
-    }
-  }
   updateTotals();
   renderRecentChecks();
 

@@ -46,8 +46,6 @@ class ProgressTest {
     @Autowired SavedRollRepository rolls;
     @Autowired CollectedCategoryRepository collected;
     @Autowired AppSettingRepository settings;
-    @Autowired FoundCategoryDayRepository days;
-    @Autowired GameZone zone;
 
     private static final String PASSWORD = "correct horse";
 
@@ -137,28 +135,13 @@ class ProgressTest {
         }
         long distinct = numbers.stream().flatMap(n -> roll(n).matches().stream().map(CategoryView::id)).distinct().count();
         assertEquals(distinct, p.collection().size());
-
-        // Today's categories, for the leaderboard: each once, however many rolls matched it.
-        long today = days.foundFrom(zone.day(Instant.now())).stream().filter(f -> f.username().equals("Tally")).count();
-        assertEquals(distinct, today);
     }
 
     @Test
-    void theLeaderboardEndpointAnswersAndRefusesUnknownBoards() throws Exception {
+    void theLeaderboardIsGone() throws Exception {
         MockHttpSession session = logIn("Ranked1");
-        mvc.perform(post("/api/roll").with(csrf()).session(session)).andExpect(status().isOk());
-        mvc.perform(get("/api/leaderboard").param("board", "rolls").param("window", "today").session(session))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.board").value("rolls"))
-                .andExpect(jsonPath("$.window").value("today"))
-                .andExpect(jsonPath("$.you.username").value("Ranked1"));
-        mvc.perform(get("/api/leaderboard").param("board", "collectors").session(session))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.you.found").isNumber());
-        mvc.perform(get("/api/leaderboard").param("board", "nope").session(session)).andExpect(status().isBadRequest());
-        mvc.perform(get("/api/leaderboard").param("window", "year").session(session)).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/leaderboard").param("board", "rolls").session(session)).andExpect(status().isNotFound());
     }
-
-    @Autowired RankingService rankings;
 
     /** Saving times are real; a short pause keeps "before" and "after" a reset apart. */
     private static void pause() throws InterruptedException {
@@ -166,7 +149,7 @@ class ProgressTest {
     }
 
     @Test
-    void resettingHistoryStartsItOverButTheLeaderboardKeepsTheRolls() throws Exception {
+    void resettingHistoryStartsItOverButKeepsTheRolls() throws Exception {
         accounts.register("Restart1", PASSWORD, PASSWORD);
         progress.record("Restart1", roll("777,777.77"), false);
         progress.record("Restart1", roll("-2,718,394.56"), false);
@@ -182,20 +165,14 @@ class ProgressTest {
         assertTrue(p.records().fame().stream().noneMatch(r -> r.display().equals("777,777.77")));
         assertTrue(p.collection().containsKey(roll("777,777.77").matches().get(0).id()), "the collection stays");
         assertTrue(p.rareNumbers().containsKey("777,777.77"), "rare numbers belong to the collection");
-
-        @SuppressWarnings("unchecked")
-        var best = (RankingService.Ranking<RankingService.RollEntry>) rankings.ranking(
-                RankingService.Board.ROLLS, RankingService.Window.ALL, "Restart1");
-        assertEquals("777,777.77", best.you().display(), "the leaderboard still has the old best roll");
+        assertEquals(3, rolls.countByPlayer(players.findByUsernameKey("restart1").orElseThrow()),
+                "every roll is still saved");
     }
 
     @Test
-    void resettingTheCollectionForgetsFindsButTheLeaderboardKeepsThem() throws Exception {
+    void resettingTheCollectionForgetsFindsButKeepsTheRolls() throws Exception {
         accounts.register("Restart2", PASSWORD, PASSWORD);
         progress.record("Restart2", roll("777,777.77"), false);
-        @SuppressWarnings("unchecked")
-        var before = (RankingService.Ranking<RankingService.PlayerEntry>) rankings.ranking(
-                RankingService.Board.COLLECTORS, RankingService.Window.ALL, "Restart2");
         pause();
         progress.resetCollection("Restart2");
 
@@ -209,11 +186,8 @@ class ProgressTest {
         Progress after = progress.progress("Restart2");
         assertEquals(roll("13.37").matches().size(), after.collection().size());
         assertEquals(1, after.collection().values().iterator().next().count(), "counts start over too");
-
-        @SuppressWarnings("unchecked")
-        var now = (RankingService.Ranking<RankingService.PlayerEntry>) rankings.ranking(
-                RankingService.Board.COLLECTORS, RankingService.Window.ALL, "Restart2");
-        assertTrue(now.you().found() >= before.you().found(), "Top collectors didn't lose anything");
+        assertEquals(2, rolls.countByPlayer(players.findByUsernameKey("restart2").orElseThrow()),
+                "every roll is still saved");
     }
 
     @Test
@@ -269,11 +243,6 @@ class ProgressTest {
         assertEquals(now.matches().size(), p.collection().size());
         assertEquals("2026-01-01", p.collection().get(now.matches().get(0).id()).date());
         assertEquals(rescorer.fingerprint(), settings.findById(Rescorer.SETTING).orElseThrow().getValue());
-        // The categories by day are rebuilt too: all on 1 January (in the leaderboard's zone).
-        long onThatDay = days.foundFrom(zone.day(Instant.parse("2026-01-01T00:00:00Z"))).stream()
-                .filter(f -> f.username().equals("Rescored") && zone.day(f.firstAt()).equals(zone.day(Instant.parse("2026-01-01T00:00:00Z"))))
-                .count();
-        assertEquals(now.matches().size(), onThatDay);
     }
 
     private static Tier tier(RollResponse r) {

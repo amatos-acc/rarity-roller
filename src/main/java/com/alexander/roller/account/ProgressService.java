@@ -2,11 +2,9 @@ package com.alexander.roller.account;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +30,7 @@ import com.alexander.roller.roll.Roll;
  * A player's progress, kept in the database: every roll they make (solo and PvP), the
  * categories they have found, and everything worked out from those: history, records, Hall of
  * Fame, rare numbers and lifetime totals. Rolls are never deleted: a reset only moves the
- * moment the player's own tabs count from, so the leaderboard keeps every roll.
+ * moment the player's own tabs count from.
  *
  * <p>{@link #progress} answers in the same shapes the page used to keep in localStorage, so the
  * page can show it exactly as before.
@@ -77,8 +75,6 @@ public class ProgressService {
     private final PlayerRepository players;
     private final SavedRollRepository rolls;
     private final CollectedCategoryRepository collected;
-    private final FoundCategoryDayRepository days;
-    private final GameZone zone;
     private final RollViews views;
     private final TransactionTemplate transaction;
     private final Clock clock;
@@ -100,19 +96,15 @@ public class ProgressService {
 
     @Autowired
     public ProgressService(PlayerRepository players, SavedRollRepository rolls, CollectedCategoryRepository collected,
-                           FoundCategoryDayRepository days, GameZone zone, RollViews views,
-                           PlatformTransactionManager transactions) {
-        this(players, rolls, collected, days, zone, views, transactions, Clock.systemUTC());
+                           RollViews views, PlatformTransactionManager transactions) {
+        this(players, rolls, collected, views, transactions, Clock.systemUTC());
     }
 
     ProgressService(PlayerRepository players, SavedRollRepository rolls, CollectedCategoryRepository collected,
-                    FoundCategoryDayRepository days, GameZone zone, RollViews views,
-                    PlatformTransactionManager transactions, Clock clock) {
+                    RollViews views, PlatformTransactionManager transactions, Clock clock) {
         this.players = players;
         this.rolls = rolls;
         this.collected = collected;
-        this.days = days;
-        this.zone = zone;
         this.views = views;
         this.transaction = new TransactionTemplate(transactions);
         this.clock = clock;
@@ -140,12 +132,6 @@ public class ProgressService {
                     CollectedCategory found = have.get(id);
                     if (found != null) found.foundAgain();
                     else collected.save(new CollectedCategory(player, id, roll.hundredths(), now));
-                }
-                // And for today's and this week's "Top collectors": which categories they found today.
-                LocalDate today = zone.day(now);
-                Set<String> todayAlready = new HashSet<>(days.alreadyFound(player, today, ids));
-                for (String id : ids) {
-                    if (todayAlready.add(id)) days.save(new FoundCategoryDay(player, today, id, now));
                 }
             });
         }
@@ -195,8 +181,7 @@ public class ProgressService {
     }
 
     // ---------- Resets ----------
-    // A reset only changes what the player's own tabs show. Every roll stays saved, so the
-    // leaderboard (which reads saved_roll and found_category_day) is never affected.
+    // A reset only changes what the player's own tabs show. Every roll stays saved.
 
     /** History, records, Hall of Fame and lifetime totals start over from now. */
     public void resetHistory(String username) {

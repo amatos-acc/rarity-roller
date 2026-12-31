@@ -1,6 +1,5 @@
 package com.alexander.roller.account;
 
-import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 
@@ -16,9 +15,6 @@ public interface CollectedCategoryRepository extends JpaRepository<CollectedCate
     @Modifying
     @Query("delete from CollectedCategory c where c.player = :player")
     int deleteByPlayer(Player player);
-
-    /** How many different categories one player found in a leaderboard window, and when the last came. */
-    record FoundCount(String username, long found, Instant reachedAt) {}
 
     /** The ones among these categories the player already has. */
     List<CollectedCategory> findByPlayerAndCategoryIdIn(Player player, Collection<String> categoryIds);

@@ -56,11 +56,11 @@ class AccountRepositoryTest {
         assertEquals(List.of(-4_000L, 123_456L), history.stream().map(SavedRoll::getHundredths).toList());
         assertEquals(2, rolls.countByPlayer(alex));
 
-        List<SavedRoll> top = rolls.findAllByOrderByPointsHundredthsDescRolledAtAsc(PageRequest.of(0, 2));
-        assertEquals("Immortal", top.get(0).getTier());
-        assertEquals("Sam", top.get(0).getPlayer().getUsername());
-        assertTrue(top.get(0).isPvp());
-        assertEquals("Rare", top.get(1).getTier());
+        SavedRoll best = rolls.findFirstByPlayerAndRolledAtAfterOrderByPointsHundredthsDescRolledAtAscIdAsc(sam, Instant.EPOCH)
+                .orElseThrow();
+        assertEquals("Immortal", best.getTier());
+        assertEquals("Sam", best.getPlayer().getUsername());
+        assertTrue(best.isPvp());
     }
 
     @Test

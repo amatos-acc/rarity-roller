@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * At most one roll per second per player. A person never notices (pressing Roll, then Skip,
- * takes about that long), but a script can't flood the leaderboard with thousands of rolls a
+ * takes about that long), but a script can't flood the database with thousands of rolls a
  * minute. PvP needs no limit: a room only takes one roll per player per round.
  */
 @Component
