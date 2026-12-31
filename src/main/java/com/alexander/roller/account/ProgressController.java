@@ -62,6 +62,20 @@ public class ProgressController {
                 .body(new TooSoon(e.getMessage(), e.waitMillis()));
     }
 
+    /** POST /api/progress/reset-history → history, records, Hall of Fame and totals start over. */
+    @PostMapping("/progress/reset-history")
+    public Progress resetHistory(Authentication auth) {
+        progress.resetHistory(auth.getName());
+        return progress.progress(auth.getName());
+    }
+
+    /** POST /api/progress/reset-collection → found categories and rare numbers start over. */
+    @PostMapping("/progress/reset-collection")
+    public Progress resetCollection(Authentication auth) {
+        progress.resetCollection(auth.getName());
+        return progress.progress(auth.getName());
+    }
+
     /** GET /api/progress → the collection, history, records, Hall of Fame, rare numbers and totals. */
     @GetMapping("/progress")
     public Progress progress(Authentication auth) {

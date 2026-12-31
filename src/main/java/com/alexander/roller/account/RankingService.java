@@ -27,9 +27,9 @@ import com.alexander.roller.roll.Roll;
  *
  * <ul>
  *   <li><b>Best rolls</b>: the highest-scoring single rolls by anyone.</li>
- *   <li><b>Top collectors</b>: different categories found in the window. For all time that
- *       is the whole collection; for this week or today, every category any of their rolls
- *       matched in it counts, found before or not.</li>
+ *   <li><b>Top collectors</b>: different categories their rolls matched in the window, each
+ *       once, found before or not. Read from found_category_day, so resetting a collection
+ *       never changes the leaderboard.</li>
  *   <li><b>Rare finds</b>: rolls of Relic and up in the window. Each roll counts, so two Relics
  *       are two finds; a tie goes to the rarer best find, then to whoever got there first.</li>
  * </ul>
@@ -60,22 +60,20 @@ public class RankingService {
     public record Ranking<T>(String board, String window, long since, long placed, List<T> entries, T you) {}
 
     private final SavedRollRepository rolls;
-    private final CollectedCategoryRepository collected;
     private final FoundCategoryDayRepository days;
     private final PlayerRepository players;
     private final ZoneId zone;
     private final Clock clock;
 
     @Autowired
-    public RankingService(SavedRollRepository rolls, CollectedCategoryRepository collected,
-                          FoundCategoryDayRepository days, PlayerRepository players, GameZone zone) {
-        this(rolls, collected, days, players, zone.zone(), Clock.systemUTC());
+    public RankingService(SavedRollRepository rolls, FoundCategoryDayRepository days, PlayerRepository players,
+                          GameZone zone) {
+        this(rolls, days, players, zone.zone(), Clock.systemUTC());
     }
 
-    RankingService(SavedRollRepository rolls, CollectedCategoryRepository collected,
-                   FoundCategoryDayRepository days, PlayerRepository players, ZoneId zone, Clock clock) {
+    RankingService(SavedRollRepository rolls, FoundCategoryDayRepository days, PlayerRepository players,
+                   ZoneId zone, Clock clock) {
         this.rolls = rolls;
-        this.collected = collected;
         this.days = days;
         this.players = players;
         this.zone = zone;
@@ -87,10 +85,14 @@ public class RankingService {
         return window == Window.ALL ? Instant.EPOCH : firstDay(window).atStartOfDay(zone).toInstant();
     }
 
-    /** The first day of a window that isn't all time: today, or this week's Monday. */
+    /** The first day of a window: today, this week's Monday, or (all time) long before any roll. */
     private LocalDate firstDay(Window window) {
         LocalDate today = LocalDate.now(clock.withZone(zone));
-        return window == Window.TODAY ? today : today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        return switch (window) {
+            case ALL -> LocalDate.EPOCH;
+            case TODAY -> today;
+            case WEEK -> today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        };
     }
 
     @Transactional(readOnly = true)
@@ -129,8 +131,7 @@ public class RankingService {
     // ---------- Top collectors ----------
 
     private Ranking<PlayerEntry> collectors(Window window, Instant since, String me) {
-        List<CollectedCategoryRepository.FoundCount> counts = new ArrayList<>(
-                window == Window.ALL ? collected.foundSince(since) : foundInWindow(window));
+        List<CollectedCategoryRepository.FoundCount> counts = new ArrayList<>(foundInWindow(window));
         // Most finds first; on a tie, whoever reached that many first.
         counts.sort(Comparator.comparingLong(CollectedCategoryRepository.FoundCount::found).reversed()
                 .thenComparing(CollectedCategoryRepository.FoundCount::reachedAt)

@@ -39,6 +39,12 @@ public class Player {
     @Column(nullable = false)
     private Instant createdAt;
 
+    /** When they last reset their history and records (null: never). Rolls before it stay saved. */
+    private Instant historyResetAt;
+
+    /** When they last reset their collection (null: never). */
+    private Instant collectionResetAt;
+
     /** JPA needs a no-argument constructor to build objects from rows; nothing else should use it. */
     protected Player() {}
 
@@ -59,4 +65,15 @@ public class Player {
     public String getUsernameKey() { return usernameKey; }
     public String getPasswordHash() { return passwordHash; }
     public Instant getCreatedAt() { return createdAt; }
+    public Instant getHistoryResetAt() { return historyResetAt; }
+    public Instant getCollectionResetAt() { return collectionResetAt; }
+
+    public void resetHistory(Instant at) { historyResetAt = at; }
+    public void resetCollection(Instant at) { collectionResetAt = at; }
+
+    /** From when their history counts: rolls after this moment. */
+    public Instant historySince() { return historyResetAt == null ? Instant.EPOCH : historyResetAt; }
+
+    /** From when their collection counts. */
+    public Instant collectionSince() { return collectionResetAt == null ? Instant.EPOCH : collectionResetAt; }
 }

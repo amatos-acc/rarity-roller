@@ -31,7 +31,8 @@ import com.alexander.roller.roll.Roll;
 /**
  * A player's progress, kept in the database: every roll they make (solo and PvP), the
  * categories they have found, and everything worked out from those: history, records, Hall of
- * Fame, rare numbers and lifetime totals. Progress is permanent; nothing here deletes it.
+ * Fame, rare numbers and lifetime totals. Rolls are never deleted: a reset only moves the
+ * moment the player's own tabs count from, so the leaderboard keeps every roll.
  *
  * <p>{@link #progress} answers in the same shapes the page used to keep in localStorage, so the
  * page can show it exactly as before.
@@ -161,16 +162,20 @@ public class ProgressService {
             Map<Long, SavedRollView> described = new LinkedHashMap<>();
             Function<SavedRoll, SavedRollView> view = r -> described.computeIfAbsent(r.getId(), id -> view(r));
 
-            List<SavedRollView> history = rolls.findByPlayerOrderByRolledAtDescIdDesc(player, PageRequest.of(0, HISTORY_SIZE))
-                    .stream().map(view).toList();
-            SavedRollView best = rolls.findFirstByPlayerOrderByPointsHundredthsDescRolledAtAscIdAsc(player).map(view).orElse(null);
-            SavedRollView worst = rolls.findFirstByPlayerOrderByPointsHundredthsAscRolledAtAscIdAsc(player).map(view).orElse(null);
-            List<SavedRollView> fame = rolls.findByPlayerAndTierInOrderByPointsHundredthsDescRolledAtAscIdAsc(
-                    player, FAME_TIERS, PageRequest.of(0, FAME_SIZE)).stream().map(view).toList();
+            // History, records, Hall of Fame and totals: rolls since their last history reset.
+            Instant since = player.historySince();
+            List<SavedRollView> history = rolls.findByPlayerAndRolledAtAfterOrderByRolledAtDescIdDesc(
+                    player, since, PageRequest.of(0, HISTORY_SIZE)).stream().map(view).toList();
+            SavedRollView best = rolls.findFirstByPlayerAndRolledAtAfterOrderByPointsHundredthsDescRolledAtAscIdAsc(player, since)
+                    .map(view).orElse(null);
+            SavedRollView worst = rolls.findFirstByPlayerAndRolledAtAfterOrderByPointsHundredthsAscRolledAtAscIdAsc(player, since)
+                    .map(view).orElse(null);
+            List<SavedRollView> fame = rolls.findByPlayerAndTierInAndRolledAtAfterOrderByPointsHundredthsDescRolledAtAscIdAsc(
+                    player, FAME_TIERS, since, PageRequest.of(0, FAME_SIZE)).stream().map(view).toList();
 
             Map<String, Long> tiers = new TreeMap<>();
-            for (var count : rolls.tierCounts(player)) tiers.put(count.tier(), count.rolls());
-            Totals totals = new Totals(rolls.countByPlayer(player), rolls.totalPoints(player), tiers);
+            for (var count : rolls.tierCounts(player, since)) tiers.put(count.tier(), count.rolls());
+            Totals totals = new Totals(rolls.countByPlayerAndRolledAtAfter(player, since), rolls.totalPoints(player, since), tiers);
 
             Map<String, Found> collection = new TreeMap<>();
             for (CollectedCategory c : collected.findByPlayer(player)) {
@@ -178,14 +183,42 @@ public class ProgressService {
                         c.getFirstAt().atZone(ZoneOffset.UTC).toLocalDate().toString()));
             }
 
-            // Each rare number once, from the first time it was rolled.
+            // Each rare number once, from the first time it was rolled since their last collection reset.
             Map<String, RareNumber> rare = new LinkedHashMap<>();
-            for (SavedRoll r : rolls.findByPlayerAndTierInOrderByRolledAtAscIdAsc(player, RARE_TIERS)) {
+            for (SavedRoll r : rolls.findByPlayerAndTierInAndRolledAtAfterOrderByRolledAtAscIdAsc(
+                    player, RARE_TIERS, player.collectionSince())) {
                 rare.putIfAbsent(new Roll(r.getHundredths()).display(),
                         new RareNumber(r.getTier(), r.getRolledAt().toEpochMilli(), r.isPvp()));
             }
             return new Progress(collection, new Records(history, best, worst, fame, totals), rare);
         });
+    }
+
+    // ---------- Resets ----------
+    // A reset only changes what the player's own tabs show. Every roll stays saved, so the
+    // leaderboard (which reads saved_roll and found_category_day) is never affected.
+
+    /** History, records, Hall of Fame and lifetime totals start over from now. */
+    public void resetHistory(String username) {
+        Player player = player(username);
+        synchronized (locks.computeIfAbsent(player.getId(), id -> new Object())) {
+            transaction.executeWithoutResult(status -> {
+                player.resetHistory(clock.instant());
+                players.save(player);
+            });
+        }
+    }
+
+    /** The collection is forgotten and rare numbers count from now. */
+    public void resetCollection(String username) {
+        Player player = player(username);
+        synchronized (locks.computeIfAbsent(player.getId(), id -> new Object())) {
+            transaction.executeWithoutResult(status -> {
+                collected.deleteByPlayer(player);
+                player.resetCollection(clock.instant());
+                players.save(player);
+            });
+        }
     }
 
     /** A saved roll as the page shows it: worked out again, so its categories are today's. */

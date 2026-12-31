@@ -42,7 +42,7 @@ class RankingTest {
 
     @BeforeEach
     void setUp() {
-        rankings = new RankingService(rolls, collected, days, players, CHICAGO, Clock.fixed(NOW, CHICAGO));
+        rankings = new RankingService(rolls, days, players, CHICAGO, Clock.fixed(NOW, CHICAGO));
         alex = players.save(new Player("Alex", "hash", LAST_MONTH));
         sam = players.save(new Player("Sam", "hash", LAST_MONTH));
         kim = players.save(new Player("Kim", "hash", LAST_MONTH));
@@ -108,11 +108,12 @@ class RankingTest {
     }
 
     @Test
-    void allTimeCollectorsRankByCollectionAndATieGoesToWhoGotThereFirst() {
-        for (String id : List.of("a", "b", "c")) collected.save(new CollectedCategory(alex, id, 1, LAST_MONTH));
-        collected.save(new CollectedCategory(alex, "d", 1, TODAY));
-        for (String id : List.of("a", "b", "c", "d")) collected.save(new CollectedCategory(sam, id, 1, MONDAY));   // 4 too, sooner
-        collected.save(new CollectedCategory(kim, "a", 1, TODAY));
+    void allTimeCollectorsCountEveryCategoryEverFoundAndATieGoesToWhoGotThereFirst() {
+        for (String id : List.of("a", "b", "c")) found(alex, id, LAST_MONTH);
+        found(alex, "a", TODAY);                                    // again: still 4 in all
+        found(alex, "d", TODAY);
+        for (String id : List.of("a", "b", "c", "d")) found(sam, id, MONDAY);   // 4 too, sooner
+        found(kim, "a", TODAY);
 
         Ranking<PlayerEntry> all = board(Board.COLLECTORS, Window.ALL, "kim");
         assertEquals(List.of("Sam", "Alex", "Kim"), all.entries().stream().map(PlayerEntry::username).toList());

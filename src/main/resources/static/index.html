@@ -128,6 +128,9 @@
     #no-results { color: #9aa0a6; }
     #filters button { font-size: .9rem; padding: .35rem 1rem; background: #1c2027; color: #9aa0a6; }
     #filters button[aria-pressed="true"] { background: #2c313a; color: #e8eaed; }
+    #filters #reset { background: none; color: #ff6b8a; border: 1px solid #5a2a35; }
+    #filters #reset:disabled { opacity: .35; cursor: default; }
+    #filters #reset.armed { background: #ff6b8a; color: #111418; border-color: #ff6b8a; }
     section.tier { text-align: left; margin-bottom: 1.75rem; }
     section.tier header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;
                           cursor: pointer; user-select: none; }
@@ -341,6 +344,7 @@
                     margin-left: 6px; vertical-align: 2px; color: #111418; background: #ffd23f; }
     #history .tag.worst { background: #9a8fb5; }
     #history-empty { color: #9aa0a6; }
+    #clear-history:disabled { opacity: .35; cursor: default; }
 
     /* Leaderboard */
     #view-leaderboard h2 { font-size: 1.3rem; margin: .5rem 0 1rem; }
@@ -367,9 +371,9 @@
     #lb-you .label { font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: #b9a8ff; text-align: left; padding: 6px 10px 0; }
     #lb-you ul li { border-bottom: 0; }
     #lb-you .none { color: #9aa0a6; padding: 6px 10px 8px; text-align: left; }
-    #clear-checks { font-size: .9rem; padding: .35rem 1rem; margin-top: 1.25rem; background: none;
+    #clear-history, #clear-checks { font-size: .9rem; padding: .35rem 1rem; margin-top: 1.25rem; background: none;
                                     color: #ff6b8a; border: 1px solid #5a2a35; }
-    #clear-checks.armed { background: #ff6b8a; color: #111418; border-color: #ff6b8a; }
+    #clear-history.armed, #clear-checks.armed { background: #ff6b8a; color: #111418; border-color: #ff6b8a; }
     #clear-checks { margin-top: .9rem; }
     @media (max-width: 480px) { #records { grid-template-columns: 1fr; } }
 
@@ -535,6 +539,7 @@
       <button data-filter="missing" aria-pressed="false">Missing</button>
       <button id="fold-all">Fold all</button>
       <button id="open-all">Open all</button>
+      <button id="reset" title="Forget every category you've found and your rare numbers, and start your collection over. Your rolls stay on the leaderboard.">Reset collection</button>
     </div>
     <div id="tiers"></div>
     <p id="no-results" hidden>No categories match.</p>
@@ -555,6 +560,7 @@
     <h2>Last <span id="history-size"></span> rolls</h2>
     <ul id="history"></ul>
     <p id="history-empty">No rolls yet. Your rolls will show up here.</p>
+    <button id="clear-history" title="Start your history, records, Hall of Fame and lifetime totals over. Your rolls stay on the leaderboard.">Reset history and records</button>
   </div>
 
   <div id="view-details" hidden>
@@ -740,7 +746,8 @@ account.then(me => {
 
   // ---------- Progress lives on the server ----------
   // Every roll is saved to your account by the server the moment it is made (solo and PvP),
-  // so progress follows you to any browser and can't be edited. The page loads it once from
+  // so progress follows you to any browser and can't be faked (resetting only starts your own
+  // tabs over; the leaderboard keeps every roll). The page loads it once from
   // /api/progress (loadProgress, further down) and then keeps its copy up to date as you roll,
   // in the same shapes it used to keep in this browser. Progress from before accounts stayed
   // in each browser's localStorage; it is cleared here, along with old settings it relied on.
@@ -2121,6 +2128,7 @@ account.then(me => {
 
     $('history-size').textContent = HISTORY_SIZE;
     $('history-empty').hidden = records.rolls.length > 0;
+    $('clear-history').disabled = totals.rolls === 0;
     $('history').replaceChildren(...records.rolls.map(saved => {
       const li = document.createElement('li');
       li.title = 'Show this roll';
@@ -2155,6 +2163,74 @@ account.then(me => {
 
   $('record-best').addEventListener('click', () => records.best && showPast(records.best));
   $('record-worst').addEventListener('click', () => records.worst && showPast(records.worst));
+
+  // ---------- Resets ----------
+  // Two clicks: the first arms the button for a few seconds, the second resets. The server
+  // only changes what your own tabs show: every roll stays saved and on the leaderboard
+  // (ProgressService.resetHistory / resetCollection). It answers with your fresh progress.
+  async function resetOnServer(what) {
+    const { csrf } = await account;
+    const response = await fetch('/api/progress/reset-' + what,
+                                 { method: 'POST', headers: { [csrf.headerName]: csrf.token } });
+    if (!response.ok) throw new Error('reset failed');
+    const progress = await response.json();
+    for (const id of Object.keys(collection)) delete collection[id];
+    Object.assign(collection, progress.collection);
+    records = progress.records;
+    rareNumbers = progress.rareNumbers;
+  }
+
+  let clearTimer = null;
+  $('clear-history').addEventListener('click', async () => {
+    const button = $('clear-history');
+    if (!button.classList.contains('armed')) {
+      button.classList.add('armed');
+      button.textContent = 'Click again to start over: ' + fmt(records.totals.rolls)
+          + ' rolls, your records and your Hall of Fame (the leaderboard keeps them)';
+      clearTimer = setTimeout(disarmClear, 4000);
+      return;
+    }
+    disarmClear();
+    try {
+      await resetOnServer('history');
+    } catch (e) {
+      button.textContent = "Couldn't reset. Try again.";
+      return;
+    }
+    updateTotals();
+    renderHistory();
+  });
+  function disarmClear() {
+    clearTimeout(clearTimer);
+    $('clear-history').classList.remove('armed');
+    $('clear-history').textContent = 'Reset history and records';
+  }
+
+  let resetTimer = null;
+  $('reset').addEventListener('click', async () => {
+    const button = $('reset');
+    if (!button.classList.contains('armed')) {
+      button.classList.add('armed');
+      const rare = Object.keys(rareNumbers).length;
+      button.textContent = 'Click again to forget all ' + Object.keys(collection).length + ' found categories'
+          + (rare ? ' and ' + rare + ' rare number' + (rare === 1 ? '' : 's') : '');
+      resetTimer = setTimeout(disarmReset, 4000);
+      return;
+    }
+    disarmReset();
+    try {
+      await resetOnServer('collection');
+    } catch (e) {
+      button.textContent = "Couldn't reset. Try again.";
+      return;
+    }
+    renderCollection();
+  });
+  function disarmReset() {
+    clearTimeout(resetTimer);
+    $('reset').classList.remove('armed');
+    $('reset').textContent = 'Reset collection';
+  }
 
   // ---------- Collection view ----------
   let allCategories = [];  // from /api/categories, most common first
@@ -2279,6 +2355,7 @@ account.then(me => {
     if (!$('view-collection').hidden) renderRareNumbers();
     if (allCategories.length === 0) return;
     const foundCount = allCategories.filter(c => collection[c.id]).length;
+    $('reset').disabled = foundCount === 0 && Object.keys(rareNumbers).length === 0;
     $('found-count').textContent = foundCount;
     $('all-count').textContent = allCategories.length;
     $('overall-bar').style.width = (100 * foundCount / allCategories.length) + '%';
@@ -2463,7 +2540,7 @@ account.then(me => {
     }
     if (view === 'check') { disarmClearChecks(); $('check-input').focus(); }
     if (view === 'collection') renderCollection();
-    if (view === 'history') renderHistory();
+    if (view === 'history') { disarmClear(); renderHistory(); }
     if (view === 'details') renderDetails();
     if (view === 'leaderboard') loadLeaderboard();
   }

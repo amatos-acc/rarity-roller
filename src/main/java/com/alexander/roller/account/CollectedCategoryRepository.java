@@ -5,21 +5,20 @@ import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface CollectedCategoryRepository extends JpaRepository<CollectedCategory, Long> {
 
     List<CollectedCategory> findByPlayer(Player player);
 
-    /** How many categories one player found for the first time since a moment, and when the last was. */
-    record FoundCount(String username, long found, Instant reachedAt) {}
+    /** Forgets a player's whole collection (Reset collection). */
+    @Modifying
+    @Query("delete from CollectedCategory c where c.player = :player")
+    int deleteByPlayer(Player player);
 
-    /** Each player's first finds since a moment (everyone with at least one). */
-    @Query("""
-            select new com.alexander.roller.account.CollectedCategoryRepository$FoundCount(
-                c.player.username, count(c), max(c.firstAt))
-            from CollectedCategory c where c.firstAt >= :since group by c.player.username""")
-    List<FoundCount> foundSince(Instant since);
+    /** How many different categories one player found in a leaderboard window, and when the last came. */
+    record FoundCount(String username, long found, Instant reachedAt) {}
 
     /** The ones among these categories the player already has. */
     List<CollectedCategory> findByPlayerAndCategoryIdIn(Player player, Collection<String> categoryIds);

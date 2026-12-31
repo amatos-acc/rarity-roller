@@ -158,6 +158,89 @@ class ProgressTest {
         mvc.perform(get("/api/leaderboard").param("window", "year").session(session)).andExpect(status().isBadRequest());
     }
 
+    @Autowired RankingService rankings;
+
+    /** Saving times are real; a short pause keeps "before" and "after" a reset apart. */
+    private static void pause() throws InterruptedException {
+        Thread.sleep(5);
+    }
+
+    @Test
+    void resettingHistoryStartsItOverButTheLeaderboardKeepsTheRolls() throws Exception {
+        accounts.register("Restart1", PASSWORD, PASSWORD);
+        progress.record("Restart1", roll("777,777.77"), false);
+        progress.record("Restart1", roll("-2,718,394.56"), false);
+        pause();
+        progress.resetHistory("Restart1");
+        pause();
+        progress.record("Restart1", roll("13.37"), false);
+
+        Progress p = progress.progress("Restart1");
+        assertEquals(1, p.records().totals().rolls());
+        assertEquals(List.of("13.37"), p.records().rolls().stream().map(SavedRollView::display).toList());
+        assertEquals("13.37", p.records().best().display());
+        assertTrue(p.records().fame().stream().noneMatch(r -> r.display().equals("777,777.77")));
+        assertTrue(p.collection().containsKey(roll("777,777.77").matches().get(0).id()), "the collection stays");
+        assertTrue(p.rareNumbers().containsKey("777,777.77"), "rare numbers belong to the collection");
+
+        @SuppressWarnings("unchecked")
+        var best = (RankingService.Ranking<RankingService.RollEntry>) rankings.ranking(
+                RankingService.Board.ROLLS, RankingService.Window.ALL, "Restart1");
+        assertEquals("777,777.77", best.you().display(), "the leaderboard still has the old best roll");
+    }
+
+    @Test
+    void resettingTheCollectionForgetsFindsButTheLeaderboardKeepsThem() throws Exception {
+        accounts.register("Restart2", PASSWORD, PASSWORD);
+        progress.record("Restart2", roll("777,777.77"), false);
+        @SuppressWarnings("unchecked")
+        var before = (RankingService.Ranking<RankingService.PlayerEntry>) rankings.ranking(
+                RankingService.Board.COLLECTORS, RankingService.Window.ALL, "Restart2");
+        pause();
+        progress.resetCollection("Restart2");
+
+        Progress empty = progress.progress("Restart2");
+        assertTrue(empty.collection().isEmpty());
+        assertTrue(empty.rareNumbers().isEmpty());
+        assertEquals(1, empty.records().totals().rolls(), "the history stays");
+
+        pause();
+        progress.record("Restart2", roll("13.37"), false);
+        Progress after = progress.progress("Restart2");
+        assertEquals(roll("13.37").matches().size(), after.collection().size());
+        assertEquals(1, after.collection().values().iterator().next().count(), "counts start over too");
+
+        @SuppressWarnings("unchecked")
+        var now = (RankingService.Ranking<RankingService.PlayerEntry>) rankings.ranking(
+                RankingService.Board.COLLECTORS, RankingService.Window.ALL, "Restart2");
+        assertTrue(now.you().found() >= before.you().found(), "Top collectors didn't lose anything");
+    }
+
+    @Test
+    void theRescorerRespectsACollectionReset() throws Exception {
+        accounts.register("Restart3", PASSWORD, PASSWORD);
+        progress.record("Restart3", roll("777,777.77"), false);
+        pause();
+        progress.resetCollection("Restart3");
+        pause();
+        progress.record("Restart3", roll("13.37"), false);
+        settings.save(new AppSetting(Rescorer.SETTING, "old rules"));
+        rescorer.run(null);
+        assertEquals(roll("13.37").matches().size(), progress.progress("Restart3").collection().size(),
+                "rebuilt from the rolls after the reset only");
+    }
+
+    @Test
+    void theResetEndpointsNeedTheCsrfToken() throws Exception {
+        MockHttpSession session = logIn("Restart4");
+        mvc.perform(post("/api/roll").with(csrf()).session(session)).andExpect(status().isOk());
+        mvc.perform(post("/api/progress/reset-history").session(session)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/progress/reset-history").with(csrf()).session(session))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.records.totals.rolls").value(0));
+        mvc.perform(post("/api/progress/reset-collection").with(csrf()).session(session))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.collection").isEmpty());
+    }
+
     @Test
     void aNewPlayerHasEmptyProgress() {
         accounts.register("Fresh", PASSWORD, PASSWORD);

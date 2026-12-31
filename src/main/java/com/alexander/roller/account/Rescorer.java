@@ -110,9 +110,12 @@ public class Rescorer implements ApplicationRunner {
                 LocalDate day = zone.day(r.getRolledAt());
                 for (var match : rarity.evaluate(new Roll(r.getHundredths())).matches()) {
                     String id = match.category().id();
-                    CollectedCategory c = found.get(id);
-                    if (c != null) c.foundAgain();
-                    else found.put(id, new CollectedCategory(player, id, r.getHundredths(), r.getRolledAt()));
+                    // The collection only holds finds since their last collection reset.
+                    if (r.getRolledAt().isAfter(player.collectionSince())) {
+                        CollectedCategory c = found.get(id);
+                        if (c != null) c.foundAgain();
+                        else found.put(id, new CollectedCategory(player, id, r.getHundredths(), r.getRolledAt()));
+                    }
                     byDay.putIfAbsent(day + " " + id, new FoundCategoryDay(player, day, id, r.getRolledAt()));
                 }
             }

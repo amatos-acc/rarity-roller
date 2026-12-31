@@ -20,34 +20,40 @@ public interface SavedRollRepository extends JpaRepository<SavedRoll, Long> {
     /** How many rolls landed in one tier. */
     record TierCount(String tier, long rolls) {}
 
+    // A player's own tabs only count rolls after their last reset ("after"), so most of these
+    // take that moment. Pass Instant.EPOCH for every roll.
+
     /** A player's rolls, newest first, a page at a time (Pageable says how many). */
-    List<SavedRoll> findByPlayerOrderByRolledAtDescIdDesc(Player player, Pageable page);
+    List<SavedRoll> findByPlayerAndRolledAtAfterOrderByRolledAtDescIdDesc(Player player, Instant after, Pageable page);
 
     /** Every roll of a player, oldest first. */
     List<SavedRoll> findByPlayerOrderByRolledAtAscIdAsc(Player player);
 
     long countByPlayer(Player player);
 
-    @Query("select coalesce(sum(r.pointsHundredths), 0) from SavedRoll r where r.player = :player")
-    long totalPoints(Player player);
+    long countByPlayerAndRolledAtAfter(Player player, Instant after);
+
+    @Query("select coalesce(sum(r.pointsHundredths), 0) from SavedRoll r where r.player = :player and r.rolledAt > :after")
+    long totalPoints(Player player, Instant after);
 
     @Query("""
             select new com.alexander.roller.account.SavedRollRepository$TierCount(r.tier, count(r))
-            from SavedRoll r where r.player = :player group by r.tier""")
-    List<TierCount> tierCounts(Player player);
+            from SavedRoll r where r.player = :player and r.rolledAt > :after group by r.tier""")
+    List<TierCount> tierCounts(Player player, Instant after);
 
     /** Best roll: most points; on a tie, the older one keeps the record. */
-    Optional<SavedRoll> findFirstByPlayerOrderByPointsHundredthsDescRolledAtAscIdAsc(Player player);
+    Optional<SavedRoll> findFirstByPlayerAndRolledAtAfterOrderByPointsHundredthsDescRolledAtAscIdAsc(Player player, Instant after);
 
     /** Worst roll: fewest points; on a tie, the older one. */
-    Optional<SavedRoll> findFirstByPlayerOrderByPointsHundredthsAscRolledAtAscIdAsc(Player player);
+    Optional<SavedRoll> findFirstByPlayerAndRolledAtAfterOrderByPointsHundredthsAscRolledAtAscIdAsc(Player player, Instant after);
 
     /** A player's rolls in these tiers, most points first (the Hall of Fame). */
-    List<SavedRoll> findByPlayerAndTierInOrderByPointsHundredthsDescRolledAtAscIdAsc(
-            Player player, Collection<String> tiers, Pageable page);
+    List<SavedRoll> findByPlayerAndTierInAndRolledAtAfterOrderByPointsHundredthsDescRolledAtAscIdAsc(
+            Player player, Collection<String> tiers, Instant after, Pageable page);
 
     /** A player's rolls in these tiers, oldest first (rare numbers). */
-    List<SavedRoll> findByPlayerAndTierInOrderByRolledAtAscIdAsc(Player player, Collection<String> tiers);
+    List<SavedRoll> findByPlayerAndTierInAndRolledAtAfterOrderByRolledAtAscIdAsc(
+            Player player, Collection<String> tiers, Instant after);
 
     /** Everyone's rolls, highest score first: the start of the global leaderboard. */
     List<SavedRoll> findAllByOrderByPointsHundredthsDescRolledAtAsc(Pageable page);
