@@ -53,11 +53,11 @@ class RollControllerTest {
         List<TierView> tiers = controller.tiers();
         TierView uncommon = tiers.get(21);
         assertEquals("Uncommon", uncommon.name());
-        assertEquals(1_148.75, uncommon.minPoints());
+        assertEquals(1_156.28, uncommon.minPoints());
         assertEquals(21.0, uncommon.categoryMaxOneIn());
         assertEquals(2.0, uncommon.rollOneIn());
-        assertEquals(727.19, tiers.get(18).maxPoints());  // Dull ends just below Meh's 727.20
-        assertEquals(793.49, tiers.get(19).maxPoints());  // Meh ends just below Common's 793.50
+        assertEquals(751.26, tiers.get(18).maxPoints());  // Dull ends just below Meh's 751.27
+        assertEquals(814.33, tiers.get(19).maxPoints());  // Meh ends just below Common's 814.34
 
         TierView noted = tiers.get(22);                    // one of the four newer category tiers
         assertEquals("Noted", noted.name());

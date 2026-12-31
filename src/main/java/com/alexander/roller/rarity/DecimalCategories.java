@@ -66,6 +66,7 @@ final class DecimalCategories {
 
         addCents(list);
         addCentsAndWholePart(list);
+        addCentsAndTheEnds(list);
         addPrices(list);
         addTimesAndDates(list);
         addWholePartFromDecimals(list);
@@ -78,6 +79,7 @@ final class DecimalCategories {
 
     private static final Set<Integer> PRIME_CENTS = Set.of(2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47,
             53, 59, 61, 67, 71, 73, 79, 83, 89, 97);
+    private static final Set<Integer> SEVENTHS = Set.of(14, 29, 43, 57, 71, 86);
     private static final Set<Integer> TRIANGULAR_CENTS = Set.of(1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78, 91);
     private static final Set<Integer> FIBONACCI_CENTS = Set.of(1, 2, 3, 5, 8, 13, 21, 34, 55, 89);
     private static final Set<Integer> SQUARE_CENTS = Set.of(1, 4, 9, 16, 25, 36, 49, 64, 81);
@@ -108,6 +110,15 @@ final class DecimalCategories {
                 f -> f.dec() == 33 || f.dec() == 67).explain(Why.decimals());
         list.add(DECIMALS, "lucky-cents", "Lucky cents", "Ends in .77", "4,213.77", f -> f.dec() == 77).explain(Why.decimals());
         list.add(DECIMALS, "a-penny", "A penny", "Ends in .01", "4,213.01", f -> f.dec() == 1).explain(Why.decimals());
+        list.add(DECIMALS, "cube-cents", "Cube cents", "The decimals are a perfect cube: .01, .08, .27 or .64", "4,213.27",
+                f -> f.dec() == 1 || f.dec() == 8 || f.dec() == 27 || f.dec() == 64).explain(Why.decimals());
+        list.add(DECIMALS, "nines-table", "Nines table", "The decimals are in the 9 times table: .09, .18, .27 ... .99",
+                "4,213.63", f -> f.dec() > 0 && f.dec() % 9 == 0).explain(Why.decimals().then(Why.say(f ->
+                        f.dec() > 0 && f.dec() % 9 == 0 ? f.dec() + " = 9 × " + f.dec() / 9 + "." : f.dec() + " isn't in the 9 times table.")));
+        list.add(DECIMALS, "sevenths", "Sevenths", "Ends in .14, .29, .43, .57, .71 or .86, like a seventh", "4,213.57",
+                f -> SEVENTHS.contains(f.dec())).explain(Why.decimals());
+        list.add(DECIMALS, "month-cents", "Month cents", "The decimals could be a month: .01 to .12", "4,213.09",
+                f -> f.dec() >= 1 && f.dec() <= 12).explain(Why.decimals());
     }
 
     /** The decimals compared with the whole part. */
@@ -143,6 +154,14 @@ final class DecimalCategories {
                 "112,243.48", f -> f.dec() > 0 && f.dec() == digitProduct(f.whole())).explain(Why.wholeAndDecimals().then(Why.say(f -> "The whole part's digits multiplied: " + String.join(" × ", Long.toString(f.whole()).split("")) + " = " + Long.toString(f.whole()).chars().mapToLong(c -> c - '0').reduce(1, (a, b) -> a * b) + ".")));
     }
 
+    /** The decimals against the whole part's first digit. */
+    private static void addCentsAndTheEnds(CategoryList list) {
+        list.add(DECIMALS, "leader-sum", "Leader sum", "The decimal digits add up to the first digit, like 7,204.52", "7,204.52",
+                f -> f.whole() >= 1 && f.tenths() + f.hundredthsDigit() == f.first())
+                .explain(Why.firstAndDecimals().then(Why.say(f -> "The decimal digits add up to " + f.tenths() + " + "
+                        + f.hundredthsDigit() + " = " + (f.tenths() + f.hundredthsDigit()) + ".")));
+    }
+
     private static void addPrices(CategoryList list) {
         list.add(DECIMALS, "price-tag", "Price tag", "Ends in 9.99, like 19.99", "19.99",
                 f -> f.whole() % 10 == 9 && f.dec() == 99).explain(Why.finish(3));
@@ -150,6 +169,9 @@ final class DecimalCategories {
                 f -> f.whole() % 100 == 99 && f.dec() == 99).explain(Why.finish(4));
         list.add(DECIMALS, "penny-over", "Penny over", "A round hundred plus one cent, like 4,500.01", "4,500.01",
                 f -> f.whole() >= 100 && f.whole() % 100 == 0 && f.dec() == 1).explain(Why.wholeAndDecimals());
+        list.add(DECIMALS, "constant-tail", "Constant tail", "Ends in 3.14 (pi), 2.71 (e), 1.41 (root 2) or 1.61 (golden ratio)",
+                "52,083.14", f -> (f.whole() % 10 == 3 && f.dec() == 14) || (f.whole() % 10 == 2 && f.dec() == 71)
+                        || (f.whole() % 10 == 1 && (f.dec() == 41 || f.dec() == 61))).explain(Why.finish(3));
     }
 
     private static final int[] DAYS_IN_MONTH = {0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
@@ -160,6 +182,14 @@ final class DecimalCategories {
         long day = whole % 100;
         return month >= 1 && month <= 12 && day >= 1 && day <= DAYS_IN_MONTH[(int) month];
     }
+
+    /** The whole part's last two digits as a month, then the decimals as a day: 3,407.04 = July 4. */
+    private static boolean isMonthThenDay(RollFacts f) {
+        long month = f.whole() % 100;
+        return f.whole() >= 1 && month >= 1 && month <= 12 && f.dec() >= 1 && f.dec() <= DAYS_IN_MONTH[(int) month];
+    }
+
+    private static final String[] MONTHS = {"", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 
     /** Fixed patterns: 13:45:27 always counts, whatever time it is when you roll. */
     private static void addTimesAndDates(CategoryList list) {
@@ -179,6 +209,16 @@ final class DecimalCategories {
                 "314.15", f -> holidays.contains(f.whole())).explain(Why.wholePart());
         list.add(DECIMALS, "clock-time", "Clock time", "1 to 12 o'clock with valid minutes, like 12.45 = 12:45", "12.45",
                 f -> f.whole() >= 1 && f.whole() <= 12 && f.dec() < 60).explain(Why.wholeAndDecimals());
+        list.add(DECIMALS, "date-stamp", "Date stamp",
+                "The whole part ends in a month and the decimals are a real day of it, like 3,407.04 = Jul 4", "3,407.04",
+                DecimalCategories::isMonthThenDay).explain(Why.lastTwoAndDecimals().then(Why.say(f -> isMonthThenDay(f)
+                        ? "Month " + f.whole() % 100 + ", day " + f.dec() + ": " + MONTHS[(int) (f.whole() % 100)] + " " + f.dec() + "."
+                        : "That isn't a month then a real day of it.")));
+        Set<Integer> holidayStamps = Set.of(101, 214, 704, 1_031, 1_225);
+        list.add(DECIMALS, "holiday-stamp", "Holiday stamp",
+                "Ends in 01.01, 02.14, 07.04, 10.31 or 12.25: New Year's, Valentine's, July 4th, Halloween or Christmas",
+                "5,812.25", f -> f.whole() >= 1 && holidayStamps.contains((int) (f.whole() % 100) * 100 + f.dec()))
+                .explain(Why.finish(4));
         list.add(DECIMALS, "leap-day", "Leap day", "229 = Feb 29, any decimals", "229.24", f -> f.whole() == 229).explain(Why.wholePart());
     }
 

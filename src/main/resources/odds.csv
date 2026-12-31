@@ -64,6 +64,10 @@ squared-digit,30000000
 thirds,20000000
 lucky-cents,10000000
 a-penny,10000000
+cube-cents,40000000
+nines-table,110000000
+sevenths,60000000
+month-cents,120000000
 fresh-cents,248554422
 hidden-change,37260802
 checksum,9999998
@@ -76,9 +80,11 @@ double-up,4899982
 half-off,4899992
 matching-sums,2514288
 digit-product,53460
+leader-sum,39999988
 price-tag,1000000
 premium-price,100000
 penny-over,99998
+constant-tail,4000000
 timestamp,172799
 calendar-date,73200
 time-machine,40000
@@ -86,6 +92,8 @@ stopwatch,7199
 year-and-month,4800
 holiday,1600
 clock-time,1440
+date-stamp,36600000
+holiday-stamp,500000
 leap-day,200
 make-a-hundred,198
 double-trouble,198
