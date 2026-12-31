@@ -212,6 +212,7 @@ three-peat,1560690
 mirror-nines,19980
 split-personality,3937500
 rocky-road,286058054
+mountain-range,15869696
 plateau,178520
 bowl,125764
 scrambled-staircase,876960
@@ -225,6 +226,8 @@ slot-machine,5497390
 beast-inside,5497390
 round-trip,999800
 six-of-a-kind,557182
+seven-of-a-kind,25318
+eight-of-a-kind,676
 repdigit-floor,9800
 repeat-floor,198000
 counting-finish,16000000
@@ -291,6 +294,9 @@ three-cubed,20433950
 three-sevens,33067440
 barely-there,90
 almost-maxed,9990
+overflow,440
+supernova,20
+ghost-city,604
 one-two-three,245809380
 thirty,30532280
 odd-but-one,21400000
@@ -311,6 +317,7 @@ square-total,82683304
 digit-sum-ten,84926
 only-one-two-three,59022
 two-quads,196182
+full-mansion,9072
 digit-sum-eleven,145014
 digit-sum-fifteen,872536
 digit-sum-sixty-two,583000
@@ -471,6 +478,8 @@ polydivisible,6594
 long-journey,569968
 epic-journey,30104
 odyssey,1720
+saga,342
+endless-voyage,36
 padovan,108
 tribonacci,53
 keith-number,70

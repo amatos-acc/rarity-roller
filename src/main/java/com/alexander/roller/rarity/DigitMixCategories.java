@@ -78,6 +78,12 @@ final class DigitMixCategories {
         list.add(DIGIT_MIX, "three-sevens", "Three sevens", "Exactly three 7s", "70,717.25", f -> f.count(7) == 3).explain(Why.count(7));
         list.add(DIGIT_MIX, "barely-there", "Barely there", "Digits add up to exactly 2, like 10,000.10", "10,000.10", f -> f.sum() == 2).explain(Why.digitSum());
         list.add(DIGIT_MIX, "almost-maxed", "Almost maxed", "Digits add up to 70 or more", "989,999.98", f -> f.sum() >= 70).explain(Why.digitSum());
+        // Tougher steps for the wider range (added 2026-12-31): nine digits made the old tops much easier,
+        // and the most a roll can reach is 76 (4,999,999.99).
+        list.add(DIGIT_MIX, "overflow", "Overflow", "Digits add up to 73 or more", "4,989,999.97", f -> f.sum() >= 73).explain(Why.digitSum());
+        list.add(DIGIT_MIX, "supernova", "Supernova", "Digits add up to 75 or more (76 is the most possible)", "4,999,998.99",
+                f -> f.sum() >= 75).explain(Why.digitSum());
+        list.add(DIGIT_MIX, "ghost-city", "Ghost city", "At least seven 0s", "3,000,100.00", f -> f.count(0) >= 7).explain(Why.count(0));
     }
 
     // ---------------------------------------------------------------- even-step fillers, batch 2 (added 2026-12-19)
@@ -145,6 +151,12 @@ final class DigitMixCategories {
                     int quads = 0;
                     for (int k = 0; k < 10; k++) if (f.count(k) >= 4) quads++;
                     return quads >= 2;
+                }).explain(Why.tally(c -> c >= 4));
+        list.add(DIGIT_MIX, "full-mansion", "Full mansion", "Only two different digits: five of one and four of the other, like 3,333,322.22",
+                "3,333,322.22", f -> {
+                    if (f.len() != 9 || f.distinct() != 2) return false;
+                    for (int k = 0; k < 10; k++) if (f.count(k) == 5) return true;
+                    return false;
                 }).explain(Why.tally(c -> c >= 4));
     }
 

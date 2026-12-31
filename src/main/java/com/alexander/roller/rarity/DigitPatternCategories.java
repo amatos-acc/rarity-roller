@@ -425,6 +425,14 @@ final class DigitPatternCategories {
                     }
                     return peaks >= 3;
                 }).explain(Why.steps());
+        list.add(DIGIT_PATTERNS, "mountain-range", "Mountain range", "At least four peaks: digits higher than both neighbors, like 1,918,171.61",
+                "1,918,171.61", f -> {
+                    int peaks = 0;
+                    for (int i = 1; i + 1 < f.len(); i++) {
+                        if (f.digit(i) > f.digit(i - 1) && f.digit(i) > f.digit(i + 1)) peaks++;
+                    }
+                    return peaks >= 4;
+                }).explain(Why.steps());
         list.add(DIGIT_PATTERNS, "plateau", "Plateau", "Climbs, stays flat at the top, then falls", "23,799.10",
                 f -> flatTopOrBottom(f, true)).explain(Why.steps());
         list.add(DIGIT_PATTERNS, "bowl", "Bowl", "Falls, stays flat at the bottom, then climbs", "41,000.49",
@@ -566,6 +574,10 @@ final class DigitPatternCategories {
                 "351,083.51", f -> f.len() >= 6 && f.digits().substring(0, 3).equals(f.digits().substring(f.len() - 3))).explain(Why.ends(3));
         list.add(DIGIT_PATTERNS, "six-of-a-kind", "Six of a kind", "At least six of the same digit anywhere", "262,223.22",
                 f -> { for (int k = 0; k < 10; k++) if (f.count(k) >= 6) return true; return false; }).explain(Why.tally(c -> c >= 6));
+        list.add(DIGIT_PATTERNS, "seven-of-a-kind", "Seven of a kind", "At least seven of the same digit anywhere", "2,222,312.22",
+                f -> { for (int k = 0; k < 10; k++) if (f.count(k) >= 7) return true; return false; }).explain(Why.tally(c -> c >= 7));
+        list.add(DIGIT_PATTERNS, "eight-of-a-kind", "Eight of a kind", "At least eight of the same digit anywhere", "4,444,442.44",
+                f -> { for (int k = 0; k < 10; k++) if (f.count(k) >= 8) return true; return false; }).explain(Why.tally(c -> c >= 8));
         list.add(DIGIT_PATTERNS, "repdigit-floor", "Repdigit floor", "The whole part is all one digit (two digits or more), any decimals",
                 "8,888.91", f -> f.whole() >= 10 && Long.toString(f.whole()).chars().distinct().count() == 1).explain(Why.wholePart());
         list.add(DIGIT_PATTERNS, "repeat-floor", "Repeat floor",
