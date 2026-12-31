@@ -1186,6 +1186,74 @@ final class Why {
         };
     }
 
+    // ---------- The middle digit ----------
+
+    /** Shows the middle digit, or says the number has none (an even number of digits, or under five). */
+    private static boolean showMiddle(RollFacts f, Explainer.Steps out) {
+        showDigits(f, out);
+        if (RollFacts.middle(f) < 0) {
+            out.line("It has " + word(f.len()) + " digits, so there's no single middle digit (the rule needs five, seven or nine).");
+            return false;
+        }
+        out.mark(RollFacts.middle(f));
+        return true;
+    }
+
+    /** The middle digit against the biggest of all the others ("Center stage"). */
+    static Explainer middleBiggest() {
+        return (f, out) -> {
+            if (!showMiddle(f, out)) return;
+            int m = RollFacts.middle(f), rest = -1;
+            for (int i = 0; i < f.len(); i++) if (i != m) rest = Math.max(rest, f.digit(i));
+            out.line("The middle digit is " + f.digit(m) + "; the biggest of all the others is " + rest + ".");
+        };
+    }
+
+    /** The middle digit and every 0 ("Donut"). */
+    static Explainer middleZero() {
+        return (f, out) -> {
+            if (!showMiddle(f, out)) return;
+            for (int i = 0; i < f.len(); i++) if (f.digit(i) == 0) out.markOther(i, i + 1);
+            int c = f.count(0);
+            out.line("The middle digit is " + f.digit(RollFacts.middle(f)) + ", and the number has " + (c == 0 ? "no 0s" : times(c, 0)) + ".");
+        };
+    }
+
+    /** The middle digit against the first and last ("Halfway house"). */
+    static Explainer middleAverage() {
+        return (f, out) -> {
+            if (!showMiddle(f, out)) return;
+            out.markOther(0, 1).markOther(f.len() - 1, f.len());
+            int a = f.first(), b = f.last();
+            out.line("The first and last digits are " + a + " and " + b + "; halfway between them is "
+                    + ((a + b) % 2 == 0 ? String.valueOf((a + b) / 2) : (a + b) / 2 + ".5")
+                    + ". The middle digit is " + f.digit(RollFacts.middle(f)) + ".");
+        };
+    }
+
+    /** The digits either side of the middle, added up ("See-saw"). */
+    static Explainer middleBalance() {
+        return (f, out) -> {
+            if (!showMiddle(f, out)) return;
+            int m = RollFacts.middle(f), left = 0, right = 0;
+            List<String> l = new ArrayList<>(), r = new ArrayList<>();
+            for (int i = 0; i < m; i++) { left += f.digit(i); l.add(String.valueOf(f.digit(i))); }
+            for (int i = m + 1; i < f.len(); i++) { right += f.digit(i); r.add(String.valueOf(f.digit(i))); }
+            out.line("Left of the middle: " + String.join(" + ", l) + " = " + left + ".");
+            out.line("Right of the middle: " + String.join(" + ", r) + " = " + right + ".");
+        };
+    }
+
+    /** The middle three digits ("Triple heart"). */
+    static Explainer middleThree() {
+        return (f, out) -> {
+            if (!showMiddle(f, out)) return;
+            int m = RollFacts.middle(f);
+            out.markRange(m - 1, m + 2);
+            out.line("The middle three digits are " + spaced(f, m - 1, m + 2) + ".");
+        };
+    }
+
     // ---------- The last digit ----------
 
     /** The last digit against the smallest of all the others ("Underdog finish"). */

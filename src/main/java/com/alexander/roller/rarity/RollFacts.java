@@ -106,6 +106,14 @@ public final class RollFacts {
     public int maxDigit() { int m = 0; for (int i = 0; i < len; i++) m = Math.max(m, d[i]); return m; }
     public int minDigit() { int m = 9; for (int i = 0; i < len; i++) m = Math.min(m, d[i]); return m; }
 
+    /**
+     * Where the middle digit is, for a number with five, seven or nine digits, or -1 when there
+     * is no single middle digit (an even number of digits, or fewer than five).
+     */
+    public static int middle(RollFacts f) {
+        return f.len >= 5 && f.len % 2 == 1 ? f.len / 2 : -1;
+    }
+
     public boolean isPalindrome() {
         for (int i = 0, j = len - 1; i < j; i++, j--) if (d[i] != d[j]) return false;
         return true;

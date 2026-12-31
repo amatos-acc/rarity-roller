@@ -136,6 +136,10 @@ final class WideRangeCategories {
         list.add(MATH, "double-group", "Double group", "The ones group is double the thousands group, like 1,214,428",
                 "1,214,428.30", f -> hasGroups(f) && thousands(f) >= 1 && ones(f) == 2 * thousands(f))
                 .explain(parts().then(Why.say(f -> "2 × " + thousands(f) + " = " + 2 * thousands(f) + ".")));
+        list.add(MATH, "bridge", "Bridge", "The thousands group is the millions digit plus the ones group, like 4,127,123 (4 + 123)",
+                "4,127,123.45", f -> f.whole() >= 1_000_000 && thousands(f) == f.first() + ones(f))
+                .explain(parts().then(Why.say(f -> f.whole() < 1_000_000 ? "It has no millions digit."
+                        : f.first() + " + " + ones(f) + " = " + (f.first() + ones(f)) + ".")));
         list.add(MATH, "half-group", "Half group", "The ones group is half the thousands group, like 3,428,214",
                 "3,428,214.06", f -> hasGroups(f) && ones(f) >= 1 && thousands(f) == 2 * ones(f))
                 .explain(parts().then(Why.say(f -> thousands(f) + " ÷ 2 = " + Why.n(thousands(f) / 2)

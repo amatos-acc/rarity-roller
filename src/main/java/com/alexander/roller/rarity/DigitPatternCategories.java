@@ -295,6 +295,36 @@ final class DigitPatternCategories {
                     for (int i = 0; i < n; i++) if (f.digit(i) != n - i) return false;
                     return true;
                 }).explain(Why.leaderCountdown());
+        // The middle digit: the 5th of nine (the hundreds digit), the 4th of seven, the 3rd of five.
+        list.add(DIGIT_PATTERNS, "center-stage", "Center stage", "The middle digit is bigger than every other digit, like 1,234,951.02",
+                "1,234,951.02", f -> {
+                    int m = RollFacts.middle(f);
+                    if (m < 0) return false;
+                    for (int i = 0; i < f.len(); i++) if (i != m && f.digit(i) >= f.digit(m)) return false;
+                    return true;
+                }).explain(Why.middleBiggest());
+        list.add(DIGIT_PATTERNS, "donut", "Donut", "The middle digit is 0, and it's the only 0, like 4,138,026.57",
+                "4,138,026.57", f -> RollFacts.middle(f) >= 0 && f.digit(RollFacts.middle(f)) == 0 && f.count(0) == 1)
+                .explain(Why.middleZero());
+        list.add(DIGIT_PATTERNS, "halfway-house", "Halfway house",
+                "The middle digit is the average of the first and last digits, like 3,125,540.87 (3 and 7 make 5)",
+                "3,125,540.87", f -> RollFacts.middle(f) >= 0 && 2 * f.digit(RollFacts.middle(f)) == f.first() + f.last())
+                .explain(Why.middleAverage());
+        list.add(DIGIT_PATTERNS, "see-saw", "See-saw",
+                "The digits left of the middle add up to the same as the digits right of it, like 4,132,523.14 (4+1+3+2 = 2+3+1+4)",
+                "4,132,523.14", f -> {
+                    int m = RollFacts.middle(f);
+                    if (m < 0) return false;
+                    int left = 0, right = 0;
+                    for (int i = 0; i < m; i++) left += f.digit(i);
+                    for (int i = m + 1; i < f.len(); i++) right += f.digit(i);
+                    return left == right;
+                }).explain(Why.middleBalance());
+        list.add(DIGIT_PATTERNS, "triple-heart", "Triple heart", "The middle three digits are the same, like 4,017,772.58",
+                "4,017,772.58", f -> {
+                    int m = RollFacts.middle(f);
+                    return m >= 0 && f.digit(m - 1) == f.digit(m) && f.digit(m) == f.digit(m + 1);
+                }).explain(Why.middleThree());
         // The last digit (the hundredths), each one pairing with a leading-digit category above.
         list.add(DIGIT_PATTERNS, "underdog-finish", "Underdog finish", "The last digit is smaller than every other digit",
                 "4,867,579.63", f -> {
