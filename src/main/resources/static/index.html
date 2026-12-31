@@ -2513,7 +2513,7 @@ account.then(me => {
   // checked. When categories or points change (POINTS_VERSION goes up), the first visit
   // after asks the server for each checked number's tier again. Saved rolls don't need this
   // any more: the server scores them again itself when the rules change (Rescorer.java).
-  const POINTS_VERSION = '15';   // 5: the 41 tiers. 6: the 50 tiers (and the renamed ones). 7: Zenith in, Awkward out. 8: growing steps. 9: five leading-digit categories. 10: six last-digit categories. 11: five obvious categories. 12: nine tougher categories for the wider range. 13: six middle-digit categories. 14: eight decimal categories. 15: nine first-digit categories
+  const POINTS_VERSION = '16';   // 5: the 41 tiers. 6: the 50 tiers (and the renamed ones). 7: Zenith in, Awkward out. 8: growing steps. 9: five leading-digit categories. 10: six last-digit categories. 11: five obvious categories. 12: nine tougher categories for the wider range. 13: six middle-digit categories. 14: eight decimal categories. 15: nine first-digit categories
   const POINTS_VERSION_KEY = 'rarityRoller.pointsVersion';
 
   async function rescoreRecentChecks() {

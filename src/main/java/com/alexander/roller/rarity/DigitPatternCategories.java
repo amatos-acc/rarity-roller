@@ -332,6 +332,53 @@ final class DigitPatternCategories {
                     for (int i = 1; i < 5; i++) if (f.digit(i) != f.digit(i - 1) + 1) return false;
                     return true;
                 }).explain(Why.start(5));
+        // The last three to five digits, across the decimal point. Each rule needs a real digit in
+        // front of the decimals for every digit it reads, so 0.36 doesn't end 0, 3, 6.
+        Set<Long> squareClosers = new java.util.HashSet<>();
+        for (long r = 10; r <= 31; r++) squareClosers.add(r * r);
+        list.add(DIGIT_PATTERNS, "square-closer", "Square closer", "The last three digits are a square, like ...1.44 (12 × 12) or ...7.29",
+                "3,206,571.44", f -> f.whole() >= 1 && squareClosers.contains(f.trailing(3)))
+                .explain(Why.finish(3).then(Why.say(f -> squareClosers.contains(f.trailing(3))
+                        ? f.trailing(3) + " = " + (long) Math.sqrt(f.trailing(3)) + " × " + (long) Math.sqrt(f.trailing(3)) + "."
+                        : f.trailing(3) + " isn't a square.")));
+        list.add(DIGIT_PATTERNS, "times-finish", "Times finish", "The last digit is the two before it multiplied, like ...2.36 (2 × 3 = 6)",
+                "4,180,532.36", f -> {
+                    int n = f.len();
+                    return f.whole() >= 1 && f.digit(n - 1) == f.digit(n - 3) * f.digit(n - 2);
+                }).explain(Why.finish(3).then(Why.say(f -> {
+                    int n = f.len();
+                    return f.digit(n - 3) + " × " + f.digit(n - 2) + " = " + f.digit(n - 3) * f.digit(n - 2)
+                            + ", and the last digit is " + f.digit(n - 1) + ".";
+                })));
+        list.add(DIGIT_PATTERNS, "steady-finish", "Steady finish",
+                "The last three digits go up or down in equal steps of 2 or more, like ...3.57 or ...8.64", "2,604,913.57", f -> {
+                    int n = f.len();
+                    int step = f.digit(n - 2) - f.digit(n - 3);
+                    return f.whole() >= 1 && Math.abs(step) >= 2 && f.digit(n - 1) - f.digit(n - 2) == step;
+                }).explain(Why.finish(3).then(Why.say(f -> {
+                    int n = f.len();
+                    return "Steps of " + (f.digit(n - 2) - f.digit(n - 3)) + " and " + (f.digit(n - 1) - f.digit(n - 2)) + ".";
+                })));
+        list.add(DIGIT_PATTERNS, "doubling-finish", "Doubling finish", "Ends in 1.24 or 2.48, each digit double the one before",
+                "1,530,872.48", f -> f.whole() >= 1 && (f.trailing(3) == 124 || f.trailing(3) == 248)).explain(Why.finish(3));
+        list.add(DIGIT_PATTERNS, "rising-tail", "Rising tail", "The last four digits only go up, like ...13.69",
+                "3,071,513.69", f -> {
+                    if (f.whole() < 10) return false;
+                    for (int i = f.len() - 3; i < f.len(); i++) if (f.digit(i) <= f.digit(i - 1)) return false;
+                    return true;
+                }).explain(Why.finish(4));
+        list.add(DIGIT_PATTERNS, "year-end", "Year end", "The whole part ends in a year from 1900 to 2099, like 4,201,987.55",
+                "4,201,987.55", f -> f.whole() % 10_000 >= 1_900 && f.whole() % 10_000 <= 2_099)
+                .explain(Why.say(f -> "The whole part ends in " + String.format("%04d", f.whole() % 10_000) + "."));
+        list.add(DIGIT_PATTERNS, "palindrome-finish", "Palindrome finish", "The last five digits read the same both ways, like ...123.21",
+                "2,084,123.21", f -> {
+                    int n = f.len();
+                    return f.whole() >= 100 && f.digit(n - 5) == f.digit(n - 1) && f.digit(n - 4) == f.digit(n - 2);
+                }).explain(Why.finish(5));
+        list.add(DIGIT_PATTERNS, "closing-run", "Closing run", "The last five digits count up by 1, like ...345.67",
+                "1,072,345.67", f -> f.whole() >= 100 && stepsBy(f, f.len() - 5, 5, 1)).explain(Why.finish(5));
+        list.add(DIGIT_PATTERNS, "closing-countdown", "Closing countdown", "The last five digits count down by 1, like ...765.43",
+                "4,108,765.43", f -> f.whole() >= 100 && stepsBy(f, f.len() - 5, 5, -1)).explain(Why.finish(5));
         // The middle digit: the 5th of nine (the hundreds digit), the 4th of seven, the 3rd of five.
         list.add(DIGIT_PATTERNS, "center-stage", "Center stage", "The middle digit is bigger than every other digit, like 1,234,951.02",
                 "1,234,951.02", f -> {

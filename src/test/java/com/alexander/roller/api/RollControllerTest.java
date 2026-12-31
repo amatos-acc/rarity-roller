@@ -53,11 +53,11 @@ class RollControllerTest {
         List<TierView> tiers = controller.tiers();
         TierView uncommon = tiers.get(21);
         assertEquals("Uncommon", uncommon.name());
-        assertEquals(1_182.65, uncommon.minPoints());
+        assertEquals(1_210.23, uncommon.minPoints());
         assertEquals(21.0, uncommon.categoryMaxOneIn());
         assertEquals(2.0, uncommon.rollOneIn());
-        assertEquals(765.86, tiers.get(18).maxPoints());  // Dull ends just below Meh's 765.87
-        assertEquals(827.09, tiers.get(19).maxPoints());  // Meh ends just below Common's 827.10
+        assertEquals(781.02, tiers.get(18).maxPoints());  // Dull ends just below Meh's 781.03
+        assertEquals(845.85, tiers.get(19).maxPoints());  // Meh ends just below Common's 845.86
 
         TierView noted = tiers.get(22);                    // one of the four newer category tiers
         assertEquals("Noted", noted.name());
@@ -94,7 +94,7 @@ class RollControllerTest {
         assertNull(oblivion.rollOneIn());        // only the lowest score possible
         assertNull(oblivion.categoryMaxOneIn()); // bad tiers have no categories
         assertEquals(0, oblivion.categories());
-        assertEquals(4, oblivion.rolls());
+        assertEquals(2, oblivion.rolls());
         assertEquals(284.78, oblivion.minPoints());
         assertEquals(284.78, oblivion.maxPoints());
     }
