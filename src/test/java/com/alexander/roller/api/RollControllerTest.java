@@ -15,7 +15,6 @@ import com.alexander.roller.rarity.NearMisses;
 import com.alexander.roller.rarity.Odds;
 import com.alexander.roller.rarity.RarityEngine;
 import com.alexander.roller.roll.Roll;
-import com.alexander.roller.roll.RollService;
 
 class RollControllerTest {
 
@@ -23,7 +22,7 @@ class RollControllerTest {
     private static final Odds ODDS = new Odds();
     private static final Leaderboard BOARD = new Leaderboard(ODDS);
     private static final RarityEngine ENGINE = new RarityEngine(ODDS, BOARD);
-    private final RollController controller = new RollController(new RollService(), ENGINE, BOARD, new RollViews(ENGINE, new NearMisses(ENGINE)));
+    private final RollController controller = new RollController(ENGINE, BOARD, new RollViews(ENGINE, new NearMisses(ENGINE)));
 
     @Test
     void tiersListAll50WorstFirst() {

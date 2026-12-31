@@ -8,6 +8,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
@@ -131,6 +132,9 @@ public class Room {
 
     /** Counts every phase change, so a timer set for an old phase can tell it is out of date. */
     private int stamp;
+
+    /** Told about each player's final roll of a round (the one that counts), to save it. */
+    private BiConsumer<String, RollResponse> whenKept = (id, roll) -> {};
 
     public Room(String code, Supplier<RollResponse> dice, List<CategoryView> bountyPool,
                 RandomGenerator random, LongSupplier clock) {
@@ -308,6 +312,17 @@ public class Room {
         return pool.get(pool.size() - 1);   // only reached through rounding at the very end
     }
 
+    /** Who to tell about each final roll: the player's id and the roll. RoomService sets it. */
+    public synchronized void whenKept(BiConsumer<String, RollResponse> listener) {
+        this.whenKept = listener;
+    }
+
+    /** A roll becomes this player's final roll of the round. */
+    private void keep(String id, RollResponse roll) {
+        rolls.put(id, roll);
+        whenKept.accept(id, roll);
+    }
+
     /** A player presses Roll. The server makes the roll, and keeps it secret until everyone has rolled. */
     public synchronized void roll(String id) {
         if (phase != Phase.ROLLING) throw new IllegalStateException("Wait for the next round.");
@@ -317,7 +332,7 @@ public class Room {
             firstRolls.put(id, dice.get());   // only this player sees it, until they keep it or reroll
             return;
         }
-        rolls.put(id, dice.get());
+        keep(id, dice.get());
         if (rolls.keySet().containsAll(contenders)) resolve();
     }
 
@@ -330,10 +345,10 @@ public class Room {
         RollResponse first = firstRolls.remove(id);
         if (first == null) throw new IllegalStateException("Roll first, then decide.");
         if (reroll) {
-            discarded.put(id, first);
-            rolls.put(id, dice.get());
+            discarded.put(id, first);   // a thrown-away first roll is never saved
+            keep(id, dice.get());
         } else {
-            rolls.put(id, first);
+            keep(id, first);
         }
         if (rolls.keySet().containsAll(contenders)) resolve();
     }
@@ -350,9 +365,9 @@ public class Room {
 
     private void resolve() {
         // Time's up: anyone still deciding keeps their first roll; anyone who never pressed Roll gets one.
-        firstRolls.forEach(rolls::putIfAbsent);
+        firstRolls.forEach((id, first) -> { if (!rolls.containsKey(id)) keep(id, first); });
         firstRolls.clear();
-        for (String id : contenders) rolls.computeIfAbsent(id, k -> dice.get());
+        for (String id : contenders) if (!rolls.containsKey(id)) keep(id, dice.get());
         List<String> winners = roundMode.winners(rolls, bounty);
         boolean tie = winners.size() > 1;
 

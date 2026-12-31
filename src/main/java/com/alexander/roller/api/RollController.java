@@ -19,7 +19,6 @@ import com.alexander.roller.rarity.Points;
 import com.alexander.roller.rarity.RarityEngine;
 import com.alexander.roller.rarity.Tier;
 import com.alexander.roller.roll.Roll;
-import com.alexander.roller.roll.RollService;
 
 /**
  * The web API. {@code @RestController} means each method's return value is sent
@@ -87,14 +86,12 @@ public class RollController {
     public record TierView(String name, boolean bad, boolean categoryTier, Double categoryMaxOneIn, long categories,
                            Double rollOneIn, double minPoints, Double maxPoints, long rolls) {}
 
-    private final RollService rollService;
     private final RarityEngine rarity;
     private final Leaderboard leaderboard;
     private final RollViews views;
 
     // Spring sees this constructor and passes in its shared services.
-    public RollController(RollService rollService, RarityEngine rarity, Leaderboard leaderboard, RollViews views) {
-        this.rollService = rollService;
+    public RollController(RarityEngine rarity, Leaderboard leaderboard, RollViews views) {
         this.rarity = rarity;
         this.leaderboard = leaderboard;
         this.views = views;
@@ -103,16 +100,11 @@ public class RollController {
     /** What the browser receives when a request can't be answered, such as a mistyped number. */
     public record ErrorResponse(String error) {}
 
-    /** GET /api/roll → a new roll plus every category it belongs to, rarest first. */
-    @GetMapping("/roll")
-    public RollResponse roll() {
-        return views.describe(rollService.roll());
-    }
+    // POST /api/roll lives in account.ProgressController: every roll is saved to the player.
 
     /**
      * GET /api/check?number=-845,845.92 → the same answer as a roll, for a number the player
-     * typed. Nothing is random and nothing is saved: the server doesn't keep collections
-     * (the browser does), so checking can never add to one.
+     * typed. Nothing is random and nothing is saved, so checking can never add to a collection.
      */
     @GetMapping("/check")
     public RollResponse check(@RequestParam String number) {

@@ -52,7 +52,7 @@ class AccountRepositoryTest {
         rolls.save(new SavedRoll(alex, -4_000, 900_000, "Rare", false, T0.plusSeconds(60)));
         rolls.save(new SavedRoll(sam, 314, 28_139_737_500L, "Immortal", true, T0.plusSeconds(30)));
 
-        List<SavedRoll> history = rolls.findByPlayerOrderByRolledAtDesc(alex, PageRequest.of(0, 10));
+        List<SavedRoll> history = rolls.findByPlayerOrderByRolledAtDescIdDesc(alex, PageRequest.of(0, 10));
         assertEquals(List.of(-4_000L, 123_456L), history.stream().map(SavedRoll::getHundredths).toList());
         assertEquals(2, rolls.countByPlayer(alex));
 

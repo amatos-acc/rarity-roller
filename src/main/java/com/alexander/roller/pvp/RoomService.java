@@ -7,12 +7,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.random.RandomGenerator;
 
 import org.springframework.stereotype.Service;
 
 import com.alexander.roller.api.RollController.CategoryView;
+import com.alexander.roller.api.RollController.RollResponse;
 import com.alexander.roller.api.RollViews;
 import com.alexander.roller.rarity.RarityEngine;
 import com.alexander.roller.roll.RollService;
@@ -49,6 +51,7 @@ public class RoomService {
     private final List<CategoryView> bountyPool;
     private final RandomGenerator random = new SecureRandom();
     private volatile Consumer<Room> listener = room -> {};
+    private volatile BiConsumer<String, RollResponse> keptRolls = (id, roll) -> {};
 
     public RoomService(RollService rollService, RollViews views, RarityEngine rarity) {
         this.rollService = rollService;
@@ -63,6 +66,11 @@ public class RoomService {
         this.listener = listener;
     }
 
+    /** Who to tell about every final PvP roll. The WebSocket handler sets this to "save it". */
+    public void setKeptRollListener(BiConsumer<String, RollResponse> keptRolls) {
+        this.keptRolls = keptRolls;
+    }
+
     /** Opens a new, empty room with a code nobody else is using. */
     public Room create() {
         while (true) {
@@ -70,6 +78,7 @@ public class RoomService {
             for (int i = 0; i < CODE_LENGTH; i++) code.append(LETTERS.charAt(random.nextInt(LETTERS.length())));
             Room room = new Room(code.toString(), () -> views.describe(rollService.roll()), bountyPool,
                     random, System::currentTimeMillis);
+            room.whenKept((id, roll) -> keptRolls.accept(id, roll));
             // putIfAbsent only adds it if the code is free, in one step no other thread can split.
             if (rooms.putIfAbsent(room.code(), room) == null) return room;
         }

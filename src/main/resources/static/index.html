@@ -127,9 +127,6 @@
     #no-results { color: #9aa0a6; }
     #filters button { font-size: .9rem; padding: .35rem 1rem; background: #1c2027; color: #9aa0a6; }
     #filters button[aria-pressed="true"] { background: #2c313a; color: #e8eaed; }
-    #filters #reset { background: none; color: #ff6b8a; border: 1px solid #5a2a35; }
-    #filters #reset:disabled { opacity: .35; cursor: default; }
-    #filters #reset.armed { background: #ff6b8a; color: #111418; border-color: #ff6b8a; }
     section.tier { text-align: left; margin-bottom: 1.75rem; }
     section.tier header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;
                           cursor: pointer; user-select: none; }
@@ -343,10 +340,9 @@
                     margin-left: 6px; vertical-align: 2px; color: #111418; background: #ffd23f; }
     #history .tag.worst { background: #9a8fb5; }
     #history-empty { color: #9aa0a6; }
-    #clear-history, #clear-checks { font-size: .9rem; padding: .35rem 1rem; margin-top: 1.25rem; background: none;
+    #clear-checks { font-size: .9rem; padding: .35rem 1rem; margin-top: 1.25rem; background: none;
                                     color: #ff6b8a; border: 1px solid #5a2a35; }
-    #clear-history.armed, #clear-checks.armed { background: #ff6b8a; color: #111418; border-color: #ff6b8a; }
-    #clear-history:disabled { opacity: .35; cursor: default; }
+    #clear-checks.armed { background: #ff6b8a; color: #111418; border-color: #ff6b8a; }
     #clear-checks { margin-top: .9rem; }
     @media (max-width: 480px) { #records { grid-template-columns: 1fr; } }
 
@@ -511,7 +507,6 @@
       <button data-filter="missing" aria-pressed="false">Missing</button>
       <button id="fold-all">Fold all</button>
       <button id="open-all">Open all</button>
-      <button id="reset" title="Forget every category found in this browser">Reset collection</button>
     </div>
     <div id="tiers"></div>
     <p id="no-results" hidden>No categories match.</p>
@@ -532,7 +527,6 @@
     <h2>Last <span id="history-size"></span> rolls</h2>
     <ul id="history"></ul>
     <p id="history-empty">No rolls yet. Your rolls will show up here.</p>
-    <button id="clear-history" title="Forget your history, records, Hall of Fame and lifetime totals in this browser">Reset history and records</button>
   </div>
 
   <div id="view-details" hidden>
@@ -621,7 +615,9 @@
     return response;
   };
 }
-fetch('/api/me').then(r => r.json()).then(me => {
+// Who is logged in, asked once. Rolling waits for it too: it needs the CSRF token.
+const account = fetch('/api/me').then(r => r.json());
+account.then(me => {
   document.getElementById('account-name').textContent = me.username;
   document.querySelectorAll('.account-name-copy').forEach(e => e.textContent = me.username);
   const csrf = document.getElementById('account-csrf');
@@ -695,33 +691,19 @@ fetch('/api/me').then(r => r.json()).then(me => {
     return 'Bottom ' + (percent >= 10 ? Math.round(percent) : percent.toFixed(1)) + '% of rolls';
   };
 
-  // ---------- A fresh start for the ±5,000,000.00 range ----------
-  // Rolls saved before the range widened (±1,000,000.00 and 757 categories) were scored under
-  // different rules, so the first visit after the change clears everything that came from
-  // rolls: the collection, history, records and totals, the Hall of Fame, rare numbers and
-  // recent checks. Settings stay (sound, PvP name, folded tiers). Removing the points version
-  // means the re-scoring step further down finds nothing to do and just records the version.
-  const RANGE_KEY = 'rarityRoller.range';
-  const RANGE = '5000000';
-  if (localStorage.getItem(RANGE_KEY) !== RANGE) {
-    for (const key of ['collection.v1', 'history.v1', 'rareNumbers.v1', 'checks.v1', 'pointsVersion']) {
-      localStorage.removeItem('rarityRoller.' + key);
-    }
-    localStorage.setItem(RANGE_KEY, RANGE);
+  // ---------- Progress lives on the server ----------
+  // Every roll is saved to your account by the server the moment it is made (solo and PvP),
+  // so progress follows you to any browser and can't be edited. The page loads it once from
+  // /api/progress (loadProgress, further down) and then keeps its copy up to date as you roll,
+  // in the same shapes it used to keep in this browser. Progress from before accounts stayed
+  // in each browser's localStorage; it is cleared here, along with old settings it relied on.
+  for (const key of ['range', 'collection.v1', 'history.v1', 'rareNumbers.v1', 'pvpName.v1']) {
+    localStorage.removeItem('rarityRoller.' + key);
   }
 
-  // ---------- Collection storage ----------
-  // Saved in this browser as { categoryId: { first: "-1,234.56", count: 3, date: "2026-12-18" } }.
-  const STORAGE_KEY = 'rarityRoller.collection.v1';
-
-  function loadCollection() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-    } catch (e) {
-      return {}; // unreadable data: start a fresh collection
-    }
-  }
-  const collection = loadCollection();
+  // ---------- Collection ----------
+  // { categoryId: { first: "-1,234.56", count: 3, date: "2026-12-18" } }
+  const collection = {};
 
   /** Records a roll's categories and returns the ids that were found for the first time. */
   function record(roll) {
@@ -735,20 +717,17 @@ fetch('/api/me').then(r => r.json()).then(me => {
         newIds.push(c.id);
       }
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(collection));
     return newIds;
   }
 
-  // ---------- History and records storage ----------
-  // Saved in this browser as
-  //   { rolls: [newest first, at most HISTORY_SIZE], best, worst,
+  // ---------- History and records ----------
+  //   { rolls: [newest first, at most HISTORY_SIZE], best, worst, fame,
   //     totals: { rolls, hundredths, tiers: { Rare: 12, ... } } }
-  // Each saved roll keeps only its category ids, not the full categories; they are looked
-  // up again from /api/categories when the roll is shown, which keeps the storage small.
+  // Each roll carries only its category ids, not the full categories; they are looked up
+  // again from /api/categories when the roll is shown.
   // Points are added up in hundredths, like the server does, so many decimals never drift.
-  // The Hall of Fame (fame) keeps every Epic-or-better roll, best first, after the roll
-  // itself has scrolled out of the last HISTORY_SIZE.
-  const HISTORY_KEY = 'rarityRoller.history.v1';
+  // The Hall of Fame (fame) keeps the best Epic-or-better rolls, long after they have left
+  // the last HISTORY_SIZE. The server works all of this out (ProgressService.java).
   const HISTORY_SIZE = 100;
   const FAME_SIZE = 50;            // Epic is 1 roll in 3,000, so this lasts a very long time
   const FAME_TIER = 'Epic';
@@ -767,21 +746,7 @@ fetch('/api/me').then(r => r.json()).then(me => {
     return fame.indexOf(saved) + 1;
   }
 
-  function loadRecords() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(HISTORY_KEY));
-      if (saved && Array.isArray(saved.rolls) && saved.totals) {
-        if (!Array.isArray(saved.fame)) {   // saved before the Hall of Fame: fill it from what's left
-          saved.fame = [];
-          for (const r of [...saved.rolls, saved.best].filter(Boolean)) enterFame(saved.fame, r);
-        }
-        return saved;
-      }
-    } catch (e) { /* unreadable data: start fresh */ }
-    return emptyRecords();
-  }
-  let records = loadRecords();
-  const saveRecords = () => localStorage.setItem(HISTORY_KEY, JSON.stringify(records));
+  let records = emptyRecords();
 
   /**
    * Adds a finished roll to the history, totals and records. Returns which records it broke
@@ -808,7 +773,6 @@ fetch('/api/me').then(r => r.json()).then(me => {
     if (newBest) records.best = saved;
     if (newWorst) records.worst = saved;
     const fame = enterFame(records.fame, saved);
-    saveRecords();
     const newRare = collectRare(roll, pvp);
     return { newBest: newBest && !first, newWorst: newWorst && !first, previousBest, previousWorst, newRare, fame };
   }
@@ -816,27 +780,10 @@ fetch('/api/me').then(r => r.json()).then(me => {
   // ---------- Rare numbers ----------
   // Relic and up hold so few numbers (477, 238, 119, 60, 30, 9, 10, 5 and 5 on the ±5,000,000.00 range)
   // that each one can be collected by name. The page never learns which numbers they are: /api/tiers only says how many each
-  // tier has, so the slots stay "???" until you roll one. Saved in this browser as
+  // tier has, so the slots stay "???" until you roll one. Kept as
   //   { "-0.03": { tier: "Celestial", at: 1766... , pvp: true }, ... }
   const RARE_TIERS = ['Zenith', 'Infinite', 'Transcendent', 'Mythic', 'Immortal', 'Primordial', 'Titanic', 'Legendary', 'Exalted', 'Relic'];   // rarest first
-  const RARE_KEY = 'rarityRoller.rareNumbers.v1';
-
-  function loadRareNumbers() {
-    let saved = {};
-    try {
-      saved = JSON.parse(localStorage.getItem(RARE_KEY)) || {};
-    } catch (e) { /* unreadable data: start fresh */ }
-    // Rolls from before this feature existed: pick up any rare ones still in the history.
-    for (const r of [...records.rolls, records.best].filter(Boolean)) {
-      if (RARE_TIERS.includes(r.tier) && !saved[r.display]) {
-        saved[r.display] = { tier: r.tier, at: r.at, ...(r.pvp ? { pvp: true } : {}) };
-      }
-    }
-    return saved;
-  }
-  let rareNumbers = loadRareNumbers();
-  const saveRare = () => localStorage.setItem(RARE_KEY, JSON.stringify(rareNumbers));
-  saveRare();
+  let rareNumbers = {};
   const rareFound = tier => Object.values(rareNumbers).filter(r => r.tier === tier).length;
   /** How many numbers this tier holds in all, from /api/tiers (null until it arrives). */
   const tierSize = tier => tierInfo ? (tierInfo.find(t => t.name === tier) || {}).rolls : null;
@@ -845,7 +792,6 @@ fetch('/api/me').then(r => r.json()).then(me => {
   function collectRare(roll, pvp) {
     if (!RARE_TIERS.includes(roll.tier) || rareNumbers[roll.display]) return false;
     rareNumbers[roll.display] = { tier: roll.tier, at: Date.now(), ...(pvp ? { pvp: true } : {}) };
-    saveRare();
     return true;
   }
 
@@ -1757,7 +1703,10 @@ fetch('/api/me').then(r => r.json()).then(me => {
     button.disabled = true;
     wakeAudio();   // browsers only allow sound that a click started
     try {
-      const response = await fetch('/api/roll');
+      // A POST, with the CSRF token in a header: the server saves the roll to your account.
+      const { csrf } = await account;
+      const response = await fetch('/api/roll', { method: 'POST', headers: { [csrf.headerName]: csrf.token } });
+      if (!response.ok) throw new Error('roll failed');
       const roll = await response.json();
       const newIds = record(roll);
       clearTimeout(recordTimer);
@@ -1952,7 +1901,7 @@ fetch('/api/me').then(r => r.json()).then(me => {
     }));
   }
 
-  // Two clicks to reset, like history. This forgets the list and the checked card, nothing else.
+  // Two clicks to clear. This forgets the list and the checked card, nothing else.
   let clearChecksTimer = null;
   $('clear-checks').addEventListener('click', () => {
     const button = $('clear-checks');
@@ -2117,7 +2066,6 @@ fetch('/api/me').then(r => r.json()).then(me => {
 
     $('history-size').textContent = HISTORY_SIZE;
     $('history-empty').hidden = records.rolls.length > 0;
-    $('clear-history').disabled = totals.rolls === 0;
     $('history').replaceChildren(...records.rolls.map(saved => {
       const li = document.createElement('li');
       li.title = 'Show this roll';
@@ -2152,28 +2100,6 @@ fetch('/api/me').then(r => r.json()).then(me => {
 
   $('record-best').addEventListener('click', () => records.best && showPast(records.best));
   $('record-worst').addEventListener('click', () => records.worst && showPast(records.worst));
-
-  // Two clicks to reset, like the collection.
-  let clearTimer = null;
-  $('clear-history').addEventListener('click', () => {
-    const button = $('clear-history');
-    if (!button.classList.contains('armed')) {
-      button.classList.add('armed');
-      button.textContent = 'Click again to forget ' + fmt(records.totals.rolls) + ' rolls, your records and your Hall of Fame';
-      clearTimer = setTimeout(disarmClear, 4000);
-      return;
-    }
-    records = emptyRecords();
-    localStorage.removeItem(HISTORY_KEY);
-    disarmClear();
-    updateTotals();
-    renderHistory();
-  });
-  function disarmClear() {
-    clearTimeout(clearTimer);
-    $('clear-history').classList.remove('armed');
-    $('clear-history').textContent = 'Reset history and records';
-  }
 
   // ---------- Collection view ----------
   let allCategories = [];  // from /api/categories, most common first
@@ -2303,7 +2229,6 @@ fetch('/api/me').then(r => r.json()).then(me => {
     $('overall-bar').style.width = (100 * foundCount / allCategories.length) + '%';
     $('tab-count').textContent = '(' + foundCount + '/' + allCategories.length + ')';
     updateThemeMenu();
-    $('reset').disabled = foundCount === 0;
 
     // Drawing hundreds of cards is only worth it while the Collection is on screen.
     if ($('view-collection').hidden) return;
@@ -2366,32 +2291,6 @@ fetch('/api/me').then(r => r.json()).then(me => {
       const found = inTheme.filter(c => collection[c.id]).length;
       option.textContent = (option.value || 'All themes') + ' (' + found + '/' + inTheme.length + ')';
     }
-  }
-
-  // ---------- Reset ----------
-  // Two clicks: the first arms the button for a few seconds, the second wipes the collection.
-  let resetTimer = null;
-  $('reset').addEventListener('click', () => {
-    const button = $('reset');
-    if (!button.classList.contains('armed')) {
-      button.classList.add('armed');
-      const rare = Object.keys(rareNumbers).length;
-      button.textContent = 'Click again to forget all ' + Object.keys(collection).length + ' found categories'
-          + (rare ? ' and ' + rare + ' rare number' + (rare === 1 ? '' : 's') : '');
-      resetTimer = setTimeout(disarmReset, 4000);
-      return;
-    }
-    for (const id of Object.keys(collection)) delete collection[id];
-    localStorage.removeItem(STORAGE_KEY);
-    rareNumbers = {};
-    localStorage.removeItem(RARE_KEY);
-    disarmReset();
-    renderCollection();
-  });
-  function disarmReset() {
-    clearTimeout(resetTimer);
-    $('reset').classList.remove('armed');
-    $('reset').textContent = 'Reset collection';
   }
 
   $('search').addEventListener('input', renderCollection);
@@ -2509,7 +2408,7 @@ fetch('/api/me').then(r => r.json()).then(me => {
     }
     if (view === 'check') { disarmClearChecks(); $('check-input').focus(); }
     if (view === 'collection') renderCollection();
-    if (view === 'history') { disarmClear(); renderHistory(); }
+    if (view === 'history') renderHistory();
     if (view === 'details') renderDetails();
   }
   $('tab-roll').addEventListener('click', () => show('roll'));
@@ -2522,97 +2421,53 @@ fetch('/api/me').then(r => r.json()).then(me => {
   renderRecentChecks();
 
   // ---------- One-time rescore ----------
-  // Points used to be the sum of every match; now they halve with each less rare match (see
-  // Points.java). Rolls saved before the change carry old points and tiers, so the first
-  // visit after it asks the server to score each saved number again and rebuilds the records
-  // from those. Lifetime totals are adjusted for every roll still known; rolls that already
-  // left the history keep the points they earned. If the server can't be reached, it tries
-  // again on the next visit.
-  // 2: diminishing returns. 3: roll points keep four decimals. 4: every point is 100 times
-  // bigger (same precision, two decimals).
+  // Recent checks stay in this browser and keep the tier each number had when it was
+  // checked. When categories or points change (POINTS_VERSION goes up), the first visit
+  // after asks the server for each checked number's tier again. Saved rolls don't need this
+  // any more: the server scores them again itself when the rules change (Rescorer.java).
   const POINTS_VERSION = '13';   // 5: the 41 tiers. 6: the 50 tiers (and the renamed ones). 7: Zenith in, Awkward out. 8: growing steps. 9: five leading-digit categories. 10: six last-digit categories. 11: five obvious categories. 12: nine tougher categories for the wider range. 13: six middle-digit categories
   const POINTS_VERSION_KEY = 'rarityRoller.pointsVersion';
 
-  async function rescoreSavedRolls() {
+  async function rescoreRecentChecks() {
     if (localStorage.getItem(POINTS_VERSION_KEY) === POINTS_VERSION) return;
-    // Every distinct roll we still have, by moment and number (best and worst may also be in history).
-    const known = new Map();
-    for (const r of [...records.rolls, records.best, records.worst, ...records.fame].filter(Boolean)) {
-      const key = r.at + '|' + r.display;
-      if (!known.has(key)) known.set(key, r);
-    }
-    const numbers = new Set([...[...known.values()].map(r => r.display), ...Object.keys(rareNumbers),
-                             ...recentChecks.map(c => c.display)]);
     const fresh = new Map();
     try {
-      const list = [...numbers];
-      for (let i = 0; i < list.length; i += 8) {      // eight at a time, so the server isn't flooded
-        await Promise.all(list.slice(i, i + 8).map(async display => {
-          const response = await fetch('/api/check?number=' + encodeURIComponent(display));
-          if (!response.ok) throw new Error(display);
-          fresh.set(display, await response.json());
-        }));
+      for (const display of new Set(recentChecks.map(c => c.display))) {
+        const response = await fetch('/api/check?number=' + encodeURIComponent(display));
+        if (!response.ok) throw new Error(display);
+        fresh.set(display, await response.json());
       }
     } catch (e) {
       return;   // try again next visit
     }
-
-    const totals = records.totals;
-    // Saves from before version 4 hold points 100 times smaller. Scale the lifetime total
-    // first, so rolls that left the history count at the new size too.
-    const oldScale = Number(localStorage.getItem(POINTS_VERSION_KEY) || 0) < 4 ? 100 : 1;
-    totals.hundredths = Math.round(totals.hundredths * oldScale);
-    for (const r of known.values()) {
-      const now = fresh.get(r.display);
-      totals.hundredths += Math.round(now.points * 100) - Math.round(r.points * oldScale * 100);
-      if (totals.tiers[r.tier]) totals.tiers[r.tier] -= 1;
-      totals.tiers[now.tier] = (totals.tiers[now.tier] || 0) + 1;
-      // Update the object in place: history, best, worst and fame may all share it.
-      Object.assign(r, { tier: now.tier, bad: now.bad, oneIn: now.oneIn, bottomOneIn: now.bottomOneIn,
-                         points: now.points, ids: now.matches.map(c => c.id) });
-    }
-    // The same roll can be saved as separate copies (history vs best); copy the new score to all.
-    for (const r of [...records.rolls, records.best, records.worst, ...records.fame].filter(Boolean)) {
-      const now = known.get(r.at + '|' + r.display);
-      if (now && now !== r) Object.assign(r, { tier: now.tier, bad: now.bad, oneIn: now.oneIn,
-                                        bottomOneIn: now.bottomOneIn, points: now.points, ids: now.ids });
-    }
-    // Best and worst among the rolls still known (a tie keeps the older one), and a fresh Hall of Fame.
-    // Rebuilt from the lists as they are now, so a roll made while this ran is included too.
-    const current = new Map();
-    for (const r of [...records.rolls, records.best, records.worst, ...records.fame].filter(Boolean)) {
-      if (!current.has(r.at + '|' + r.display)) current.set(r.at + '|' + r.display, r);
-    }
-    const byAge = [...current.values()].sort((a, b) => a.at - b.at);
-    records.best = byAge.reduce((best, r) => !best || r.points > best.points ? r : best, null);
-    records.worst = byAge.reduce((worst, r) => !worst || r.points < worst.points ? r : worst, null);
-    records.fame = [];
-    for (const r of byAge) enterFame(records.fame, r);
-    saveRecords();
-
-    // Rare numbers: keep the ones still Relic or better (with their new tier), and add any
-    // known roll that has become one.
-    const rare = {};
-    for (const [display, r] of Object.entries(rareNumbers)) {
-      const tier = fresh.get(display).tier;
-      if (RARE_TIERS.includes(tier)) rare[display] = { ...r, tier };
-    }
-    for (const r of byAge) {
-      if (RARE_TIERS.includes(r.tier) && !rare[r.display]) rare[r.display] = { tier: r.tier, at: r.at, ...(r.pvp ? { pvp: true } : {}) };
-    }
-    rareNumbers = rare;
-    saveRare();
-
     recentChecks = recentChecks.map(c => ({ ...c, tier: fresh.get(c.display).tier }));
     localStorage.setItem(CHECKS_KEY, JSON.stringify(recentChecks));
-
     localStorage.setItem(POINTS_VERSION_KEY, POINTS_VERSION);
-    updateTotals();
     renderRecentChecks();
+  }
+  rescoreRecentChecks();
+
+  // Your progress, from the server. Rolling waits until it has arrived, so a roll is never
+  // added to a copy that is about to be replaced.
+  async function loadProgress() {
+    $('roll').disabled = true;
+    try {
+      const response = await fetch('/api/progress');
+      if (!response.ok) throw new Error('progress');
+      const progress = await response.json();
+      Object.assign(collection, progress.collection);
+      records = progress.records;
+      rareNumbers = progress.rareNumbers;
+      $('roll').disabled = false;
+    } catch (e) {
+      $('card-odds').textContent = "Couldn't load your progress. Reload the page to try again.";
+      return;
+    }
+    updateTotals();
     renderCollection();
     if (!$('view-history').hidden) renderHistory();
   }
-  rescoreSavedRolls();
+  loadProgress();
 
   // Load every category once, for the Collection.
   loadTiers();

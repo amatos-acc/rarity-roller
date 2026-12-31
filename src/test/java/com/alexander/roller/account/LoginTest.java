@@ -51,7 +51,7 @@ class LoginTest {
 
     @Test
     void theApiAndPvpAnswer401InsteadOfRedirecting() throws Exception {
-        mvc.perform(get("/api/roll")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/roll").with(csrf())).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
         mvc.perform(get("/pvp")).andExpect(status().isUnauthorized());
     }
@@ -84,7 +84,7 @@ class LoginTest {
         MockHttpSession session = (MockHttpSession) result.getRequest().getSession(false);
 
         // The same session now opens the game and the API.
-        mvc.perform(get("/api/roll").session(session)).andExpect(status().isOk());
+        mvc.perform(post("/api/roll").with(csrf()).session(session)).andExpect(status().isOk());
         mvc.perform(get("/api/me").session(session)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("Newcomer"))
                 .andExpect(jsonPath("$.csrf.parameterName").value("_csrf"));
@@ -188,10 +188,10 @@ class LoginTest {
         accounts.register("Leaver", PASSWORD, PASSWORD);
         MockHttpSession session = (MockHttpSession) mvc.perform(formLogin().user("Leaver").password(PASSWORD))
                 .andReturn().getRequest().getSession(false);
-        mvc.perform(get("/api/roll").session(session)).andExpect(status().isOk());
+        mvc.perform(post("/api/roll").with(csrf()).session(session)).andExpect(status().isOk());
 
         mvc.perform(post("/logout").with(csrf()).session(session))
                 .andExpect(redirectedUrl("/login?logout")).andExpect(unauthenticated());
-        mvc.perform(get("/api/roll").session(session)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/roll").with(csrf()).session(session)).andExpect(status().isUnauthorized());
     }
 }

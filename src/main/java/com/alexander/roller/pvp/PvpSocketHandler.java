@@ -6,12 +6,16 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
+
+import com.alexander.roller.account.ProgressService;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -44,11 +48,23 @@ public class PvpSocketHandler extends TextWebSocketHandler {
     private final Map<String, Long> lastReaction = new ConcurrentHashMap<>();
     private final RoomService rooms;
     private final JsonMapper json;
+    private static final Logger log = LoggerFactory.getLogger(PvpSocketHandler.class);
 
-    public PvpSocketHandler(RoomService rooms, JsonMapper json) {
+    public PvpSocketHandler(RoomService rooms, JsonMapper json, ProgressService progress) {
         this.rooms = rooms;
         this.json = json;
         rooms.setListener(this::sendState);
+        // Every final PvP roll joins the player's saved progress, marked PvP. A failure to save
+        // is logged and never stops the match.
+        rooms.setKeptRollListener((id, roll) -> {
+            WebSocketSession session = sessions.get(id);
+            if (session == null || session.getPrincipal() == null) return;
+            try {
+                progress.record(session.getPrincipal().getName(), roll, true);
+            } catch (RuntimeException e) {
+                log.warn("Couldn't save a PvP roll for {}", session.getPrincipal().getName(), e);
+            }
+        });
     }
 
     @Override

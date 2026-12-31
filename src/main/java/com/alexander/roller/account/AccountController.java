@@ -78,13 +78,14 @@ public class AccountController {
 
     /**
      * Who is logged in, for the game page: their name, and the CSRF token its "Log out" button
-     * must send. {@code @ResponseBody} returns the map as JSON instead of a page.
+     * must send (and the header that rolling sends it in). {@code @ResponseBody} returns the map as JSON instead of a page.
      */
     @GetMapping("/api/me")
     @ResponseBody
     public Map<String, Object> me(Authentication auth, CsrfToken csrf) {
         return Map.of("username", auth.getName(),
-                "csrf", Map.of("parameterName", csrf.getParameterName(), "token", csrf.getToken()));
+                "csrf", Map.of("parameterName", csrf.getParameterName(), "headerName", csrf.getHeaderName(),
+                        "token", csrf.getToken()));
     }
 
     private static boolean loggedIn(Authentication auth) {

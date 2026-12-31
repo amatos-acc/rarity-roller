@@ -3,6 +3,7 @@ package com.alexander.roller.pvp;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
@@ -347,6 +348,23 @@ class RoomTest {
         room.timeUp(room.stamp());
         assertEquals(500, view().lastRound().rolls().get(0).roll().points(), "kept");
         assertEquals(80, view().lastRound().rolls().get(1).roll().points(), "rolled for");
+    }
+
+    @Test
+    void everyFinalRollIsReportedForSavingButNotAThrownAwayOne() {
+        List<String> kept = new ArrayList<>();
+        room.whenKept((id, roll) -> kept.add(id + ":" + (int) roll.points()));
+        room.join("a", "Alex");
+        room.join("s", "Sam");
+        room.join("k", "Kim");
+        room.configure("a", Mode.GAMBLE, 1);
+        room.start("a");
+        load(roll(10, "Dull"), roll(400, "Noted"), roll(80, "Common"), roll(60, "Common"));
+        room.roll("a");
+        room.decide("a", true);            // throws 10 away, rolls 400
+        room.roll("s");                    // 80, still deciding when time runs out
+        room.timeUp(room.stamp());         // Sam keeps 80; Kim never rolled and gets 60
+        assertEquals(List.of("a:400", "s:80", "k:60"), kept);
     }
 
     @Test
