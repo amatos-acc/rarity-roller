@@ -21,30 +21,30 @@ class LeaderboardTest {
 
     @Test
     void growingStepCutoffsAreExact() {
-        // The growing-step targets, counted over all 1,000,000,001 rolls (points in hundredths).
-        assertEquals(121_023, board.minPoints(Tier.UNCOMMON));   // 1,210.23
-        assertEquals(151_674, board.minPoints(Tier.NOTED));   // 1,516.74
-        assertEquals(358_038, board.minPoints(Tier.RARE));   // 3,580.38
-        assertEquals(536_313, board.minPoints(Tier.REMARKABLE));   // 5,363.13
-        assertEquals(2_328_444, board.minPoints(Tier.HEROIC));   // 23,284.44
-        assertEquals(4_792_036, board.minPoints(Tier.FABLED));   // 47,920.36
-        assertEquals(9_338_725, board.minPoints(Tier.ARCANE));   // 93,387.25
-        assertEquals(23_227_860, board.minPoints(Tier.CELESTIAL));   // 232,278.60
-        assertEquals(32_002_620, board.minPoints(Tier.RELIC));   // 320,026.20
-        assertEquals(115_014_367, board.minPoints(Tier.TITANIC));   // 1,150,143.67
-        assertEquals(252_551_335, board.minPoints(Tier.IMMORTAL));   // 2,525,513.35
-        assertEquals(32, board.rollsInTier(Tier.IMMORTAL));
-        assertEquals(285_883_436, board.minPoints(Tier.MYTHIC));   // 2,858,834.36
+        // The growing-step targets, counted over all 400,000,001 rolls (points in hundredths).
+        assertEquals(121_256, board.minPoints(Tier.UNCOMMON));   // 1,212.56
+        assertEquals(153_889, board.minPoints(Tier.NOTED));   // 1,538.89
+        assertEquals(370_344, board.minPoints(Tier.RARE));   // 3,703.44
+        assertEquals(562_692, board.minPoints(Tier.REMARKABLE));   // 5,626.92
+        assertEquals(2_266_930, board.minPoints(Tier.HEROIC));   // 22,669.30
+        assertEquals(5_100_733, board.minPoints(Tier.FABLED));   // 51,007.33
+        assertEquals(10_833_604, board.minPoints(Tier.ARCANE));   // 108,336.04
+        assertEquals(20_638_269, board.minPoints(Tier.CELESTIAL));   // 206,382.69
+        assertEquals(33_172_038, board.minPoints(Tier.RELIC));   // 331,720.38
+        assertEquals(104_306_121, board.minPoints(Tier.TITANIC));   // 1,043,061.21
+        assertEquals(169_963_914, board.minPoints(Tier.IMMORTAL));   // 1,699,639.14
+        assertEquals(16, board.rollsInTier(Tier.IMMORTAL));
+        assertEquals(184_683_056, board.minPoints(Tier.MYTHIC));   // 1,846,830.56
         assertEquals(10, board.rollsInTier(Tier.MYTHIC));
-        assertEquals(297_180_292, board.minPoints(Tier.TRANSCENDENT));   // 2,971,802.92
+        assertEquals(194_104_371, board.minPoints(Tier.TRANSCENDENT));   // 1,941,043.71
         assertEquals(5, board.rollsInTier(Tier.TRANSCENDENT));
-        assertEquals(308_307_943, board.minPoints(Tier.INFINITE));   // 3,083,079.43
+        assertEquals(201_109_309, board.minPoints(Tier.INFINITE));   // 2,011,093.09
         assertEquals(3, board.rollsInTier(Tier.INFINITE));          // the top five, less Zenith's two
-        assertEquals(373_023_441, board.minPoints(Tier.ZENITH));   // 3,730,234.41
+        assertEquals(235_961_078, board.minPoints(Tier.ZENITH));   // 2,359,610.78
         assertEquals(2, board.rollsInTier(Tier.ZENITH));            // the top two
-        assertEquals(80, board.rollsInTier(Tier.PRIMORDIAL));
-        assertEquals(198, board.rollsInTier(Tier.TITANIC));
-        assertEquals(470, board.rollsInTier(Tier.LEGENDARY));
+        assertEquals(17, board.rollsInTier(Tier.PRIMORDIAL));
+        assertEquals(78, board.rollsInTier(Tier.TITANIC));
+        assertEquals(189, board.rollsInTier(Tier.LEGENDARY));
     }
 
     @Test
@@ -81,44 +81,44 @@ class LeaderboardTest {
 
     @Test
     void badTierCutoffsAreExact() {
-        assertEquals(28_478, board.minPoints(Tier.OBLIVION));   // 284.78
-        assertEquals(2, board.rollsInTier(Tier.OBLIVION));
-        assertEquals(Tier.OBLIVION, board.tier(28_478));
+        assertEquals(28_944, board.minPoints(Tier.OBLIVION));   // 289.44
+        assertEquals(12, board.rollsInTier(Tier.OBLIVION));
+        assertEquals(Tier.OBLIVION, board.tier(28_944));
         // The lowest scores come in big ties, so the rarest bad tiers hold more than their share.
-        assertEquals(28_479, board.minPoints(Tier.BLIGHTED));
-        assertEquals(554, board.rollsInTier(Tier.BLIGHTED));
-        assertEquals(28_896, board.minPoints(Tier.DAMNED));
-        assertEquals(1_278, board.rollsInTier(Tier.DAMNED));
-        assertEquals(29_370, board.minPoints(Tier.PLAGUED));
-        assertEquals(2_890, board.rollsInTier(Tier.PLAGUED));
-        assertEquals(32_326, board.minPoints(Tier.WRETCHED));
-        assertEquals(7_086, board.rollsInTier(Tier.WRETCHED));
-        assertEquals(34_370, board.minPoints(Tier.SHATTERED));
-        assertEquals(16_814, board.rollsInTier(Tier.SHATTERED));
-        assertEquals(35_284, board.minPoints(Tier.FORSAKEN));
-        assertEquals(37_778, board.rollsInTier(Tier.FORSAKEN));
-        assertEquals(37_212, board.minPoints(Tier.ABYSSAL));
-        assertEquals(38_258, board.minPoints(Tier.CURSED));
-        assertEquals(39_179, board.minPoints(Tier.HAUNTED));
-        assertEquals(39_957, board.minPoints(Tier.DOOMED));
-        assertEquals(41_942, board.minPoints(Tier.GRIM));
-        assertEquals(45_852, board.minPoints(Tier.DISMAL));
-        assertEquals(52_033, board.minPoints(Tier.BLEAK));
-        assertEquals(54_690, board.minPoints(Tier.DUD));
-        assertEquals(58_499, board.minPoints(Tier.FLAT));
-        assertEquals(61_846, board.minPoints(Tier.WILTED));
-        assertEquals(65_873, board.minPoints(Tier.BLAND));
-        assertEquals(71_378, board.minPoints(Tier.DULL));
-        assertEquals(78_103, board.minPoints(Tier.MEH));
-        assertEquals(84_586, board.minPoints(Tier.COMMON));
-        assertEquals(43_826_707, board.rollsInTier(Tier.DULL));
-        assertEquals(59_867_246, board.rollsInTier(Tier.MEH));
-        assertEquals(Tier.SHATTERED, board.tier(35_283));
-        assertEquals(Tier.FORSAKEN, board.tier(35_284));
-        assertEquals(Tier.DULL, board.tier(78_102));
-        assertEquals(Tier.MEH, board.tier(78_103));
-        assertEquals(Tier.MEH, board.tier(84_585));
-        assertEquals(Tier.COMMON, board.tier(84_586));
+        assertEquals(28_945, board.minPoints(Tier.BLIGHTED));
+        assertEquals(128, board.rollsInTier(Tier.BLIGHTED));
+        assertEquals(29_261, board.minPoints(Tier.DAMNED));
+        assertEquals(544, board.rollsInTier(Tier.DAMNED));
+        assertEquals(29_337, board.minPoints(Tier.PLAGUED));
+        assertEquals(1_160, board.rollsInTier(Tier.PLAGUED));
+        assertEquals(29_544, board.minPoints(Tier.WRETCHED));
+        assertEquals(2_892, board.rollsInTier(Tier.WRETCHED));
+        assertEquals(34_185, board.minPoints(Tier.SHATTERED));
+        assertEquals(6_720, board.rollsInTier(Tier.SHATTERED));
+        assertEquals(34_844, board.minPoints(Tier.FORSAKEN));
+        assertEquals(15_168, board.rollsInTier(Tier.FORSAKEN));
+        assertEquals(37_143, board.minPoints(Tier.ABYSSAL));
+        assertEquals(38_309, board.minPoints(Tier.CURSED));
+        assertEquals(39_210, board.minPoints(Tier.HAUNTED));
+        assertEquals(40_373, board.minPoints(Tier.DOOMED));
+        assertEquals(43_125, board.minPoints(Tier.GRIM));
+        assertEquals(48_994, board.minPoints(Tier.DISMAL));
+        assertEquals(52_716, board.minPoints(Tier.BLEAK));
+        assertEquals(55_670, board.minPoints(Tier.DUD));
+        assertEquals(59_374, board.minPoints(Tier.FLAT));
+        assertEquals(62_878, board.minPoints(Tier.WILTED));
+        assertEquals(67_234, board.minPoints(Tier.BLAND));
+        assertEquals(73_332, board.minPoints(Tier.DULL));
+        assertEquals(80_912, board.minPoints(Tier.MEH));
+        assertEquals(87_571, board.minPoints(Tier.COMMON));
+        assertEquals(17_529_900, board.rollsInTier(Tier.DULL));
+        assertEquals(23_945_418, board.rollsInTier(Tier.MEH));
+        assertEquals(Tier.SHATTERED, board.tier(34_843));
+        assertEquals(Tier.FORSAKEN, board.tier(34_844));
+        assertEquals(Tier.DULL, board.tier(80_911));
+        assertEquals(Tier.MEH, board.tier(80_912));
+        assertEquals(Tier.MEH, board.tier(87_570));
+        assertEquals(Tier.COMMON, board.tier(87_571));
     }
 
     @Test
@@ -149,17 +149,17 @@ class LeaderboardTest {
 
     @Test
     void tiersFollowTheCutoffs() {
-        assertEquals(Tier.COMMON, board.tier(121_022));   // just below Uncommon
-        assertEquals(Tier.UNCOMMON, board.tier(121_023));
-        assertEquals(Tier.CELESTIAL, board.tier(32_002_619));
-        assertEquals(Tier.RELIC, board.tier(32_002_620));
-        assertEquals(Tier.MYTHIC, board.tier(297_180_291));
-        assertEquals(Tier.TRANSCENDENT, board.tier(297_180_292));
-        assertEquals(Tier.TRANSCENDENT, board.tier(308_307_942));
-        assertEquals(Tier.INFINITE, board.tier(308_307_943));
-        assertEquals(Tier.INFINITE, board.tier(373_023_440));
-        assertEquals(Tier.ZENITH, board.tier(373_023_441));
-        assertEquals(Tier.ZENITH, board.tier(416_956_373));   // 0.00, the top roll
+        assertEquals(Tier.COMMON, board.tier(121_255));   // just below Uncommon
+        assertEquals(Tier.UNCOMMON, board.tier(121_256));
+        assertEquals(Tier.CELESTIAL, board.tier(33_172_037));
+        assertEquals(Tier.RELIC, board.tier(33_172_038));
+        assertEquals(Tier.MYTHIC, board.tier(194_104_370));
+        assertEquals(Tier.TRANSCENDENT, board.tier(194_104_371));
+        assertEquals(Tier.TRANSCENDENT, board.tier(201_109_308));
+        assertEquals(Tier.INFINITE, board.tier(201_109_309));
+        assertEquals(Tier.INFINITE, board.tier(235_961_077));
+        assertEquals(Tier.ZENITH, board.tier(235_961_078));
+        assertEquals(Tier.ZENITH, board.tier(265_329_501));   // 0.00, the top roll
         // More points never means a lower tier.
         Tier previous = Tier.values()[0];
         for (long p = 0; p <= 420_000_000; p += 997) {

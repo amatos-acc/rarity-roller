@@ -11,7 +11,7 @@ final class FamousNumberCategories {
 
     static void addTo(CategoryList list) {
         list.add(FAMOUS, "absolute-zero", "Absolute zero", "Exactly 0.00", "0.00", f -> f.abs() == 0).explain(Why.exactly());
-        list.famous("the-edge", "The edge", "Exactly 5,000,000.00 or -5,000,000.00, the ends of the range", "5,000,000.00");
+        list.famous("the-edge", "The edge", "Exactly 2,000,000.00 or -2,000,000.00, the ends of the range", "2,000,000.00");
         list.famous("one-short", "One short", "999,999.99 or -999,999.99", "999,999.99");
         list.famous("penny", "Penny", "0.01 or -0.01", "0.01");
         list.famous("halfway", "Halfway", "Exactly 500,000.00 or -500,000.00", "500,000.00");

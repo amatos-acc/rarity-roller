@@ -37,7 +37,7 @@ public class Odds {
         }
     }
 
-    /** How many of the 1,000,000,001 possible rolls match this category. */
+    /** How many of the 400,000,001 possible rolls match this category. */
     public long count(Category c) {
         return counts.get(c.id());
     }

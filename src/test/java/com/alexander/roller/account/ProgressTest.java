@@ -84,12 +84,12 @@ class ProgressTest {
     @Test
     void progressIsWorkedOutFromEverySavedRoll() {
         accounts.register("Tally", PASSWORD, PASSWORD);
-        List<String> numbers = List.of("-2,718,394.56", "420.00", "777,777.77", "-2,718,394.56", "69.00", "13.37");
+        List<String> numbers = List.of("-1,718,394.56", "420.00", "777,777.77", "-1,718,394.56", "3.14", "13.37");
         Map<String, RollResponse> scored = new LinkedHashMap<>();
         for (String n : numbers) {
             RollResponse r = roll(n);
             scored.put(r.display(), r);
-            progress.record("tally", r, n.equals("69.00"));   // any case finds the account
+            progress.record("tally", r, n.equals("3.14"));   // any case finds the account
         }
         Progress p = progress.progress("Tally");
 
@@ -97,7 +97,7 @@ class ProgressTest {
         assertEquals(numbers.size(), p.records().totals().rolls());
         long points = numbers.stream().mapToLong(n -> Math.round(roll(n).points() * 100)).sum();
         assertEquals(points, p.records().totals().hundredths());
-        assertEquals(2L, p.records().totals().tiers().get(roll("-2,718,394.56").tier()));
+        assertEquals(2L, p.records().totals().tiers().get(roll("-1,718,394.56").tier()));
 
         // History: newest first, with categories and near misses as the page expects.
         List<String> history = p.records().rolls().stream().map(SavedRollView::display).toList();
@@ -121,9 +121,9 @@ class ProgressTest {
         assertTrue(fame.contains("420.00"));
 
         // Rare numbers: Relic and up, each once, marked PvP if it was found there.
-        assertEquals(List.of("777,777.77", "69.00"), List.copyOf(p.rareNumbers().keySet()));
-        assertTrue(p.rareNumbers().get("69.00").pvp());
-        assertEquals("Exalted", p.rareNumbers().get("69.00").tier());
+        assertEquals(List.of("777,777.77", "3.14"), List.copyOf(p.rareNumbers().keySet()));
+        assertTrue(p.rareNumbers().get("3.14").pvp());
+        assertEquals("Immortal", p.rareNumbers().get("3.14").tier());
 
         // Collection: each category once, first number that found it, and how many rolls since.
         for (var e : p.collection().entrySet()) {
@@ -152,7 +152,7 @@ class ProgressTest {
     void resettingHistoryStartsItOverButKeepsTheRolls() throws Exception {
         accounts.register("Restart1", PASSWORD, PASSWORD);
         progress.record("Restart1", roll("777,777.77"), false);
-        progress.record("Restart1", roll("-2,718,394.56"), false);
+        progress.record("Restart1", roll("-1,718,394.56"), false);
         pause();
         progress.resetHistory("Restart1");
         pause();

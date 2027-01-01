@@ -24,7 +24,7 @@ import com.alexander.roller.roll.Roll;
  * Every possible roll ranked by its points, read from
  * leaderboard.csv.gz (a gzipped CSV), which LeaderboardCalculator writes.
  *
- * <p>It answers "how many of the 1,000,000,001 rolls score at least this many points?".
+ * <p>It answers "how many of the 400,000,001 rolls score at least this many points?".
  * That gives a roll's honest "1 in X", and with each tier's roll target (the "even steps"
  * split in {@link Tier}) the fewest points needed for each tier.
  *

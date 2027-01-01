@@ -16,16 +16,17 @@ import java.util.Locale;
 public record Roll(long hundredths) {
 
     /**
-     * The biggest whole part a roll can have: 5,000,000 (it was 1,000,000 until 2026-12-28).
+     * The biggest whole part a roll can have: 2,000,000 (it was 1,000,000 until 2026-12-28, then
+     * 5,000,000 until 2026-12-31, when it shrank to make counting the odds faster).
      * It can be changed for one run with {@code -Droller.maxWhole=...}, which the range
      * measuring tool (RangeReport) uses to try another range without changing the game.
      * The website always uses the default.
      */
-    public static final long MAX_WHOLE = Long.getLong("roller.maxWhole", 5_000_000L);
-    public static final long MAX = MAX_WHOLE * 100; //  5,000,000.00, in hundredths
-    public static final long MIN = -MAX;           // -5,000,000.00
+    public static final long MAX_WHOLE = Long.getLong("roller.maxWhole", 2_000_000L);
+    public static final long MAX = MAX_WHOLE * 100; //  2,000,000.00, in hundredths
+    public static final long MIN = -MAX;           // -2,000,000.00
     /** Number of possible outcomes: every hundredth from MIN to MAX inclusive. */
-    public static final long OUTCOMES = MAX - MIN + 1; // 1,000,000,001
+    public static final long OUTCOMES = MAX - MIN + 1; // 400,000,001
 
     public Roll {
         if (hundredths < MIN || hundredths > MAX) {

@@ -14,9 +14,9 @@ class RollTest {
         assertEquals("0.07", new Roll(7).display());
         assertEquals("-0.07", new Roll(-7).display());
         assertEquals("0.00", new Roll(0).display());
-        assertEquals("5,000,000.00", new Roll(Roll.MAX).display());
-        assertEquals("-5,000,000.00", new Roll(Roll.MIN).display());
-        assertEquals("-4,321,098.76", new Roll(-432109876).display());
+        assertEquals("2,000,000.00", new Roll(Roll.MAX).display());
+        assertEquals("-2,000,000.00", new Roll(Roll.MIN).display());
+        assertEquals("-1,321,098.76", new Roll(-132109876).display());
     }
 
     @Test
@@ -37,8 +37,8 @@ class RollTest {
     }
 
     @Test
-    void outcomeCountIsOneBillionAndOne() {
-        assertEquals(1_000_000_001L, Roll.OUTCOMES);
+    void outcomeCountIsFourHundredMillionAndOne() {
+        assertEquals(400_000_001L, Roll.OUTCOMES);
     }
 
     @Test
@@ -63,9 +63,9 @@ class RollTest {
         assertEquals(-84584592, Roll.parse("  \u2212845 845.92 ").hundredths()); // typographic minus, spaces
         assertEquals(500, Roll.parse("5.").hundredths());
         assertEquals(0, Roll.parse("-0").hundredths());
-        assertEquals(Roll.MAX, Roll.parse("5,000,000").hundredths());
-        assertEquals(Roll.MIN, Roll.parse("-0005000000.00").hundredths());   // leading zeros are fine
-        assertEquals(-432109876, Roll.parse("-4,321,098.76").hundredths());
+        assertEquals(Roll.MAX, Roll.parse("2,000,000").hundredths());
+        assertEquals(Roll.MIN, Roll.parse("-0002000000.00").hundredths());   // leading zeros are fine
+        assertEquals(-132109876, Roll.parse("-1,321,098.76").hundredths());
     }
 
     @Test
@@ -75,8 +75,8 @@ class RollTest {
         }
         assertEquals("Rolls have at most two decimals, like 3.14",
                 assertThrows(IllegalArgumentException.class, () -> Roll.parse("3.141")).getMessage());
-        assertEquals("Rolls go from -5,000,000.00 to 5,000,000.00",
-                assertThrows(IllegalArgumentException.class, () -> Roll.parse("5,000,000.01")).getMessage());
+        assertEquals("Rolls go from -2,000,000.00 to 2,000,000.00",
+                assertThrows(IllegalArgumentException.class, () -> Roll.parse("2,000,000.01")).getMessage());
         assertThrows(IllegalArgumentException.class, () -> Roll.parse("99999999999999999999999"));
         assertThrows(IllegalArgumentException.class, () -> Roll.parse(null));
     }

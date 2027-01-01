@@ -14,7 +14,7 @@ import java.util.stream.IntStream;
 import com.alexander.roller.roll.Roll;
 
 /**
- * A one-off tool, not part of the website. It checks all 1,000,000,001 possible rolls
+ * A one-off tool, not part of the website. It checks all 400,000,001 possible rolls
  * against every category, counts the exact number of matches, and saves the counts
  * to src/main/resources/odds.csv. The website reads that file to know each
  * category's odds and tier.
@@ -77,6 +77,11 @@ public final class OddsCalculator {
     static boolean checkExamples(List<Category> cats) {
         boolean ok = true;
         for (Category c : cats) {
+            if (Math.abs(c.exampleHundredths()) > Roll.MAX) {
+                System.out.printf("Example out of range: %s (%s) example %s%n", c.id(), c.name(), c.example());
+                ok = false;
+                continue;
+            }
             RollFacts f = RollFacts.of(new Roll(c.exampleHundredths()));
             if (!c.matches(f)) {
                 System.out.printf("Example does not match: %s (%s) example %s%n", c.id(), c.name(), c.example());
@@ -99,7 +104,7 @@ public final class OddsCalculator {
     }
 
     static Counts count(List<Category> cats) {
-        return count(cats, 0, Roll.MAX + 1); // sizes 0 .. 500,000,000 in hundredths
+        return count(cats, 0, Roll.MAX + 1); // sizes 0 .. 200,000,000 in hundredths
     }
 
     /**

@@ -22,8 +22,8 @@
   const EMOJI = ['😱', '🔥', '💀', '😂', '👏', '🍀'];
   const SPIN_MS = 2400;     // the shortest spin; the server makes rare rounds spin longer
   const SETTLE_MS = 450;    // the last digit's bounce
-  // The first beat locks the millions digit (place 6), which most rolls have since the range
-  // became ±5,000,000.00. A roll under 1,000,000 has no millions digit, so its first reel
+  // The first beat locks the millions digit (place 6), which half of all rolls have on the
+  // ±2,000,000.00 range. A roll under 1,000,000 has no millions digit, so its first reel
   // simply waits one beat.
   const TOP_PLACE = 6;
 

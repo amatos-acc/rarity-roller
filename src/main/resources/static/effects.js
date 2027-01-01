@@ -3980,7 +3980,7 @@ const TIER_FX = {
       quake(10, 1400);
       move('dimcard 7.6s ease-in-out .3s');   // the card steps back so the title can be read
       title('TRANSCENDENT', 'transcendent', 500, 5600);
-      title('top 10 of 1,000,000,001', 'infinite-sub', 1500, 4600, null, c.y + Math.min(110, innerWidth * 0.14));
+      title('top 10 of 400,000,001', 'infinite-sub', 1500, 4600, null, c.y + Math.min(110, innerWidth * 0.14));
       sprayIn(front(), 60, 5400, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), s: 18, c: pick(['#ece4ff', '#fff', '#d9c9ff']),
                                           life: rand(900, 1400), delay: rand(600, 5600), spin: 90, g: 12, cls: 'pop' }), '✦');
     });
@@ -4365,7 +4365,7 @@ const TIER_FX = {
         return { x: c.x, y: c.y, dx: Math.cos(a) * r, dy: Math.sin(a) * r, s: rand(3, 6), c: colorOf(pick(all)), life: rand(1000, 1700), g: 10, s0: 1.4, s1: 0.2 }; });
     });
     title('ZENITH', 'zenith', 28200, 6400, c.x, c.y);
-    title('top 2 of 1,000,000,001', 'infinite-sub', 29600, 6000, c.x, c.bottom + 36 < ih - 30 ? c.bottom + 36 : Math.max(30, c.top - 36));
+    title('top 2 of 400,000,001', 'infinite-sub', 29600, 6000, c.x, c.bottom + 36 < ih - 30 ? c.bottom + 36 : Math.max(30, c.top - 36));
     // A firework for every tier, worst first, the best last and biggest.
     all.forEach((tier, i) => firework(rand(W * 0.06, W * 0.94), rand(ih * 0.06, ih * 0.5), colorOf(tier), 30 + Math.round(i / 3), 140 + i * 2, 29000 + i * 175));
     for (let i = 0; i < 24; i++) later(31000 + i * 260, () =>   // golden motes drifting up in the light
@@ -4544,7 +4544,7 @@ const TIER_FX = {
   //   5. Infinity: a thick ∞ ribbon made of every tier's colour (all 49 below this one), the
   //      roll's digits travelling round it and stars bursting off it, and "INFINITE".
   //   6. Home: a rush back in past a galaxy and the Earth, landing on the card: a flash and
-  //      "top 5 of 1,000,000,001". Then the stars stay a while and fade.
+  //      "top 5 of 400,000,001". Then the stars stay a while and fade.
   // Also: a space dog, a satellite and lunar lander, an astronaut, a probe, the Pillars of Creation,
   // a pulsar, an exoplanet, a black hole, a space telescope, supernovae, a rocket, Orion, a saucer
   // saying hello, and a stargazer.
@@ -4770,7 +4770,7 @@ const TIER_FX = {
       spray(front(), 70, () => { const a = rand(0, 2 * Math.PI), r = rand(80, 260);
         return { x: c.x, y: c.y, dx: Math.cos(a) * r, dy: Math.sin(a) * r, s: rand(3, 6), c: colorOf(pick(all)), life: rand(900, 1500), g: 10, s0: 1.4, s1: 0.2 }; });
     });
-    title('top 5 of 1,000,000,001', 'infinite-sub', 33900, 3000, c.x, c.bottom + 36 < innerHeight - 30 ? c.bottom + 36 : Math.max(30, c.top - 36));   // below the card, or above it if it is tall
+    title('top 5 of 400,000,001', 'infinite-sub', 33900, 3000, c.x, c.bottom + 36 < innerHeight - 30 ? c.bottom + 36 : Math.max(30, c.top - 36));   // below the card, or above it if it is tall
     // Act 6: stillness.
     later(34200, () => spray(back(), 90, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), dx: rand(-15, 15), dy: rand(-15, 15),
                                                    s: rand(2, 5), c: '#e6dcff', life: rand(2400, 3200), g: 10 })));
@@ -6593,7 +6593,7 @@ async function preview(tier) {
   // A random number from the whole range, described by /api/check: that only looks a number up,
   // so nothing is saved and it doesn't count as a roll. (POST /api/roll would save one.)
   const [r] = crypto.getRandomValues(new Uint32Array(1));
-  const hundredths = Math.floor((r / 2 ** 32) * 1_000_000_001) - 500_000_000;   // -5,000,000.00 to 5,000,000.00
+  const hundredths = Math.floor((r / 2 ** 32) * 400_000_001) - 200_000_000;   // -2,000,000.00 to 2,000,000.00
   const text = (hundredths < 0 ? '-' : '') + Math.floor(Math.abs(hundredths) / 100) + '.'
              + String(Math.abs(hundredths) % 100).padStart(2, '0');
   const response = await fetch('/api/check?number=' + encodeURIComponent(text));

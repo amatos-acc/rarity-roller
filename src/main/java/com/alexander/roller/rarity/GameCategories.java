@@ -131,7 +131,7 @@ final class GameCategories {
                 f -> f.contains("2048")).explain(Why.contains("2048"));
         list.add(GAMES, "phone-line", "Phone line",
                 "Contains a column or diagonal of a phone keypad: 147, 258, 369, 159 or 357, either way round",
-                "4,015,920.36", f -> phoneLineAt(f.digits()) >= 0).explain(Why.phoneLine());
+                "1,015,920.36", f -> phoneLineAt(f.digits()) >= 0).explain(Why.phoneLine());
         list.add(GAMES, "knight-dialer", "Knight dialer", "Each digit is a chess knight's move from the last one on a phone keypad",
                 "167,616.06", f -> {
                     if (f.len() < 3) return false;

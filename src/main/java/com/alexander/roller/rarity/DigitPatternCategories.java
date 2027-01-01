@@ -277,12 +277,12 @@ final class DigitPatternCategories {
                     return true;
                 }).explain(Why.smallestFirst());
         list.add(DIGIT_PATTERNS, "says-it-means-it", "Says it, means it",
-                "The first digit is 3, 4 or 5 and appears exactly that many times, like the three 3s in 3,130,372.58",
-                "3,130,372.58", f -> f.first() >= 3 && f.first() <= 5 && f.count(f.first()) == f.first())
+                "The first digit is 3, 4 or 5 and appears exactly that many times, like the three 3s in -345,439.73",
+                "-345,439.73", f -> f.first() >= 3 && f.first() <= 5 && f.count(f.first()) == f.first())
                 .explain(Why.leaderCount());
         list.add(DIGIT_PATTERNS, "head-count", "Head count",
-                "A first digit of 2 to 5, then exactly that many of one other digit in a row, like 3,777,104.25",
-                "3,777,104.25", f -> {
+                "A first digit of 2 to 5, then exactly that many of one other digit in a row, like 200,944.33 (a 2, then 00)",
+                "-200,944.33", f -> {
                     int n = f.first();
                     if (n < 2 || n > 5 || f.len() < n + 1) return false;
                     int d = f.digit(1);
@@ -291,7 +291,7 @@ final class DigitPatternCategories {
                     return f.len() == n + 1 || f.digit(n + 1) != d;   // exactly n of them
                 }).explain(Why.leaderRun());
         list.add(DIGIT_PATTERNS, "launch-countdown", "Launch countdown",
-                "It starts by counting down to 1 from its first digit: 321... or 4,321...", "4,321,058.77", f -> {
+                "It starts by counting down to 1 from its first digit: 321... or 4,321...", "321,058.77", f -> {
                     int n = f.first();
                     if (n < 3 || n > 5 || f.whole() < 100) return false;   // the countdown must be in the whole part
                     for (int i = 0; i < n; i++) if (f.digit(i) != n - i) return false;
@@ -301,12 +301,12 @@ final class DigitPatternCategories {
         // doesn't count as starting 1, 2, 3.
         Set<Long> squareOpeners = Set.of(16L, 25L, 36L, 49L, 64L, 81L);
         list.add(DIGIT_PATTERNS, "square-opener", "Square opener", "The first two digits are a square: 16, 25, 36, 49, 64 or 81",
-                "2,507,318.64", f -> f.whole() >= 10 && squareOpeners.contains(f.leading(2)))
+                "1,624,282.38", f -> f.whole() >= 10 && squareOpeners.contains(f.leading(2)))
                 .explain(Why.start(2).then(Why.say(f -> squareOpeners.contains(f.leading(2))
                         ? f.leading(2) + " = " + (long) Math.sqrt(f.leading(2)) + " × " + (long) Math.sqrt(f.leading(2)) + "."
                         : f.leading(2) + " isn't a square.")));
         list.add(DIGIT_PATTERNS, "adding-start", "Adding start", "The third digit is the first two added, like 2,571,… (2 + 5 = 7)",
-                "2,571,904.36", f -> f.whole() >= 100 && f.digit(2) == f.digit(0) + f.digit(1))
+                "1,121,662.36", f -> f.whole() >= 100 && f.digit(2) == f.digit(0) + f.digit(1))
                 .explain(Why.start(3).then(Why.say(f -> f.digit(0) + " + " + f.digit(1) + " = " + (f.digit(0) + f.digit(1))
                         + ", and the third digit is " + f.digit(2) + ".")));
         list.add(DIGIT_PATTERNS, "steady-start", "Steady start",
@@ -315,19 +315,19 @@ final class DigitPatternCategories {
                     int step = f.digit(1) - f.digit(0);
                     return Math.abs(step) >= 2 && f.digit(2) - f.digit(1) == step;
                 }).explain(Why.start(3).then(Why.say(f -> "Steps of " + (f.digit(1) - f.digit(0)) + " and " + (f.digit(2) - f.digit(1)) + ".")));
-        list.add(DIGIT_PATTERNS, "hollow-start", "Hollow start", "The first digit, then two 0s, like 4,003,218.55",
-                "4,003,218.55", f -> f.whole() >= 100 && f.digit(1) == 0 && f.digit(2) == 0).explain(Why.start(3));
+        list.add(DIGIT_PATTERNS, "hollow-start", "Hollow start", "The first digit, then two 0s, like 1,003,218.55",
+                "1,003,218.55", f -> f.whole() >= 100 && f.digit(1) == 0 && f.digit(2) == 0).explain(Why.start(3));
         list.add(DIGIT_PATTERNS, "doubling-opener", "Doubling opener", "Starts 124 or 248, each digit double the one before",
-                "2,483,107.96", f -> f.whole() >= 100 && (f.leading(3) == 124 || f.leading(3) == 248)).explain(Why.start(3));
+                "1,247,776.28", f -> f.whole() >= 100 && (f.leading(3) == 124 || f.leading(3) == 248)).explain(Why.start(3));
         list.add(DIGIT_PATTERNS, "born-in", "Born in", "The first four digits are a year from 1900 to 2099, like 1,987,452.10",
                 "1,987,452.10", f -> f.whole() >= 1_000 && f.leading(4) >= 1_900 && f.leading(4) <= 2_099).explain(Why.start(4));
         list.add(DIGIT_PATTERNS, "stutter-start", "Stutter start", "The first two digits repeat right away, like 2,525,…",
-                "2,525,170.83", f -> f.whole() >= 1_000 && f.digit(0) != f.digit(1)
+                "1,515,410.59", f -> f.whole() >= 1_000 && f.digit(0) != f.digit(1)
                         && f.digit(2) == f.digit(0) && f.digit(3) == f.digit(1)).explain(Why.start(4));
         list.add(DIGIT_PATTERNS, "palindrome-start", "Palindrome start", "The first five digits read the same both ways, like 12,321,…",
                 "1,232,108.47", f -> f.whole() >= 10_000 && f.digit(0) == f.digit(4) && f.digit(1) == f.digit(3)).explain(Why.start(5));
         list.add(DIGIT_PATTERNS, "opening-run", "Opening run", "The first five digits count up by 1, like 2,345,6…",
-                "2,345,691.07", f -> {
+                "1,234,526.67", f -> {
                     if (f.whole() < 10_000) return false;
                     for (int i = 1; i < 5; i++) if (f.digit(i) != f.digit(i - 1) + 1) return false;
                     return true;
@@ -337,12 +337,12 @@ final class DigitPatternCategories {
         Set<Long> squareClosers = new java.util.HashSet<>();
         for (long r = 10; r <= 31; r++) squareClosers.add(r * r);
         list.add(DIGIT_PATTERNS, "square-closer", "Square closer", "The last three digits are a square, like ...1.44 (12 × 12) or ...7.29",
-                "3,206,571.44", f -> f.whole() >= 1 && squareClosers.contains(f.trailing(3)))
+                "1,206,571.44", f -> f.whole() >= 1 && squareClosers.contains(f.trailing(3)))
                 .explain(Why.finish(3).then(Why.say(f -> squareClosers.contains(f.trailing(3))
                         ? f.trailing(3) + " = " + (long) Math.sqrt(f.trailing(3)) + " × " + (long) Math.sqrt(f.trailing(3)) + "."
                         : f.trailing(3) + " isn't a square.")));
         list.add(DIGIT_PATTERNS, "times-finish", "Times finish", "The last digit is the two before it multiplied, like ...2.36 (2 × 3 = 6)",
-                "4,180,532.36", f -> {
+                "1,180,532.36", f -> {
                     int n = f.len();
                     return f.whole() >= 1 && f.digit(n - 1) == f.digit(n - 3) * f.digit(n - 2);
                 }).explain(Why.finish(3).then(Why.say(f -> {
@@ -351,7 +351,7 @@ final class DigitPatternCategories {
                             + ", and the last digit is " + f.digit(n - 1) + ".";
                 })));
         list.add(DIGIT_PATTERNS, "steady-finish", "Steady finish",
-                "The last three digits go up or down in equal steps of 2 or more, like ...3.57 or ...8.64", "2,604,913.57", f -> {
+                "The last three digits go up or down in equal steps of 2 or more, like ...3.57 or ...8.64", "1,604,913.57", f -> {
                     int n = f.len();
                     int step = f.digit(n - 2) - f.digit(n - 3);
                     return f.whole() >= 1 && Math.abs(step) >= 2 && f.digit(n - 1) - f.digit(n - 2) == step;
@@ -362,23 +362,23 @@ final class DigitPatternCategories {
         list.add(DIGIT_PATTERNS, "doubling-finish", "Doubling finish", "Ends in 1.24 or 2.48, each digit double the one before",
                 "1,530,872.48", f -> f.whole() >= 1 && (f.trailing(3) == 124 || f.trailing(3) == 248)).explain(Why.finish(3));
         list.add(DIGIT_PATTERNS, "rising-tail", "Rising tail", "The last four digits only go up, like ...13.69",
-                "3,071,513.69", f -> {
+                "1,071,513.69", f -> {
                     if (f.whole() < 10) return false;
                     for (int i = f.len() - 3; i < f.len(); i++) if (f.digit(i) <= f.digit(i - 1)) return false;
                     return true;
                 }).explain(Why.finish(4));
-        list.add(DIGIT_PATTERNS, "year-end", "Year end", "The whole part ends in a year from 1900 to 2099, like 4,201,987.55",
-                "4,201,987.55", f -> f.whole() % 10_000 >= 1_900 && f.whole() % 10_000 <= 2_099)
+        list.add(DIGIT_PATTERNS, "year-end", "Year end", "The whole part ends in a year from 1900 to 2099, like 1,201,987.55",
+                "1,201,987.55", f -> f.whole() % 10_000 >= 1_900 && f.whole() % 10_000 <= 2_099)
                 .explain(Why.say(f -> "The whole part ends in " + String.format("%04d", f.whole() % 10_000) + "."));
         list.add(DIGIT_PATTERNS, "palindrome-finish", "Palindrome finish", "The last five digits read the same both ways, like ...123.21",
-                "2,084,123.21", f -> {
+                "1,084,123.21", f -> {
                     int n = f.len();
                     return f.whole() >= 100 && f.digit(n - 5) == f.digit(n - 1) && f.digit(n - 4) == f.digit(n - 2);
                 }).explain(Why.finish(5));
         list.add(DIGIT_PATTERNS, "closing-run", "Closing run", "The last five digits count up by 1, like ...345.67",
                 "1,072,345.67", f -> f.whole() >= 100 && stepsBy(f, f.len() - 5, 5, 1)).explain(Why.finish(5));
         list.add(DIGIT_PATTERNS, "closing-countdown", "Closing countdown", "The last five digits count down by 1, like ...765.43",
-                "4,108,765.43", f -> f.whole() >= 100 && stepsBy(f, f.len() - 5, 5, -1)).explain(Why.finish(5));
+                "1,108,765.43", f -> f.whole() >= 100 && stepsBy(f, f.len() - 5, 5, -1)).explain(Why.finish(5));
         // The middle digit: the 5th of nine (the hundreds digit), the 4th of seven, the 3rd of five.
         list.add(DIGIT_PATTERNS, "center-stage", "Center stage", "The middle digit is bigger than every other digit, like 1,234,951.02",
                 "1,234,951.02", f -> {
@@ -387,16 +387,16 @@ final class DigitPatternCategories {
                     for (int i = 0; i < f.len(); i++) if (i != m && f.digit(i) >= f.digit(m)) return false;
                     return true;
                 }).explain(Why.middleBiggest());
-        list.add(DIGIT_PATTERNS, "donut", "Donut", "The middle digit is 0, and it's the only 0, like 4,138,026.57",
-                "4,138,026.57", f -> RollFacts.middle(f) >= 0 && f.digit(RollFacts.middle(f)) == 0 && f.count(0) == 1)
+        list.add(DIGIT_PATTERNS, "donut", "Donut", "The middle digit is 0, and it's the only 0, like 1,138,026.57",
+                "1,138,026.57", f -> RollFacts.middle(f) >= 0 && f.digit(RollFacts.middle(f)) == 0 && f.count(0) == 1)
                 .explain(Why.middleZero());
         list.add(DIGIT_PATTERNS, "halfway-house", "Halfway house",
-                "The middle digit is the average of the first and last digits, like 3,125,540.87 (3 and 7 make 5)",
-                "3,125,540.87", f -> RollFacts.middle(f) >= 0 && 2 * f.digit(RollFacts.middle(f)) == f.first() + f.last())
+                "The middle digit is the average of the first and last digits, like 1,125,395.75 (1 and 5 make 3)",
+                "1,125,395.75", f -> RollFacts.middle(f) >= 0 && 2 * f.digit(RollFacts.middle(f)) == f.first() + f.last())
                 .explain(Why.middleAverage());
         list.add(DIGIT_PATTERNS, "see-saw", "See-saw",
-                "The digits left of the middle add up to the same as the digits right of it, like 4,132,523.14 (4+1+3+2 = 2+3+1+4)",
-                "4,132,523.14", f -> {
+                "The digits left of the middle add up to the same as the digits right of it, like 1,279,662.47 (1+2+7+9 = 6+2+4+7)",
+                "1,279,662.47", f -> {
                     int m = RollFacts.middle(f);
                     if (m < 0) return false;
                     int left = 0, right = 0;
@@ -404,24 +404,24 @@ final class DigitPatternCategories {
                     for (int i = m + 1; i < f.len(); i++) right += f.digit(i);
                     return left == right;
                 }).explain(Why.middleBalance());
-        list.add(DIGIT_PATTERNS, "triple-heart", "Triple heart", "The middle three digits are the same, like 4,017,772.58",
-                "4,017,772.58", f -> {
+        list.add(DIGIT_PATTERNS, "triple-heart", "Triple heart", "The middle three digits are the same, like 1,017,772.58",
+                "1,017,772.58", f -> {
                     int m = RollFacts.middle(f);
                     return m >= 0 && f.digit(m - 1) == f.digit(m) && f.digit(m) == f.digit(m + 1);
                 }).explain(Why.middleThree());
         // The last digit (the hundredths), each one pairing with a leading-digit category above.
         list.add(DIGIT_PATTERNS, "underdog-finish", "Underdog finish", "The last digit is smaller than every other digit",
-                "4,867,579.63", f -> {
+                "867,579.63", f -> {
                     if (f.len() < 3) return false;
                     for (int i = 0; i < f.len() - 1; i++) if (f.digit(i) <= f.last()) return false;
                     return true;
                 }).explain(Why.smallestLast());
         list.add(DIGIT_PATTERNS, "means-what-it-says", "Means what it says",
-                "The last digit is 3 to 9 and appears exactly that many times, like the three 3s in 3,307,154.83",
-                "3,307,154.83", f -> f.last() >= 3 && f.count(f.last()) == f.last()).explain(Why.lastCount());
+                "The last digit is 3 to 9 and appears exactly that many times, like the three 3s in 1,505,243.33",
+                "1,505,243.33", f -> f.last() >= 3 && f.count(f.last()) == f.last()).explain(Why.lastCount());
         list.add(DIGIT_PATTERNS, "tail-count", "Tail count",
-                "It ends in exactly n of one digit and then n (2 or more), like the three 8s before the 3 in 4,105,688.83",
-                "4,105,688.83", f -> {
+                "It ends in exactly n of one digit and then n (2 or more), like the three 8s before the 3 in 1,105,688.83",
+                "1,105,688.83", f -> {
                     int n = f.last(), end = f.len() - 1;
                     if (n < 2 || f.len() < n + 1) return false;
                     int d = f.digit(end - 1);
@@ -430,7 +430,7 @@ final class DigitPatternCategories {
                     return end - n == 0 || f.digit(end - n - 1) != d;   // exactly n of them
                 }).explain(Why.lastRun());
         list.add(DIGIT_PATTERNS, "count-to-the-end", "Count to the end",
-                "It ends by counting up from 1 to its last digit: ...1.23, ...12.34 and so on", "4,075,812.34", f -> {
+                "It ends by counting up from 1 to its last digit: ...1.23, ...12.34 and so on", "1,075,812.34", f -> {
                     int n = f.last();
                     if (n < 3 || f.len() < n) return false;
                     for (int i = 0; i < n; i++) if (f.digit(f.len() - n + i) != i + 1) return false;
@@ -440,7 +440,7 @@ final class DigitPatternCategories {
                 "The last digit is the two digits before it added together, like 3 + 5 = 8 in ...3.58", "1,240,913.58",
                 f -> f.len() >= 3 && f.last() == f.digit(f.len() - 3) + f.digit(f.len() - 2)).explain(Why.lastSum());
         list.add(DIGIT_PATTERNS, "last-of-its-kind", "Last of its kind",
-                "The last digit is the only odd digit, or the only even one, like 2,486,402.67", "2,486,402.67", f -> {
+                "The last digit is the only odd digit, or the only even one, like 486,402.67", "486,402.67", f -> {
                     if (f.len() < 3) return false;
                     int lastOdd = f.last() % 2;
                     for (int i = 0; i < f.len() - 1; i++) if (f.digit(i) % 2 == lastOdd) return false;
@@ -688,9 +688,9 @@ final class DigitPatternCategories {
                 "351,083.51", f -> f.len() >= 6 && f.digits().substring(0, 3).equals(f.digits().substring(f.len() - 3))).explain(Why.ends(3));
         list.add(DIGIT_PATTERNS, "six-of-a-kind", "Six of a kind", "At least six of the same digit anywhere", "262,223.22",
                 f -> { for (int k = 0; k < 10; k++) if (f.count(k) >= 6) return true; return false; }).explain(Why.tally(c -> c >= 6));
-        list.add(DIGIT_PATTERNS, "seven-of-a-kind", "Seven of a kind", "At least seven of the same digit anywhere", "2,222,312.22",
+        list.add(DIGIT_PATTERNS, "seven-of-a-kind", "Seven of a kind", "At least seven of the same digit anywhere", "1,113,116.11",
                 f -> { for (int k = 0; k < 10; k++) if (f.count(k) >= 7) return true; return false; }).explain(Why.tally(c -> c >= 7));
-        list.add(DIGIT_PATTERNS, "eight-of-a-kind", "Eight of a kind", "At least eight of the same digit anywhere", "4,444,442.44",
+        list.add(DIGIT_PATTERNS, "eight-of-a-kind", "Eight of a kind", "At least eight of the same digit anywhere", "1,114,111.11",
                 f -> { for (int k = 0; k < 10; k++) if (f.count(k) >= 8) return true; return false; }).explain(Why.tally(c -> c >= 8));
         list.add(DIGIT_PATTERNS, "repdigit-floor", "Repdigit floor", "The whole part is all one digit (two digits or more), any decimals",
                 "8,888.91", f -> f.whole() >= 10 && Long.toString(f.whole()).chars().distinct().count() == 1).explain(Why.wholePart());

@@ -7,7 +7,7 @@ import com.alexander.roller.roll.Roll;
 
 /**
  * Lookup tables for the math categories. Each table answers "is this whole number
- * (0 to 5,000,000) a square / prime / Fibonacci number ...?" instantly, so a roll can
+ * (0 to 2,000,000) a square / prime / Fibonacci number ...?" instantly, so a roll can
  * be checked against hundreds of categories without slow math on every roll.
  *
  * <p>Tables are built once, the first time this class is used.
@@ -21,7 +21,7 @@ public final class NumberSets {
 
     // ---- Primes ----
 
-    /** Primes up to 5,000,000 (for whole numbers). */
+    /** Primes up to 2,000,000 (for whole numbers). */
     public static final BitSet PRIMES = sieve(MAX_WHOLE);
 
     /** Primes up to 500,000,000, the biggest roll in hundredths (for all digits read as one number). Built on first use. */
@@ -55,7 +55,7 @@ public final class NumberSets {
 
     // ---- Building whole-number sets ----
 
-    /** Every whole number from 0 to 5,000,000 that passes the test. */
+    /** Every whole number from 0 to 2,000,000 that passes the test. */
     public static BitSet where(LongPredicate test) {
         BitSet s = new BitSet(MAX_WHOLE + 1);
         for (int n = 0; n <= MAX_WHOLE; n++) if (test.test(n)) s.set(n);
@@ -80,14 +80,14 @@ public final class NumberSets {
         return s;
     }
 
-    /** All powers base^0, base^1, ... up to 5,000,000. */
+    /** All powers base^0, base^1, ... up to 2,000,000. */
     public static BitSet powersOf(long base) {
         BitSet s = new BitSet(MAX_WHOLE + 1);
         for (long v = 1; v <= MAX_WHOLE; v *= base) s.set((int) v);
         return s;
     }
 
-    /** All k-th powers n^k up to 5,000,000, including 0. */
+    /** All k-th powers n^k up to 2,000,000, including 0. */
     public static BitSet kthPowers(int k) {
         return sequence(n -> {
             long v = 1;
@@ -113,9 +113,9 @@ public final class NumberSets {
 
     // ---- Divisor-based sets ----
 
-    /** Sum of proper divisors (divisors smaller than n) for every n up to 5,000,000. */
+    /** Sum of proper divisors (divisors smaller than n) for every n up to 2,000,000. */
     static final long[] DIVISOR_SUM = new long[MAX_WHOLE + 1];
-    /** Number of divisors for every n up to 5,000,000. */
+    /** Number of divisors for every n up to 2,000,000. */
     static final int[] DIVISOR_COUNT = new int[MAX_WHOLE + 1];
 
     static {
@@ -128,7 +128,7 @@ public final class NumberSets {
     }
 
     /**
-     * Sum of the divisors smaller than n. Up to 5,000,000 it comes from the table; above that
+     * Sum of the divisors smaller than n. Up to 2,000,000 it comes from the table; above that
      * (an amicable partner can be bigger than any roll) the divisors are found by trial division.
      */
     public static long properDivisorSum(long n) {

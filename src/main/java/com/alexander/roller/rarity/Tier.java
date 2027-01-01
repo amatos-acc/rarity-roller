@@ -56,7 +56,7 @@ public enum Tier {
     //           label            category limit    roll target    effect odds
     // (a category limit of 0 means a roll-only tier: no category ever gets it)
     // The 20 category limits were chosen (two figures each) so every category tier holds
-    // between 35 and 70 of the categories (37 to 46 today, about 40 each): a category's tier
+    // between 35 and 70 of the categories (35 to 63 since the range shrank to ±2,000,000.00): a category's tier
     // says how its rarity ranks among all the categories, in even steps of about a twentieth.
     COMMON("Common", 7.3, 1, 1),
     UNCOMMON("Uncommon", 21, 2, 2),
@@ -69,25 +69,28 @@ public enum Tier {
     REMARKABLE("Remarkable", 2_400, 55.4, 256),
     DAZZLING("Dazzling", 0, 97.6, 512),
     EXCEPTIONAL("Exceptional", 5_500, 176, 1_024),
-    MAJESTIC("Majestic", 14_000, 325, 2_048),
-    EPIC("Epic", 30_000, 613, 4_096),
+    MAJESTIC("Majestic", 13_000, 325, 2_048),
+    EPIC("Epic", 33_000, 613, 4_096),
     HEROIC("Heroic", 100_000, 1_180, 8_192),
     STORIED("Storied", 0, 2_340, 16_384),
     FABLED("Fabled", 210_000, 4_730, 32_768),
     ENCHANTED("Enchanted", 0, 9_790, 65_536),
-    ARCANE("Arcane", 440_000, 20_700, 131_072),
+    ARCANE("Arcane", 390_000, 20_700, 131_072),
     ETHEREAL("Ethereal", 1_100_000, 44_900, 262_144),
-    CELESTIAL("Celestial", 5_000_000, 99_600, 524_288),
-    RELIC("Relic", 11_000_000, 226_000, 1_048_576),
+    CELESTIAL("Celestial", 2_400_000, 99_600, 524_288),
+    RELIC("Relic", 6_800_000, 226_000, 1_048_576),
     EXALTED("Exalted", 0, 525_000, 2_097_152),
-    LEGENDARY("Legendary", 28_000_000, 1_250_000, 4_194_304),
-    TITANIC("Titanic", 72_000_000, 3_030_000, 8_388_608),
-    PRIMORDIAL("Primordial", 260_000_000, 7_540_000, 16_777_216),
-    IMMORTAL("Immortal", 0, 19_200_000, 33_554_432),
-    MYTHIC("Mythic", Double.POSITIVE_INFINITY, 50_000_000, 50_000_000),
-    TRANSCENDENT("Transcendent", 0, 100_000_000, 100_000_000),   // roll-only: the top ten rolls
-    INFINITE("Infinite", 0, 200_000_000, 200_000_000),           // roll-only: the top five rolls
-    ZENITH("Zenith", 0, 400_000_000, 400_000_000);               // roll-only: the top two rolls
+    LEGENDARY("Legendary", 17_000_000, 1_250_000, 4_194_304),
+    TITANIC("Titanic", 33_000_000, 3_030_000, 8_388_608),
+    PRIMORDIAL("Primordial", 190_000_000, 7_540_000, 16_777_216),
+    IMMORTAL("Immortal", 0, 11_000_000, 33_554_432),
+    MYTHIC("Mythic", Double.POSITIVE_INFINITY, 20_000_000, 50_000_000),
+    TRANSCENDENT("Transcendent", 0, 40_000_000, 100_000_000),    // roll-only: the top ten rolls
+    INFINITE("Infinite", 0, 80_000_000, 200_000_000),            // roll-only: the top five rolls
+    ZENITH("Zenith", 0, 160_000_000, 400_000_000);               // roll-only: the top two rolls
+    // On the ±2,000,000.00 range (2026-12-31) Mythic to Zenith keep their numbers of rolls (top 20,
+    // 10, 5 and 2), so their roll targets are 0.4 times what they were; Immortal moved to the top 36
+    // so it still sits between Mythic and Primordial. Effect odds (the last number) are unchanged.
 
     private final String label;
     private final double maxOneIn;
@@ -141,11 +144,12 @@ public enum Tier {
     }
 
     /**
-     * The odds that set Oblivion's effect length: 28 of the 1,000,000,001 rolls share the
-     * lowest score (1 in 36 million, 56.8 s). On the old ±1,000,000.00 range it was 114 of
-     * 200,000,001 (34.4 s).
+     * The odds that set Oblivion's effect length: 28 of the 1,000,000,001 rolls shared the
+     * lowest score on the ±5,000,000.00 range (1 in 36 million, 56.8 s), and the effect is timed
+     * to that length, so it stays fixed. (On ±2,000,000.00 it is 12 of 400,000,001; on the old
+     * ±1,000,000.00 range it was 114 of 200,000,001, 34.4 s.)
      */
-    static final double OBLIVION_ONE_IN = (double) com.alexander.roller.roll.Roll.OUTCOMES / 28;
+    static final double OBLIVION_ONE_IN = 1_000_000_001.0 / 28;
 
     /** Every effect plays this many times slower than its script (FX_SLOW in effects.js). */
     static final int EFFECT_SLOWDOWN = 2;

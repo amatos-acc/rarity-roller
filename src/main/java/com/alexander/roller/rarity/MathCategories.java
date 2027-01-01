@@ -182,10 +182,8 @@ final class MathCategories {
                 NumberSets.where(n -> NumberSets.collatzSteps(n) >= 350));
         list.whole(MATH, "odyssey", "Odyssey", "Collatz takes 440+ steps to reach 1", "837,799.00",
                 NumberSets.where(n -> NumberSets.collatzSteps(n) >= 440));
-        list.whole(MATH, "saga", "Saga", "Collatz takes 500+ steps to reach 1", "4,943,211.00",
+        list.whole(MATH, "saga", "Saga", "Collatz takes 500+ steps to reach 1", "1,675,599.00",
                 NumberSets.where(n -> NumberSets.collatzSteps(n) >= 500));
-        list.whole(MATH, "endless-voyage", "Endless voyage", "Collatz takes 550+ steps to reach 1 (only 18 whole numbers do)", "3,732,423.00",
-                NumberSets.where(n -> NumberSets.collatzSteps(n) >= 550));
         list.whole(MATH, "padovan", "Padovan", "In the sequence 1, 1, 1, 2, 2, 3, 4, 5, 7, 9, 12 ...", "2,513.00",
                 NumberSets.recurrence3(1, 1, 1, false));
         list.whole(MATH, "tribonacci", "Tribonacci", "Each number is the three before it added: 0, 1, 1, 2, 4, 7, 13 ...",

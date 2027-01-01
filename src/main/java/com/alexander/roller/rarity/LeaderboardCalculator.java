@@ -19,7 +19,7 @@ import java.util.zip.GZIPOutputStream;
 import com.alexander.roller.roll.Roll;
 
 /**
- * A one-off tool, like {@link OddsCalculator}. It scores all 1,000,000,001 possible rolls
+ * A one-off tool, like {@link OddsCalculator}. It scores all 400,000,001 possible rolls
  * and records how many rolls get each points total: the "leaderboard" of every
  * possible roll. The website uses it to tell how rare a roll's points are.
  *
@@ -87,7 +87,7 @@ public final class LeaderboardCalculator {
         // Two chunks per CPU core: enough to keep every core busy, while each chunk's
         // 8 MB counting array is only held a few dozen times, not hundreds.
         int chunks = Runtime.getRuntime().availableProcessors() * 2;
-        long sizes = Roll.MAX + 1; // sizes 0 .. 500,000,000 in hundredths
+        long sizes = Roll.MAX + 1; // sizes 0 .. 200,000,000 in hundredths
         long per = (sizes + chunks - 1) / chunks;
 
         // Each chunk counts its own rolls; the results are then merged into one map.

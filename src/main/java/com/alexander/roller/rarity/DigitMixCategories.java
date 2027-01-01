@@ -18,6 +18,15 @@ final class DigitMixCategories {
         list.add(DIGIT_MIX, "zero-inside", "Zero inside", "Has at least one 0", "31,082.45", f -> f.count(0) >= 1).explain(Why.count(0));
         list.add(DIGIT_MIX, "zero-free", "Zero-free", "No 0 anywhere", "31,482.45", f -> f.count(0) == 0).explain(Why.count(0));
         list.add(DIGIT_MIX, "triple-zero", "Triple zero", "At least three 0s", "30,082.05", f -> f.count(0) >= 3).explain(Why.count(0));
+        // At least three of one digit, for every digit that 7 (Triple lucky) and 0 (Triple zero) don't cover.
+        list.add(DIGIT_MIX, "ones-trio", "Ones trio", "At least three 1s", "1,501,861.58", f -> f.count(1) >= 3).explain(Why.count(1));
+        list.add(DIGIT_MIX, "twos-trio", "Twos trio", "At least three 2s", "1,334,242.21", f -> f.count(2) >= 3).explain(Why.count(2));
+        list.add(DIGIT_MIX, "threes-trio", "Threes trio", "At least three 3s", "1,236,133.97", f -> f.count(3) >= 3).explain(Why.count(3));
+        list.add(DIGIT_MIX, "fours-trio", "Fours trio", "At least three 4s", "1,344,704.02", f -> f.count(4) >= 3).explain(Why.count(4));
+        list.add(DIGIT_MIX, "fives-trio", "Fives trio", "At least three 5s", "1,520,957.56", f -> f.count(5) >= 3).explain(Why.count(5));
+        list.add(DIGIT_MIX, "sixes-trio", "Sixes trio", "At least three 6s", "1,601,736.68", f -> f.count(6) >= 3).explain(Why.count(6));
+        list.add(DIGIT_MIX, "eights-trio", "Eights trio", "At least three 8s", "1,801,458.80", f -> f.count(8) >= 3).explain(Why.count(8));
+        list.add(DIGIT_MIX, "nines-trio", "Nines trio", "At least three 9s", "1,920,159.93", f -> f.count(9) >= 3).explain(Why.count(9));
         list.add(DIGIT_MIX, "zero-hero", "Zero hero", "At least five 0s", "-200,100.08", f -> f.count(0) >= 5).explain(Why.count(0));
         list.add(DIGIT_MIX, "ghost-town", "Ghost town", "At least six 0s", "300,010.00", f -> f.count(0) >= 6).explain(Why.count(0));
 
@@ -41,7 +50,7 @@ final class DigitMixCategories {
         list.add(DIGIT_MIX, "prime-parts", "Prime parts", "Every digit is 2, 3, 5 or 7", "52,737.25",
                 f -> f.allDigits(x -> x == 2 || x == 3 || x == 5 || x == 7)).explain(Why.everyDigit("2, 3, 5 or 7", x -> x == 2 || x == 3 || x == 5 || x == 7));
         list.add(DIGIT_MIX, "fibonacci-parts", "Fibonacci parts", "Every digit is a Fibonacci number: 0, 1, 2, 3, 5 or 8",
-                "3,128,502.13", f -> f.allDigits(x -> x <= 3 || x == 5 || x == 8))
+                "1,128,502.13", f -> f.allDigits(x -> x <= 3 || x == 5 || x == 8))
                 .explain(Why.everyDigit("0, 1, 2, 3, 5 or 8", x -> x <= 3 || x == 5 || x == 8));
         list.add(DIGIT_MIX, "binary", "Binary", "Only 0s and 1s", "101,101.10", f -> f.allDigits(x -> x <= 1)).explain(Why.everyDigit("a 0 or a 1", x -> x <= 1));
         list.add(DIGIT_MIX, "trinary", "Trinary", "Only 0s, 1s and 2s", "120,211.02", f -> f.allDigits(x -> x <= 2)).explain(Why.everyDigit("0, 1 or 2", x -> x <= 2));
@@ -78,12 +87,9 @@ final class DigitMixCategories {
         list.add(DIGIT_MIX, "three-sevens", "Three sevens", "Exactly three 7s", "70,717.25", f -> f.count(7) == 3).explain(Why.count(7));
         list.add(DIGIT_MIX, "barely-there", "Barely there", "Digits add up to exactly 2, like 10,000.10", "10,000.10", f -> f.sum() == 2).explain(Why.digitSum());
         list.add(DIGIT_MIX, "almost-maxed", "Almost maxed", "Digits add up to 70 or more", "989,999.98", f -> f.sum() >= 70).explain(Why.digitSum());
-        // Tougher steps for the wider range (added 2026-12-31): nine digits made the old tops much easier,
-        // and the most a roll can reach is 76 (4,999,999.99).
-        list.add(DIGIT_MIX, "overflow", "Overflow", "Digits add up to 73 or more", "4,989,999.97", f -> f.sum() >= 73).explain(Why.digitSum());
-        list.add(DIGIT_MIX, "supernova", "Supernova", "Digits add up to 75 or more (76 is the most possible)", "4,999,998.99",
-                f -> f.sum() >= 75).explain(Why.digitSum());
-        list.add(DIGIT_MIX, "ghost-city", "Ghost city", "At least seven 0s", "3,000,100.00", f -> f.count(0) >= 7).explain(Why.count(0));
+        // Overflow (73+) and Supernova (75+) were added for the ±5,000,000.00 range and removed when it
+        // shrank to ±2,000,000.00 (the most a roll can reach is now 73, at 1,999,999.99 only).
+        list.add(DIGIT_MIX, "ghost-city", "Ghost city", "At least seven 0s", "1,000,100.00", f -> f.count(0) >= 7).explain(Why.count(0));
     }
 
     // ---------------------------------------------------------------- even-step fillers, batch 2 (added 2026-12-19)
@@ -138,7 +144,7 @@ final class DigitMixCategories {
         list.add(DIGIT_MIX, "prime-total", "Prime total", "The digits add up to a prime number", "1,203,400.12",
                 f -> NumberSets.isPrime(f.sum())).explain(Why.digitSum().then(Why.say(f -> NumberSets.isPrime(f.sum())
                         ? f.sum() + " is prime." : f.sum() + " is not prime.")));
-        list.add(DIGIT_MIX, "square-total", "Square total", "The digits add up to a perfect square, like 36 or 49", "4,869,513.00",
+        list.add(DIGIT_MIX, "square-total", "Square total", "The digits add up to a perfect square, like 36 or 49", "1,687,363.20",
                 f -> f.sum() > 0 && NumberSets.isSquare(f.sum())).explain(Why.digitSum().then(Why.say(f -> {
                     int r = (int) Math.round(Math.sqrt(f.sum()));
                     return r * r == f.sum() ? f.sum() + " = " + r + " × " + r + "." : f.sum() + " is between " + r * r + " and " + (r + 1) * (r + 1) + ", so not a square.";
@@ -152,8 +158,8 @@ final class DigitMixCategories {
                     for (int k = 0; k < 10; k++) if (f.count(k) >= 4) quads++;
                     return quads >= 2;
                 }).explain(Why.tally(c -> c >= 4));
-        list.add(DIGIT_MIX, "full-mansion", "Full mansion", "Only two different digits: five of one and four of the other, like 3,333,322.22",
-                "3,333,322.22", f -> {
+        list.add(DIGIT_MIX, "full-mansion", "Full mansion", "Only two different digits: five of one and four of the other, like 1,222,111.12",
+                "1,222,111.12", f -> {
                     if (f.len() != 9 || f.distinct() != 2) return false;
                     for (int k = 0; k < 10; k++) if (f.count(k) == 5) return true;
                     return false;

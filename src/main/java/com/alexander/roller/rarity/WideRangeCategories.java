@@ -136,24 +136,24 @@ final class WideRangeCategories {
         list.add(MATH, "double-group", "Double group", "The ones group is double the thousands group, like 1,214,428",
                 "1,214,428.30", f -> hasGroups(f) && thousands(f) >= 1 && ones(f) == 2 * thousands(f))
                 .explain(parts().then(Why.say(f -> "2 × " + thousands(f) + " = " + 2 * thousands(f) + ".")));
-        list.add(MATH, "bridge", "Bridge", "The thousands group is the millions digit plus the ones group, like 4,127,123 (4 + 123)",
-                "4,127,123.45", f -> f.whole() >= 1_000_000 && thousands(f) == f.first() + ones(f))
+        list.add(MATH, "bridge", "Bridge", "The thousands group is the millions digit plus the ones group, like 1,965,964 (1 + 964)",
+                "1,965,964.22", f -> f.whole() >= 1_000_000 && thousands(f) == f.first() + ones(f))
                 .explain(parts().then(Why.say(f -> f.whole() < 1_000_000 ? "It has no millions digit."
                         : f.first() + " + " + ones(f) + " = " + (f.first() + ones(f)) + ".")));
-        list.add(MATH, "half-group", "Half group", "The ones group is half the thousands group, like 3,428,214",
-                "3,428,214.06", f -> hasGroups(f) && ones(f) >= 1 && thousands(f) == 2 * ones(f))
+        list.add(MATH, "half-group", "Half group", "The ones group is half the thousands group, like 1,428,214",
+                "1,428,214.06", f -> hasGroups(f) && ones(f) >= 1 && thousands(f) == 2 * ones(f))
                 .explain(parts().then(Why.say(f -> thousands(f) + " ÷ 2 = " + Why.n(thousands(f) / 2)
                         + (thousands(f) % 2 == 0 ? "." : ", remainder 1."))));
-        list.add(MATH, "triple-group", "Triple group", "The ones group is triple the thousands group, like 2,121,363",
-                "2,121,363.75", f -> hasGroups(f) && thousands(f) >= 1 && ones(f) == 3 * thousands(f))
+        list.add(MATH, "triple-group", "Triple group", "The ones group is triple the thousands group, like 1,121,363",
+                "1,121,363.75", f -> hasGroups(f) && thousands(f) >= 1 && ones(f) == 3 * thousands(f))
                 .explain(parts().then(Why.say(f -> "3 × " + thousands(f) + " = " + 3 * thousands(f) + ".")));
-        list.add(MATH, "cents-squared", "Cents squared", "The ones group is the cents squared (.04 or more), like 4,018,144.12",
-                "4,018,144.12", f -> f.whole() >= 1_000 && f.dec() >= 4 && ones(f) == f.dec() * f.dec())
+        list.add(MATH, "cents-squared", "Cents squared", "The ones group is the cents squared (.04 or more), like 1,018,144.12",
+                "1,018,144.12", f -> f.whole() >= 1_000 && f.dec() >= 4 && ones(f) == f.dec() * f.dec())
                 .explain(Why.wholeAndDecimals().then(Why.say(f -> f.dec() + " × " + f.dec() + " = " + f.dec() * f.dec()
                         + ", and the ones group is " + three(ones(f)) + "."))); 
         list.add(MATH, "square-then-cube", "Square then cube",
-                "The thousands group is a perfect square and the ones group a perfect cube, like 2,144,125",
-                "2,144,125.60", f -> hasGroups(f) && square(thousands(f)) && cube(ones(f)))
+                "The thousands group is a perfect square and the ones group a perfect cube, like 1,144,125",
+                "1,144,125.60", f -> hasGroups(f) && square(thousands(f)) && cube(ones(f)))
                 .explain(parts().then(Why.say(f -> squareText(thousands(f), three(thousands(f))) + "; "
                         + cubeText(ones(f), three(ones(f))) + ".")));
         list.add(MATH, "cube-then-square", "Cube then square",
@@ -163,22 +163,22 @@ final class WideRangeCategories {
                         + squareText(ones(f), three(ones(f))) + ".")));
         String fibs = "Fibonacci numbers up to 999: 0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987.";
         list.add(MATH, "fibonacci-groups", "Fibonacci groups",
-                "Both comma groups are Fibonacci numbers (0, 1, 2, 3, 5, 8, 13 ... 987), like 3,233,987", "3,233,987.41",
+                "Both comma groups are Fibonacci numbers (0, 1, 2, 3, 5, 8, 13 ... 987), like 1,233,987", "1,233,987.41",
                 f -> hasGroups(f) && fibonacci(thousands(f)) && fibonacci(ones(f)))
                 .explain(parts().then(Why.say(f -> fibs)).then(Why.say(f ->
                         is(fibonacci(thousands(f)), "one", three(thousands(f))) + "; "
                                 + is(fibonacci(ones(f)), "one", three(ones(f))) + ".")));
         list.add(MATH, "triangle-trio", "Triangle trio",
-                "Both comma groups and the cents are triangular numbers (0, 1, 3, 6, 10, 15 ...), like 2,210,105.36",
-                "2,210,105.36", f -> hasGroups(f) && triangular(thousands(f)) && triangular(ones(f)) && triangular(f.dec()))
+                "Both comma groups and the cents are triangular numbers (0, 1, 3, 6, 10, 15 ...), like 1,210,105.36",
+                "1,210,105.36", f -> hasGroups(f) && triangular(thousands(f)) && triangular(ones(f)) && triangular(f.dec()))
                 .explain(parts().then(Why.say(f -> triangleText(thousands(f), three(thousands(f))) + "; "
                         + triangleText(ones(f), three(ones(f))) + "; " + triangleText(f.dec(), two(f.dec())) + ".")));
-        list.add(MATH, "cube-echo", "Cube echo", "Both comma groups are the same perfect cube, like 2,343,343",
-                "2,343,343.10", f -> hasGroups(f) && thousands(f) == ones(f) && cube(ones(f)))
+        list.add(MATH, "cube-echo", "Cube echo", "Both comma groups are the same perfect cube, like 1,343,343",
+                "1,343,343.10", f -> hasGroups(f) && thousands(f) == ones(f) && cube(ones(f)))
                 .explain(parts().then(Why.say(f -> (thousands(f) == ones(f) ? "The two groups match; " : "The two groups differ; ")
                         + cubeText(ones(f), three(ones(f))) + ".")));
-        list.add(MATH, "fibonacci-echo", "Fibonacci echo", "Both comma groups are the same Fibonacci number, like 4,610,610",
-                "4,610,610.15", f -> hasGroups(f) && thousands(f) == ones(f) && fibonacci(ones(f)))
+        list.add(MATH, "fibonacci-echo", "Fibonacci echo", "Both comma groups are the same Fibonacci number, like 1,610,610",
+                "1,610,610.15", f -> hasGroups(f) && thousands(f) == ones(f) && fibonacci(ones(f)))
                 .explain(parts().then(Why.say(f -> fibs)).then(Why.say(f ->
                         (thousands(f) == ones(f) ? "The two groups match; " : "The two groups differ; ")
                                 + is(fibonacci(ones(f)), "a Fibonacci number", three(ones(f))) + ".")));
@@ -195,37 +195,37 @@ final class WideRangeCategories {
 
     private static void addGroupPatterns(CategoryList list) {
         list.add(DIGIT_PATTERNS, "ladder-groups", "Ladder groups",
-                "Both comma groups count by one, up or down, like 2,345,987", "2,345,987.10",
+                "Both comma groups count by one, up or down, like 1,345,987", "1,345,987.10",
                 f -> hasGroups(f) && ladder(thousands(f), 3) != 0 && ladder(ones(f), 3) != 0)
                 .explain(parts().then(Why.say(f -> ladderText(thousands(f), 3) + "; " + ladderText(ones(f), 3) + ".")));
         list.add(DIGIT_PATTERNS, "climbing-trio", "Climbing trio",
-                "Both comma groups and the cents count up by one, like 2,345,678.89", "2,345,678.89",
+                "Both comma groups and the cents count up by one, like 1,345,678.89", "1,345,678.89",
                 f -> hasGroups(f) && ladder(thousands(f), 3) == 1 && ladder(ones(f), 3) == 1 && ladder(f.dec(), 2) == 1)
                 .explain(parts().then(Why.say(f -> ladderText(thousands(f), 3) + "; " + ladderText(ones(f), 3) + "; "
                         + ladderText(f.dec(), 2) + ".")));
         list.add(DIGIT_PATTERNS, "falling-trio", "Falling trio",
-                "Both comma groups and the cents count down by one, like 3,876,543.21", "3,876,543.21",
+                "Both comma groups and the cents count down by one, like 1,876,543.21", "1,876,543.21",
                 f -> hasGroups(f) && ladder(thousands(f), 3) == -1 && ladder(ones(f), 3) == -1 && ladder(f.dec(), 2) == -1)
                 .explain(parts().then(Why.say(f -> ladderText(thousands(f), 3) + "; " + ladderText(ones(f), 3) + "; "
                         + ladderText(f.dec(), 2) + ".")));
-        list.add(DIGIT_PATTERNS, "whole-echo", "Whole echo", "A whole number whose two comma groups match, like 2,618,618.00",
-                "2,618,618.00", f -> hasGroups(f) && thousands(f) == ones(f) && f.dec() == 0)
+        list.add(DIGIT_PATTERNS, "whole-echo", "Whole echo", "A whole number whose two comma groups match, like 1,618,618.00",
+                "1,618,618.00", f -> hasGroups(f) && thousands(f) == ones(f) && f.dec() == 0)
                 .explain(parts().then(Why.say(f -> (thousands(f) == ones(f) ? "The two groups match" : "The two groups differ")
                         + (f.dec() == 0 ? ", and there are no cents." : ", and the cents are not .00."))));
         list.add(DIGIT_PATTERNS, "broken-record", "Broken record",
-                "The two comma groups match, and the cents start them again, like 3,425,425.42", "3,425,425.42",
+                "The two comma groups match, and the cents start them again, like 1,425,425.42", "1,425,425.42",
                 f -> hasGroups(f) && thousands(f) == ones(f) && f.dec() == thousands(f) / 10)
                 .explain(parts().then(Why.say(f -> (thousands(f) == ones(f) ? "The two groups match" : "The two groups differ")
                         + "; the group starts with " + two(thousands(f) / 10) + " and the cents are " + two(f.dec()) + ".")));
-        list.add(DIGIT_PATTERNS, "twin-triples", "Twin triples", "Both comma groups are the same digit three times, like 3,555,555",
-                "3,555,555.08", f -> hasGroups(f) && thousands(f) == ones(f) && repeated(ones(f)))
+        list.add(DIGIT_PATTERNS, "twin-triples", "Twin triples", "Both comma groups are the same digit three times, like 1,555,555",
+                "1,555,555.08", f -> hasGroups(f) && thousands(f) == ones(f) && repeated(ones(f)))
                 .explain(parts());
         list.add(DIGIT_PATTERNS, "stacked-triples", "Stacked triples",
-                "Each comma group is one digit three times, and the cents one digit twice, like 4,222,777.33", "4,222,777.33",
+                "Each comma group is one digit three times, and the cents one digit twice, like 1,222,777.33", "1,222,777.33",
                 f -> hasGroups(f) && repeated(thousands(f)) && repeated(ones(f)) && f.dec() % 11 == 0)
                 .explain(parts());
         list.add(DIGIT_PATTERNS, "cents-echoed", "Cents echoed",
-                "The cents appear inside both comma groups, like 3,425,142.42", "3,425,142.42",
+                "The cents appear inside both comma groups, like 1,425,142.42", "1,425,142.42",
                 f -> hasGroups(f) && inside(thousands(f), f.dec()) && inside(ones(f), f.dec()))
                 .explain(parts().then(Why.say(f -> "The cents, " + two(f.dec()) + ", are "
                         + (inside(thousands(f), f.dec()) ? "" : "not ") + "in " + three(thousands(f)) + " and "
@@ -252,11 +252,11 @@ final class WideRangeCategories {
     // ---------------------------------------------------------------- which digits are used
 
     private static void addDigitSets(CategoryList list) {
-        digitSet(list, "low-notes", "Low notes", "Every digit is 0 to 3", "3,102,231.20", "0 to 3", d -> d <= 3);
-        digitSet(list, "middle-notes", "Middle notes", "Every digit is 3 to 6", "4,563,345.66", "3 to 6", d -> d >= 3 && d <= 6);
+        digitSet(list, "low-notes", "Low notes", "Every digit is 0 to 3", "1,102,231.20", "0 to 3", d -> d <= 3);
+        digitSet(list, "middle-notes", "Middle notes", "Every digit is 3 to 6", "563,345.66", "3 to 6", d -> d >= 3 && d <= 6);
         // Every digit 2, 3, 5 or 7 is already "Prime parts", so it isn't added again here.
         list.add(DIGIT_MIX, "tens-all-round", "Tens all round",
-                "Both comma groups and the cents each add up to 10, like 4,253,370.46", "4,253,370.46",
+                "Both comma groups and the cents each add up to 10, like 1,253,370.46", "1,253,370.46",
                 f -> hasGroups(f) && digitSum(thousands(f)) == 10 && digitSum(ones(f)) == 10 && digitSum(f.dec()) == 10)
                 .explain(parts().then(Why.say(f -> sumText(three(thousands(f))) + "; " + sumText(three(ones(f))) + "; "
                         + sumText(two(f.dec())) + ".")));
@@ -292,20 +292,20 @@ final class WideRangeCategories {
 
     private static void addRoundMillions(CategoryList list) {
         list.add(ROUND_NUMBERS, "hundred-thousand-mark", "Hundred-thousand mark",
-                "The whole part is a multiple of 100,000 (100,000 or more), any decimals", "3,400,000.57",
+                "The whole part is a multiple of 100,000 (100,000 or more), any decimals", "1,400,000.57",
                 f -> f.whole() >= 100_000 && f.whole() % 100_000 == 0)
                 .explain(Why.divides(Why.Source.WHOLE_PART, 100_000));
         list.add(ROUND_NUMBERS, "hollow-million", "Hollow million",
-                "Seven figures with an empty thousands group (000) and no cents, like 3,000,482.00", "3,000,482.00",
+                "Seven figures with an empty thousands group (000) and no cents, like 1,000,482.00", "1,000,482.00",
                 f -> f.whole() >= 1_000_000 && thousands(f) == 0 && f.dec() == 0).explain(parts());
         list.add(ROUND_NUMBERS, "near-a-million", "Near a million",
-                "Within 5.00 of a whole million (1,000,000 to 5,000,000), but not on it", "2,999,996.40",
+                "Within 5.00 of a whole million (1,000,000 or 2,000,000), but not on it", "1,999,996.40",
                 f -> fromAMillion(f) > 0 && fromAMillion(f) <= 500).explain(Why.nearestMultiple(1_000_000));
         list.add(ROUND_NUMBERS, "nickel-from-a-million", "Nickel from a million",
-                "Within 0.05 of a whole million, but not on it, like 3,999,999.97", "3,999,999.97",
+                "Within 0.05 of a whole million, but not on it, like 1,999,999.97", "1,999,999.97",
                 f -> fromAMillion(f) > 0 && fromAMillion(f) <= 5).explain(Why.nearestMultiple(1_000_000));
         list.add(ROUND_NUMBERS, "penny-from-a-million", "Penny from a million",
-                "Exactly 0.01 from a whole million, like 1,999,999.99 or 3,000,000.01", "1,999,999.99",
+                "Exactly 0.01 from a whole million, like 1,999,999.99 or 1,000,000.01", "1,999,999.99",
                 f -> fromAMillion(f) == 1).explain(Why.nearestMultiple(1_000_000));
     }
 
@@ -323,35 +323,31 @@ final class WideRangeCategories {
         list.add(DIGIT_PATTERNS, "perfect-peak", "Perfect peak",
                 "Eight or nine digits that climb by one to a peak, then fall by one: 1,234,543.21", "1,234,543.21",
                 f -> f.len() >= 8 && turns(f, 1, -1)).explain(Why.steps());
-        list.add(DIGIT_PATTERNS, "perfect-valley", "Perfect valley",
-                "Nine digits that fall by one to a low point, then climb by one: 3,210,123.45", "3,210,123.45",
-                f -> f.len() == 9 && turns(f, -1, 1)).explain(Why.steps());
         list.add(DIGIT_PATTERNS, "odometer", "Odometer",
-                "Eight or nine digits, each one more than the last (9 goes round to 0), or each one less: 4,567,890.12",
-                "4,567,890.12", f -> f.len() >= 8 && (dial(f, 1) || dial(f, 9)))
+                "Eight or nine digits, each one more than the last (9 goes round to 0), or each one less: 567,890.12",
+                "567,890.12", f -> f.len() >= 8 && (dial(f, 1) || dial(f, 9)))
                 .explain(Why.steps().then(Why.say(f -> "On a dial, 9 goes round to 0, so 9 → 0 is one step up and 0 → 9 one step down.")));
-        list.add(DIGIT_PATTERNS, "ping-pong-nine", "Ping-pong nine", "Nine digits, two different digits taking turns: 3,737,373.73",
-                "3,737,373.73", f -> {
+        list.add(DIGIT_PATTERNS, "ping-pong-nine", "Ping-pong nine", "Nine digits, two different digits taking turns: 1,010,101.01",
+                "1,010,101.01", f -> {
                     if (f.len() != 9 || f.digit(0) == f.digit(1)) return false;
                     for (int i = 2; i < 9; i++) if (f.digit(i) != f.digit(i % 2)) return false;
                     return true;
                 }).explain(Why.everyOther());
-        list.add(DIGIT_PATTERNS, "front-runner", "Front runner", "Nine digits, all the same except the first: 4,111,111.11",
-                "4,111,111.11", f -> f.len() == 9 && f.digit(1) != f.digit(0) && same(f, 1, 9)).explain(Why.runs());
+        list.add(DIGIT_PATTERNS, "front-runner", "Front runner", "Nine digits, all the same except the first: 1,444,444.44",
+                "1,444,444.44", f -> f.len() == 9 && f.digit(1) != f.digit(0) && same(f, 1, 9)).explain(Why.runs());
         list.add(DIGIT_PATTERNS, "long-bookends", "Long bookends",
-                "Nine digits: the first and last match, and every digit between is one other digit: 4,555,555.54", "4,555,555.54",
+                "Nine digits: the first and last match, and every digit between is one other digit: 1,333,333.31", "1,333,333.31",
                 f -> f.len() == 9 && f.digit(0) == f.digit(8) && f.digit(1) != f.digit(0) && same(f, 1, 8)).explain(Why.runs());
         list.add(DIGIT_PATTERNS, "two-halves", "Two halves",
-                "Nine digits: four of one digit, then five of another (or five, then four): 2,222,777.77", "2,222,777.77",
+                "Nine digits: four of one digit, then five of another (or five, then four): 1,111,100.00", "1,111,100.00",
                 f -> f.len() == 9 && f.digit(0) != f.digit(8)
                         && ((same(f, 0, 4) && same(f, 4, 9)) || (same(f, 0, 5) && same(f, 5, 9)))).explain(Why.runs());
         list.exactly(FAMOUS, "famous-starts", "Famous starts",
                 "All nine digits start a famous list: counting 1,234,567.89, Fibonacci 1,123,581.32, squares 1,491,625.36, "
-                        + "cubes 1,827,641.25, triangles 1,361,015.21, doubling 1,248,163.26, odds 1,357,911.13, evens 2,468,101.21, "
-                        + "primes 2,357,111.31, Lucas 2,134,711.18, π 3,141,592.65, e 2,718,281.82, φ 1,618,033.98, "
-                        + "√2 1,414,213.56 or √3 1,732,050.80",
+                        + "cubes 1,827,641.25, triangles 1,361,015.21, doubling 1,248,163.26, odds 1,357,911.13, "
+                        + "φ 1,618,033.98, √2 1,414,213.56 or √3 1,732,050.80",
                 "1,491,625.36", "1,234,567.89", "1,123,581.32", "1,491,625.36", "1,827,641.25", "1,361,015.21", "1,248,163.26",
-                "1,357,911.13", "2,468,101.21", "2,357,111.31", "2,134,711.18", "3,141,592.65", "2,718,281.82", "1,618,033.98",
+                "1,357,911.13", "1,618,033.98",
                 "1,414,213.56", "1,732,050.80");
     }
 

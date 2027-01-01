@@ -1,7 +1,7 @@
 # Rarity Roller
 
-A number-rolling game. Every roll is a random number from **-5,000,000.00 to 5,000,000.00**
-(1,000,000,001 possibilities), and the game tells you how rare it is: which of **850 categories**
+A number-rolling game. Every roll is a random number from **-2,000,000.00 to 2,000,000.00**
+(400,000,001 possibilities), and the game tells you how rare it is: which of **854 categories**
 it matches, how many points that's worth, and which of **50 tiers** it lands in. Rare rolls (and
 the really bad ones) get a storybook-style animated scene with sound, from a few seconds up to a
 97-second finale.
@@ -13,11 +13,11 @@ original.
 
 ## Features
 
-- **850 categories in 11 themes:** digit patterns, decimals, divisibility, round numbers, math,
+- **854 categories in 11 themes:** digit patterns, decimals, divisibility, round numbers, math,
   famous numbers, games, science, computers and more. Each one has exact odds (counted over all
   billion rolls) and a "Why?" button that explains, step by step, why a number matches.
 - **Points and tiers:** a roll's rarest category counts in full, the next rarest half, the next a
-  quarter, and so on. The total decides its tier, from Oblivion (the 4 worst rolls possible) up to
+  quarter, and so on. The total decides its tier, from Oblivion (the 12 worst rolls possible) up to
   Zenith (the top 2).
 - **Effects:** every tier from Noted up, and every bad tier from Bland down, has its own animated
   scene and sound. The Details tab can preview each one.
@@ -70,8 +70,8 @@ The tests use an in-memory H2 database, so they don't need PostgreSQL.
 ## Changing categories
 
 The odds of every category and the points of every possible roll are counted ahead of time over
-all 1,000,000,001 rolls and saved in `src/main/resources/odds.csv` and `leaderboard.csv.gz`. After
-adding or changing a category, count them again (each takes about 6 to 7 minutes and needs about
+all 400,000,001 rolls and saved in `src/main/resources/odds.csv` and `leaderboard.csv.gz`. After
+adding or changing a category, count them again (each takes about 3 to 6 minutes and needs about
 8 GB of memory):
 
 ```

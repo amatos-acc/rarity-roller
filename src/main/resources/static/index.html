@@ -417,7 +417,7 @@
   </nav>
 
   <div id="view-roll">
-    <p class="muted">Range: -5,000,000.00 to 5,000,000.00</p>
+    <p class="muted">Range: -2,000,000.00 to 2,000,000.00</p>
     <!-- The result card lives here, and moves to #check-slot while the Check tab is open. -->
     <div id="roll-slot">
     <article id="result" class="fx-card empty">
@@ -464,7 +464,7 @@
   </div>
 
   <div id="view-check" hidden>
-    <p class="muted">See how rare any number from -5,000,000.00 to 5,000,000.00 would be.<br>
+    <p class="muted">See how rare any number from -2,000,000.00 to 2,000,000.00 would be.<br>
       Checking never adds to your collection, history or records.</p>
     <form id="check-form">
       <input id="check-input" inputmode="decimal" placeholder="-845,845.92" autocomplete="off"
@@ -495,7 +495,7 @@
         <h2>Rare numbers</h2>
         <span class="muted"><b id="rare-found">0</b> of <b id="rare-total">0</b> found</span>
       </header>
-      <p class="muted">Only a handful of the 1,000,000,001 possible numbers are Relic or better, and
+      <p class="muted">Only a handful of the 400,000,001 possible numbers are Relic or better, and
         every one is fixed forever. Roll one to fill its slot. Checked numbers don't count.</p>
       <div id="rare-tiers"></div>
     </section>
@@ -541,7 +541,7 @@
     <p class="muted">Tiers work two ways. A <b>roll's tier</b> comes from its points: its rarest category
       counts in full, the next rarest half, the next a quarter, and so on. The more points, the
       fewer rolls score that high. A <b>category's tier</b>
-      comes from how rare the category itself is. There are 1,000,000,001 possible rolls.</p>
+      comes from how rare the category itself is. There are 400,000,001 possible rolls.</p>
     <h2>Roll tiers</h2>
     <div class="table-wrap"><table id="roll-tiers">
       <thead><tr><th>Tier</th><th>Points</th><th>Reached by</th><th>Rolls in this tier</th><th>You</th><th></th></tr></thead>
@@ -709,6 +709,13 @@ account.then(me => {
   for (const key of ['range', 'collection.v1', 'history.v1', 'rareNumbers.v1', 'pvpName.v1']) {
     localStorage.removeItem('rarityRoller.' + key);
   }
+  // A fresh start for the ±2,000,000.00 range (2026-12-31): the server cleared every saved roll
+  // and collection (migration V7), and recent checks (kept in this browser) go too, once, since
+  // some are numbers the game can no longer roll.
+  if (localStorage.getItem('rarityRoller.range2m') !== 'yes') {
+    localStorage.removeItem('rarityRoller.checks.v1');
+    localStorage.setItem('rarityRoller.range2m', 'yes');
+  }
 
   // ---------- Collection ----------
   // { categoryId: { first: "-1,234.56", count: 3, date: "2026-12-18" } }
@@ -787,7 +794,7 @@ account.then(me => {
   }
 
   // ---------- Rare numbers ----------
-  // Relic and up hold so few numbers (477, 238, 119, 60, 30, 9, 10, 5 and 5 on the ±5,000,000.00 range)
+  // Relic and up hold so few numbers (1,008, 441, 189, 78, 17, 16, 10, 5, 3 and 2 on the ±2,000,000.00 range)
   // that each one can be collected by name. The page never learns which numbers they are: /api/tiers only says how many each
   // tier has, so the slots stay "???" until you roll one. Kept as
   //   { "-0.03": { tier: "Celestial", at: 1766... , pvp: true }, ... }
@@ -2408,7 +2415,7 @@ account.then(me => {
     }
     return tiersLoading;
   }
-  const OUTCOMES = 1000000001;  // every possible roll, from -5,000,000.00 to 5,000,000.00
+  const OUTCOMES = 400000001;  // every possible roll, from -2,000,000.00 to 2,000,000.00
 
   /** A table cell holding text and/or elements. */
   function cell(...parts) {
@@ -2513,7 +2520,7 @@ account.then(me => {
   // checked. When categories or points change (POINTS_VERSION goes up), the first visit
   // after asks the server for each checked number's tier again. Saved rolls don't need this
   // any more: the server scores them again itself when the rules change (Rescorer.java).
-  const POINTS_VERSION = '16';   // 5: the 41 tiers. 6: the 50 tiers (and the renamed ones). 7: Zenith in, Awkward out. 8: growing steps. 9: five leading-digit categories. 10: six last-digit categories. 11: five obvious categories. 12: nine tougher categories for the wider range. 13: six middle-digit categories. 14: eight decimal categories. 15: nine first-digit categories
+  const POINTS_VERSION = '17';   // 5: the 41 tiers. 6: the 50 tiers (and the renamed ones). 7: Zenith in, Awkward out. 8: growing steps. 9: five leading-digit categories. 10: six last-digit categories. 11: five obvious categories. 12: nine tougher categories for the wider range. 13: six middle-digit categories. 14: eight decimal categories. 15: nine first-digit categories. 16: nine last-digit categories. 17: the ±2,000,000.00 range and eight digit trios
   const POINTS_VERSION_KEY = 'rarityRoller.pointsVersion';
 
   async function rescoreRecentChecks() {
