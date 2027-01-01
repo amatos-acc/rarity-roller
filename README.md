@@ -23,6 +23,9 @@ original.
   scene and sound. The Details tab can preview each one.
 - **Collection, history and Hall of Fame:** see which categories you've found, your last 100 rolls,
   your best and worst, and a Hall of Fame of your top 50 Epic-or-better rolls.
+- **Easiest to find next:** the Collection hints at the five commonest categories you haven't
+  found, by theme and odds only, so the names stay a surprise.
+- **Save image:** download any roll, from the result card or your history, as a 1200×630 picture.
 - **Check any number:** type a number to see everything it matches, without it counting as a roll.
 - **PvP:** make a room, send the invite link, and roll against a friend.
 - **Accounts:** progress is saved on the server in PostgreSQL. Passwords are hashed with BCrypt,

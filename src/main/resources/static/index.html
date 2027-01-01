@@ -119,6 +119,22 @@
     .bar { height: 8px; border-radius: 4px; background: #2c313a; overflow: hidden; }
     .bar > div { height: 100%; border-radius: 4px; }
     #overall { margin: .5rem auto 1.25rem; max-width: 420px; }
+    /* Easiest to find next: the commonest missing categories, as theme and odds only. */
+    #next-finds { max-width: 420px; margin: 0 auto 1.25rem; padding: 10px 14px; border: 1px solid #2c313a; border-radius: 10px; }
+    #next-finds h2 { margin: 0 0 .4rem; font-size: 1rem; }
+    #next-finds ol { margin: 0; padding: 0; list-style: none; text-align: left; }
+    #next-finds li { display: flex; align-items: center; padding: 3px 0; border: none; cursor: pointer; color: #c8ccd1; }
+    #next-finds li .odds { margin-left: auto; padding-left: 12px; }
+    #next-finds li:hover { color: #fff; }
+    #next-finds li i { flex: none; width: .6rem; height: .6rem; border-radius: 50%; margin-right: 8px; }
+    #next-finds .odds { color: #9aa0a6; }
+    /* Save image: draws the card as a PNG to download. */
+    #save-image { display: block; margin: 10px auto 0; padding: 6px 14px; font-size: .9rem; background: none;
+                  color: #9aa0a6; border: 1px solid #3a404b; border-radius: 8px; }
+    #save-image:hover { color: #e8eaed; border-color: #5f6670; }
+    #history li .save { margin-left: 8px; padding: 1px 7px; font-size: .75rem; background: none; color: #9aa0a6;
+                        border: 1px solid #3a404b; border-radius: 6px; }
+    #history li .save:hover { color: #e8eaed; }
     #overall p { margin: 0 0 .5rem; font-size: 1.1rem; }
     #controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: .75rem; }
     #controls input, #controls select { font: inherit; font-size: .95rem; padding: .45rem .8rem; border-radius: 999px;
@@ -153,7 +169,8 @@
     #roll { position: relative; z-index: 2; }  /* stays clickable (as Skip) above the dimmed page */
     #result.spinning { cursor: pointer; }
     #result.spinning .top, #result.spinning .featured, #result.spinning #more,
-    #result.spinning #matches, #result.spinning #near, #result.spinning #found-new, #result.spinning #next-tier { visibility: hidden; }
+    #result.spinning #matches, #result.spinning #near, #result.spinning #found-new, #result.spinning #next-tier,
+    #result.spinning #save-image { visibility: hidden; }
     #result.spinning #number { color: #c4c7cc; }
     #result.shake { animation: shake .09s linear infinite; }
     @keyframes shake {
@@ -455,6 +472,7 @@
       <ul id="matches" hidden></ul>
       <div id="found-new"></div>
       <div id="record-badge"></div>
+      <button id="save-image" hidden title="Download this roll as a picture">Save image</button>
     </article>
     </div>
     <button id="roll" aria-keyshortcuts="Space Enter">Roll</button>
@@ -503,6 +521,10 @@
       <p><b id="found-count">0</b> of <b id="all-count">0</b> categories found</p>
       <div class="bar"><div id="overall-bar" style="background:#7c5cff"></div></div>
     </div>
+    <section id="next-finds" hidden>
+      <h2>Easiest to find next</h2>
+      <ol id="next-finds-list"></ol>
+    </section>
     <div id="controls">
       <input id="search" type="search" placeholder="Search found categories or themes" autocomplete="off">
       <select id="theme"><option value="">All themes</option></select>
@@ -968,10 +990,13 @@ account.then(me => {
 
   /** Fills the card with one roll. Matches arrive rarest first, so matches[0] is the featured one. */
   let rollShown = null;  // the roll on the card now, so a late tier list draws the right bar
+  let imageSource = null;   // { roll, label } for "Save image": the card on screen (see Roll card image)
 
   function showCard(roll, newIds) {
     const card = $('result');
     rollShown = roll;
+    imageSource = { roll, label: 'Rolled ' + new Date().toLocaleDateString('en-US', { dateStyle: 'medium' }) };
+    $('save-image').hidden = false;
     const tierIndex = TIERS.indexOf(roll.tier);
     card.classList.remove('empty');
     card.style.setProperty('--tier', colorOf(roll.tier));
@@ -1783,6 +1808,7 @@ account.then(me => {
     clearEffects();
     rollCard = { roll, newIds: [] };
     showCard(roll, []);
+    imageSource = { roll, label: imageLabel(saved) };
     $('card-note').textContent = 'From your history · ' + when(saved.at);
     $('record-badge').textContent = '';
     window.scrollTo({ top: 0 });
@@ -1848,6 +1874,7 @@ account.then(me => {
   function showChecked(roll, pop) {
     clearEffects();
     showCard(roll, []);
+    $('save-image').hidden = true;   // pictures are for rolled numbers only
     if (roll.bad) {   // the same gloom as a bad roll, but standing still
       $('result').style.setProperty('--gloom', Math.min(9, strength(roll.tier)));
       $('result').classList.add('gloomy');
@@ -2116,7 +2143,16 @@ account.then(me => {
       const pts = document.createElement('small');
       pts.className = 'pts';
       pts.textContent = rollPointsText(saved.points);
-      right.appendChild(pts);
+      const save = document.createElement('button');
+      save.className = 'save';
+      save.textContent = 'Save image';
+      save.title = 'Download this roll as a picture';
+      save.addEventListener('click', event => {
+        event.stopPropagation();      // saving isn't opening the roll
+        const roll = expand(saved);
+        if (roll.matches.length > 0) saveRollImage(roll, imageLabel(saved));
+      });
+      right.append(pts, save);
       li.append(left, right);
       li.addEventListener('click', () => showPast(saved));
       return li;
@@ -2125,6 +2161,145 @@ account.then(me => {
 
   $('record-best').addEventListener('click', () => records.best && showPast(records.best));
   $('record-worst').addEventListener('click', () => records.worst && showPast(records.worst));
+
+  // ---------- Easiest to find next ----------
+  // The five commonest categories still missing, as theme and odds only: a hint of where to
+  // look that keeps the names a surprise (locked names are never shown, see passesSearch).
+  // Clicking one shows that theme's missing categories.
+  function renderNextFinds() {
+    const missing = allCategories.filter(c => !collection[c.id]).sort((a, b) => a.oneIn - b.oneIn).slice(0, 5);
+    $('next-finds').hidden = missing.length === 0;
+    $('next-finds-list').replaceChildren(...missing.map(c => {
+      const li = document.createElement('li');
+      li.title = 'Show the missing ' + c.theme + ' categories';
+      const dot = document.createElement('i');
+      dot.style.background = colorOf(c.tier);
+      const odds = document.createElement('span');
+      odds.className = 'odds';
+      odds.textContent = oneIn(c.oneIn);
+      li.append(dot, (/^[AEIOU]/.test(c.theme) ? 'An ' : 'A ') + c.theme + ' category', odds);
+      li.addEventListener('click', () => {
+        $('theme').value = c.theme;
+        filter = 'missing';
+        for (const b of document.querySelectorAll('#filters button[data-filter]')) {
+          b.setAttribute('aria-pressed', String(b.dataset.filter === 'missing'));
+        }
+        renderCollection();
+      });
+      return li;
+    }));
+  }
+
+  // ---------- Roll card image ----------
+  // "Save image" draws a roll as a 1200 × 630 PNG by hand on a canvas (no libraries): the tier
+  // and number on the left, the three rarest categories on the right, in the tier's colours.
+
+  /** "Rolled Dec 31, 2026" (or "PvP roll · ...") for a roll from the history. */
+  function imageLabel(saved) {
+    const day = new Date(saved.at).toLocaleDateString('en-US', { dateStyle: 'medium' });
+    return (saved.pvp ? 'PvP roll · ' : 'Rolled ') + day;
+  }
+
+  /** Shrinks the font until the text fits the width; returns the size used. */
+  function fitText(ctx, text, weight, size, maxWidth) {
+    do { ctx.font = weight + ' ' + size + 'px system-ui, sans-serif'; } while (ctx.measureText(text).width > maxWidth && --size > 12);
+    return size;
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawRollCard(roll, label) {
+    const W = 1200, H = 630, tint = colorOf(roll.tier);
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    // Background: the page colour with a soft glow of the tier's colour behind the number.
+    ctx.fillStyle = '#111418';
+    ctx.fillRect(0, 0, W, H);
+    const glow = ctx.createRadialGradient(330, 300, 20, 330, 300, 520);
+    glow.addColorStop(0, tint + '55');
+    glow.addColorStop(1, tint + '00');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = tint;
+    ctx.lineWidth = 6;
+    roundRect(ctx, 18, 18, W - 36, H - 36, 28);
+    ctx.stroke();
+
+    // Left: tier badge, number, points and odds.
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = '700 34px system-ui, sans-serif';
+    const badgeW = ctx.measureText(roll.tier).width + 48;
+    ctx.fillStyle = tint;
+    roundRect(ctx, 70, 80, badgeW, 60, 30);
+    ctx.fill();
+    ctx.fillStyle = darkBadge(roll.tier) ? '#e8eaed' : '#111418';
+    ctx.fillText(roll.tier, 94, 122);
+
+    ctx.fillStyle = '#ffffff';
+    fitText(ctx, roll.display, '800', 118, 580);
+    ctx.fillText(roll.display, 70, 300);
+    ctx.fillStyle = darkBadge(roll.tier) ? '#c8ccd1' : tint;   // the darkest tiers' colours vanish on the background
+    ctx.font = '600 40px system-ui, sans-serif';
+    ctx.fillText('+' + fmtRoll(roll.points) + ' points', 70, 370);
+    ctx.fillStyle = '#9aa0a6';
+    ctx.font = '400 32px system-ui, sans-serif';
+    ctx.fillText(oddsOf(roll), 70, 420);
+
+    // Right: the three rarest categories, each with a star in its own tier's colour.
+    const x = 720;
+    ctx.fillStyle = '#9aa0a6';
+    ctx.font = '600 26px system-ui, sans-serif';
+    ctx.fillText('RAREST MATCHES', x, 120);
+    roll.matches.slice(0, 3).forEach((c, i) => {
+      const y = 190 + i * 105;
+      ctx.fillStyle = colorOf(c.tier);
+      ctx.font = '700 34px system-ui, sans-serif';
+      ctx.fillText('★', x, y);
+      ctx.fillStyle = '#e8eaed';
+      fitText(ctx, c.name, '700', 34, 390);
+      ctx.fillText(c.name, x + 44, y);
+      ctx.fillStyle = '#9aa0a6';
+      ctx.font = '400 26px system-ui, sans-serif';
+      ctx.fillText(c.tier + ' · ' + oneIn(c.oneIn), x + 44, y + 38);
+    });
+    if (roll.matches.length > 3) {
+      ctx.fillStyle = '#5f6670';
+      ctx.font = '400 24px system-ui, sans-serif';
+      ctx.fillText('+ ' + (roll.matches.length - 3) + ' more categories', x + 44, 190 + 3 * 105 - 20);
+    }
+
+    // Footer: the game's name and when it was rolled.
+    ctx.fillStyle = '#5f6670';
+    ctx.font = '600 26px system-ui, sans-serif';
+    ctx.fillText('Rarity Roller', 70, H - 62);
+    ctx.textAlign = 'right';
+    ctx.fillText(label, W - 70, H - 62);
+    return canvas;
+  }
+
+  /** Draws the roll and downloads it as rarity-roller-1234567-89.png. */
+  function saveRollImage(roll, label) {
+    drawRollCard(roll, label).toBlob(blob => {
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'rarity-roller-' + roll.display.replace(/,/g, '').replace(/\./g, '-') + '.png';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }, 'image/png');
+  }
+
+  $('save-image').addEventListener('click', () => imageSource && saveRollImage(imageSource.roll, imageSource.label));
 
   // ---------- Resets ----------
   // Two clicks: the first arms the button for a few seconds, the second resets. The server
@@ -2323,6 +2498,7 @@ account.then(me => {
     $('overall-bar').style.width = (100 * foundCount / allCategories.length) + '%';
     $('tab-count').textContent = '(' + foundCount + '/' + allCategories.length + ')';
     updateThemeMenu();
+    renderNextFinds();
 
     // Drawing hundreds of cards is only worth it while the Collection is on screen.
     if ($('view-collection').hidden) return;
