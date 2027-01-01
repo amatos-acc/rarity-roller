@@ -305,7 +305,7 @@ final class DigitPatternCategories {
                 .explain(Why.start(2).then(Why.say(f -> squareOpeners.contains(f.leading(2))
                         ? f.leading(2) + " = " + (long) Math.sqrt(f.leading(2)) + " × " + (long) Math.sqrt(f.leading(2)) + "."
                         : f.leading(2) + " isn't a square.")));
-        list.add(DIGIT_PATTERNS, "adding-start", "Adding start", "The third digit is the first two added, like 2,571,… (2 + 5 = 7)",
+        list.add(DIGIT_PATTERNS, "adding-start", "Adding start", "The third digit is the first two added, like 1,231,… (1 + 2 = 3)",
                 "1,121,662.36", f -> f.whole() >= 100 && f.digit(2) == f.digit(0) + f.digit(1))
                 .explain(Why.start(3).then(Why.say(f -> f.digit(0) + " + " + f.digit(1) + " = " + (f.digit(0) + f.digit(1))
                         + ", and the third digit is " + f.digit(2) + ".")));
@@ -332,6 +332,15 @@ final class DigitPatternCategories {
                     for (int i = 1; i < 5; i++) if (f.digit(i) != f.digit(i - 1) + 1) return false;
                     return true;
                 }).explain(Why.start(5));
+        // Every seven-figure roll starts with 1 on the ±2,000,000.00 range (added 2026-12-31).
+        list.add(DIGIT_PATTERNS, "lone-one", "Lone one", "Seven figures, and the leading 1 is the only 1 in the number",
+                "1,482,036.57", f -> f.whole() >= 1_000_000 && f.first() == 1 && f.count(1) == 1).explain(Why.count(1));
+        list.add(DIGIT_PATTERNS, "echo-after-one", "Echo after one",
+                "Seven figures, and the eight digits after the leading 1 read the same both ways, like 1,234,554.32", "1,234,554.32", f -> {
+                    if (f.whole() < 1_000_000 || f.first() != 1) return false;
+                    for (int i = 1; i <= 4; i++) if (f.digit(i) != f.digit(9 - i)) return false;
+                    return true;
+                }).explain(Why.finish(8));
         // The last three to five digits, across the decimal point. Each rule needs a real digit in
         // front of the decimals for every digit it reads, so 0.36 doesn't end 0, 3, 6.
         Set<Long> squareClosers = new java.util.HashSet<>();

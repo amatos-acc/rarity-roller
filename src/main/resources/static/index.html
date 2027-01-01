@@ -794,7 +794,7 @@ account.then(me => {
   }
 
   // ---------- Rare numbers ----------
-  // Relic and up hold so few numbers (1,008, 441, 189, 78, 17, 16, 10, 5, 3 and 2 on the ±2,000,000.00 range)
+  // Relic and up hold so few numbers (1,008, 441, 172, 68, 40, 20, 10, 5, 3 and 2 on the ±2,000,000.00 range)
   // that each one can be collected by name. The page never learns which numbers they are: /api/tiers only says how many each
   // tier has, so the slots stay "???" until you roll one. Kept as
   //   { "-0.03": { tier: "Celestial", at: 1766... , pvp: true }, ... }
@@ -2520,7 +2520,7 @@ account.then(me => {
   // checked. When categories or points change (POINTS_VERSION goes up), the first visit
   // after asks the server for each checked number's tier again. Saved rolls don't need this
   // any more: the server scores them again itself when the rules change (Rescorer.java).
-  const POINTS_VERSION = '17';   // 5: the 41 tiers. 6: the 50 tiers (and the renamed ones). 7: Zenith in, Awkward out. 8: growing steps. 9: five leading-digit categories. 10: six last-digit categories. 11: five obvious categories. 12: nine tougher categories for the wider range. 13: six middle-digit categories. 14: eight decimal categories. 15: nine first-digit categories. 16: nine last-digit categories. 17: the ±2,000,000.00 range and eight digit trios
+  const POINTS_VERSION = '18';   // 5: the 41 tiers. 6: the 50 tiers (and the renamed ones). 7: Zenith in, Awkward out. 8: growing steps. 9: five leading-digit categories. 10: six last-digit categories. 11: five obvious categories. 12: nine tougher categories for the wider range. 13: six middle-digit categories. 14: eight decimal categories. 15: nine first-digit categories. 16: nine last-digit categories. 17: the ±2,000,000.00 range and eight digit trios. 18: eight range-landmark categories
   const POINTS_VERSION_KEY = 'rarityRoller.pointsVersion';
 
   async function rescoreRecentChecks() {

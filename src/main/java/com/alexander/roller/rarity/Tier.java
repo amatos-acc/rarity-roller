@@ -81,16 +81,18 @@ public enum Tier {
     RELIC("Relic", 6_800_000, 226_000, 1_048_576),
     EXALTED("Exalted", 0, 525_000, 2_097_152),
     LEGENDARY("Legendary", 17_000_000, 1_250_000, 4_194_304),
-    TITANIC("Titanic", 33_000_000, 3_030_000, 8_388_608),
-    PRIMORDIAL("Primordial", 190_000_000, 7_540_000, 16_777_216),
-    IMMORTAL("Immortal", 0, 11_000_000, 33_554_432),
+    TITANIC("Titanic", 33_000_000, 2_700_000, 8_388_608),
+    PRIMORDIAL("Primordial", 190_000_000, 5_000_000, 16_777_216),
+    IMMORTAL("Immortal", 0, 10_000_000, 33_554_432),
     MYTHIC("Mythic", Double.POSITIVE_INFINITY, 20_000_000, 50_000_000),
     TRANSCENDENT("Transcendent", 0, 40_000_000, 100_000_000),    // roll-only: the top ten rolls
     INFINITE("Infinite", 0, 80_000_000, 200_000_000),            // roll-only: the top five rolls
     ZENITH("Zenith", 0, 160_000_000, 400_000_000);               // roll-only: the top two rolls
     // On the ±2,000,000.00 range (2026-12-31) Mythic to Zenith keep their numbers of rolls (top 20,
-    // 10, 5 and 2), so their roll targets are 0.4 times what they were; Immortal moved to the top 36
-    // so it still sits between Mythic and Primordial. Effect odds (the last number) are unchanged.
+    // 10, 5 and 2), so their roll targets are 0.4 times what they were. Immortal and Primordial were
+    // then smoothed to the top 40 and 80 rolls, so each holds about half as many rolls as the tier
+    // below it, and Titanic to the top 148, so the growing steps up to it still grow. Effect odds
+    // (the last number) are unchanged.
 
     private final String label;
     private final double maxOneIn;

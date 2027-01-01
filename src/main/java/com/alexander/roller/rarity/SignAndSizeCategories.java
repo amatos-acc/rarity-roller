@@ -54,6 +54,39 @@ final class SignAndSizeCategories {
                 f -> f.whole() >= 1_999_999).explain(Why.distance());
         addSimilarIdeas(list);
         addEvenStepFillers(list);
+        addRangeLandmarks(list);
+    }
+
+    // ---------------------------------------------------------------- range landmarks (added 2026-12-31)
+
+    /** Points that split the ±2,000,000.00 range evenly: quarters, thirds, tenths and hundredths of the way out. */
+    private static void addRangeLandmarks(CategoryList list) {
+        list.add(SIGN_AND_SIZE, "quarter-way", "Quarter way",
+                "Within 5,000 of 500,000 or 1,500,000 (either sign), a quarter or three quarters of the way out", "-1,503,210.44",
+                f -> fromQuarter(f) <= 500_000).explain((f, out) -> Why.distanceFrom(nearestQuarter(f)).explain(f, out));
+        list.add(SIGN_AND_SIZE, "quarter-way-bullseye", "Quarter-way bullseye", "Within 2 of 500,000 or 1,500,000 (either sign)", "499,998.73",
+                f -> fromQuarter(f) <= 200).explain((f, out) -> Why.distanceFrom(nearestQuarter(f)).explain(f, out));
+        list.add(SIGN_AND_SIZE, "milestone", "Milestone",
+                "The whole part is a multiple of 200,000 (each tenth of the way out), like 1,400,000.37", "1,400,000.37",
+                f -> f.whole() > 0 && f.whole() % 200_000 == 0).explain(Why.wholePart());
+        list.add(SIGN_AND_SIZE, "percent-step", "Percent step",
+                "The whole part is a multiple of 20,000 (each 1% of the way out), like 1,340,000.52", "1,340,000.52",
+                f -> f.whole() > 0 && f.whole() % 20_000 == 0).explain(Why.wholePart());
+        list.add(SIGN_AND_SIZE, "thirds-of-the-way", "Thirds of the way",
+                "The whole part is 666,666 or 1,333,333, a third or two thirds of the way out", "-666,666.67",
+                f -> f.whole() == 666_666 || f.whole() == 1_333_333).explain(Why.wholePart());
+        list.add(SIGN_AND_SIZE, "million-and-change", "Million and change", "The whole part is exactly 1,000,000 (any cents)",
+                "1,000,000.42", f -> f.whole() == 1_000_000).explain(Why.wholePart());
+    }
+
+    /** The nearest quarter point, 500,000.00 or 1,500,000.00, in hundredths. */
+    private static long nearestQuarter(RollFacts f) {
+        return f.abs() < 100_000_000 ? 50_000_000 : 150_000_000;
+    }
+
+    /** How far the number is from the nearest quarter point, in hundredths. */
+    private static long fromQuarter(RollFacts f) {
+        return Math.abs(f.abs() - nearestQuarter(f));
     }
 
     // ---------------------------------------------------------------- similar ideas (added 2026-12-19)

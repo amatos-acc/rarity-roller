@@ -23,6 +23,12 @@ last-ten,2002
 final-step,202
 golden-cut,20002
 halfway-there,8000002
+quarter-way,4000004
+quarter-way-bullseye,1604
+milestone,1802
+percent-step,19802
+thirds-of-the-way,400
+million-and-change,200
 whole-number,4000001
 exactly-half,4000000
 so-close,4000000
@@ -199,6 +205,8 @@ born-in,24440002
 stutter-start,3598200
 palindrome-start,3980000
 opening-run,31000
+lone-one,86093442
+echo-after-one,20000
 square-closer,8800000
 times-finish,16799982
 steady-finish,9599994
