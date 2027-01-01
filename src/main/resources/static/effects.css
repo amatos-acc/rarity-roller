@@ -1437,7 +1437,7 @@ body.fx-cosmos :is(main > h1, nav, #view-roll > .muted, #roll, #key-hint, #total
 @keyframes bubble-merge { from { opacity: 1; transform: translate(-50%, -50%) scale(var(--from, 1)); } to { opacity: 0; transform: translate(calc(-50% + var(--tx, 0px)), calc(-50% + var(--ty, 0px))) scale(.1); } }
 .infribbon path { fill: none; stroke-linecap: butt; stroke-linejoin: round; }
 .infribbon .halo { stroke: rgba(200, 190, 255, .16); stroke-linecap: round; }
-.infribbon .band { opacity: 0; animation: band-in .5s ease-out var(--delay) forwards; }
+.infribbon .infband { opacity: 0; animation: band-in .5s ease-out var(--delay) forwards; }
 @keyframes band-in { to { opacity: 1; } }
 .infribbon .shine { stroke: rgba(255, 255, 255, .55); opacity: 0; animation: band-in .8s ease-out var(--delay) forwards; }
 .infribbon .sweep { stroke: rgba(255, 255, 255, .85); stroke-linecap: round; stroke-dasharray: .06 .94; stroke-dashoffset: 1; opacity: 0;

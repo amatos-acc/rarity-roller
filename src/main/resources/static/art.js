@@ -5550,6 +5550,72 @@ const ART = {
   },
 
   /** Zenith: an eagle soaring, 160 by 70 units, wings spread wide (class "ewings", which tilt). */
+  /**
+   * Zenith: a soaring eagle as a solid silhouette, 240 by 110 units, for tracing into particles
+   * (never shown as a picture). Seen from below with its wings spread and its head turned to the
+   * right in profile, hooked beak and all. Every feather is its own shape with a thin gap round
+   * it, so the traced points show the feather lines: six long "finger" feathers at each wingtip,
+   * a row of feathers along each wing's trailing edge, and a fanned tail of five.
+   */
+  EAGLE_COVERT: [[128, 42], [142, 34], [160, 27], [182, 22], [202, 20], [210, 24], [209, 36], [194, 42], [176, 47], [156, 52], [140, 57], [128, 59]],
+  /** The right wing's covert trailing edge (shoulder to wrist): its y at x, where the row of feathers hangs. */
+  eagleEdgeY(x) {
+    const trail = ART.EAGLE_COVERT.slice(6).reverse();
+    for (let i = 1; i < trail.length; i++) if (x <= trail[i][0]) { const [x0, y0] = trail[i - 1], [x1, y1] = trail[i]; return y0 + (y1 - y0) * (x - x0) / (x1 - x0); }
+    return trail[trail.length - 1][1];
+  },
+  /**
+   * Which part of eagleOfLight() a traced point [x, y] (width 1, centred) is on: 'eye', 'beak',
+   * 'head', 'body', 'tail', 'tailtip', 'covert', 'feather', 'feathertip', 'finger' or 'fingertip'.
+   */
+  eaglePart([px, py]) {
+    const X = (px + 0.5) * 240, Y = py * 240 + 55, ax = 120 + Math.abs(X - 120);   // fold the left wing onto the right
+    if (Math.hypot(X - 126.5, Y - 27.5) < 2.2) return 'eye';
+    if (X > 130 && X < 145 && Y > 22 && Y < 36) return 'beak';
+    if (Math.hypot(X - 123, Y - 30) < 10.5) return 'head';
+    if (Math.abs(X - 120) < 13 && Y < 73) return 'body';
+    if (Math.abs(X - 120) < 26 && Y >= 73) return Y > 96 ? 'tailtip' : 'tail';
+    if (ax > 204) return ax > 228 ? 'fingertip' : 'finger';
+    const e = ART.eagleEdgeY(Math.min(209, ax));
+    return Y < e + 1 ? 'covert' : Y > e + 15 ? 'feathertip' : 'feather';
+  },
+  eagleOfLight() {
+    const f = n => n.toFixed(1);
+    const poly = pts => '<path d="M' + pts.map(([x, y]) => f(x) + ' ' + f(y)).join(' L') + ' Z"/>';
+    const mirror = pts => pts.map(([x, y]) => [240 - x, y]);
+    // A feather from (x, y), pointing at angle a (radians, 0 = right, down is positive), len long,
+    // wide at the root and narrowing to a rounded tip.
+    const feather = (x, y, a, len, wide, tip) => {
+      const c = Math.cos(a), s = Math.sin(a), out = [];
+      const at = (u, v) => [x + c * u - s * v, y + s * u + c * v];
+      out.push(at(0, -wide / 2), at(len * 0.8, -tip / 2));
+      for (let k = 1; k < 6; k++) { const t = -Math.PI / 2 + k * Math.PI / 6; out.push(at(len * 0.8 + Math.cos(t) * len * 0.2, Math.sin(t) * tip / 2)); }
+      out.push(at(len * 0.8, tip / 2), at(0, wide / 2));
+      return out;
+    };
+    let shapes = '';
+    // The covert feathers over each wing's inner half: one solid piece from shoulder to wrist.
+    const covert = ART.EAGLE_COVERT, edgeY = ART.eagleEdgeY;
+    const right = [covert];
+    for (let k = 0; k < 8; k++) {   // the row along the trailing edge: broad feathers with thin gaps, slanting out
+      const x = 134 + k * 9.4;
+      right.push(feather(x, edgeY(x) + 2.4, Math.PI / 2 - 0.12 - k * 0.05, 22 - k * 0.8, 7.2, 6.6));
+    }
+    for (let j = 0; j < 6; j++) {   // the fingers at the wingtip, rooted in the wrist, fanning up-and-out to down-and-out
+      const a = -0.38 + j * 0.13;
+      right.push(feather(203, 24 + j * 2.2, a, 44 - Math.abs(j - 2) * 3, 6.4, 3.8));
+    }
+    for (const pts of right) shapes += poly(pts) + poly(mirror(pts));
+    // The body, broad at the shoulders and overlapping the wings so they are joined on.
+    shapes += poly([[108, 44], [114, 36], [126, 36], [132, 44], [133, 58], [129, 72], [120, 78], [111, 72], [107, 58]]);
+    // The tail: five feathers fanning out below, each with its gap.
+    for (let k = 0; k < 5; k++) { const a = Math.PI / 2 - (k - 2) * 0.22; shapes += poly(feather(120 + (k - 2) * 3.6, 73, a, 30 - Math.abs(k - 2) * 1.2, 6.6, 7.8)); }
+    // The head in profile, turned to the right, with a hooked beak.
+    shapes += '<circle cx="123" cy="30" r="9.5"/>';
+    shapes += poly([[129, 24], [138, 25], [143, 29], [142, 35], [139, 33], [137, 31], [130, 34]]);
+    return '<svg viewBox="0 0 240 110"><g fill="#000">' + shapes + '</g></svg>';
+  },
+
   storyEagle() {
     const wings = pathPoints('M80 30 C60 10 30 4 0 14 C14 18 20 24 26 30 C36 28 50 32 66 38 Z M80 30 C100 10 130 4 160 14 C146 18 140 24 134 30 C124 28 110 32 94 38 Z', 5);
     let tips = '';

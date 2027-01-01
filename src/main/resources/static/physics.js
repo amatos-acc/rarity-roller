@@ -80,12 +80,12 @@ const Physics = (() => {
    * mix, so even a few hundred particles show a crisp outline.
    */
   const svgCache = new Map();
-  function fromSvg(svgText, n = 900, key = null) {
+  function fromSvg(svgText, n = 900, key = null, res = 220) {   // res: how many pixels wide it is sampled at (more for fine detail)
     if (key && svgCache.has(key + '|' + n)) return svgCache.get(key + '|' + n);
     const shape = { ready: false, pts: [], aspect: 1 };
     if (key) svgCache.set(key + '|' + n, shape);
     const vb = /viewBox="\s*([-\d.]+)[\s,]+([-\d.]+)[\s,]+([-\d.]+)[\s,]+([-\d.]+)/.exec(svgText);
-    const vw = vb ? +vb[3] : 100, vh = vb ? +vb[4] : 100, RES = 220;
+    const vw = vb ? +vb[3] : 100, vh = vb ? +vb[4] : 100, RES = res;
     const w = RES, h = Math.round(RES * vh / vw);
     const text = svgText.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"');
     const img = new Image();
@@ -111,7 +111,7 @@ const Physics = (() => {
     g.fillText(text, 10, h / 2);
     return { ready: true, pts: sampleAlpha(g.getImageData(0, 0, w, h).data, w, h, n, w), aspect: h / w };
   }
-  /** Points on a solid shape's pixels: about 45% along its edge, the rest inside, shuffled. */
+  /** Points on a solid shape's pixels: about 45% along its edge, the rest inside. Edge points carry a third value, 1. */
   function sampleAlpha(data, w, h, n, scale) {
     const solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && data[(y * w + x) * 4 + 3] > 110;
     const edge = [], inside = [];
@@ -127,8 +127,8 @@ const Physics = (() => {
       for (let i = 0; i < k && list.length; i++) out.push(list[Math.floor(Math.random() * list.length)]);
       return out;
     };
-    const pts = take(edge, Math.round(n * 0.45)).concat(take(inside, n - Math.round(n * 0.45)));
-    return pts.map(([x, y]) => [(x + rnd(-0.5, 0.5) - w / 2) / scale, (y + rnd(-0.5, 0.5) - h / 2) / scale]);
+    const nEdge = Math.round(n * 0.45), pts = take(edge, nEdge).concat(take(inside, n - nEdge));
+    return pts.map(([x, y], i) => [(x + rnd(-0.5, 0.5) - w / 2) / scale, (y + rnd(-0.5, 0.5) - h / 2) / scale, i < nEdge ? 1 : 0]);
   }
 
   // ---------- The world ----------
@@ -171,7 +171,8 @@ const Physics = (() => {
      * life (script ms), drag (share of speed lost per second), g (gravity, px/s²),
      * twinkle (0-1), fade (share of life spent fading in and out), free (no forces),
      * kind: 'light' (added light, the default), 'over' (painted on top, so it still shows on a
-     * bright sky), 'smoke' or 'mist' (soft puffs).
+     * bright sky), 'dot' (a crisp solid dot, s px in radius, painted on top: for fine detail),
+     * 'smoke' or 'mist' (soft puffs).
      */
     add(o) {
       if (this.p.length >= this.max) return null;
@@ -354,6 +355,92 @@ const Physics = (() => {
       return rope;
     }
 
+    /**
+     * A steady stream: make(i) returns add() options, called rate times a second for life
+     * script ms (fire, fountains, smoke). Returns the stream; set stream.stop = true to end it.
+     */
+    stream(rate, life, make) {
+      let t = 0, owed = 0, i = 0;
+      const len = sec(life), st = { stop: false };
+      this.marks.push({
+        step: dt => { t += dt; owed += rate * dt; while (owed >= 1 && !st.stop) { owed--; this.add(make(i++)); } },
+        draw() {},
+        get done() { return st.stop || t >= len; },
+      });
+      return st;
+    }
+
+    /**
+     * Glowing lines: paths is a list of point lists ([[x, y], ...]), drawn in colour c, w px
+     * wide, fading in and out over life script ms. Returns it; set lines.life shorter to end early.
+     */
+    lines(paths, o = {}) {
+      const col = rgb(o.c ?? '#ffe08a'), w = o.w ?? 2, L = { life: sec(o.life ?? 4000), t: 0 };
+      this.marks.push({
+        step: dt => { L.t += dt; },
+        draw: ctx => {
+          const a = Math.min(1, L.t / 0.5, Math.max(0, (L.life - L.t) / 0.6)) * (o.a ?? 0.9);
+          if (a <= 0) return;
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          for (const [k, al] of [[5, 0.12], [2.2, 0.3], [1, 1]]) {
+            ctx.lineWidth = w * k; ctx.strokeStyle = k === 1 ? 'rgba(255,250,235,' + (a * al) + ')' : 'rgba(' + col + ',' + (a * al) + ')';
+            for (const pts of paths) { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const [x, y] of pts) ctx.lineTo(x, y); ctx.stroke(); }
+          }
+        },
+        get done() { return L.t >= L.life; },
+      });
+      return L;
+    }
+
+    /**
+     * A tree of light that grows from its foot (x, y) up to about h px tall, bough by bough,
+     * over o.grow script ms, and stays for o.life. Returns { tips: [{ x, y, at }] }: where each
+     * branch ends and when (script ms after it starts growing), so lights can open there.
+     */
+    tree(x, y, h, o = {}) {
+      const depth = o.depth ?? 7, grow = sec(o.grow ?? 3000), step = grow / (depth + 1), segs = [], tips = [];
+      const col = rgb(o.c ?? '#bfefff'), life = sec(o.life ?? 10000), spread = o.spread ?? 0.5;
+      const branch = (x1, y1, ang, len, w, d) => {
+        const x2 = x1 + Math.cos(ang) * len, y2 = y1 + Math.sin(ang) * len;
+        segs.push({ x1, y1, x2, y2, w, t0: d * step + rnd(0, step * 0.2), t1: (d + 1) * step });
+        if (d === depth) { tips.push({ x: x2, y: y2, at: (d + 1) * step * 1000 / FX_SLOW }); return; }
+        const n = Math.random() < 0.3 && d > 1 ? 3 : 2;
+        for (let k = 0; k < n; k++) {
+          const a = ang + (n === 2 ? (k ? 1 : -1) : k - 1) * spread * rnd(0.6, 1.2) + rnd(-0.12, 0.12);
+          branch(x2, y2, a, len * rnd(0.7, 0.82), w * 0.7, d + 1);
+        }
+      };
+      branch(x, y, -Math.PI / 2, h * 0.27, o.w ?? 14, 0);
+      let t = 0;
+      this.marks.push({
+        step: dt => { t += dt; },
+        draw: ctx => {
+          const a = Math.min(1, Math.max(0, (life - t) / 1.4));
+          if (a <= 0) return;
+          ctx.lineCap = 'round';
+          for (const [k, al, white] of [[3, 0.1, false], [1.3, 0.35, false], [0.45, 0.95, true]]) {
+            ctx.strokeStyle = white ? 'rgba(245,252,255,' + (a * al) + ')' : 'rgba(' + col + ',' + (a * al) + ')';
+            for (const s of segs) {
+              if (t <= s.t0) continue;
+              const f = Math.min(1, (t - s.t0) / (s.t1 - s.t0));
+              ctx.lineWidth = Math.max(1, s.w * k);
+              ctx.beginPath(); ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x1 + (s.x2 - s.x1) * f, s.y1 + (s.y2 - s.y1) * f); ctx.stroke();
+            }
+          }
+        },
+        get done() { return t >= life; },
+      });
+      return { tips, segs };
+    }
+
+    /** Gives a formed figure a new shape: its particles fly to the points of shape instead. */
+    morph(handle, shape) {
+      const pts = shape.pts;
+      if (!pts.length) return;
+      handle.parts.forEach((p, i) => { p.home = pts[i % pts.length]; });
+      handle.shape = shape;
+    }
+
     // ---------- Each frame ----------
     frame(now) {
       if (this.gen !== fxGen || !this.canvas.isConnected) { this.stopped = true; live.delete(this); return; }
@@ -397,6 +484,7 @@ const Physics = (() => {
           ctx.globalAlpha = Math.min(1, a);
           if (p.kind === 'smoke') { ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(sprite(p.col, true), p.x - p.s, p.y - p.s, p.s * 2, p.s * 2); ctx.globalCompositeOperation = 'lighter'; }
           else if (p.kind === 'over') { ctx.globalCompositeOperation = 'source-over'; const r = p.s * 1.6; ctx.drawImage(sprite(p.col), p.x - r, p.y - r, r * 2, r * 2); ctx.globalCompositeOperation = 'lighter'; }
+          else if (p.kind === 'dot') { ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgb(' + p.col + ')'; ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 2 * Math.PI); ctx.fill(); ctx.globalCompositeOperation = 'lighter'; }
           else if (p.kind === 'mist') ctx.drawImage(sprite(p.col, true), p.x - p.s, p.y - p.s, p.s * 2, p.s * 2);
           else { const r = p.s * 2.2; ctx.drawImage(sprite(p.col), p.x - r, p.y - r, r * 2, r * 2); }
         }
@@ -409,7 +497,25 @@ const Physics = (() => {
     }
   }
 
+  // ---------- Shapes from maths ----------
+  /** n points along a curve: f(u) gives [x, y] for u from 0 to 1 (a figure about 1 unit wide). */
+  const curve = (n, f) => ({ ready: true, pts: Array.from({ length: n }, (_, i) => f(i / n)), aspect: 1 });
+  /** n points scattered inside a region: inside(x, y) for x, y from -0.5 to 0.5; edge points lead. */
+  function fill(n, inside, edgeShare = 0.4) {
+    const pts = [], edge = [];
+    for (let tries = 0; pts.length < n && tries < n * 60; tries++) {
+      const x = rnd(-0.5, 0.5), y = rnd(-0.5, 0.5);
+      if (!inside(x, y)) continue;
+      const e = 0.02, onEdge = !inside(x + e, y) || !inside(x - e, y) || !inside(x, y + e) || !inside(x, y - e);
+      if (onEdge && edge.length < n * edgeShare) edge.push([x, y]); else if (!onEdge && pts.length < n * (1 - edgeShare)) pts.push([x, y]);
+    }
+    return { ready: true, pts: edge.concat(pts), aspect: 1 };
+  }
+  /** A heart, about 1 unit wide. */
+  const heart = n => fill(n, (x, y) => { const X = x * 2.4, Y = -y * 2.4 + 0.25; return (X * X + Y * Y - 1) ** 3 - X * X * Y ** 3 <= 0; });
+
   return {
+    curve, fill, heart,
     world: (layer, o) => new World(layer, o),
     fromSvg, fromText, rgb, sec, live,
   };
