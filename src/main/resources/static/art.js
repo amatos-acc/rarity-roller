@@ -5557,6 +5557,152 @@ const ART = {
    * it, so the traced points show the feather lines: six long "finger" feathers at each wingtip,
    * a row of feathers along each wing's trailing edge, and a fanned tail of five.
    */
+  // ---------- Silhouettes for particle figures (traced, never shown as pictures) ----------
+  // Each part is its own shape with a thin gap round it, so the traced points show the lines
+  // between the parts. Drawn solid black; only the shape matters.
+
+  /**
+   * Relic: a sphinx lying in the sand, 240 by 120, facing left. One solid outline (head, chest,
+   * outstretched paws, long back and haunch) so the whole shape reads at a glance; thin cuts
+   * inside it draw the headdress edge and stripes, the legs, the tail and the eye (SPHINX_EYE).
+   */
+  SPHINX_EYE: [60, 33],
+  sphinxOfSand() {
+    const poly = pts => 'M' + pts.map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join(' L') + ' Z ';
+    const cut = (x1, y1, x2, y2, w = 1.8) => {   // a thin slot from one point to another
+      const d = Math.hypot(x2 - x1, y2 - y1), nx = -(y2 - y1) / d * w / 2, ny = (x2 - x1) / d * w / 2;
+      return poly([[x1 + nx, y1 + ny], [x2 + nx, y2 + ny], [x2 - nx, y2 - ny], [x1 - nx, y1 - ny]]);
+    };
+    // The outline, clockwise from the tip of the nose.
+    let d = poly([[50, 40], [54, 44], [53, 48], [56, 51], [54, 55], [58, 59],   // nose, lips, chin
+      [59, 62], [61, 76], [67, 77], [66, 66],                                          // the plaited beard
+      [70, 74], [66, 86], [60, 91],                                                    // the chest
+      [16, 92], [8, 96], [7, 103], [12, 106],                                          // the outstretched paws
+      [232, 106], [234, 96], [229, 80], [221, 64], [207, 55], [190, 57],              // the haunch
+      [150, 62], [114, 63],                                                            // the long back
+      [108, 58], [106, 44], [103, 30], [96, 18], [84, 12], [70, 14], [62, 20],        // the headdress, back to brow
+      [58, 27], [56, 33], [52, 37]]);
+    // The headdress: its front edge behind the face, down to the chest, and its stripes.
+    d += cut(66, 21, 71, 72);
+    for (const y of [24, 32, 40, 48, 56]) d += cut(70, y, 101 + (y - 24) * 0.12, y + 2, 1.5);
+    d += cut(74, 14, 96, 20, 1.5);   // the band across the crown
+    // The front leg and the paws between them, the hind leg and the tail along the ground.
+    d += cut(62, 92, 100, 96) + cut(18, 99, 90, 99, 1.5);
+    d += cut(186, 102, 192, 84) + cut(192, 84, 212, 68);
+    d += cut(140, 102, 196, 100, 1.5);
+    // The eye.
+    d += poly([[57, 32], [63, 31], [63, 34], [57, 34]]);
+    return '<svg viewBox="0 0 240 120"><path fill="#000" fill-rule="evenodd" d="' + d + '"/></svg>';
+  },
+
+  /**
+   * Relic: the golden death mask, face on, 160 by 180. A striped headdress (MASK_BANDS: its bands
+   * alternate gold and blue), the face with its eyes cut out, a uraeus on the brow, the plaited
+   * beard and a broad collar of three bands.
+   */
+  MASK_BANDS: 9,
+  maskOfGold() {
+    const P = pts => 'M' + pts.map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join(' L') + ' Z';
+    let out = '', head = '';
+    // The headdress: a dome that widens into lappets, cut into horizontal bands with gaps.
+    const half = y => y < 46 ? 42 * Math.sqrt(Math.max(0, 1 - ((46 - y) / 30) ** 2)) + 4 : 46 + (y - 46) * 0.5;   // half-width at height y
+    for (let k = 0; k < ART.MASK_BANDS; k++) {
+      const y0 = 17 + k * 14, y1 = y0 + 12, L = [], R = [];
+      for (let y = y0; y <= y1 + 0.01; y += 2) { L.push([80 - half(y), y]); R.unshift([80 + half(y), y]); }
+      head += '<path d="' + P(L.concat(R)) + '"/>';
+    }
+    // The face: a rounded shield shape with its two eyes cut out (even-odd fill makes holes), drawn
+    // over the headdress with a gap round it.
+    const outline = [[50, 40], [56, 34], [80, 31], [104, 34], [110, 40], [110, 80], [104, 102], [92, 116], [80, 120], [68, 116], [56, 102], [50, 80]];
+    const eye = cx => { const e = []; for (let i = 0; i < 16; i++) { const a = 2 * Math.PI * i / 16; e.push([cx + Math.cos(a) * 8.5, 64 + Math.sin(a) * (Math.sin(a) > 0 ? 3.6 : 4.6)]); } return e; };
+    // The headdress is cut away a little wider than the face, leaving a gap round it.
+    const gap = outline.map(([x, y]) => [x + (x < 80 ? -2.5 : x > 80 ? 2.5 : 0), y + (y < 50 ? -2.5 : 2.5)]);
+    out += '<defs><mask id="mfg"><rect x="0" y="0" width="160" height="180" fill="#fff"/><path fill="#000" d="' + P(gap) + '"/></mask></defs><g mask="url(#mfg)">' + head + '</g>';
+    out += '<path d="' + P(outline) + ' ' + P(eye(67)) + ' ' + P(eye(93)) + '"/>';
+    out += '<path d="' + P([[76, 24], [84, 24], [86, 30], [80, 36], [74, 30]]) + '"/>';   // the cobra on the brow
+    out += '<path d="' + P([[74, 124], [86, 124], [85, 150], [80, 154], [75, 150]]) + '"/>';   // the beard
+    // The collar: three curved bands under the chin, reaching out over the shoulders.
+    for (let k = 0; k < 3; k++) {
+      const r0 = 40 + k * 11, r1 = r0 + 9, pts = [];
+      for (let i = 0; i <= 24; i++) { const a = Math.PI * (0.12 + 0.76 * i / 24); pts.push([80 - Math.cos(a) * r1 * 1.5, 118 + Math.sin(a) * r1 * 0.7]); }
+      for (let i = 24; i >= 0; i--) { const a = Math.PI * (0.12 + 0.76 * i / 24); pts.push([80 - Math.cos(a) * r0 * 1.5, 118 + Math.sin(a) * r0 * 0.7]); }
+      out += '<path d="' + P(pts) + '"/>';
+    }
+    return '<svg viewBox="0 0 160 180"><g fill="#000" fill-rule="evenodd">' + out + '</g></svg>';
+  },
+
+  /** Legendary: a sword point down, 60 by 240: pommel, wrapped grip, crossguard, and a blade with a fuller groove. */
+  swordOfLight() {
+    const P = pts => '<path d="M' + pts.map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join(' L') + ' Z"/>';
+    let out = '<circle cx="30" cy="10" r="7"/>';
+    for (let k = 0; k < 5; k++) out += P([[26, 20 + k * 8], [34, 20 + k * 8], [34, 26 + k * 8], [26, 26 + k * 8]]);   // the grip, wrapped
+    out += P([[2, 62], [10, 58], [50, 58], [58, 62], [50, 68], [10, 68]]);   // the crossguard
+    out += P([[22, 71], [29, 71], [29, 222], [22, 206]]);   // the blade, in two halves either side of its fuller
+    out += P([[31, 71], [38, 71], [38, 206], [31, 222]]);
+    out += P([[23, 210], [37, 210], [30, 238]]);   // its point
+    return '<svg viewBox="0 0 60 240"><g fill="#000">' + out + '</g></svg>';
+  },
+
+  /**
+   * Exalted: a pair of great angel wings spread up and out, 400 by 220, with the shoulders at
+   * WING_SHOULDER (and mirrored). Three rows of feathers, long primaries at the back, then
+   * secondaries, then small coverts; each row is cut away round the row in front of it, so a thin
+   * gap shows between the rows, and the feathers within a row have gaps between them.
+   */
+  WING_SHOULDER: [168, 170],
+  wingsOfLight() {
+    const [sx, sy] = ART.WING_SHOULDER;
+    const feather = (bx, by, len, wid, ang) => {   // a long feather from (bx, by) pointing at angle ang, rounded at the tip
+      const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx, L = [], R = [];
+      for (let i = 0; i <= 14; i++) {
+        const t = i / 14, w = wid * Math.min(1, t * 4) * (t > 0.75 ? Math.sqrt(Math.max(0, 1 - ((t - 0.75) / 0.25) ** 2)) : 1) * 0.5 + 0.6;
+        const cx = bx + dx * len * t, cy = by + dy * len * t;
+        L.push([cx + nx * w, cy + ny * w]); R.unshift([cx - nx * w, cy - ny * w]);
+      }
+      return 'M' + L.concat(R).map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join(' L') + ' Z';
+    };
+    // One wing (the left one), as three rows; the right is its mirror image.
+    const row = (count, a0, a1, r0, len0, len1, wid) => {
+      let d = '';
+      for (let i = 0; i < count; i++) {
+        const u = i / (count - 1), ang = a0 + (a1 - a0) * u, len = len0 + (len1 - len0) * Math.sin(u * Math.PI * 0.9);
+        d += feather(sx + Math.cos(ang) * r0, sy + Math.sin(ang) * r0, len, wid, ang) + ' ';
+      }
+      return d;
+    };
+    const deg = Math.PI / 180;
+    const primaries = row(12, 184 * deg, 262 * deg, 40, 120, 150, 14);
+    const secondaries = row(10, 188 * deg, 258 * deg, 22, 80, 92, 16);
+    const coverts = row(9, 192 * deg, 254 * deg, 6, 44, 50, 17);
+    const wing = '<defs>'
+      + '<mask id="wm1"><rect x="-20" y="-20" width="440" height="260" fill="#fff"/><path d="' + secondaries + '" fill="#000" stroke="#000" stroke-width="5"/></mask>'
+      + '<mask id="wm2"><rect x="-20" y="-20" width="440" height="260" fill="#fff"/><path d="' + coverts + '" fill="#000" stroke="#000" stroke-width="5"/></mask></defs>'
+      + '<g id="wingL"><path mask="url(#wm1)" d="' + primaries + '"/><path mask="url(#wm2)" d="' + secondaries + '"/><path d="' + coverts + '"/></g>';
+    return '<svg viewBox="0 0 400 220"><g fill="#000">' + wing + '<use href="#wingL" transform="translate(400 0) scale(-1 1)"/></g></svg>';
+  },
+
+  /** Exalted: a laurel crown, 200 by 120: two branches of leaves curving up from a bow at the bottom. */
+  laurelOfGold() {
+    let out = '';
+    const leaf = (x, y, len, wid, ang) => {
+      const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx, pts = [];
+      for (let i = 0; i <= 10; i++) { const t = i / 10, w = Math.sin(t * Math.PI) * wid / 2; pts.push([x + dx * len * t + nx * w, y + dy * len * t + ny * w]); }
+      for (let i = 9; i > 0; i--) { const t = i / 10, w = Math.sin(t * Math.PI) * wid / 2; pts.push([x + dx * len * t - nx * w, y + dy * len * t - ny * w]); }
+      return '<path d="M' + pts.map(([a, b]) => a.toFixed(1) + ' ' + b.toFixed(1)).join(' L') + ' Z"/>';
+    };
+    for (const side of [-1, 1]) {
+      // The stem: an arc from the bow at the bottom middle up round to near the top.
+      const arc = u => { const a = Math.PI / 2 + side * u * Math.PI * 0.82; return [100 + Math.cos(a) * 80, 62 + Math.sin(a) * 50]; };
+      for (let i = 0; i < 9; i++) {
+        const u = 0.08 + i * 0.1, [x, y] = arc(u), [x2, y2] = arc(u + 0.01), tang = Math.atan2(y2 - y, x2 - x);
+        out += leaf(x, y, 24 - i * 0.8, 10, tang - 0.75) + leaf(x, y, 24 - i * 0.8, 10, tang + 0.75);   // a pair of leaves, one either side of the stem
+      }
+      out += '<circle cx="' + arc(0.95)[0].toFixed(1) + '" cy="' + arc(0.95)[1].toFixed(1) + '" r="4"/>';   // a berry at the tip
+    }
+    out += '<path d="M100 108 L84 100 L82 118 Z M100 108 L116 100 L118 118 Z"/><circle cx="100" cy="108" r="5"/>';   // the bow
+    return '<svg viewBox="0 0 200 124"><g fill="#000">' + out + '</g></svg>';
+  },
+
   EAGLE_COVERT: [[128, 42], [142, 34], [160, 27], [182, 22], [202, 20], [210, 24], [209, 36], [194, 42], [176, 47], [156, 52], [140, 57], [128, 59]],
   /** The right wing's covert trailing edge (shoulder to wrist): its y at x, where the row of feathers hangs. */
   eagleEdgeY(x) {

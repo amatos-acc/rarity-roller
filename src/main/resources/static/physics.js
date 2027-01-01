@@ -180,8 +180,9 @@ const Physics = (() => {
         x: o.x, y: o.y, vx: o.vx ?? 0, vy: o.vy ?? 0, s: o.s ?? 4, col: rgb(o.c ?? '#fff'), a: o.a ?? 1,
         age: -(o.delay ? sec(o.delay) : 0), life: sec(o.life ?? 2000), drag: o.drag ?? 0.6, g: o.g ?? 0,
         twinkle: o.twinkle ?? 0, ph: rnd(0, TAU), fadeIn: o.fadeIn ?? 0.12, fadeOut: o.fadeOut ?? 0.35,
-        free: !!o.free, tx: null, ty: null, k: 0, damp: 0, onDie: o.onDie ?? null, kind: o.kind ?? 'light',
+        free: !!o.free, bounce: !!o.bounce, tx: null, ty: null, k: 0, damp: 0, onDie: o.onDie ?? null, kind: o.kind ?? 'light',
       };
+      for (const key in o) if (!(key in p) && key !== 'c' && key !== 'delay') p[key] = o[key];   // any extra fields an effect wants to keep on it
       this.p.push(p);
       return p;
     }
@@ -190,6 +191,10 @@ const Physics = (() => {
 
     /** A force on every particle: fn(p, dt, t). For life script ms (or for ever). Returns it. */
     force(fn, life = Infinity) { const f = { fn, until: this.t + sec(life) }; this.forces.push(f); return f; }
+    /** A floor at height y: particles made with bounce: true hit it and bounce, losing speed (bounce 0-1). */
+    floor(y, bounce = 0.35, life) {
+      return this.force(p => { if (p.bounce && p.y > y && p.vy > 0) { p.y = y; p.vy *= -bounce; p.vx *= 0.75; } }, life);
+    }
     gravity(gy, life) { return this.force((p, dt) => { p.vy += gy * dt; }, life); }
     wind(gx, gy = 0, life) { return this.force((p, dt) => { p.vx += gx * dt; p.vy += gy * dt; }, life); }
     /** The air swirls: particles are pushed along a smooth, slowly changing flow. */
@@ -396,6 +401,7 @@ const Physics = (() => {
      * A tree of light that grows from its foot (x, y) up to about h px tall, bough by bough,
      * over o.grow script ms, and stays for o.life. Returns { tips: [{ x, y, at }] }: where each
      * branch ends and when (script ms after it starts growing), so lights can open there.
+     * o.solid paints plain branches in o.c instead of glowing ones.
      */
     tree(x, y, h, o = {}) {
       const depth = o.depth ?? 7, grow = sec(o.grow ?? 3000), step = grow / (depth + 1), segs = [], tips = [];
@@ -418,7 +424,8 @@ const Physics = (() => {
           const a = Math.min(1, Math.max(0, (life - t) / 1.4));
           if (a <= 0) return;
           ctx.lineCap = 'round';
-          for (const [k, al, white] of [[3, 0.1, false], [1.3, 0.35, false], [0.45, 0.95, true]]) {
+          if (o.solid) ctx.globalCompositeOperation = 'source-over';   // painted branches instead of light
+          for (const [k, al, white] of o.solid ? [[1, 1, false]] : [[3, 0.1, false], [1.3, 0.35, false], [0.45, 0.95, true]]) {
             ctx.strokeStyle = white ? 'rgba(245,252,255,' + (a * al) + ')' : 'rgba(' + col + ',' + (a * al) + ')';
             for (const s of segs) {
               if (t <= s.t0) continue;
@@ -427,6 +434,7 @@ const Physics = (() => {
               ctx.beginPath(); ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x1 + (s.x2 - s.x1) * f, s.y1 + (s.y2 - s.y1) * f); ctx.stroke();
             }
           }
+          if (o.solid) ctx.globalCompositeOperation = 'lighter';
         },
         get done() { return t >= life; },
       });

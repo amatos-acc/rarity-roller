@@ -2216,19 +2216,20 @@ const TIER_FX = {
     });
   },
 
-  // Relic (36.4 s): an ancient relic unearthed, in four acts. Act 1: a desert at dusk; a camel
-  // train plods along the far dunes, the explorer strides in with his lantern and digs, the
-  // ground shakes, a sphinx heaves up out of the sand with blazing eyes, sand pours down and the
-  // card turns to old stone. In the tomb hall golden cartouches light up, a sarcophagus opens and
-  // its mummy waves (the explorer yelps "Eek!"); Anubis statues' eyes light, a winged golden scarab
-  // circles the card and lands on it, the Eye of Horus opens over the doorway, a chest bursts open
-  // by the card, and at the end golden cobras rear beside the mask, treasure heaps rise and the
-  // explorer flings his hat. In the desert the sun sinks in its golden boat and a dust devil spins. Act 2: great stone doors
-  // close over the desert and grind open onto a tomb hall, pillars marching back to a glowing
-  // door; its torches catch pair by pair, and scarabs scuttle over the floor. Act 3: the far
-  // doorway blazes with gold, gold dust swirls and "UNEARTHED". Act 4: the golden mask.
-  Relic(roll) {
-    const c = cardCenter(), T = FX_MS.Relic;
+  // Relic (36.4 s): an ancient relic unearthed, told in sand, fire and gold instead of pictures.
+  //   1. A desert at dusk, pyramids far off. The wind blows sand across the dunes, a dust devil
+  //      whirls across the floor, the ground shakes, and the sand rises and builds itself into a
+  //      great sphinx; its eyes blaze open, then it crumbles back into the desert.
+  //   2. Great stone doors close over the desert and grind open onto a tomb hall, pillars marching
+  //      back to a glowing doorway. A cloud of bats bursts out past the card, the torches catch pair
+  //      by pair in real fire, sand trickles from cracks in the ceiling, and two golden cartouches
+  //      trace themselves on the walls either side of the card.
+  //   3. The far doorway blazes with gold and "UNEARTHED". A scarab of gold whirs out of it,
+  //      circles the card and lands on top; gold dust swirls round the card, two fountains of
+  //      gold burst up from the floor, and the gold pours up into the card.
+  //   4. The treasure: a golden mask made of gold dust rises behind the card, and gold rains down.
+  Relic() {
+    const c = cardCenter(), T = FX_MS.Relic, W = innerWidth, H = innerHeight;
     backdrop('radial-gradient(ellipse at 50% 50%, #3a2a12, #0c0803 72%)', 0, 800, T - 2000, 1200, 0.92);
     paintSky(['150,110,60', '190,150,90', '110,80,40', '170,130,80'], 0, 800, T - 2000, 1200, 0.85, 32);
     storyPage(T);
@@ -2236,59 +2237,75 @@ const TIER_FX = {
     const desert = fx(back(), 'storyhills');
     const pyramid = ART.storyPyramid();
     desert.innerHTML = [[0.12, 0.16], [0.24, 0.1], [0.82, 0.13]].map(([x, s2]) => {
-      const pw = innerWidth * s2 + 60;
-      return '<div style="position:absolute;left:' + px(innerWidth * x - pw / 2) + ';top:' + px(innerHeight * 0.66 - pw * 0.7) + ';width:' + px(pw) + '">' + pyramid + '</div>';
-    }).join('') + ART.storyHills(innerWidth, innerHeight, [{ y: innerHeight * 0.68, rise: innerHeight * 0.07, color: '#b08a52', inkOp: 0.55 },
-      { y: innerHeight * 0.82, rise: innerHeight * 0.07, color: '#9a7442' }, { y: innerHeight * 0.95, rise: innerHeight * 0.05, color: '#7e5c32' }]);
+      const pw = W * s2 + 60;
+      return '<div style="position:absolute;left:' + px(W * x - pw / 2) + ';top:' + px(H * 0.66 - pw * 0.7) + ';width:' + px(pw) + '">' + pyramid + '</div>';
+    }).join('') + ART.storyHills(W, H, [{ y: H * 0.68, rise: H * 0.07, color: '#b08a52', inkOp: 0.55 },
+      { y: H * 0.82, rise: H * 0.07, color: '#9a7442' }, { y: H * 0.95, rise: H * 0.05, color: '#7e5c32' }]);
     for (const el of desert.querySelectorAll('div')) el.firstChild.style.width = '100%';
     desert.lastChild.style.position = 'absolute';
     desert.lastChild.style.inset = '0';
     appear(desert, 0, 800, T - 2000, 1200);
     quake(4, 4800);
     move('ancient 9s ease-in-out');
-    spray(back(), 160, () => ({ x: rand(0, innerWidth), y: -10, dx: rand(-30, 30), dy: innerHeight + 40, s: rand(2, 5),
-                                c: '#c8a96a', life: rand(1800, 3000), delay: rand(0, 4600), fall: true, g: 0, s0: 1,
-                                spin: rand(-200, 200), cls: 'grain' }));
     spray(resultCard(), 60, () => ({ x: rand(0, 100) + '%', y: '0%', dx: rand(-30, 30), dy: rand(120, 300), s: rand(2, 5),
                                      c: '#c8a96a', life: rand(1000, 1800), delay: rand(0, 4000), fall: true, g: 0, s0: 1, cls: 'grain' }));
-    // The sun sinks in its golden boat, sailing slowly down the dusk sky behind the pyramids.
+    const SAND = ['#d8b878', '#c8a060', '#e8cc90', '#b08850', '#a07840'], GOLD = ['#ffd86b', '#f0c040', '#e0a92e', '#fff2b0'];
+    const sand = Physics.world(back(), { z: 7 });
+    // Act 1: the wind blows sand in streams across the dunes, rippling on an unsteady breeze.
+    sand.flow(50, 0.004, 0.7, 4800);
+    sand.stream(90, 4600, () => ({ x: -10, y: H * rand(0.6, 0.99), vx: rand(180, 340), vy: rand(-30, 10), g: 40, drag: 0.15, s: rand(1, 1.8),
+                                   c: pick(['#f4dca8', '#fae6b8', '#6a4a26']), life: rand(2400, 3400), kind: 'dot', twinkle: 0, fadeIn: 0.1 }));
+    // A dust devil whirls across the desert floor: sand spirals up a column that leans and sways.
     {
-      const bw = Math.min(240, innerWidth * 0.18), barque = picture(back(), 'barque', ART.storySunBarque(), innerWidth * 0.2, innerHeight * 0.12, bw, { '--life': ms(4400) });
-      run(0, 4600, t => at(barque, innerWidth * (0.2 + 0.18 * t), innerHeight * (0.12 + 0.3 * t * t) + Math.sin(t * 12) * 4));
+      const grains = [], floor = H * 0.93;
+      run(400, 3800, t => {
+        const bx = W * (0.12 + 0.66 * t);
+        if (grains.length < 260) for (let k = 0; k < 3; k++) {
+          const p = sand.add({ x: bx, y: floor, s: rand(0.8, 1.7), c: pick(SAND), life: rand(1400, 2200), free: true, kind: 'dot', twinkle: 0, fadeOut: 0.3 });
+          if (p) grains.push({ p, a: rand(0, 2 * Math.PI), h: 0, up: rand(0.5, 0.9), spin: rand(7, 11) });
+        }
+        for (const g of grains) {
+          g.h = Math.min(1, g.h + g.up / 60); g.a += g.spin / 60;
+          const r = 8 + g.h * 70, lean = Math.sin(t * 9 + g.h * 2) * 24 * g.h;
+          g.p.x = bx + lean + Math.cos(g.a) * r; g.p.y = floor - g.h * H * 0.3 + Math.sin(g.a) * r * 0.25;
+        }
+      });
     }
-    // A dust devil spins across the desert floor, whirling sand up into a column.
-    run(400, 3800, t => {
-      const bx = innerWidth * (0.15 + 0.7 * t), by = innerHeight * 0.9;
-      for (let k = 0; k < 2; k++) {
-        const h = rand(0, 1), a = t * 60 + rand(0, 2 * Math.PI), r = 8 + h * 50;
-        if (Math.random() < 0.5) bit(back(), bx + Math.cos(a) * r, by - h * 160, { c: '#c8a96a', s: rand(2, 4), dx: -Math.sin(a) * 40, dy: -rand(10, 40), life: 600, g: 0, cls: 'grain' });
-      }
+    // The hero: the sand rises out of the ground and builds a great sphinx, grain by grain.
+    const sphW = Math.min(W * 0.4, 500), sphX = Math.max(c.right + sphW * 0.25, W - sphW * 0.52), sphY = H * 0.9 - sphW * 0.22;
+    const sphinxPose = { x: sphX, y: sphY, w: sphW, rot: 0, flip: false };   // the drawing faces left, towards the card
+    let sphinx = null;
+    later(700, () => {
+      // A dark halo behind it, above the painted desert but under the grains, so the pale sand
+      // figure stands out clearly.
+      glow(back(), sphX, sphY, { c: 'rgba(20, 10, 2, .8)', s: sphW * 1.25, life: 3800, peak: 0.85 }).style.zIndex = 6;
+      sphinx = sand.form(Physics.fromSvg(ART.sphinxOfSand(), 3800, 'sphinx', 600), () => [sphX + rand(-sphW * 0.5, sphW * 0.5), H * 0.97 + rand(0, 20)], sphinxPose,
+        // A bold dark outline along every edge and line, pale sand inside.
+        { cAt: pt => pt[2] ? pick(['#2e1a0a', '#3a220e']) : pick(['#f8e4b4', '#f0d8a4', '#fff0c8']), sAt: pt => pt[2] ? rand(1.5, 1.9) : rand(1.5, 2.1), k: 40, damp: 9, life: 3700, delay: 300, twinkle: 0, wobble: 0.2, kind: 'dot',
+          vy: () => -rand(100, 300), fadeOut: 0.02 });
+      quake(6, 1800);
     });
-    // A camel train plods along the far dunes against the dusk.
-    {
-      const W = innerWidth, H = innerHeight, cw = Math.min(260, W * 0.22), train = picture(back(), 'cameltrain', ART.storyCamelTrain(), -cw, H * 0.6, cw, { '--life': ms(4600) });
-      run(200, 4400, t => at(train, -cw / 2 + (W + cw) * t, H * 0.6 + Math.sin(t * 50) * 1.5));
-    }
-    // A great sphinx heaves itself up out of the sand as the ground shakes, sand pouring off it,
-    // and its eyes blaze open.
-    const sphW = Math.min(300, innerWidth * 0.24), sphX = Math.max(c.right + sphW * 0.35, innerWidth - sphW * 0.55), sphY = innerHeight * 0.86 - sphW * 0.3;
-    const sphinx = picture(back(), 'sphinx', ART.storySphinx(), sphX, sphY, sphW, { '--life': ms(5200) });
-    later(1200, () => sphinx.classList.add('rise'));
-    for (let i = 0; i < 6; i++) later(1300 + i * 300, () => spray(back(), 10, () => ({ x: sphX + rand(-sphW * 0.4, sphW * 0.4), y: sphY - sphW * 0.2, dx: rand(-30, 30), dy: rand(60, 140), s: rand(2, 4), c: '#c8a96a', life: 900, fall: true, g: 0, cls: 'grain' })));
-    later(3300, () => { sphinx.classList.add('awake'); glow(back(), sphX - sphW * 0.2, sphY - sphW * 0.12, { c: 'rgba(255,216,107,.7)', s: sphW * 0.8, life: 1500, peak: 0.7 }); });
-    // The explorer strides in with his lantern, stops, and digs where the map says; the sand
-    // flies up from his spade with every stroke.
-    const exW = Math.min(64, innerWidth * 0.05), exX1 = Math.max(exW, c.left - exW * 1.6), exY = innerHeight * 0.9 - exW * 0.75;
-    const explorer = picture(back(), 'explorer', ART.storyExplorer(), -exW, exY, exW, { '--life': ms(5200) });
-    run(500, 2200, t => at(explorer, -exW + (exX1 + exW) * t, exY - Math.abs(Math.sin(t * 22)) * 3));
-    // He stops and holds up his map: X marks the spot, right here.
-    later(2300, () => { const m = picture(back(), 'tmap', ART.storyTreasureMap(), exX1 + exW * 0.4, exY - exW * 0.9, exW * 1.1, { '--life': ms(900) });
-      bit(back(), exX1 + exW * 0.8, exY - exW * 1.05, { c: '#ff6a4a', s: 18, life: 500, g: 0, cls: 'pop' }); return m; });
-    later(2800, () => explorer.classList.add('dig'));
-    for (let i = 0; i < 7; i++) later(2900 + i * 280, () => spray(back(), 8, () => ({ x: exX1 - exW * 0.45, y: exY + exW * 0.7, dx: rand(-70, -10), dy: -rand(30, 90), s: rand(2, 4), c: '#c8a96a', life: 700, fall: true, g: 0, cls: 'grain' })));
-    // Act 2: great stone doors close over the desert, then grind open onto a tomb hall:
-    // painted pillars marching back to a glowing doorway.
-    const W = innerWidth, H = innerHeight, k = Math.max(W / 1000, H / 700), ox = (W - 1000 * k) / 2, oy = (H - 700 * k) / 2;
+    run(900, 2200, () => {   // sand pours off it as it rises
+      if (!sphinx || !sphinx.parts.length) return;
+      for (let k = 0; k < 3; k++) { const q = pick(sphinx.parts);
+        sand.add({ x: q.x, y: q.y, vx: rand(-20, 20), vy: rand(0, 40), g: 700, drag: 0.2, s: rand(0.8, 1.4), c: pick(SAND), life: 700, kind: 'dot', twinkle: 0 }); }
+    });
+    // Its eyes blaze open...
+    later(3000, () => {
+      const [ex, ey] = ART.SPHINX_EYE, px0 = sphX + (ex / 240 - 0.5) * sphW, py0 = sphY + (ey - 60) / 240 * sphW;
+      glow(back(), px0, py0, { c: 'rgba(255,216,107,.8)', s: sphW * 0.3, life: 1300, peak: 0.8 });
+      sand.emit(2, () => ({ x: px0, y: py0, s: 4, c: '#fff2b0', life: 1300, free: true, twinkle: 0.2 }));
+      quake(5, 600);
+    });
+    // ...and it crumbles back into the desert, just before the doors close.
+    later(4300, () => {
+      if (!sphinx) return;
+      sphinx.release(p => { p.vx = rand(-40, 40); p.vy = rand(-40, 20); p.g = 600; p.drag = 0.3; fadeSoon(p, rand(500, 900)); });
+      quake(7, 700);
+    });
+
+    // Act 2: great stone doors close over the desert, then grind open onto a tomb hall.
+    const k = Math.max(W / 1000, H / 700), ox = (W - 1000 * k) / 2, oy = (H - 700 * k) / 2;
     const hx = x => ox + x * k, hy = y => oy + y * k;
     let torches = [];
     later(3000, () => {   // built early, unseen, so the moment the doors come has less to do
@@ -2302,63 +2319,47 @@ const TIER_FX = {
       glow(back(), c.x, c.y, { c: 'rgba(255, 216, 138, .9)', s: c.width * 2, life: 1400, peak: 0.9, delay: 300 });   // light blazes out from between the doors
       quake(5, 1200);
     });
-    // As the doors grind open a cloud of bats bursts out of the dark, wheeling past the card.
-    const bat = ART.storyBat();
-    for (let i = 0; i < 16; i++) later(5600 + i * 70, () => {
-      const el = picture(front(), 'sbat', bat, c.x + rand(-40, 40), c.y + rand(-30, 30), rand(26, 44)), ang = rand(0, 2 * Math.PI), dist = Math.max(W, H) * 0.7, curl = rand(-1, 1);
-      run(0, rand(1200, 1700), t => { const a = ang + curl * t * 2; at(el, c.x + Math.cos(a) * dist * t, c.y + Math.sin(a) * dist * t * 0.7 - Math.sin(t * Math.PI) * 60); el.style.scale = (0.5 + t).toFixed(2); if (t === 1) el.remove(); });
+    const air = Physics.world(back(), { z: 7 }), flames = Physics.world(back(), { z: 3 });   // the flames stand behind the hall's paper grain, like the old torches
+    // As the doors grind open a cloud of bats bursts out of the dark, fluttering away past the card.
+    later(5600, () => {
+      const bats = Physics.world(front());
+      bats.flow(160, 0.01, 2.5, 2000);
+      bats.emit(70, () => { const a = rand(0, 2 * Math.PI), v = rand(200, 520);
+        return { x: c.x + rand(-40, 40), y: c.y + rand(-30, 30), vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7 - 60, drag: 0.2, s: rand(2, 3.4), c: pick(['#1a120c', '#2a1e14']),
+                 life: rand(1400, 1900), kind: 'dot', twinkle: 0.6, fadeIn: 0.05, fadeOut: 0.2, delay: rand(0, 400) }; });
     });
-    // The torches catch, pair by pair, going back into the dark.
-    const put = storyFire(4);
+    // The torches catch, pair by pair, going back into the dark: real fire, with smoke.
     for (let i = 0; i < 4; i++) later(6400 + i * 650, () => {
       for (const [tx, ty, sz] of torches.slice(i * 2, i * 2 + 2)) {
-        const x = hx(tx), y = hy(ty), w = 34 * sz * k;
-        put(back(), x, w, H - y + 2, 0.95, T - 6400 - i * 650 - 1200).style.zIndex = 3;   // above the doorway's rays
-        glow(back(), x, y - w * 0.8, { c: 'rgba(255,170,70,.75)', s: w * 7, life: T - 6400 - i * 650 - 1400, peak: 0.6 });
-        bit(back(), x, y - w, { s: 10, c: '#ffd27a', life: 500, g: 14 });
+        const x = hx(tx), y = hy(ty), w = 34 * sz * k, left = T - 6400 - i * 650 - 1200;
+        flameStream(flames, x, y - w * 0.2, w * 0.28, 50 + sz * 30, left, 0.5 + sz * 0.4);
+        flames.stream(3, left, () => ({ x: x + rand(-3, 3), y: y - w * 0.8, vx: rand(-10, 10), vy: -rand(20, 50), drag: 0.4, s: rand(8, 16), c: '#3a2a1a', a: 0.35, kind: 'smoke', life: rand(1400, 2000) }));
+        glow(back(), x, y - w * 0.8, { c: 'rgba(255,170,70,.75)', s: w * 7, life: left - 200, peak: 0.6 });
+        flames.emit(12, () => ({ x, y: y - w * 0.3, vx: rand(-60, 60), vy: -rand(80, 200), g: 300, drag: 0.5, s: rand(1, 2), c: '#ffe08a', life: rand(400, 700) }));
       }
     });
-    // Sand trickles in thin streams from cracks in the ceiling, and loose stones patter down.
-    for (let k = 0; k < 4; k++) later(6600 + k * 500, () => {
-      const sx = W * rand(0.1, 0.9);
-      sprayIn(back(), 40, 3200, () => ({ x: sx + rand(-3, 3), y: hy(150) + rand(-20, 20), dy: H * 0.6, s: rand(1.5, 3), c: '#d8b878', life: 900, delay: rand(0, 500), fall: true, g: 0, cls: 'grain' }), '', 10);
-      spray(back(), 3, () => ({ x: sx + rand(-10, 10), y: hy(150), dy: H * 0.7, dx: rand(-20, 20), s: rand(8, 12), c: '#9a7a4a', life: 1000, delay: rand(0, 2000), fall: true, spin: rand(-300, 300), g: 0, shape: 'sshard', cls: 'inked' }));
+    // Sand trickles in thin streams from cracks in the ceiling, splashing where it lands.
+    for (let s = 0; s < 4; s++) later(6600 + s * 500, () => {
+      const sx = W * rand(0.1, 0.9), floor = H * rand(0.9, 0.98);
+      air.stream(45, 3200, () => ({ x: sx + rand(-2, 2), y: hy(150), vy: rand(20, 60), g: 800, drag: 0, s: rand(0.8, 1.4), c: pick(SAND), kind: 'dot', twinkle: 0,
+        life: 1000, onDie: p => { if (Math.random() < 0.3) air.add({ x: p.x, y: Math.min(p.y, floor), vx: rand(-60, 60), vy: -rand(30, 80), g: 600, s: 1, c: pick(SAND), kind: 'dot', twinkle: 0, life: 300 }); } }));
     });
-    // Golden cartouches on the walls either side of the card light up, glyph by glyph.
+    // Golden cartouches trace themselves on the walls either side of the card: an oval outline
+    // drawn in gold dust, with the signs of a name inside it.
+    const oval = Physics.curve(110, u => [Math.cos(u * 2 * Math.PI) * 0.5, Math.sin(u * 2 * Math.PI) * 1.2]);
+    const signs = Physics.fill(70, (x, y) => Math.abs(x) < 0.3 && Math.abs(y) < 1.05 && Math.sin(y * 14) > 0.35, 0.5), cartouches = [];
     [[c.left - 60, 7000], [c.right + 60, 7300]].forEach(([x, when]) => later(when, () => {
       if (x < 30 || x > W - 30) return;
-      const cart = picture(back(), 'cartouche', ART.storyCartouche(), x, c.y, Math.min(56, W * 0.045), { '--life': ms(T - when - 1500) });
+      const cw = Math.min(56, W * 0.045), pose = { x, y: c.y, w: cw, rot: 0 }, life = T - when - 1500;
+      // Painted on the wall: a dark gold ring, with the signs inside in lapis blue.
+      cartouches.push(air.form(oval, i => { const u = i / 110; return [x + Math.cos(u * 2 * Math.PI) * cw * 0.5, c.y + Math.sin(u * 2 * Math.PI) * cw * 1.2 + 8]; }, pose, { c: () => pick(['#7a4a10', '#8a5a18', '#6a3c0c']), s: () => rand(1.7, 2.3), k: 30, damp: 8, life, delay: 900, twinkle: 0, kind: 'dot' }));
+      cartouches.push(air.form(signs, () => [x + rand(-cw, cw), c.y + rand(-cw, cw)], pose, { c: () => pick(['#2a4aa8', '#1e3a8e', '#3456b8']), s: () => rand(1.6, 2.2), k: 20, damp: 6, life, delay: 1600, twinkle: 0, kind: 'dot' }));
       glow(back(), x, c.y, { c: 'rgba(255,214,120,.6)', s: 220, life: 2600, peak: 0.6 });
-      return cart;
     }));
-    // A painted sarcophagus stands by a pillar. Its lid creaks aside, the mummy inside waves at
-    // us, and the explorer, peeking round the far pillar with his lantern, yelps.
-    const sarW = Math.min(80, W * 0.06), sarX = Math.max(sarW, Math.min(hx(210), c.left - sarW)), sarY = H * 0.86 - sarW * 1.15;
-    let sarc;
-    later(6200, () => { sarc = picture(back(), 'sarcophagus', ART.storySarcophagus(), sarX, sarY, sarW, { '--life': ms(T - 6200 - 1200), '--delay': '0s' }); });   // made now, so it stands in front of the hall
-    later(7900, () => sarc.classList.add('open'));
-    later(8400, () => sarc.classList.add('wave'));
-    later(9500, () => sarc.classList.remove('wave', 'open'));
-    later(8600, () => {
-      const px2 = Math.min(W - exW, Math.max(hx(800), c.right + exW)), py2 = H * 0.9 - exW * 0.75, peek = picture(back(), 'explorer peek', ART.storyExplorer(), px2, py2, exW, { '--life': ms(2200) });
-      peek.style.scale = '-1 1';
-      const b = picture(front(), 'speech', ART.storySpeech(true), px2 - exW * 0.3, py2 - exW * 1.1, 90, { '--life': ms(1100) });
-      b.appendChild(document.createElement('b')).textContent = 'Eek!';
-    });
-    // Scarabs scuttle across the floor.
-    const scarab = ART.storyScarab();
-    for (let i = 0; i < 9; i++) later(8600 + i * 260, () => {
-      const el = fx(back(), 'sscarab', { '--s': px(rand(22, 34) * Math.min(1.4, k * 1.2)) });
-      el.innerHTML = scarab;
-      const fromLeft = i % 2 === 0, y0 = H * rand(0.8, 0.97), y1 = H * rand(0.72, 0.95), x0 = fromLeft ? -40 : W + 40, x1 = fromLeft ? W + 40 : -40;
-      const ang = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI + 90;
-      run(0, rand(2600, 3600), t => { const wob = Math.sin(t * 40) * 3;
-        el.style.transform = 'translate(' + (x0 + (x1 - x0) * t).toFixed(1) + 'px, ' + (y0 + (y1 - y0) * t + wob).toFixed(1) + 'px) rotate(' + (ang + wob * 2).toFixed(1) + 'deg)';
-        if (t === 1) el.remove(); });
-    });
-    // The far doorway blazes with gold, and the card gleams back to life.
+
+    // Act 3: the far doorway blazes with gold, and the card gleams back to life.
+    const dx = hx(500), dy = hy(400);
     later(10000, () => {
-      const dx = hx(500), dy = hy(400);
       glow(back(), dx, dy, { c: 'rgba(255,224,150,.9)', s: 260 * k, life: T - 10000 - 600, peak: 0.85 });
       rays(back(), dx, dy, { c: 'rgba(255, 220, 140, .4)', size: Math.max(W, H) * 1.6, life: T - 10000 - 600, spin: 25 });
       move('gleam 2s ease-out, gleam 2s ease-out 2s');
@@ -2367,386 +2368,347 @@ const TIER_FX = {
         return { x: side < 2 ? c.left + c.width * along : side === 2 ? c.left : c.right, y: side === 0 ? c.top : side === 1 ? c.bottom : c.top + c.height * along,
                  dx: rand(-80, 80), dy: rand(40, 160), s: rand(8, 14), c: pick(['#b8a07a', '#9a8a6a', '#c8b48a']), life: rand(900, 1400), fall: true, spin: rand(-400, 400), g: 0, shape: 'sshard', cls: 'inked' }; });
       title('UNEARTHED', 'relic', 600, 4400);
-      // Anubis statues guard the hall either side of the card; as the gold blazes their eyes light.
-      const anW = Math.min(110, W * 0.085);
-      for (const [ax, flip] of [[c.left - anW * 0.75, false], [c.right + anW * 0.75, true]]) {
-        if (ax < anW * 0.5 || ax > W - anW * 0.5) continue;
-        const an = picture(back(), 'anubis', ART.storyAnubis(), ax, H * 0.86 - anW, anW, { '--life': ms(T - 10000 - 900) });
-        if (flip) an.style.scale = '-1 1';
-        later(900, () => { an.classList.add('lit'); bit(back(), ax + (flip ? -1 : 1) * anW * 0.15, H * 0.86 - anW * 1.6, { c: '#ffd86b', s: 30, life: 600, g: 0, cls: 'pop' }); });
+      // Gold dust pours out of the doorway and swirls round the card, faster as it closes in.
+      // Each mote is steered onto an oval just outside the card's edge and carried round it.
+      const swirl = Physics.world(back(), { z: 7, trail: 0.85 }), RX = c.width * 0.5 + 60, RY = c.height * 0.5 + 40;
+      swirl.force((p, dt) => {
+        const ex = (p.x - c.x) / RX, ey = (p.y - c.y) / RY, r = Math.hypot(ex, ey) || 1, a = Math.atan2(ey, ex);
+        const tx = c.x + Math.cos(a) * RX, ty = c.y + Math.sin(a) * RY;   // the nearest point on the oval, roughly
+        p.vx += ((tx - p.x) * 4 - Math.sin(a) * RX * 1.6 - p.vx) * dt * 2;
+        p.vy += ((ty - p.y) * 4 + Math.cos(a) * RY * 1.6 - p.vy) * dt * 2;
+        void r;
+      }, 4800);
+      swirl.stream(60, 3600, () => ({ x: dx + rand(-20, 20), y: dy + rand(-20, 20), vx: rand(-120, 120), vy: rand(-120, 120), drag: 0.6, s: rand(1.4, 2.6), c: pick(GOLD), life: rand(1600, 2400), twinkle: 0.4, kind: 'over' }));
+    });
+    // A scarab of gold light whirs out of the doorway on spread wings, circles the card twice and
+    // lands on its top corner, shedding gold dust.
+    later(11200, () => {
+      const sw = Math.min(150, W * 0.11), rx = c.width * 0.5 + 70, ry = c.height * 0.5 + 50, pose = { x: dx, y: dy, w: sw, rot: 0 };
+      const bug = Physics.world(front()).form(Physics.fromSvg(ART.storyWingedScarab(), 1300, 'wscarab', 360), () => [dx + rand(-20, 20), dy + rand(-20, 20)], pose,
+        { cAt: pt => pt[2] ? pick(['#6a3c0c', '#7a4a10']) : pick(GOLD), sAt: pt => pt[2] ? rand(1, 1.3) : rand(1.4, 1.9), k: 60, damp: 12, life: T - 11200 - 900, twinkle: 0, kind: 'dot' });
+      run(0, 3200, t => {
+        const a = Math.PI / 2 + t * 4 * Math.PI, out = Math.min(1, t * 4), land = Math.max(0, (t - 0.8) / 0.2);
+        pose.x = dx + (c.x + Math.cos(a) * rx * (1 - land) + (c.width * 0.5 - sw * 0.35) * land - dx) * out;
+        pose.y = dy + (c.y + Math.sin(a) * ry * (1 - land) - (c.height * 0.5 + sw * 0.15) * land - dy) * out;
+        pose.rot = (1 - land) * (Math.atan2(Math.cos(a) * ry, -Math.sin(a) * rx) + Math.PI / 2);
+        if (Math.random() < 0.5 && bug.parts.length) { const q = pick(bug.parts); sand.add({ x: q.x, y: q.y, vy: rand(20, 60), g: 80, s: rand(1, 1.8), c: pick(GOLD), life: 800 }); }
+      });
+    });
+    // Two fountains of gold burst up out of the floor either side of the card, the coins bouncing
+    // where they land...
+    const floorY = H * 0.93, spouts = [Math.max(40, c.left - 110), Math.min(W - 40, c.right + 110)];
+    air.floor(floorY, 0.35);
+    const coins = [];
+    later(12400, () => {
+      for (const chX of spouts) {
+        glow(back(), chX, floorY, { c: 'rgba(255,224,140,.8)', s: 300, life: 1600, peak: 0.8 });
+        air.stream(70, 900, () => { const p = { x: chX + rand(-10, 10), y: floorY - 4, vx: rand(-150, 150), vy: -rand(380, 640), g: 900, drag: 0.1, s: rand(2.2, 3.4),
+          c: pick(GOLD), kind: 'dot', twinkle: 0.3, life: 2600, bounce: true }; coins.push(p); return p; });
+        air.emit(10, () => ({ x: chX, y: floorY - 4, vx: rand(-120, 120), vy: -rand(300, 500), g: 900, s: rand(2.5, 3.5), c: pick(['#e0403a', '#4ac0a0', '#4a7ad8']), kind: 'dot', twinkle: 0.4, life: 1800, bounce: true }));
       }
-      // A golden scarab whirs out of the doorway on jewelled wings, circles the card twice and
-      // lands on top of it, shedding gold dust.
-      later(1200, () => {
-        const sw = Math.min(90, W * 0.07), sc = picture(front(), 'wscarab', ART.storyWingedScarab(), dx, dy, sw), rx = c.width * 0.5 + 60, ry = c.height * 0.5 + 40;
-        run(0, 3200, t => {
-          const a = Math.PI / 2 + t * 4 * Math.PI, out = Math.min(1, t * 4), land = Math.max(0, (t - 0.8) / 0.2);
-          const x = dx + (c.x + Math.cos(a) * rx - dx) * out, y = dy + (c.y + Math.sin(a) * ry * (1 - land) - c.height * 0.5 * land - dy) * out;
-          at(sc, x, y);
-          sc.style.rotate = (Math.atan2(Math.cos(a) * ry, -Math.sin(a) * rx) * 180 / Math.PI + 90).toFixed(0) + 'deg';
-          if (Math.random() < 0.3) bit(back(), x, y, { c: '#ffd86b', s: rand(2, 4), dy: rand(20, 50), life: 700, g: 6, fall: true });
-          if (t === 1) { sc.style.rotate = '0deg'; sc.classList.add('landed'); }
-        });
-      });
-      // Above the doorway the Eye of Horus opens, gold, and looks down on the card.
-      const eyeW = Math.min(190 * k, W * 0.2), eyeP = picture(back(), 'horus', ART.storyEyeHorus(), dx, Math.max(eyeW * 0.35, c.top - eyeW * 0.45), eyeW, { '--life': ms(T - 10000 - 900) });   // just above the card
-      later(500, () => eyeP.classList.add('open'));
-      run(0, 4800, t => {
-        if (Math.random() > 0.55) return;
-        const a = t * 10 + rand(0, 2 * Math.PI), d = rand(c.width * 0.6, Math.max(W, H) * 0.6);
-        bit(back(), c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, { s: rand(3, 6), c: pick(['#ffd86b', '#fff2b0', '#e0a92e']),
-            dx: -Math.sin(a) * 160, dy: Math.cos(a) * 160, life: 1500, g: 8 });
-      });
+      quake(3, 300);
     });
-    // A treasure chest by the card bursts open, gold coins and jewels leaping out of it.
-    later(12000, () => {
-      const chW = Math.min(110, W * 0.09), chX = c.x - c.width * 0.3, chY = Math.min(H - chW * 0.45, c.bottom + chW * 0.9);   // on the floor in front of the card
-      const chest = picture(back(), 'chest', ART.storyChest(), chX, chY, chW, { '--life': ms(T - 12000 - 900) });
-      later(500, () => { chest.classList.add('open'); quake(3, 300);
-        glow(back(), chX, chY - chW * 0.2, { c: 'rgba(255,224,140,.8)', s: chW * 3, life: 1600, peak: 0.8 });
-        spray(back(), 26, () => ({ x: chX, y: chY - chW * 0.2, dx: rand(-140, 140), dy: -rand(60, 220), s: rand(12, 18), c: '#e0a92e', life: rand(1000, 1500), fall: true, g: 0, spin: rand(-400, 400), shape: 'scoin', cls: 'inked' }));
-        spray(back(), 10, () => ({ x: chX, y: chY - chW * 0.2, dx: rand(-100, 100), dy: -rand(80, 200), s: rand(10, 14), c: pick(['#c0302a', '#4ac0a0', '#4a7ad8']), life: 1300, fall: true, g: 0, spin: 300, shape: 'sshard', cls: 'inked' })); });
+    // ...then the gold lifts off the floor and pours up into the card, which flares with it.
+    later(13700, () => {
+      air.force(p => { if (!p.bounce || p.kind !== 'dot') return; p.g = 0; p.bounce = false; p.pull = true; }, 100);
+      air.force((p, dt) => { if (!p.pull) return; const dx = c.x - p.x, dy = c.y - p.y, d = Math.hypot(dx, dy) || 1;
+        p.vx += (dx / d * 1400 - p.vx * 1.5) * dt; p.vy += (dy / d * 1400 - p.vy * 1.5) * dt; if (d < 40) p.life = Math.min(p.life, p.age + 0.05); }, 1000);
+      later(700, () => { glow(back(), c.x, c.y, { c: 'rgba(255,216,107,.85)', s: Math.max(c.width, c.height) * 1.8, life: 900, peak: 0.8 }); move('gleam 1.2s ease-out'); });
+      void coins;
     });
-    // A papyrus unrolls on the floor before the card, the roll's number written in its cartouche
-    // in red-brown ink, stroke by stroke.
-    later(12600, () => {
-      const pw = Math.min(280, W * 0.22), ppx = c.x + c.width * 0.28, ppy = Math.min(H - pw * 0.2, c.bottom + pw * 0.3);
-      const pap = picture(back(), 'papyrus', ART.storyPapyrus(), ppx, ppy, pw, { '--life': ms(T - 12600 - 900) });
-      const num = pap.appendChild(document.createElement('b'));
-      num.textContent = roll.display;
-      num.style.setProperty('--n', String(roll.display).length);
-      // When the last stroke is written the cartouche glints gold.
-      later(2600, () => { bit(back(), ppx, ppy, { c: '#ffd86b', s: pw * 0.5, life: 800, g: 0, cls: 'bloom', op: 0.5 }); ring(back(), ppx, ppy, { c: '#ffd86b', to: 4, life: 900, w: 3 }); });
-    });
-    // Closing act: the treasure. A golden mask rises behind the card in a blaze of light, and gold rains down.
+    // Closing act: the treasure. A golden mask made of gold dust rises beside the card in a blaze of
+    // light, its headdress striped gold and lapis blue; the cartouches dissolve into gold that
+    // streams into it, and gold rains down.
     later(14800, () => {
-      const c2 = cardCenter(), mw = Math.min(innerHeight * 0.55, c2.width * 0.7);
-      rays(back(), c2.x, c2.y, { c: 'rgba(255, 216, 107, .45)', life: T - 14800 - 300, spin: 30 });
-      at(fx(back(), 'gmask', { '--w': px(mw), '--life': ms(T - 14800 - 300) }), c2.x, c2.top).innerHTML = ART.storyMask();
-      glow(back(), c2.x, c2.y, { c: 'rgba(255,216,107,.9)', s: Math.max(c2.width, c2.height) * 2.4, life: T - 14800 - 300, peak: 0.75 });
-      sprayIn(front(), 60, 1200, () => ({ x: rand(0, innerWidth), y: -20, dx: rand(-40, 40), dy: innerHeight + 40, s: rand(14, 22), c: '#e0a92e',
-        life: rand(1600, 2400), delay: rand(0, 1400), spin: rand(-500, 500), g: 0, fall: true, s0: 1, shape: 'scoin', cls: 'inked' }));
+      const c2 = cardCenter(), life = T - 14800 - 300, side = c2.left, roomy = side > 170;
+      // Beside the card if there is room for it, otherwise smaller, above it.
+      const mw = roomy ? Math.min(side * 0.82, H * 0.44, 380) : Math.min(c2.top * 0.8, 200), mx = roomy ? side / 2 : c2.x;
+      const y1 = roomy ? H * 0.52 : c2.top * 0.5, pose = { x: mx, y: y1 + 60, w: mw, rot: 0 };
+      rays(back(), mx, y1, { c: 'rgba(255, 216, 107, .45)', life, spin: 30 });
+      glow(back(), mx, y1, { c: 'rgba(36, 20, 6, .9)', s: mw * 1.9, life, peak: 0.7 }).style.zIndex = 7;   // a dark halo for the gold to stand out against, above the paper
+      const DEEP = ['#e8b030', '#d49a1e', '#f0c040', '#c88a18'];
+      const isEye = (X, Y) => Y > 57 && Y < 71 && (Math.abs(X - 67) < 11 || Math.abs(X - 93) < 11);
+      const band = ([, y]) => Math.floor((y * 160 + 90 - 17) / 14);   // which headdress band a point is in (back in the drawing's units)
+      Physics.world(back(), { z: 7 }).form(Physics.fromSvg(ART.maskOfGold(), 2600, 'mask', 480), () => [mx + rand(-mw, mw), H + rand(0, 40)], pose,
+        { cAt: pt => { const [x, y] = pt, X = x * 160 + 80, Y = y * 160 + 90, inFace = Math.abs(X - 80) < 30 && Y > 30 && Y < 122, b = band(pt);
+            if (pt[2] && isEye(X, Y)) return '#0c1024';   // the eyes, lined in kohl
+            if (inFace) return pt[2] ? '#5a3008' : pick(['#ffd86b', '#fff2b0', '#f0c040']);   // the face, brightest
+            if (Y > 118) return pt[2] ? '#5a3008' : pick(DEEP);
+            return b % 2 ? (pt[2] ? '#0e1c4a' : pick(['#2a4aa8', '#3456b8', '#24408e'])) : (pt[2] ? '#5a3008' : pick(DEEP)); },
+          sAt: pt => pt[2] ? (isEye(pt[0] * 160 + 80, pt[1] * 160 + 90) ? 1.9 : rand(1.2, 1.5)) : rand(1.5, 2.1), k: 30, damp: 9, life, delay: 500, twinkle: 0, wobble: 0.3, kind: 'dot', vy: () => -rand(200, 500) });
+      run(0, 2600, t => { pose.y = y1 + 60 * (1 - t) ** 3; });
+      // The cartouches melt into gold dust that streams into the mask.
+      for (const h of cartouches) h.release(p => { p.toMask = true; p.c = pick(GOLD); p.col = Physics.rgb(p.c); p.kind = 'over';
+        p.vx = rand(-60, 60); p.vy = rand(-60, 60); fadeSoon(p, 1400); });
+      air.force((p, dt) => { if (!p.toMask) return; p.vx += ((mx - p.x) * 3 - p.vx) * dt * 2; p.vy += ((y1 - p.y) * 3 - p.vy) * dt * 2; }, 1500);
+      const rain = Physics.world(front());
+      rain.stream(70, 2600, () => ({ x: rand(0, W), y: -10, vx: rand(-30, 30), vy: rand(80, 200), g: 500, s: rand(2, 3.2), c: pick(GOLD), kind: 'dot', twinkle: 0.5, life: rand(1600, 2400) }));
       caption('The treasure was real.', 'whisper', 700, 1700);
-      // Golden cobras rear up either side of the mask, swaying, hoods spread, tongues flicking.
-      for (const side of [-1, 1]) {
-        const cbw = mw * 0.22, cb = picture(back(), 'cobra', ART.storyCobra(), c2.x + side * mw * 0.62, c2.top - mw * 0.05, cbw, { '--life': ms(T - 14800 - 900), '--delay': ms(900) });
-        if (side < 0) cb.style.scale = '-1 1';
-      }
-      // Heaps of treasure rise up either side of the card, glinting, and the explorer climbs one
-      // and flings his hat in the air.
-      const W2 = innerWidth, H2 = innerHeight, tw = Math.min(c2.left * 0.9, 360);
-      if (tw > 120) for (const tx of [c2.left / 2, W2 - c2.left / 2]) picture(back(), 'treasure', ART.storyTreasurePile(), tx, H2 - tw * 0.24, tw, { '--life': ms(T - 14800 - 900) });
-      const exT = picture(back(), 'explorer cheer', ART.storyExplorer(), W2 - c2.left / 2, H2 - tw * 0.5 - exW * 0.4, exW, { '--life': ms(T - 14800 - 900), '--delay': ms(700) });
-      later(1400, () => { const r = exT.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top, hat = picture(back(), 'flyhat', ART.storyHat(), x0, y0, exW * 0.8);
-        run(0, 1500, t => { at(hat, x0 - t * 80, y0 - Math.sin(t * Math.PI) * 180 + t * 40); hat.style.rotate = (t * 720).toFixed(0) + 'deg'; if (t === 1) hat.remove(); }); });
     });
   },
 
-  // Exalted (40.8 s): raised on high, in four acts. Act 1: darkness, then a shaft of light comes
-  // down onto the card between great banks of cloud; a belfry in the clouds peals, white doves
-  // spiral up the light and cherubs peep out on little clouds, singing and strumming lyres.
-  // Act 2: light swells from below, the cloud banks part like curtains, and a stairway of clouds
-  // builds itself up to the card from both corners as it is lifted; angels with lanterns climb
-  // it one after another; two herald angels swoop down beside
-  // it, banners unfurling from their trumpets, and blow fanfares, notes flying, while a great harp
-  // of light ripples beside the stairway and painted feathers drift down. Act 3: a rose window
-  // glows behind the card, a baroque glory of rays and clouds opens round it, a golden throne
-  // rises behind it, a halo, "ALL RISE", the cherubs fly round it scattering petals, and golden
-  // light streams up the page. Act 4: a golden road unrolls to the gates of heaven, which open on
-  // a far city of gold; doves pour out, and choirs of angels rise either side to sing.
-  // Also: white lilies open along the foot of the page, the organ of the heavens rises and sounds
-  // its pipes, and an archangel descends to set a laurel crown on the card.
+  // Exalted (40.8 s): raised on high, told in light, mist and gold instead of pictures.
+  //   1. Darkness, then a shaft of light comes down onto the card between great banks of mist; bells
+  //      peal somewhere high above in rings of gold, and a flock of white doves spirals up the light.
+  //   2. Light swells from below, the mist banks part like curtains, and a stairway of cloud builds
+  //      itself up to the card from both corners as it is lifted; lanterns climb it one after
+  //      another. Two heralds of light swoop in beside the card and blow fanfares in bursts of gold,
+  //      a harp of light beside the stairway rings with every one, and white feathers drift down.
+  //   3. A rose window of coloured light turns behind the card, a halo, "ALL RISE", petals circle
+  //      the card, golden light streams up the page, and great wings of light unfold behind it.
+  //   4. A road of gold runs up to the card, doves pour out, "Welcome home.", and a laurel crown of
+  //      gold comes down and settles on the card.
   Exalted() {
-    const c = cardCenter(), T = FX_MS.Exalted;
+    const c = cardCenter(), T = FX_MS.Exalted, W = innerWidth, ih = innerHeight;
     backdrop('radial-gradient(ellipse at 50% 30%, #2a1a10, #050302 72%)', 0, 900, T - 2100, 1200, 0.94);
     paintSky(['120,80,40', '170,120,60', '70,45,25', '150,110,80'], 0, 900, T - 2100, 1200, 0.8, 32);
     storyPage(T);
     at(fx(back(), 'pillar down', { '--life': ms(T - 1600) }), c.x, null).style.width = px(c.width * 0.8);
-    spray(back(), 60, () => ({ x: c.x + rand(-c.width * 0.35, c.width * 0.35), y: rand(0, c.y), dy: rand(20, 80), dx: rand(-10, 10),
-                               s: rand(2, 4), c: '#fff2d6', life: rand(2500, 4000), delay: rand(800, 4500), g: 6 }));
-    // Great banks of cloud hang either side of the dark; when the light swells they part like
+    const GOLD = ['#ffd86b', '#f0c040', '#ffe9a8', '#fff2d6'], WHITE = ['#ffffff', '#fffaf0', '#fff2d6'];
+    const sky = Physics.world(back(), { z: 7 }), air = Physics.world(back(), { z: 7 }), near = Physics.world(front());
+    // Motes of light drift down the shaft.
+    sky.stream(18, 6000, () => ({ x: c.x + rand(-c.width * 0.35, c.width * 0.35), y: rand(-10, c.y * 0.6), vy: rand(20, 60), drag: 0.2, s: rand(1.2, 2.2), c: '#fff2d6', life: rand(2500, 4000), twinkle: 0.5, delay: rand(0, 800) }));
+    // Great banks of mist hang either side of the dark; when the light swells they part like
     // curtains and drift away.
-    const bankW = Math.max(innerWidth * 0.42, 380);
-    const banks = [-1, 1].map(side => picture(back(), 'cloudbank', ART.storyCloudBank(), innerWidth / 2 + side * bankW * 0.68, innerHeight * 0.45, bankW, { '--life': ms(T - 1600) }));
-    later(4800, () => banks.forEach((b, i) => { b.style.setProperty('--dx', px((i ? 1 : -1) * bankW * 0.7)); b.classList.add('part'); }));
-    // A belfry stands in the clouds high above; its golden bells peal as the light comes down.
-    const bfW = Math.min(130, innerWidth * 0.1), bfX = innerWidth - Math.max(bfW * 0.7, (innerWidth - c.right) * 0.45), belfry = picture(back(), 'belfry', ART.storyBelfry(), bfX, Math.max(bfW * 0.7, c.top * 0.6), bfW, { '--life': ms(T - 2400), '--delay': ms(600) });
-    for (const when of [1800, 5000, 12000, 17400]) later(when, () => { belfry.classList.remove('ring'); void belfry.offsetWidth; belfry.classList.add('ring');
-      const r = belfry.getBoundingClientRect(); ring(back(), r.left + r.width / 2, r.top + r.height * 0.45, { c: '#ffe08a', to: 6, life: 900, w: 3 }); });
-    // White doves fly up through the shaft of light, circling higher and higher.
-    const dove = ART.storyDove();
-    for (let i = 0; i < 7; i++) later(900 + i * 420, () => {
-      const el = picture(back(), 'dove', dove, c.x, innerHeight + 30, rand(34, 52)), ph = rand(0, 2 * Math.PI), dir = i % 2 ? 1 : -1;
-      run(0, 3600, t => {
-        const a = ph + dir * t * 3 * Math.PI, x = c.x + Math.cos(a) * c.width * 0.35 * (1 - t * 0.5), y = innerHeight + 30 - t * (innerHeight + 90);
-        at(el, x, y);
-        el.style.scale = (Math.sin(a) * dir > 0 ? '-1 1' : '1 1');
-        el.style.opacity = Math.min(1, t * 8, (1 - t) * 6).toFixed(2);
-        if (t === 1) el.remove();
-      });
+    const banks = sky.emit(260, i => { const side = i % 2 ? 1 : -1, u = Math.random();
+      return { x: W / 2 + side * rand(W * 0.22, W * 0.55), y: ih * (0.12 + u * 0.8) + rand(-30, 30), vx: rand(-4, 4), vy: rand(-3, 3), drag: 0.6, s: rand(110, 200), c: pick(['#e8dcc8', '#d8c8b0', '#f4ecdc']),
+               a: rand(0.08, 0.14), kind: 'mist', life: T - 1600, fadeIn: 0.03, fadeOut: 0.06, side }; });
+    later(4800, () => banks.forEach(p => { p.vx = p.side * rand(120, 220); p.drag = 0.5; }));
+    // Bells peal high above: rings of gold ripple out of the dark, with a shiver of sparks.
+    const bx = W - Math.max(70, (W - c.right) * 0.45), by = Math.max(60, c.top * 0.55);
+    for (const when of [1800, 5000, 12000, 17400]) later(when, () => {
+      for (const d of [0, 180, 360]) ring(back(), bx, by, { c: '#ffe08a', to: 6, life: 1100, w: 3, delay: d });
+      sky.emit(24, () => { const a = rand(0, 2 * Math.PI), v = rand(60, 160); return { x: bx, y: by, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 1.2, s: rand(1.2, 2), c: pick(GOLD), life: rand(700, 1100) }; });
     });
-    // Cherubs peep out on little clouds high up either side, singing and strumming their lyres.
-    const cherub = ART.storyCherub(), chw = Math.min(90, innerWidth * 0.07);
-    const cherubs = [[0.1, 0.22, 1], [0.9, 0.2, -1], [0.18, 0.5, 1], [0.82, 0.52, -1]].map(([fx0, fy0, dir], i) => {
-      const el = picture(back(), 'cherub', cherub, innerWidth * fx0, innerHeight * fy0, chw, { '--life': ms(T - 2600 - 1400 - i * 300), '--delay': ms(1400 + i * 300), '--bob': (2.2 + i * 0.3).toFixed(1) + 's' });
-      if (dir < 0) el.style.scale = '-1 1';
-      return el;
+    // A flock of white doves spirals up the shaft of light, round and round, higher and higher.
+    later(900, () => {
+      const birds = air.emit(110, i => ({ x: c.x + rand(-60, 60), y: ih + rand(10, 120), s: rand(2.4, 3.4), c: pick(WHITE), kind: 'over', twinkle: 0.2, life: 3900, free: true,
+        phase: rand(0, 2 * Math.PI) + (i % 7), dir: i % 2 ? 1 : -1, lag: rand(0, 0.25), r: rand(0.8, 1.15) }));
+      run(0, 3600, t => birds.forEach(b => {
+        const u = Math.max(0, t - b.lag) / (1 - b.lag), a = b.phase + b.dir * u * 3 * Math.PI;
+        const tx = c.x + Math.cos(a) * c.width * 0.68 * (1 - u * 0.3) * b.r, ty = ih + 30 - u * (ih + 90) + Math.sin(a * 2) * 10;
+        b.x += (tx - b.x) * 0.15; b.y += (ty - b.y) * 0.15;
+      }));
     });
-    // Act 2: light swells from below and a stairway of clouds builds itself, step by step, up
-    // from both corners of the page to the card, which is lifted up it.
+    // Act 2: light swells from below.
     later(4800, () => {
       move('exalt ' + ms(T - 5400) + ' ease-in-out');
-      glow(back(), c.x, innerHeight, { c: 'rgba(255, 232, 200, .9)', s: Math.max(innerWidth, innerHeight), life: 1600, peak: 0.85 });   // light swells from below
+      glow(back(), c.x, ih, { c: 'rgba(255, 232, 200, .9)', s: Math.max(W, ih), life: 1600, peak: 0.85 });
       quake(4, 600);
     });
-    const W = innerWidth, ih = innerHeight, stepArt = ART.storyCloudStep();
+    // A stairway of cloud builds itself, step by step, up from both corners of the page to the card:
+    // each step a puff of mist with a bright, flat top.
+    const stair = (side, u) => [side < 0 ? W * 0.02 + (c.left - W * 0.02 + 20) * u : W * 0.98 - (W * 0.98 - c.right + 20) * u, ih * 1.02 + (c.bottom + 30 - ih * 1.02) * u];
     for (const side of [-1, 1]) for (let i = 0; i < 7; i++) {
-      const u = i / 6, x = side < 0 ? W * 0.02 + (c.left - W * 0.02 + 20) * u : W * 0.98 - (W * 0.98 - c.right + 20) * u;
-      const y = ih * 1.02 + (c.bottom + 30 - ih * 1.02) * u, cw = Math.max(120, Math.min(260, W * 0.16)) * (1 - u * 0.35);
+      const u = i / 6, [x, y] = stair(side, u), cw = Math.max(120, Math.min(260, W * 0.16)) * (1 - u * 0.35), left = T - 5000 - i * 260 - 2600;
       later(5000 + i * 260 + (side > 0 ? 130 : 0), () => {
-        const step = at(fx(back(), 'cloudstep', { '--w': px(cw * 1.3) }), x, y);
-        step.innerHTML = stepArt;
-        step.style.zIndex = 10 - i;   // the nearer, lower steps in front of the higher ones
-        appear(step, 0, 300, T - 5000 - i * 260 - 300 - 2400 - 2000, 1200);
-        bit(back(), x, y - cw * 0.1, { s: 14, c: '#fff6e0', life: 500, g: 12 });
+        sky.emit(6, () => ({ x: x + rand(-cw * 0.35, cw * 0.35), y: y + rand(-6, 10), s: rand(cw * 0.25, cw * 0.4), c: '#fff6e8', a: 0.4, kind: 'mist', life: left, fadeIn: 0.05, fadeOut: 0.1, drag: 3 }));
+        air.emit(40, () => { const k = rand(-1, 1); return { x: x + k * cw * 0.45, y: y - cw * 0.08 + Math.abs(k) * cw * 0.05 + rand(-3, 3), s: rand(1.6, 2.6), c: pick(WHITE), kind: 'over', twinkle: 0.15,
+          life: left, fadeIn: 0.05, fadeOut: 0.1, drag: 4, vx: rand(-20, 20), vy: rand(-20, 20) }; });
       });
     }
-    // Angels carrying lanterns climb the cloud stairs, one after another, up towards the card.
-    const walker = ART.storyAngelWalker();
+    // Lanterns climb the cloud stairs, one after another, up towards the card, and go out in a puff of light.
     for (let i = 0; i < 6; i++) later(6600 + i * 700, () => {
-      const side = i % 2 ? 1 : -1, aw = Math.min(46, W * 0.035), el = picture(back(), 'angelwalk', walker, 0, 0, aw);
-      if (side > 0) el.style.scale = '-1 1';
-      el.style.zIndex = 11;
+      const side = i % 2 ? 1 : -1, lamp = air.add({ x: 0, y: 0, s: 5, c: '#ffe2a0', kind: 'over', twinkle: 0.4, life: 3500, free: true });
       run(0, 3400, t => {
-        const u = t * 0.95, x = side < 0 ? W * 0.02 + (c.left - W * 0.02 + 20) * u : W * 0.98 - (W * 0.98 - c.right + 20) * u, y = ih * 1.02 + (c.bottom + 30 - ih * 1.02) * u;
-        at(el, x, y - aw * 1.1 - Math.abs(Math.sin(t * 20)) * 3);
-        el.style.opacity = Math.min(1, t * 8, (1 - t) * 8).toFixed(2);
-        if (t === 1) { bit(back(), x, y - aw, { c: '#ffe9a8', s: 30, life: 600, g: 0, cls: 'pop' }); el.remove(); }
+        const [x, y] = stair(side, t * 0.95);
+        lamp.x = x; lamp.y = y - 26 - Math.abs(Math.sin(t * 20)) * 3;
+        if (Math.random() < 0.5) air.add({ x: lamp.x, y: lamp.y, vx: rand(-15, 15), vy: rand(-30, -5), s: rand(0.8, 1.5), c: pick(GOLD), life: 600 });
+        if (t === 1) air.emit(16, () => { const a = rand(0, 2 * Math.PI); return { x: lamp.x, y: lamp.y, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, drag: 2, s: rand(1, 2), c: pick(GOLD), life: 600 }; });
       });
     });
-    // Two heralds swoop down to either side of the card and blow their trumpets.
-    const hw = Math.min(W * 0.21, 250), hy = Math.max(hw * 0.12, c.top - hw * 0.6);
-    const herald = ART.storyHerald(), heralds = [-1, 1].map(side => {
-      const el = fx(back(), 'herald' + (side > 0 ? ' flip' : ''), { '--w': px(hw) });
-      el.style.opacity = 0;
-      el.style.zIndex = 2;   // in front of the rose window that comes later
-      return { el, side, x: side < 0 ? Math.max(4, c.left - hw * 0.8) : Math.min(W - hw - 4, c.right - hw * 0.2) };
-    });
-    later(6200, () => heralds.forEach(h => { h.el.innerHTML = herald; }));
-    run(6300, T - 6300 - 2600, t => {
-      const now = t * (T - 6300 - 2600), inT = Math.min(1, now / 1400), e = backOut(inT, 1.2), out = t > 0.92 ? (t - 0.92) / 0.08 : 0;
+    // Two heralds of light swoop down to either side of the card, shining there like stars...
+    const hw = Math.min(W * 0.21, 250), hy = Math.max(60, c.top - hw * 0.25);
+    const heralds = [-1, 1].map(side => ({ side, x: side < 0 ? Math.max(40, c.left - hw * 0.35) : Math.min(W - 40, c.right + hw * 0.35) }));
+    later(6300, () => {
+      const trail = Physics.world(back(), { z: 7, trail: 0.88 });
       heralds.forEach(h => {
-        const x = h.x + h.side * (1 - e) * W * 0.4 + h.side * out * W * 0.3, y = hy - (1 - e) * ih * 0.5 - out * ih * 0.4 + Math.sin(now / 600 + h.side) * 8;
-        h.el.style.opacity = Math.min(1, inT * 2, 1 - out).toFixed(2);
-        h.el.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px)' + (h.side > 0 ? ' scaleX(-1)' : '') + ' rotate(' + (Math.sin(now / 900) * 3).toFixed(1) + 'deg)';
+        const star = trail.add({ x: h.x + h.side * W * 0.4, y: hy - ih * 0.5, s: 6, c: '#fff6d8', kind: 'over', twinkle: 0.3, life: T - 6300 - 2600, free: true });
+        run(0, 1400, t => { const e = backOut(t, 1.2); star.x = h.x + h.side * (1 - e) * W * 0.4; star.y = hy - (1 - e) * ih * 0.5; });
+        later(1400, () => run(0, T - 6300 - 1400 - 3000, t => { star.x = h.x + Math.sin(t * 30 + h.side) * 4; star.y = hy + Math.sin(t * 20 + h.side) * 8; }));
+        glow(back(), h.x, hy, { c: 'rgba(255, 236, 180, .7)', s: 180, life: T - 6300 - 2600, peak: 0.6, delay: 1200 }).style.zIndex = 7;
       });
     });
-    // Banners unfurl from the heralds' trumpets as they arrive, blue and gold, swaying.
-    later(7400, () => heralds.forEach(h => {
-      const ban = fx(h.el, 'hbanner');
-      ban.innerHTML = ART.storyBanner();
+    // ...and blow fanfares: cones of gold sparks burst out of them, with a ring of sound.
+    for (const when of [7800, 9200, 12400]) later(when, () => heralds.forEach(h => {
+      ring(back(), h.x, hy, { c: '#ffe08a', to: 5, life: 700, w: 3 });
+      near.emit(when < 12000 ? 40 : 20, () => { const a = -Math.PI / 2 - h.side * rand(0.3, 1.1), v = rand(220, 480);
+        return { x: h.x, y: hy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 1.4, g: 60, s: rand(1.4, 2.6), c: pick(GOLD), kind: 'over', life: rand(900, 1400) }; });
     }));
-    // A great harp of light stands beside the stairway; its strings ripple as unseen hands play
-    // with every fanfare.
-    const harpW = Math.min(150, W * 0.11), harpX = Math.max(harpW * 0.6, c.left - harpW * 1.3), harp = picture(back(), 'lightharp', ART.storyLightHarp(), harpX, ih * 0.62, harpW, { '--life': ms(T - 7000 - 2400), '--delay': ms(7000) });
-    for (const when of [7800, 9200, 11000, 12400]) later(when, () => { harp.classList.remove('play'); void harp.offsetWidth; harp.classList.add('play');
-      const r = harp.getBoundingClientRect(); sprayIn(back(), 10, 600, () => ({ x: r.left + r.width * rand(0.3, 0.7), y: r.top + r.height * rand(0.2, 0.8), dx: rand(20, 80), dy: -rand(20, 80), s: rand(12, 18), c: '#ffe08a', life: 1200, g: 0, spin: rand(-40, 40), shape: pick(['snote', 'snotes']), cls: 'inked' })); });
-    // Each fanfare: notes spray out of the trumpet bells.
-    for (const when of [7800, 9200, 12400]) later(when, () => heralds.forEach(h => {   // (the last, as "ALL RISE" lands, without notes: the title is busy enough)
-      const r = h.el.getBoundingClientRect(), bx = h.side < 0 ? r.right - 4 : r.left + 4, by = r.top + r.height * 0.14;
-      h.el.classList.remove('blow'); void h.el.offsetWidth; h.el.classList.add('blow');
-      ring(back(), bx, by, { c: '#ffe08a', to: 5, life: 700, w: 3 });
-      if (when < 12000) sprayIn(back(), 8, 400, () => ({ x: bx, y: by, dx: -h.side * rand(80, 220), dy: -rand(20, 140), s: rand(16, 24), c: '#ffd24a', life: rand(1100, 1600), spin: rand(-60, 60), g: 8, shape: pick(['snote', 'snotes']), cls: 'inked' }), '', 2);
-    }));
+    // A harp of light stands beside the stairway: a golden frame strung with light. Every fanfare
+    // plucks its strings, which quiver and settle back.
+    const harpW = Math.min(150, W * 0.11), harpX = Math.max(harpW * 0.6, c.left - harpW * 1.3), harpY = ih * 0.62;
+    let strings = null;
+    later(7000, () => {
+      const neck = x => { const v = (x + 0.42) / 0.84; return -0.55 - Math.sin(v * Math.PI) * 0.12 + v * 0.2; };   // the curved neck along the top
+      const box = x => -0.35 + (0.42 - x) / 0.84 * 0.9;                                                            // the sound box, slanting down to the foot
+      const frame = Physics.curve(170, u => {   // the pillar up the front, the neck over the top, the sound box back down
+        if (u < 0.3) return [-0.42, 0.55 - (u / 0.3) * 1.1];
+        if (u < 0.6) { const x = -0.42 + (u - 0.3) / 0.3 * 0.84; return [x, neck(x)]; }
+        const x = 0.42 - (u - 0.6) / 0.4 * 0.84; return [x, box(x)];
+      });
+      const N = 8, per = 26, strungPts = [];
+      for (let s2 = 0; s2 < N; s2++) { const x = -0.33 + s2 * 0.095, top = neck(x) + 0.03, bot = box(x) - 0.03;
+        for (let k = 0; k < per; k++) strungPts.push([x, top + (bot - top) * (k + 0.5) / per, s2, (k + 0.5) / per]); }
+      const pose = { x: harpX, y: harpY, w: harpW * 1.6, rot: 0 }, life = T - 7000 - 2400;
+      air.form(frame, () => [harpX + rand(-40, 40), harpY + rand(-40, 40)], pose, { c: () => pick(['#f0c040', '#e0a92e']), s: () => rand(1.8, 2.4), k: 40, damp: 9, life, twinkle: 0.1, kind: 'dot' });
+      strings = air.form({ ready: true, pts: strungPts }, () => [harpX + rand(-30, 30), harpY + rand(-60, 60)], pose, { c: () => pick(['#fff6d8', '#ffe9a8']), s: () => rand(1.4, 1.9), k: 90, damp: 1.2, life, twinkle: 0.3, kind: 'over', delay: 300 });
+    });
+    for (const when of [7800, 9200, 11000, 12400]) later(when, () => {
+      if (!strings) return;
+      for (const p of strings.parts) p.vx += Math.sin(p.home[3] * Math.PI) * rand(160, 260) * (p.home[2] % 2 ? 1 : -1);
+      air.emit(8, () => ({ x: harpX + rand(-harpW * 0.3, harpW * 0.3), y: harpY + rand(-harpW * 0.5, harpW * 0.5), vx: rand(20, 60), vy: -rand(30, 80), s: rand(1.2, 2), c: pick(GOLD), kind: 'over', life: 1200 }));
+    });
+    // White feathers drift down, swaying like falling leaves.
     later(6200, () => {
-      // Painted feathers drift down, swaying and turning like falling leaves.
-      const feather = ART.storyFeather();
-      for (let i = 0; i < 14; i++) later(rand(200, T - 14000), () => {
-        const el = fx(i % 3 ? back() : front(), 'sfeather'), w = rand(18, 34), x0 = rand(0, innerWidth), sway = rand(30, 80), k = rand(2.5, 4.5), p = rand(0, 6);
-        el.style.width = px(w);
-        el.innerHTML = feather;
-        run(0, rand(6000, 8500), t => {
-          const x = x0 + Math.sin(t * k * Math.PI + p) * sway, y = -100 + t * (innerHeight + 200);
-          el.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px) rotate(' + (Math.cos(t * k * Math.PI + p) * 40 + 20).toFixed(1) + 'deg)';
-          if (t === 1) el.remove();
-        });
-      });
+      const feathers = Physics.world(front());
+      feathers.flow(40, 0.006, 0.5, T - 6200 - 1200);
+      feathers.stream(5, T - 6200 - 9000, () => ({ x: rand(0, W), y: -10, vy: rand(25, 45), drag: 0.8, g: 10, s: rand(2.2, 3.2), c: pick(WHITE), kind: 'over', twinkle: 0.1, life: rand(7000, 9000) }));
     });
-    // Act 3.
+    // Golden pollen rises from the foot of the page as the light swells.
+    later(5200, () => air.stream(8, 6000, () => ({ x: rand(0, W), y: ih + 4, vx: rand(-20, 20), vy: -rand(40, 110), drag: 0.3, s: rand(1, 2), c: pick(GOLD), life: rand(1800, 2600), twinkle: 0.5 })));
+    // Act 3: a rose window of coloured light turns slowly behind the card.
     later(11000, () => {
-      // A cathedral's rose window glows behind the card.
-      const rose = at(fx(back(), 'rosewin'), c.x, c.y), rs = Math.hypot(c.width, c.height) * 1.6;   // big enough that its glass shows round the card
-      rose.style.width = px(rs);
-      rose.innerHTML = ART.storyRoseWindow();
-      appear(rose, 0, 1400, T - 11000 - 2600, 1200);
+      const rs = Math.hypot(c.width, c.height) * 1.25, GLASS = ['#d8344a', '#3a6ad8', '#f0c040', '#3aa87a', '#8a4ad0'];
+      const glass = Physics.fill(4000, (x, y) => {
+        const r = Math.hypot(x, y), a = (Math.atan2(y, x) / (2 * Math.PI) + 1) % 1, cell = (a * 16) % 1;
+        if (r > 0.485 && r < 0.5) return true;                                            // the rim
+        if (r < 0.33 || r > 0.47) return false;
+        if (cell < 0.07 || cell > 0.93 || Math.abs(r - 0.4) < 0.008) return false;     // the lead lines between the panes
+        return true;
+      }, 0.3);
+      const pose = { x: c.x, y: c.y, w: rs, rot: 0 };
+      const rose = Physics.world(back(), { z: 7 }).form(glass, () => [c.x + rand(-rs * 0.6, rs * 0.6), c.y + rand(-rs * 0.6, rs * 0.6)], pose,
+        { cAt: ([x, y]) => { const r = Math.hypot(x, y), a = (Math.atan2(y, x) / (2 * Math.PI) + 1) % 1; if (r > 0.48) return '#f0c040'; return GLASS[(Math.floor(a * 16) + (r > 0.4 ? 2 : 0)) % GLASS.length]; },
+          s: () => rand(1.8, 2.6), k: 70, damp: 13, life: T - 11000 - 2600, twinkle: 0.1, kind: 'dot', a: 0.9 });
+      run(0, T - 11000 - 2600, t => { pose.rot = t * 0.35; });
+      // As the wings unfold it breaks up into coloured sparks that drift away.
+      later(2200, () => rose.release(p => { const a = Math.atan2(p.y - c.y, p.x - c.x); p.vx = Math.cos(a) * rand(40, 140); p.vy = Math.sin(a) * rand(40, 140) + 30; p.drag = 0.8;
+        fadeSoon(p, rand(700, 1400)); }));
       fx(resultCard(), 'halo', { '--life': ms(T - 11400) });
       glow(back(), c.x, c.y, { c: '#fff2d6', s: 1200, life: T - 11600, peak: 0.6 });
       rays(back(), c.x, c.y, { c: 'rgba(255, 230, 180, .45)', life: T - 11600, spin: 25 });
       title('ALL RISE', 'exalted', 1000, 4500, null, Math.max(50, c.top - 80));   // above the card, not behind its text
-      // A baroque glory of gold rays and clouds opens round the card, turning slowly.
-      picture(back(), 'glory', ART.storyGlory(), c.x, c.y, Math.hypot(c.width, c.height) * 1.25, { '--life': ms(T - 11000 - 5700 - 400) });
-      // A golden throne rises up behind the card, so the card sits enthroned on high.
-      const tw = Math.min(c.width * 1.5, innerWidth * 0.6);
-      picture(back(), 'throne', ART.storyThrone(), c.x, c.y + c.height * 0.15, tw, { '--life': ms(T - 11000 - 5700 - 400) });
-      // The cherubs fly in round the card, scattering rose petals over it.
-      cherubs.forEach((el, i) => { el.classList.add('fly'); const r = el.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2;
-        run(400 + i * 200, 3600, t => {
-          const a = i * Math.PI / 2 + t * 2 * Math.PI, e = Math.min(1, t * 3), x = x0 + (c.x + Math.cos(a) * (c.width * 0.5 + 70) - x0) * e, y = y0 + (c.y + Math.sin(a) * (c.height * 0.5 + 50) - y0) * e;
-          at(el, x, y);
-          if (Math.random() < 0.25) bit(back(), x, y, { c: pick(['#ff9fb8', '#fff2d6', '#ffd0dc']), s: rand(10, 16), dy: rand(60, 140), dx: rand(-40, 40), spin: rand(-300, 300), life: 1500, fall: true, g: 0, shape: 'spetal', cls: 'inked' });
-        }); });
-      spray(back(), 170, () => ({ x: rand(0, innerWidth), y: innerHeight + 10, dx: rand(-30, 30), dy: -rand(innerHeight * 0.5, innerHeight),
-                                  s: rand(3, 6), c: pick(['#ffe08a', '#fff2d6', '#ffb86b']), life: rand(1800, 3000),
-                                  delay: rand(0, T - 14200), g: 10 }));
+      // Rose petals circle the card and drift away.
+      const petals = near.emit(60, i => ({ x: c.x, y: c.y, s: rand(2, 3), c: pick(['#ff9fb8', '#ffd0dc', '#fff2d6']), kind: 'dot', twinkle: 0, life: 4400, free: true, phase: (i / 60) * 2 * Math.PI, rr: rand(0.9, 1.1), delay: 400 }));
+      run(400, 3600, t => petals.forEach(p => { const a = p.phase + t * 2 * Math.PI, e = Math.min(1, t * 3);
+        p.x = c.x + Math.cos(a) * (c.width * 0.5 + 70) * p.rr * e; p.y = c.y + Math.sin(a) * (c.height * 0.5 + 50) * p.rr * e + t * t * 60; }));
+      later(4000, () => petals.forEach(p => { p.free = false; p.vx = rand(-40, 40); p.vy = rand(20, 80); p.g = 60; p.drag = 0.6; }));
+      // Golden light streams up the page.
+      air.stream(12, T - 14200, () => ({ x: rand(0, W), y: ih + 10, vx: rand(-15, 15), vy: -rand(ih * 0.25, ih * 0.5), drag: 0.1, s: rand(1.4, 2.6), c: pick(['#ffe08a', '#fff2d6', '#ffb86b']), life: rand(1800, 3000), twinkle: 0.4 }));
     });
-    // Closing act: the gates of heaven appear above the card and swing open, pouring out light.
+    // The hero: great wings of light unfold behind the card, feather by feather, and beat slowly.
+    later(13200, () => {
+      const c2 = cardCenter(), ww = Math.min(W * 0.92, c2.width * 2.1), life = T - 13200 - 500;
+      const pose = { x: c2.x, y: c2.y - ww * 0.1, w: ww * 0.3, rot: 0 };
+      const [sx, sy] = ART.WING_SHOULDER;
+      Physics.world(back(), { z: 7 }).form(Physics.fromSvg(ART.wingsOfLight(), 4800, 'wings', 560), () => [c2.x + rand(-40, 40), c2.y + rand(-40, 40)], pose,
+        { cAt: pt => pt[2] ? pick(['#9a6410', '#8a5a0c']) : (Math.hypot(Math.abs(pt[0] * 400) - (200 - sx), pt[1] * 400 + 110 - sy) > 130 ? pick(['#fff6d8', '#ffe9a8']) : pick(WHITE)),
+          sAt: pt => pt[2] ? rand(1.2, 1.5) : rand(1.8, 2.5), k: 28, damp: 8, life, twinkle: 0.1, wobble: 0.2, kind: 'dot' });
+      run(0, 1600, t => { pose.w = ww * (0.3 + 0.7 * backOut(t, 1.1)); });
+      later(1600, () => run(0, life - 1600, t => { pose.w = ww * (1 + Math.sin(t * 14) * 0.03); }));   // a slow wingbeat
+      glow(back(), c2.x, c2.y - ww * 0.1, { c: 'rgba(255, 246, 214, .8)', s: ww * 0.9, life, peak: 0.5 });
+    });
+    // Closing act: a road of gold runs up the page to the card, doves pour out, and the card is welcomed home.
     later(16700, () => {
-      const c2 = cardCenter(), gw = Math.min(innerWidth * 0.9, c2.width * 1.7);
-      at(fx(back(), 'gates', { '--w': px(gw), '--life': ms(T - 16700 - 300) }), c2.x, c2.y).innerHTML = ART.storyGates();
-      later(500, () => {
-        glow(back(), c2.x, c2.y, { c: 'rgba(255,246,214,.95)', s: Math.max(innerWidth, innerHeight) * 0.9, life: T - 17200 - 300, peak: 0.8 });
-        rays(back(), c2.x, c2.y, { c: 'rgba(255, 243, 200, .45)', life: T - 17200 - 300, spin: 30 });
-        spray(front(), 24, () => ({ x: c2.x + rand(-gw / 2, gw / 2), y: c2.y + rand(-60, 60), dx: rand(-200, 200), dy: rand(-160, 120), s: rand(18, 30), c: '#fffaf0',
-          life: rand(1600, 2200), spin: rand(-180, 180), g: 0, shape: 'feather', cls: 'inked' }));
-      });
+      const c2 = cardCenter(), life = T - 16700 - 900;
+      glow(back(), c2.x, c2.y, { c: 'rgba(255,246,214,.95)', s: Math.max(W, ih) * 0.9, life: life - 300, peak: 0.6, delay: 500 });
+      air.stream(120, life - 600, () => { const u = Math.random(), x0 = c2.x + (u - 0.5) * Math.min(W * 0.6, 600);
+        return { x: x0, y: ih + 6, vx: (c2.x + (u - 0.5) * c2.width * 0.3 - x0) * 0.9, vy: -(ih - c2.bottom) * 0.9, drag: 0, s: rand(1.2, 2.2), c: pick(GOLD), kind: 'over', twinkle: 0.2, life: 1100 }; });
       caption('Welcome home.', 'whisper', 900, 1600);
-      // A golden road unrolls from the bottom of the page up to the gates...
-      picture(back(), 'goldroad', ART.storyGoldRoad(), c2.x, innerHeight - Math.min(innerHeight * 0.18, 140), Math.min(innerWidth * 0.7, 700), { '--life': ms(T - 16700 - 900) });
-      // Through the gates a city of gold glows far off on its clouds...
-      const cw2 = Math.min(gw * 0.9, 560);
-      picture(back(), 'goldcity', ART.storyGoldCity(), c2.x, Math.max(cw2 * 0.2, c2.top - cw2 * 0.12), cw2, { '--life': ms(T - 16700 - 900), '--delay': ms(600) });
-      // ...doves pour out of the gates, and choirs of angels on cloud banks rise either side to sing.
-      for (let i = 0; i < 12; i++) later(800 + i * 90, () => {
-        const el = picture(front(), 'dove', dove, c2.x + rand(-40, 40), c2.y, rand(30, 46)), ang = -Math.PI / 2 + rand(-1.2, 1.2), d = Math.max(innerWidth, innerHeight) * 0.7;
-        if (Math.cos(ang) < 0) el.style.scale = '-1 1';
-        run(0, 2200, t => { at(el, c2.x + Math.cos(ang) * d * t, c2.y + Math.sin(ang) * d * t); el.style.opacity = Math.min(1, t * 6, (1 - t) * 4).toFixed(2); if (t === 1) el.remove(); });
-      });
-      const crw = Math.min(c2.left * 0.95, 340);
-      if (crw > 140) for (const x of [c2.left / 2, innerWidth - c2.left / 2]) picture(back(), 'choirrow', ART.storyChoirRow(), x, innerHeight - crw * 0.22, crw, { '--life': ms(T - 16700 - 900), '--delay': ms(1000) });
-      later(1600, () => sprayIn(back(), 30, 3000, () => ({ x: rand(0, innerWidth), y: innerHeight * 0.85, dx: rand(-40, 40), dy: -rand(120, 260), s: rand(14, 20), c: '#ffe08a', life: 1800, g: 0, spin: rand(-40, 40), shape: pick(['snote', 'snotes']), cls: 'inked' })));
+      later(800, () => near.emit(80, () => { const a = -Math.PI / 2 + rand(-1.2, 1.2), v = rand(300, 600);
+        return { x: c2.x + rand(-40, 40), y: c2.top + 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 0.4, s: rand(2, 3), c: pick(WHITE), kind: 'over', twinkle: 0.2, life: rand(1600, 2200) }; }));
     });
-    // As the light swells from below, white lilies spring up all along the foot of the page and
-    // open, one flower after another, each breathing out a little puff of golden pollen.
-    const lily = ART.storyLily(), lilyW = Math.min(90, W * 0.07);
-    for (let i = 0; i < 11; i++) {
-      const x = W * (i + 0.5) / 11 + rand(-12, 12), w = lilyW * rand(0.8, 1.15);
-      later(5200 + i * 120, () => {
-        const el = fx(back(), 'exlily', { '--w': px(w), '--life': ms(T - 5200 - i * 120 - 1400) });
-        el.innerHTML = lily;
-        at(el, x - w / 2, ih - w * 1.5 + 6);
-        el.style.zIndex = 12;   // in front of the cloud stair
-        later(900, () => spray(back(), 6, () => ({ x, y: ih - w * 1.1, dx: rand(-30, 30), dy: -rand(40, 120),
-          s: rand(2, 4), c: '#ffe08a', life: rand(1200, 1800), g: 8 })));
-      });
-    }
-    // In Act 3 a great organ of the heavens rises on the right, beside the throne; with every
-    // chord its pipes light up from the middle outwards and the air shimmers above them.
-    const orgW = Math.min(300, Math.max(160, W - c.right - 20)), orgX = Math.min(W - orgW * 0.52, c.right + orgW * 0.5), orgY = ih * 0.74;
-    later(10600, () => {
-      const organ = fx(back(), 'exorgan', { '--w': px(orgW), '--life': ms(T - 10600 - 2400) });
-      organ.innerHTML = ART.storyOrgan();
-      at(organ, orgX - orgW / 2, orgY - orgW * 0.8);   // on the clouds above the right-hand stair
-      organ.style.zIndex = 11;
-      for (const when of [400, 1400, 2900, 4400]) later(when, () => {
-        organ.classList.remove('sound');
-        void organ.offsetWidth;
-        organ.classList.add('sound');
-        glow(back(), orgX, orgY - orgW * 0.5, { c: 'rgba(255, 236, 190, .7)', s: orgW * 1.4, life: 1400, peak: 0.55 });
-        sprayIn(back(), 12, 600, () => ({ x: orgX + rand(-orgW * 0.35, orgW * 0.35), y: orgY - orgW * 0.72, dx: rand(-20, 20), dy: -rand(80, 200),
-          s: rand(12, 18), c: '#fff2b0', life: 1500, spin: rand(-40, 40), g: 0, shape: pick(['snote', 'snotes']), cls: 'inked' }), '', 3);
-      });
-    });
-    // Act 4: an archangel with six wings descends through the gates, holding a laurel crown high,
-    // and lowers it onto the card; the crown lands with a ring of gold.
+    // The second hero: a laurel crown of gold gathers out of the light above the card, comes down,
+    // and settles on its top edge with a ring of gold.
     later(17000, () => {
-      const c2 = cardCenter(), aw = Math.min(W * 0.55, 540), ah = aw * 280 / 320;
-      const y1 = Math.max(-ah * 0.12, c2.top - ah * 0.62);
-      glow(back(), c2.x, Math.max(0, y1 + ah * 0.3), { c: 'rgba(255, 248, 220, .9)', s: aw * 1.4, life: T - 17000 - 1300, peak: 0.6 });   // first, so it lights the angel from behind
-      const angel = fx(back(), 'exarch', { '--w': px(aw), '--life': ms(T - 17000 - 1300) });   // behind the card: it rises above it
-      angel.innerHTML = ART.storyArchangel();
-      run(0, 1500, t => {
-        const e = backOut(t, 1.1);
-        at(angel, c2.x - aw / 2, -ah + (y1 + ah) * e + Math.sin(t * 6) * 6);
-      });
-      later(1500, () => run(0, T - 17000 - 3000, t => at(angel, c2.x - aw / 2, y1 + Math.sin(t * 9) * 5)));
+      const c2 = cardCenter(), lw = Math.min(c2.width * 0.55, 260), pose = { x: c2.x, y: -lw, w: lw, rot: 0 };
+      const topNow = () => resultCard().getBoundingClientRect().top - lw * 0.1;   // the card is still settling, so follow it
+      near.form(Physics.fromSvg(ART.laurelOfGold(), 1400, 'laurel', 400), () => [c2.x + rand(-lw, lw), rand(-40, c2.top * 0.5)], pose,
+        { cAt: pt => pt[2] ? pick(['#8a5a10', '#a06a14']) : pick(['#ffd86b', '#f0c040', '#e8b030']), sAt: pt => pt[2] ? rand(0.9, 1.2) : rand(1.3, 1.8), k: 40, damp: 9,
+          life: T - 17000 - 300, twinkle: 0.1, kind: 'dot' });
+      run(0, T - 17000 - 300, t => { const k = Math.min(1, t * (T - 17000 - 300) / 1400); pose.y = -lw + (topNow() + lw) * (1 - (1 - k) ** 3); });
       later(1400, () => {
-        angel.classList.add('give');
-        later(700, () => {
-          ring(front(), c2.x, c2.top, { c: '#ffd86b', to: 10, life: 1100, w: 4 });
-          glow(back(), c2.x, c2.top, { c: 'rgba(255, 216, 107, .9)', s: c2.width * 1.6, life: 1600, peak: 0.85 });
-          fx(resultCard(), 'exlaurel', { '--life': ms(T - 17000 - 2100 - 1200) }).innerHTML = ART.storyCrownLaurel();
-          spray(front(), 30, () => { const a = rand(0, 2 * Math.PI), d = rand(40, 160);
-            return { x: c2.x, y: c2.top, dx: Math.cos(a) * d, dy: Math.sin(a) * d, s: rand(3, 5), c: '#ffe9a8', life: rand(700, 1200), g: 10 }; });
-          move('gleam 1.4s ease-out');
-        });
+        const c2 = cardCenter();
+        ring(front(), c2.x, c2.top, { c: '#ffd86b', to: 10, life: 1100, w: 4 });
+        glow(back(), c2.x, c2.top, { c: 'rgba(255, 216, 107, .9)', s: c2.width * 1.6, life: 1600, peak: 0.85 });
+        near.emit(30, () => { const a = rand(0, 2 * Math.PI), v = rand(80, 240); return { x: c2.x, y: c2.top, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 1.5, s: rand(1.4, 2.4), c: '#ffe9a8', life: rand(700, 1200) }; });
+        move('gleam 1.4s ease-out');
       });
     });
   },
 
-  // Legendary (45.8 s): the stuff of legends, in five acts. Act 1: a storybook land at night,
-  // a castle on the far hill; rumbling, embers rise. Act 2: a knight strides onto the near hill,
-  // shield up, and the castle's beacon is lit. Act 3: a dragon comes out of the night, small and
-  // hazy far off, swoops on the knight and breathes fire; it breaks on his shield in a spray of
-  // sparks, he holds, raises his sword and it flashes, and the dragon flees over his head.
-  // Act 4: a crown drops onto the card, gold flashes, fireworks, and "LEGENDARY" in flames.
-  // Act 5: the sword in the stone.
-  // Also: a bard sings the tale while villagers gather and throw their hats, riders gallop past, and
-  // the Round Table appears.
+  // Legendary (45.8 s): the stuff of legends, told in fire and light instead of pictures.
+  //   1. A storybook land at night, a castle on the far hill; a campfire crackles at the foot of
+  //      the page as the tale begins, and embers rise.
+  //   2. A shield of light forms on the near hill, and the castle's beacon bursts into flame.
+  //   3. The drawn dragon comes out of the night, small and hazy far off, swoops on the shield and
+  //      breathes a torrent of flame that breaks on it in a spray of bouncing sparks; a sword of
+  //      light rises over the shield and flashes, and the dragon flees over it.
+  //   4. A crown of gold gathers on the card, fireworks, "LEGENDARY" in flames; torches bob along
+  //      the foot of the page as the crowd cheers, and riders' pennants stream along the far hill.
+  //   5. A ring of shields lights up round the card, and the sword comes down into the stone.
   Legendary() {
-    const c = cardCenter(), T = FX_MS.Legendary;
+    const c = cardCenter(), T = FX_MS.Legendary, W = innerWidth, H = innerHeight;
     backdrop('radial-gradient(ellipse at 50% 70%, #3a0d02, #080100 72%)', 0, 900, T - 2100, 1200, 0.92);
     paintSky(['150,40,10', '200,80,20', '80,15,5', '120,50,30'], 0, 900, T - 2100, 1200, 0.9, 36);
     storyPage(T);
     // A storybook land at night: dark hills, a castle with lit windows on the far one.
     const hills = fx(back(), 'storyhills');
-    hills.innerHTML = ART.storyHills(innerWidth, innerHeight, [{ y: innerHeight * 0.62, rise: innerHeight * 0.12, color: '#4a1a16', inkOp: 0.6 },
-      { y: innerHeight * 0.78, rise: innerHeight * 0.08, color: '#2e110e' }, { y: innerHeight * 0.93, rise: innerHeight * 0.05, color: '#1c0a08' }], innerWidth * 0.86);
+    hills.innerHTML = ART.storyHills(W, H, [{ y: H * 0.62, rise: H * 0.12, color: '#4a1a16', inkOp: 0.6 },
+      { y: H * 0.78, rise: H * 0.08, color: '#2e110e' }, { y: H * 0.93, rise: H * 0.05, color: '#1c0a08' }], W * 0.86);
     appear(hills, 0, 900, T - 2100, 1200);
     quake(3, 3800);
-    spray(back(), 80, () => ({ x: rand(0, innerWidth), y: innerHeight, dx: rand(-80, 80), dy: -rand(innerHeight * 0.4, innerHeight),
-                               s: 4, c: '#ffe08a', life: rand(1600, 3000), delay: rand(0, 3800), g: 10 }));
-    // Act 2: a knight strides onto the near hill, shield up, and the castle's beacon is lit.
-    const W = innerWidth, H = innerHeight, kw = Math.min(W * 0.16, 190), kh = kw * 220 / 140;
-    const kx = Math.max(8, Math.min(c.left - kw * 1.15, W * 0.2)), ky = H * 0.965 - kh;   // the knight's top-left
-    const knight = at(fx(back(), 'sknight', { '--w': px(kw) }), kx, ky);
-    knight.style.zIndex = 2;
-    later(3600, () => { knight.innerHTML = ART.storyKnight(); knight.classList.add('on'); });
+    const GOLD = ['#ffd86b', '#f0c040', '#ffe9a8', '#fff2b0'];
+    const air = Physics.world(back(), { z: 7 }), fire = Physics.world(back(), { z: 7 }), near = Physics.world(front());
+    // Embers rise all through the first acts.
+    air.stream(14, 13000, () => ({ x: rand(0, W), y: H + 4, vx: rand(-40, 40), vy: -rand(H * 0.25, H * 0.5), drag: 0.4, s: rand(1, 2), c: pick(['#ffe08a', '#ffb03b', '#ff7a1a']), life: rand(1800, 3000), twinkle: 0.6 }));
+    // Act 1: a campfire at the foot of the page, beside the card, as the tale begins.
+    const fireX = Math.min(W - 60, c.right + Math.max(60, (W - c.right) * 0.45)), fireY = H * 0.95;
+    flameStream(fire, fireX, fireY, 16, 60, 13000, 1.1);
+    fire.stream(4, 13000, () => ({ x: fireX + rand(-6, 6), y: fireY - 50, vx: rand(-10, 10), vy: -rand(30, 60), drag: 0.4, s: rand(14, 24), c: '#2a1a14', a: 0.3, kind: 'smoke', life: rand(1600, 2400) }));
+    glow(back(), fireX, fireY - 20, { c: 'rgba(255, 150, 60, .75)', s: 260, life: 13000, peak: 0.65 });
+    caption('Gather round, and hear the legend...', 'story', 500, 2600);
+    for (let k = 0; k < 9; k++) later(600 + k * 1300, () => fire.emit(10, () => ({ x: fireX + rand(-8, 8), y: fireY - 20, vx: rand(-40, 40), vy: -rand(150, 320), g: 120, drag: 0.5, s: rand(1, 1.8), c: pick(['#ffb03b', '#ffe08a']), life: rand(900, 1400), twinkle: 0.5 })));
+    // Act 2: a shield of light forms on the near hill: a heater shield, silver-blue, with a gold cross.
+    const sw = Math.min(W * 0.1, 120), shieldX = Math.max(sw, Math.min(c.left - sw * 0.9, W * 0.2)), shieldY = H * 0.8;
+    const inShield = (x, y) => { const Y = y + 0.05; return Y > -0.5 && Y < 0.62 && Math.abs(x) < 0.42 * (Y < 0.05 ? 1 : Math.sqrt(Math.max(0, 1 - ((Y - 0.05) / 0.57) ** 2))); };
+    const shieldShape = Physics.fill(1100, inShield, 0.35);
+    let shield = null;
+    later(3600, () => {
+      shield = air.form(shieldShape, () => [shieldX + rand(-80, 80), H + rand(0, 40)], { x: shieldX, y: shieldY, w: sw * 1.2, rot: 0 },
+        { cAt: ([x, y]) => (Math.abs(x) < 0.06 || Math.abs(y + 0.1) < 0.06) && inShield(x * 1.25, y * 1.1) ? pick(['#ffd86b', '#f0c040']) : pick(['#c8dcff', '#9ab8f0', '#e8f0ff']),
+          s: () => rand(1.6, 2.3), k: 30, damp: 8, life: T - 3600 - 9400, twinkle: 0.2, kind: 'over' });
+      glow(back(), shieldX, shieldY, { c: 'rgba(170, 200, 255, .55)', s: sw * 2.6, life: T - 3600 - 9400, peak: 0.5 }).style.zIndex = 7;
+    });
+    // The castle's beacon bursts into flame.
+    const beaconX = W * 0.86, beaconY = H * 0.62 - H * 0.12 - (H / 1500) * 140;
     later(4200, () => {
-      glow(back(), W * 0.86, H * 0.5, { c: 'rgba(255, 150, 60, .7)', s: Math.min(W, H) * 0.35, life: T - 4200 - 1600, peak: 0.6 });   // the castle's beacon
+      flameStream(fire, beaconX, beaconY, 6, 40, T - 4200 - 1600, 0.6);
+      glow(back(), beaconX, beaconY, { c: 'rgba(255, 150, 60, .7)', s: Math.min(W, H) * 0.35, life: T - 4200 - 1600, peak: 0.6 });
       glow(back(), W / 2, H * 1.05, { c: 'rgba(255, 140, 40, .6)', s: Math.max(W, H) * 1.1, life: 2000, peak: 0.6 });
       quake(4, 600);
     });
-    spray(back(), 120, () => ({ x: rand(0, W), y: H * rand(0.6, 1), dx: rand(-60, 60), dy: -rand(H * 0.3, H * 0.7), s: rand(2, 4), c: '#ffe08a', life: rand(1600, 2800), delay: rand(3800, 13000), g: 10 }));
-    // Act 3: the dragon comes out of the night, swoops on the knight and breathes fire; the fire
-    // breaks on his shield in a spray of sparks.
+    // Act 3: the drawn dragon comes out of the night, swoops on the shield and breathes flame;
+    // it breaks on the shield in a spray of sparks that bounce down the hill.
     const D = 6000, dw = Math.min(W * 0.55, 600);
-    const shieldX = kx + kw * 38 / 140, shieldY = ky + kh * 105 / 220;
+    const keys = [   // where the mouth is and how big the dragon is (k), at moments through the flight
+      { t: 0, x: W * 1.05, y: H * 0.14, k: 0.24 },
+      { t: 0.35, x: W * 0.72, y: H * 0.1, k: 0.42 },
+      { t: 0.52, x: shieldX + sw * 2.2, y: Math.max(dw * 0.62 * 0.31, c.top - dw * 0.62 * 0.36), k: 0.62 },   // over the card, so it isn't hidden
+      { t: 0.74, x: shieldX + sw * 2.4, y: Math.max(dw * 0.64 * 0.31, c.top - dw * 0.64 * 0.38), k: 0.64 },
+      { t: 1, x: -dw * 1.3, y: -H * 0.2, k: 1.25 },
+    ];
     later(5800, () => {
+      // The drawn dragon (its wings flap, head and tail sway, jaw opens as it breathes).
       const dragon = fx(back(), 'dragon');
       dragon.innerHTML = ART.storyDragon();
       dragon.style.width = px(dw);
       dragon.style.zIndex = 3;
-      // Where the mouth is and how big the dragon is (k), at moments through the flight.
-      const keys = [
-        { t: 0, x: W * 1.05, y: H * 0.14, k: 0.24 },
-        { t: 0.35, x: W * 0.72, y: H * 0.1, k: 0.42 },
-        { t: 0.52, x: shieldX + kw * 0.9, y: Math.max(dw * 0.62 * 0.32, c.top - dw * 0.62 * 0.22), k: 0.62 },   // above the card, so it isn't hidden
-        { t: 0.74, x: shieldX + kw * 1.1, y: Math.max(dw * 0.64 * 0.32, c.top - dw * 0.64 * 0.26), k: 0.64 },
-        { t: 1, x: -dw * 1.3, y: -H * 0.2, k: 1.25 },
-      ];
-      const breathe = (x, y) => {
-        const vx = shieldX + rand(-10, 20) - x, vy = shieldY + rand(-20, 20) - y, r = Math.random(), jx = rand(-12, 12), jy = rand(-12, 12);
-        if (r < 0.2) bit(back(), x, y, { s: rand(6, 10), c: '#ffe7a8', dx: vx * rand(0.2, 0.4) + jx, dy: vy * rand(0.2, 0.4) + jy, life: rand(200, 320), g: 8, s0: 0.6, s1: 1.4 });
-        else if (r < 0.6) bit(back(), x, y, { s: rand(12, 20), c: pick(['#ffa53b', '#ff8a2a']), dx: vx * rand(0.5, 0.8) + jx * 2, dy: vy * rand(0.5, 0.8) + jy * 2, life: rand(380, 560), g: 12, s0: 0.4, s1: 2, op: 0.8 });
-        else bit(back(), x, y, { s: rand(18, 28), c: pick(['#e8480c', '#ff5e1a', '#c22a00']), dx: vx + jx * 3, dy: vy + jy * 3, life: rand(560, 760), g: 14, s0: 0.3, s1: 2.4, op: 0.75 });
-      };
-      let last = performance.now(), owed = 0, haze = -1;
+      let haze = -1;
       run(0, D, t => {
-        const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
-        last = now;
-        const p = flight(keys, t), size = dw * p.k, bob = Math.sin(now / 1000 * Math.PI * 2) * 8 * p.k;
-        const left = p.x - size * 0.045, top = p.y - size * 0.298 + bob;
-        at(dragon, left, top);
+        const p = flight(keys, t), size = dw * p.k, bob = Math.sin(t * D / 1000 * Math.PI * 2) * 8 * p.k;
+        at(dragon, p.x - size * 0.045, p.y - size * 0.298 + bob);   // the mouth sits at p
         dragon.style.transform = 'scale(' + p.k.toFixed(3) + ')';
         const level = Math.round(Math.max(0, Math.min(1, (0.7 - p.k) / 0.45)) * 6) / 6;   // hazy far off, sharp close up
         if (level !== haze) {
@@ -2755,167 +2717,145 @@ const TIER_FX = {
         }
         const breathing = t > 0.5 && t < 0.76;
         dragon.classList.toggle('breathing', breathing);
-        if (breathing) { owed += dt * 140; for (; owed >= 1; owed--) breathe(left + size * 0.049, top + size * 0.314); }
+        // Fire pours from its mouth at the shield.
+        if (breathing) for (let k = 0; k < 5; k++) {
+          const mx = p.x + size * 0.004, my = p.y + size * 0.016 + bob;
+          const vx = shieldX - mx + rand(-30, 30), vy = shieldY - my + rand(-40, 40), f = rand(1.6, 2.2), u = rand(0, 0.06);   // born a little way along, so the stream is unbroken
+          fire.add({ x: mx + vx * f * u, y: my + vy * f * u, vx: vx * f, vy: vy * f, drag: 0.8, s: rand(4, 9), c: pick(FIRE), life: rand(420, 620), fadeIn: 0.05, fadeOut: 0.5 });
+        }
         if (t === 1) dragon.remove();
       });
     });
-    // The fire breaks on the shield: sparks, a hot glow, and the knight holds.
+    // The fire breaks on the shield: sparks bounce down the hill, it glows white-hot, and holds.
+    const sparks = Physics.world(back(), { z: 7 });
+    sparks.floor(H * 0.93, 0.4);
     later(5800 + D * 0.53, () => {
-      glow(back(), shieldX, shieldY, { c: 'rgba(255, 140, 40, .85)', s: kw * 3.4, life: D * 0.24, peak: 0.85 });
-      knight.classList.add('brace');
+      glow(back(), shieldX, shieldY, { c: 'rgba(255, 140, 40, .85)', s: sw * 4, life: D * 0.24, peak: 0.85 });
       quake(7, 1200);
-      run(0, D * 0.22, () => { if (Math.random() < 0.6) bit(back(), shieldX + rand(-6, 6), shieldY + rand(-10, 10), { s: rand(3, 6), c: pick(['#ffe08a', '#fff2b0', '#ffb03b']),
-        dx: rand(-160, 60), dy: rand(-160, 80), life: rand(400, 800), g: 10, fall: true, s0: 1 }); });
+      sparks.stream(70, D * 0.22, () => ({ x: shieldX + sw * 0.4 + rand(-6, 6), y: shieldY + rand(-sw * 0.4, sw * 0.4), vx: rand(-60, 260), vy: rand(-260, 40), g: 900, drag: 0.2, s: rand(1, 2),
+        c: pick(['#ffe08a', '#fff2b0', '#ffb03b']), life: rand(700, 1300), bounce: true, twinkle: 0.4 }));
+      if (shield) run(0, D * 0.22, () => shield.parts.forEach(q => { q.vx += rand(-30, 30); q.vy += rand(-30, 30); }));   // the shield shudders
     });
-    // He raises his sword and it flashes in the firelight; the dragon flees.
+    // A sword of light rises over the shield, point up, and flashes; the dragon flees.
+    const swordLen = Math.min(H * 0.34, 260);
     later(10600, () => {
-      knight.classList.remove('brace');
-      knight.classList.add('raise');
-      const tx = kx + kw * 111 / 140, ty = ky + kh * -78 / 220;
-      later(400, () => { glow(back(), tx, ty, { c: 'rgba(255, 244, 200, .95)', s: kw * 2.4, life: 1300, peak: 0.95 }); ring(back(), tx, ty, { c: '#fff2c8', to: 10, life: 900, w: 3 });
-        spray(back(), 20, () => { const a = rand(0, 2 * Math.PI), d = rand(30, 120); return { x: tx, y: ty, dx: Math.cos(a) * d, dy: Math.sin(a) * d, s: rand(2, 4), c: '#fff6d8', life: rand(500, 900), g: 10 }; }); });
+      const pose = { x: shieldX, y: shieldY - sw * 0.6 - swordLen * 0.4, w: swordLen / 4, rot: Math.PI };   // the drawing is point down: turn it over
+      const blade = air.form(Physics.fromSvg(ART.swordOfLight(), 900, 'sword', 360), () => [shieldX + rand(-20, 20), shieldY + rand(-20, 20)], pose,
+        { cAt: ([, y]) => y < -1.35 ? pick(['#ffd86b', '#f0c040']) : pick(['#ffffff', '#e8f0ff', '#fff6d8']), s: () => rand(1.4, 2), k: 50, damp: 10, life: 2600, twinkle: 0.2, kind: 'over' });
+      const tip = [shieldX, pose.y - swordLen * 0.5];
+      later(400, () => { glow(back(), tip[0], tip[1], { c: 'rgba(255, 244, 200, .95)', s: sw * 3, life: 1300, peak: 0.95 }).style.zIndex = 7; ring(back(), tip[0], tip[1], { c: '#fff2c8', to: 10, life: 900, w: 3 });
+        air.emit(24, () => { const a = rand(0, 2 * Math.PI), v = rand(80, 260); return { x: tip[0], y: tip[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 1.5, s: rand(1.2, 2.2), c: '#fff6d8', life: rand(500, 900) }; }); });
+      later(2200, () => blade.release(q => { q.vy = -rand(40, 120); fadeSoon(q, 500); }));
     });
-    // Act 4: the crown and the fireworks.
+    // Act 4: a crown of gold gathers on the card, and the fireworks go up.
     later(13600, () => {
-      fx(resultCard(), 'crown', { '--life': ms(T - 14000) }).innerHTML = ART.storyCrown();
-      // A gold burst and slow rays round the crown as it lands (not a flash over the whole page).
-      later(250, () => {
+      const cw = Math.min(c.width * 0.36, 170), pose = { x: c.x, y: c.top - cw * 0.22, w: cw, rot: 0 };
+      near.form(Physics.fromSvg(ART.storyCrown(), 1200, 'crown', 360), () => [c.x + rand(-cw * 2, cw * 2), c.top - rand(40, 240)], pose,
+        { cAt: pt => pt[2] ? pick(['#8a5a10', '#a06a14']) : pick(['#ffd86b', '#f0c040', '#e8b030', '#fff2b0']), sAt: pt => pt[2] ? rand(0.9, 1.2) : rand(1.3, 1.8), k: 45, damp: 10,
+          life: T - 13600 - 700, twinkle: 0.15, kind: 'dot' });
+      later(700, () => {
         glow(back(), c.x, c.top - 10, { c: 'rgba(255, 215, 90, .9)', s: 460, life: 2000, peak: 0.9 });
         rays(back(), c.x, c.top - 10, { c: 'rgba(255, 220, 140, .3)', size: 900, life: 3200, spin: 20 });
       });
       move('gleam 2s ease-out .6s');
       title('LEGENDARY', 'flaming', 1200, 4800);
       [['#ffd23f', 1400], ['#ff9f43', 1900], ['#ff5e1a', 2400], ['#fff2b0', 3000], ['#ffd23f', 3500], ['#ff9f43', 4100]].forEach(([col, when]) =>
-        firework(rand(innerWidth * 0.1, innerWidth * 0.9), rand(innerHeight * 0.1, innerHeight * 0.45), col, 60, 200, when));
+        firework(rand(W * 0.1, W * 0.9), rand(H * 0.1, H * 0.45), col, 60, 200, when));
     });
-    // Closing act: the sword in the stone rises up behind the card, and light breaks from its blade.
+    // The crowd cheers along the foot of the page: torches bob and wave either side of the card.
+    later(13700, () => {
+      const c2 = cardCenter(), torches = [];
+      for (let i = 0; i < 14; i++) {
+        const onLeft = i % 2 === 0, x = onLeft ? rand(20, Math.max(40, c2.left - 20)) : rand(Math.min(W - 40, c2.right + 20), W - 20);
+        torches.push({ x, y: H - rand(20, 70) });
+      }
+      const life = T - 13700 - 1400;
+      for (const tc of torches) flameStream(fire, tc.x, tc.y, 4, 22, life, 0.45);
+      glow(back(), W * 0.15, H, { c: 'rgba(255, 150, 60, .5)', s: W * 0.5, life, peak: 0.5 });
+      glow(back(), W * 0.85, H, { c: 'rgba(255, 150, 60, .5)', s: W * 0.5, life, peak: 0.5 });
+    });
+    // Riders ride along the far hill to the castle, pennants streaming behind them.
+    const trail = Physics.world(back(), { z: 7, trail: 0.9 });
+    ['#e04a2a', '#5a8aff', '#4ac07a', '#ffd86b'].forEach((col, i) => later(14400 + i * 900, () => {
+      const ry = H * 0.6 - i * 2, rider = trail.add({ x: -20, y: ry, s: 3, c: col, kind: 'over', life: 7200, free: true });
+      run(0, 7000, t => {
+        rider.x = -20 + (W * 0.86 + 20) * t; rider.y = ry - Math.abs(Math.sin(t * 70)) * 3;
+        if (Math.random() < 0.4) trail.add({ x: rider.x, y: ry + 4, vx: -rand(10, 40), vy: -rand(5, 20), s: rand(4, 8), c: '#5a3a2a', a: 0.25, kind: 'smoke', life: 800 });
+      });
+    }));
+    // Closing act: a ring of twelve shields lights up round the card, one after another.
+    later(18400, () => {
+      const c2 = cardCenter(), R = Math.hypot(c2.width, c2.height) * 0.62, small = Physics.fill(170, inShield, 0.55);
+      for (let k = 0; k < 12; k++) later(900 + k * 160, () => {
+        const a = k / 12 * 2 * Math.PI - Math.PI / 2, x = c2.x + Math.cos(a) * R, y = c2.y + Math.sin(a) * R * 0.85;
+        air.form(small, () => [x, y], { x, y, w: 36, rot: 0 }, { c: () => pick(['#ffd86b', '#f0c040', '#fff2b0']), s: () => rand(1.1, 1.6), k: 50, damp: 10, life: T - 18400 - 900 - k * 160 - 1300, twinkle: 0.3, kind: 'over' });
+        ring(back(), x, y, { c: '#ffe08a', to: 3, life: 600, w: 2 });
+      });
+    });
+    // The sword comes down out of the sky into a stone beside the card, and light breaks from it.
     later(18800, () => {
-      // Beside the card where there is room, so the whole blade shows; else behind it.
-      const c2 = cardCenter(), room = innerWidth - c2.right, sx = room > 110 ? c2.right + room / 2 : c2.x, sh = Math.min(innerHeight * 0.8, room > 110 ? room * 3.4 : c2.height * 2.2);
-      at(fx(back(), 'stonesword', { '--h': px(sh), '--life': ms(T - 18800 - 300) }), sx, innerHeight + 10).innerHTML = ART.storySword();
-      const sy = innerHeight + 10 - sh * 0.62;
+      const c2 = cardCenter(), room = W - c2.right, sx = room > 110 ? c2.right + room / 2 : c2.x, len = Math.min(H * 0.55, room > 110 ? room * 2.2 : c2.height * 1.4);
+      const stoneTop = H * 0.9, stone = Physics.fill(500, (x, y) => y > -0.12 && y < 0.2 && (x * x) / 0.25 + ((y - 0.2) ** 2) / 0.1 < 1);
+      air.form(stone, () => [sx + rand(-60, 60), H + rand(0, 30)], { x: sx, y: stoneTop, w: len * 0.5, rot: 0 }, { c: () => pick(['#7a6a6a', '#8a7a78', '#5a4a4a']), s: () => rand(1.6, 2.4), k: 30, damp: 8, life: T - 18800 - 300, twinkle: 0, kind: 'dot' });
+      const pose = { x: sx, y: -len, w: len / 4, rot: 0 }, rest = stoneTop - len * 0.38;
+      air.form(Physics.fromSvg(ART.swordOfLight(), 1100, 'sword', 360), () => [sx + rand(-30, 30), rand(-60, 0)], pose,
+        { cAt: ([, y]) => y < -1.35 ? pick(['#ffd86b', '#f0c040']) : pick(['#ffffff', '#e8f0ff', '#fff6d8']), s: () => rand(1.5, 2.1), k: 60, damp: 11, life: T - 18800 - 300, twinkle: 0.2, kind: 'over' });
+      run(0, 900, t => { pose.y = -len + (rest + len) * t * t; });
       later(900, () => {
-        rays(back(), sx, sy, { c: 'rgba(255, 233, 168, .45)', life: T - 19700 - 300, spin: 30 });
-        glow(back(), sx, sy, { c: 'rgba(255,233,168,.95)', s: Math.max(c2.width, c2.height) * 1.6, life: T - 19700 - 300, peak: 0.85 });
-        ring(back(), sx, sy, { c: '#ffe9a8', to: 20, life: 1200 });
+        rays(back(), sx, rest, { c: 'rgba(255, 233, 168, .45)', life: T - 19700 - 300, spin: 30 });
+        glow(back(), sx, rest, { c: 'rgba(255,233,168,.95)', s: Math.max(c2.width, c2.height) * 1.2, life: T - 19700 - 300, peak: 0.75 });
+        ring(back(), sx, stoneTop, { c: '#ffe9a8', to: 20, life: 1200 });
+        air.emit(40, () => ({ x: sx + rand(-10, 10), y: stoneTop - 4, vx: rand(-200, 200), vy: -rand(100, 300), g: 700, s: rand(1.4, 2.4), c: pick(['#8a7a78', '#ffe9a8']), kind: 'dot', life: rand(500, 900) }));
         quake(5, 600);
       });
       caption('The legend was true.', 'story', 1100, 1700);
     });
-    // Act 1 opens on a bard by his campfire at the foot of the page, strumming his lute as he
-    // begins the tale; notes and sparks drift up into the night with every strum.
-    const bw = Math.min(W * 0.2, 240), bx = Math.min(W - bw * 0.52, c.right + bw * 0.6), by = H - bw * 0.86;
-    const bard = fx(back(), 'lbard', { '--w': px(bw), '--life': ms(13000) });
-    bard.innerHTML = ART.storyBard();
-    at(bard, bx - bw / 2, by);
-    bard.style.zIndex = 4;
-    const fireX = bx - bw / 2 + bw * 0.84, fireY = by + bw * 0.62;
-    glow(back(), fireX, fireY, { c: 'rgba(255, 150, 60, .75)', s: bw * 1.6, life: 13000, peak: 0.65 });
-    caption('Gather round, and hear the legend...', 'story', 500, 2600);
-    for (let k = 0; k < 9; k++) later(600 + k * 1300, () => {
-      sprayIn(back(), 3, 400, () => ({ x: bx - bw * 0.05, y: by + bw * 0.5, dx: rand(-60, 20), dy: -rand(80, 160), s: rand(12, 16), c: '#ffe08a',
-        life: 1600, spin: rand(-40, 40), g: 0, shape: pick(['snote', 'snotes']), cls: 'inked' }), '', 3);
-      spray(back(), 6, () => ({ x: fireX + rand(-8, 8), y: fireY, dx: rand(-20, 20), dy: -rand(60, 160), s: rand(2, 3), c: pick(['#ffb03b', '#ffe08a']), life: rand(900, 1400), g: 8 }));
-    });
-    // Act 4: as the crown lands, the villagers crowd in along the foot of the page and cheer,
-    // jumping and waving tankards, torches and pennants, and hats go flying up.
-    later(13700, () => {
-      // Two crowds, one either side of the card, so neither hides it.
-      const c2 = cardCenter(), cw = Math.max(240, Math.min(460, c2.left - 10, W - c2.right - 10));
-      for (const x of [Math.max(4, c2.left - cw - 4), Math.min(W - cw - 4, c2.right + 4)]) {
-        const crowd = fx(back(), 'lcrowd', { '--w': px(cw), '--life': ms(T - 13700 - 1400) });
-        crowd.innerHTML = ART.storyVillagers();
-        at(crowd, x, H - cw / 3 + cw * 0.04);
-        crowd.style.zIndex = 5;
-      }
-      // Their hats go flying up, spinning, and fall back into the crowd.
-      const hat = ART.storyHat();
-      for (let k = 0; k < 8; k++) later(500 + k * 420, () => {
-        const x0 = rand(W * 0.05, W * 0.95), y0 = H - cw * 0.18, up = rand(H * 0.25, H * 0.45), drift = rand(-80, 80), hw = rand(26, 38);
-        const el = fx(back(), 'lhat', { '--w': px(hw) });
-        el.innerHTML = hat;
-        el.style.zIndex = 5;
-        run(0, 1500, t => {
-          at(el, x0 + drift * t - hw / 2, y0 - up * 4 * t * (1 - t));
-          el.style.rotate = (t * 900 * (k % 2 ? 1 : -1)).toFixed(0) + 'deg';
-          if (t === 1) el.remove();
-        });
-      });
-    });
-    // Closing act: behind the card the Round Table appears, seen from above, turning slowly as
-    // each knight's shield lights up in turn, until all twelve shine round the card.
-    later(18400, () => {
-      const c2 = cardCenter(), tw = Math.min(Math.max(W, H) * 0.9, Math.hypot(c2.width, c2.height) * 1.9);
-      const table = fx(back(), 'ltable', { '--w': px(tw), '--life': ms(T - 18400 - 1300) });
-      table.innerHTML = ART.storyRoundTable();
-      at(table, c2.x - tw / 2, c2.y - tw / 2);
-      for (let k = 0; k < 12; k++) later(900 + k * 160, () => {
-        const a = k / 12 * 2 * Math.PI, r = tw * 140 / 400;
-        bit(back(), c2.x + Math.cos(a) * r, c2.y + Math.sin(a) * r, { s: 26, c: '#ffe08a', life: 600, g: 0, cls: 'pop' });
-      });
-    });
-    // A royal procession of knights rides along the far hill, pennants streaming, to the castle.
-    const riderColours = ['#a8301e', '#3a5ab8', '#2a7a4a', '#e0a92e'];
-    for (let i = 0; i < 4; i++) later(14400 + i * 900, () => {
-      const rw = Math.min(110, W * 0.08), ry = H * 0.62 - rw * 0.7 - i * 2;
-      const rider = fx(back(), 'lrider', { '--w': px(rw) });
-      rider.innerHTML = ART.storyRider(riderColours[i]);
-      rider.style.zIndex = 1;
-      run(0, 7000, t => {
-        at(rider, -rw + (W * 0.86 + rw) * t, ry - Math.abs(Math.sin(t * 70)) * 3);
-        rider.style.opacity = Math.min(1, t * 10, (1 - t) * 8).toFixed(2);
-        if (t === 1) rider.remove();
-      });
-    });
   },
 
-  // Titanic (51.2 s): a giant's work, in five acts. Act 1: giant footsteps shake the page, each
-  // closer, as a vast shadow falls over it. Act 2: a colossal stone tablet grinds up out of the
-  // ground behind the card, shedding earth, and the titans' names on it light up in gold one by
-  // one, each with a blow. Act 3: the ground splits along its foot, red light welling up; two
-  // great columns rise beside it and unseen titans hurl boulders across the sky, and a far mountain
-  // range crumbles peak by peak. (In Act 1 a giant's sandalled foot stamps down with each step.) Act 4:
-  // "TITANIC" in stone, and the last, biggest quake. Act 5: the titan rises.
-  // Also: chisels carve, chains snap, a village and its tiny folk cower at the titan's feet, Atlas
-  // shoulders the sky, a stone hand rises, and a collar of cloud rings the peak.
+  // Titanic (51.2 s): a giant's work, told in stone, dust and fire instead of pictures.
+  //   1. Giant footsteps shake the page, each closer, as a vast shadow falls over it: shockwaves
+  //      roll out along the ground, dust billows up and gravel jumps and bounces.
+  //   2. A colossal stone tablet grinds up out of the ground behind the card, and the titans'
+  //      names on it light up in gold one by one, each struck with a burst of stone chips.
+  //   3. The ground splits along its foot and lava fountains up; two great drawn columns rise
+  //      beside it; unseen titans hurl drawn boulders across the sky, and a far mountain range
+  //      crumbles to rubble peak by peak.
+  //   4. Two great chains strain across the sky and burst, their links raining down; "TITANIC" in
+  //      stone, the biggest quake, and rocks fall.
+  //   5. Storm mist swirls round the top of the tablet and lightning strikes it three times.
   Titanic() {
-    const c = cardCenter(), T = FX_MS.Titanic;
+    const c = cardCenter(), T = FX_MS.Titanic, W = innerWidth, H = innerHeight;
     backdrop('radial-gradient(ellipse at 50% 70%, #2a2216, #050403 72%)', 0, 900, T - 2100, 1200, 0.92);
     paintSky(['110,90,60', '80,65,45', '140,120,85', '60,50,40'], 0, 900, T - 2100, 1200, 0.9, 36);
     storyPage(T);
     appear(fx(back(), 'giant-shadow'), 300, 5000, 1200, 1200, 0.9);
-    // The giant's stone feet: each step drops in from above (speeding up), slams down and squashes,
-    // wobbles still, then lifts away, stretching. Left, right, left, right, each nearer and bigger.
-    [[600, -1, 0.55], [2000, 1, 0.75], [3300, -1, 0.95], [4500, 1, 1.2]].forEach(([when, side, k]) => later(when - 350, () => {
-      const fw = Math.min(innerWidth, innerHeight) * 0.42 * k, h = fw * 278 / 248, x = (side < 0 ? innerWidth * 0.17 : innerWidth * 0.83) - fw / 2;
-      const foot = fx(back(), 'giantfoot');
-      foot.style.width = px(fw);
-      foot.style.zIndex = 2;
-      foot.innerHTML = ART.giantFoot();
-      if (side > 0) foot.firstChild.style.transform = 'scaleX(-1)';   // toes towards the middle
-      run(0, 1500, t => {
-        let y = 0, sx = 1, sy = 1;
-        if (t < 0.23) y = -h * (1 - (t / 0.23) ** 2);
-        else if (t < 0.45) { const u = (t - 0.23) / 0.22, sq = Math.exp(-4 * u) * Math.cos(u * 9); sx = 1 + 0.08 * sq; sy = 1 - 0.1 * sq; }
-        else if (t > 0.7) { const u = (t - 0.7) / 0.3; y = -h * 1.2 * u * u; sy = 1 + 0.06 * u; sx = 1 - 0.03 * u; }
-        foot.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + (innerHeight - h + y).toFixed(1) + 'px) scale(' + sx.toFixed(3) + ', ' + sy.toFixed(3) + ')';
-      });
-      later(1500, () => foot.remove());
-    }));
-    [600, 2000, 3300, 4500].forEach((when, i) => later(when, () => {
-      quake(4 + i * 3, 500 + i * 120);
-      spray(back(), 14 + i * 8, () => ({ x: rand(0, innerWidth), y: innerHeight, dx: rand(-60, 60), dy: -rand(30, 90 + i * 30),
-                                         s: rand(18, 40), c: 'rgba(150, 135, 110, .35)', life: 1400, g: 0, cls: 'puffball' }));
-    }));
-    // Act 2: the tablet.
-    // The tablet stands behind the card but always fits in the window, so both lines of its
-    // inscription can be read, however tall the card is.
-    const sw = Math.max(c.width + 40, Math.min(innerWidth * 0.96 - 2 * (90 + 26), c.width * 1.45)), sh = Math.min(c.height * 2.1, innerHeight - 16);   // sw leaves room for a column each side
-    const sy = Math.min(Math.max(c.y, sh / 2 + 8), innerHeight - sh / 2 - 8), bottom = sy + sh / 2;
-    // The ground the tablet will stand on: a painted, inked strip of earth.
+    const STONE = ['#8a8070', '#7a7060', '#9a9080', '#6a6050'], DUST = ['#c8b898', '#b8a888', '#a89878'];
+    const sw = Math.max(c.width + 40, Math.min(W * 0.96 - 2 * (90 + 26), c.width * 1.45)), sh = Math.min(c.height * 2.1, H - 16);
+    const sy = Math.min(Math.max(c.y, sh / 2 + 8), H - sh / 2 - 8), bottom = sy + sh / 2;
     const ground = fx(back(), 'storyhills');
-    ground.innerHTML = ART.storyHills(innerWidth, innerHeight, [{ y: bottom + 6, rise: 14, color: '#4a3f30' }]);
+    ground.innerHTML = ART.storyHills(W, H, [{ y: bottom + 6, rise: 14, color: '#4a3f30' }]);
     appear(ground, 0, 900, T - 2100, 1200);
+    const far = Physics.world(back(), { z: 7 });   // first, so the far mountains lie under everything else
+    const dust = Physics.world(back(), { z: 7 }), rocks = Physics.world(back(), { z: 7 }), fire = Physics.world(back(), { z: 7 });
+    rocks.floor(Math.min(H - 6, bottom + 8), 0.35);
+    // A cloud of dust bursting up from the ground at x, n puffs, and gravel that jumps and bounces.
+    const burst = (x, spread, n, up = 1) => {
+      dust.emit(n, () => ({ x: x + rand(-spread, spread), y: Math.min(H - 4, bottom + 4), vx: rand(-120, 120), vy: -rand(20, 90) * up, drag: 1.2, s: rand(24, 50), c: pick(DUST), a: 0.5, kind: 'smoke', life: rand(1200, 1800) }));
+      rocks.emit(Math.round(n * 1.5), () => ({ x: x + rand(-spread, spread), y: bottom, vx: rand(-160, 160), vy: -rand(150, 420) * up, g: 900, drag: 0.1, s: rand(1.2, 2.6), c: pick(DUST), kind: 'dot', life: rand(900, 1500), bounce: true }));
+    };
+    // Act 1: the giant's footsteps, left, right, left, right, each nearer and heavier.
+    [[600, -1], [2000, 1], [3300, -1], [4500, 1]].forEach(([when, side], i) => later(when, () => {
+      const x = side < 0 ? W * 0.17 : W * 0.83;
+      quake(4 + i * 3, 500 + i * 120);
+      dust.shock(x, H, { speed: 900, power: 500 + i * 150, c: '#d8c8a8', a: 0.35 });
+      burst(x, 60 + i * 30, 10 + i * 6, 0.8 + i * 0.25);
+    }));
+    // Between them, the stamp of a nearer foot beside the card, dust bursting out from under it.
+    [[1500, -1], [3100, 1], [4700, -1]].forEach(([when, side]) => later(when + 350, () => {
+      const x = side < 0 ? Math.max(80, c.left - 120) : Math.min(W - 80, c.right + 120);
+      quake(8, 400);
+      burst(x, 80, 14, 1);
+    }));
     // Act 2: the tablet rises out of the ground behind the card, grinding, shedding earth.
     let slab = null;
     later(5900, () => {
@@ -2923,11 +2863,10 @@ const TIER_FX = {
       Object.assign(slab.style, { width: px(sw), height: px(sh) });
       slab.innerHTML = ART.storySlab(sw, sh) + ART.storySlabNames(sw, sh);
       quake(6, 2600);
-      sprayIn(back(), 90, 2400, () => ({ x: c.x + rand(-sw / 2, sw / 2), y: bottom - rand(0, 20), dx: rand(-200, 200), dy: rand(-260, -60), s: rand(4, 12),
-        c: '#6e604a', spin: rand(-400, 400), life: rand(900, 1500), fall: true, g: 0, s0: 1, cls: 'rock' }));
-      spray(back(), 30, () => ({ x: c.x + rand(-sw / 2, sw / 2), y: bottom, dx: rand(-80, 80), dy: -rand(30, 90), s: rand(30, 60), c: 'rgba(150, 135, 110, .4)', life: rand(1600, 2400), delay: rand(0, 1800), g: 0, cls: 'puffball' }));
+      rocks.stream(40, 2400, () => ({ x: c.x + rand(-sw / 2, sw / 2), y: bottom - rand(0, 20), vx: rand(-200, 200), vy: -rand(60, 300), g: 900, s: rand(1.4, 3), c: pick(DUST), kind: 'dot', life: rand(900, 1500), bounce: true }));
+      dust.stream(12, 2000, () => ({ x: c.x + rand(-sw / 2, sw / 2), y: bottom, vx: rand(-80, 80), vy: -rand(30, 90), drag: 1, s: rand(24, 44), c: pick(DUST), a: 0.35, kind: 'smoke', life: rand(1600, 2400) }));
     });
-    // The titans' names light up in gold, one by one, each with a blow that shakes the page.
+    // The titans' names light up in gold, one by one, each struck with a burst of stone chips.
     const names = ['ΚΡΟΝΟΣ', 'ΑΤΛΑΣ', 'ΥΠΕΡΙΩΝ', 'ΩΚΕΑΝΟΣ', 'ΘΕΙΑ', 'ΡΕΑ', 'ΜΝΗΜΟΣΥΝΗ'], line = names.join(' · ');
     names.forEach((n, i) => later(8600 + i * 420, () => {
       const lit = slab && slab.querySelectorAll('.tname')[i];
@@ -2935,234 +2874,182 @@ const TIER_FX = {
       lit.classList.add('lit');
       const at0 = line.indexOf(n), mid = (at0 + n.length / 2) / line.length, len = sw - 2 * 16 - 90, nx = c.x - len / 2 + mid * len;
       for (const ly of [sy - sh / 2 + 16 + 58, sy + sh / 2 - 16 - 40]) glow(back(), nx, ly - 8, { c: 'rgba(255, 207, 90, .8)', s: 90 + n.length * 10, life: 900, peak: 0.8 });
+      const ly = sy - sh / 2 + 16 + 58;
+      rocks.emit(14, () => ({ x: nx + rand(-20, 20), y: ly, vx: rand(-140, 140), vy: -rand(80, 260), g: 900, s: rand(1.2, 2.2), c: pick(['#c8bca4', '#ffe08a', '#b8ac94']), kind: 'dot', life: rand(700, 1100), bounce: true }));
       quake(3 + i, 260);
     }));
-    // The ground splits open along the foot of the tablet, red light welling up from below.
+    // Act 3: the ground splits open along the foot of the tablet, and lava fountains up.
     later(11800, () => {
-      const lava = cracks(back(), 'lava story', c.x, bottom + 4, 12, Math.hypot(innerWidth, innerHeight) * 0.7, 0, 700);
+      const lava = cracks(back(), 'lava story', c.x, bottom + 4, 12, Math.hypot(W, H) * 0.7, 0, 700);
       for (const path of [...lava.children]) { const edge = path.cloneNode(); edge.classList.add('edge'); lava.insertBefore(edge, path); }
-      for (let i = 0; i < 6; i++) glow(back(), innerWidth * (i + 0.5) / 6, bottom + 10, { c: 'rgba(255, 110, 30, .75)', s: innerWidth / 3, life: T - 11800 - 1500, peak: 0.55, delay: i * 90 });
+      for (let i = 0; i < 6; i++) glow(back(), W * (i + 0.5) / 6, bottom + 10, { c: 'rgba(255, 110, 30, .75)', s: W / 3, life: T - 11800 - 1500, peak: 0.55, delay: i * 90 });
       quake(12, 1800);
-      spray(back(), 40, () => ({ x: rand(0, innerWidth), y: bottom + rand(0, 30), dx: rand(-40, 40), dy: -rand(80, 220), s: rand(26, 50), c: 'rgba(120, 110, 100, .45)', life: rand(1600, 2600), delay: rand(0, 2400), g: 0, cls: 'puffball' }));
+      for (let k = 0; k < 5; k++) later(k * 500, () => {
+        const x = W * rand(0.08, 0.92);
+        fire.stream(90, 900, () => ({ x: x + rand(-8, 8), y: bottom + 4, vx: rand(-90, 90), vy: -rand(300, 560), g: 800, drag: 0.2, s: rand(2, 4), c: pick(['#ffe08a', '#ffb03b', '#ff7a1a', '#e8401a']), life: rand(800, 1300), fadeOut: 0.5 }));
+      });
+      dust.stream(10, 2600, () => ({ x: rand(0, W), y: bottom + rand(0, 30), vx: rand(-40, 40), vy: -rand(80, 200), drag: 0.8, s: rand(26, 50), c: '#6a6460', a: 0.35, kind: 'smoke', life: rand(1600, 2600) }));
     });
-    // Act 3: two great columns rise beside the tablet...
+    // Two great drawn columns rise beside the tablet, each standing on its ground and rising
+    // exactly to its top.
     later(11000, () => {
-      const w = Math.max(50, Math.min(140, (innerWidth - sw) / 2 - 30));   // a margin to the screen edge
+      const w = Math.max(50, Math.min(140, (W - sw) / 2 - 30));   // a margin to the screen edge
       for (const side of [-1, 1]) {
-        // Each column stands on the same ground as the tablet and rises exactly to its top.
         const col = fx(back(), 'column story', { '--life': ms(T - 11800), '--h': px(sh) });
-        Object.assign(col.style, { width: px(w), left: px(c.x + side * (sw / 2 + w / 2 + 6) - w / 2), bottom: px(innerHeight - bottom) });
+        Object.assign(col.style, { width: px(w), left: px(c.x + side * (sw / 2 + w / 2 + 6) - w / 2), bottom: px(H - bottom) });
         col.innerHTML = ART.storyColumn(w, sh);
+        rocks.stream(20, 1800, () => ({ x: c.x + side * (sw / 2 + w / 2 + 6) + rand(-w / 2, w / 2), y: bottom - rand(0, 10), vx: rand(-120, 120), vy: -rand(60, 220), g: 900, s: rand(1.2, 2.6), c: pick(DUST), kind: 'dot', life: rand(800, 1300), bounce: true }));
       }
       quake(6, 2200);
     });
-    // ...and unseen titans hurl boulders across the sky from beyond the edges of the page.
+    // Unseen titans hurl drawn boulders across the sky from beyond the edges of the page,
+    // spinning, trailing dust.
     const boulder = ART.storyBoulder();
     for (let i = 0; i < 9; i++) later(12600 + i * 380 + rand(0, 160), () => {
-      const el = fx(back(), 'sboulder', { '--s': px(rand(50, 110)) }), fromLeft = i % 2 === 0, W = innerWidth, H = innerHeight;
+      const el = fx(back(), 'sboulder', { '--s': px(rand(50, 110)) }), fromLeft = i % 2 === 0;
       el.innerHTML = boulder;
       const x0 = fromLeft ? -120 : W + 120, x1 = fromLeft ? W + 120 : -120, y0 = H * rand(0.35, 0.7), peak = H * rand(0.02, 0.2), spin = rand(200, 520) * (fromLeft ? 1 : -1);
-      run(0, rand(1800, 2400), t => { const x = x0 + (x1 - x0) * t, y = y0 + (peak - y0) * 4 * t * (1 - t) + (t > 0.5 ? 0 : 0);
+      run(0, rand(1800, 2400), t => { const x = x0 + (x1 - x0) * t, y = y0 + (peak - y0) * 4 * t * (1 - t);
         el.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px) rotate(' + (spin * t).toFixed(1) + 'deg)';
-        if (Math.random() < 0.3) bit(back(), x, y, { s: rand(14, 26), c: 'rgba(150, 135, 110, .35)', life: 700, g: 0, cls: 'puffball' });
+        if (Math.random() < 0.35) dust.add({ x, y, vx: rand(-20, 20), vy: rand(-20, 20), drag: 1.5, s: rand(10, 22), c: pick(DUST), a: 0.3, kind: 'smoke', life: 700 });
         if (t === 1) el.remove(); });
     });
-    // Act 4.
+    // Far off, either side of the tablet, a whole mountain range crumbles to rubble, peak by peak.
+    later(11000, () => {
+      const base = H * 0.7, peaks = [0.06, 0.2, 0.33, 0.5, 0.66, 0.8, 0.94].map((x, i) => ({ x: x * W, h: H * (0.12 + (i % 3) * 0.05) }));
+      const ridge = x => base - Math.max(...peaks.map(p => p.h * Math.max(0, 1 - Math.abs(x - p.x) / (W * 0.11))));
+      const pts = [];
+      for (let i = 0; i < 3200; i++) { const x = rand(0, W), top = ridge(x), y = rand(top, base);
+        if (Math.abs(x - c.x) < sw / 2 + 4) continue;   // hidden behind the tablet anyway
+        pts.push([x, y, y - top < 3 ? 1 : 0, peaks.reduce((b, p, j) => Math.abs(x - p.x) < Math.abs(x - peaks[b].x) ? j : b, 0)]); }
+      const range = far.form({ ready: true, pts }, i => [pts[i][0], base + rand(0, 40)], { x: 0, y: 0, w: 1, rot: 0 },
+        { cAt: pt => pt[2] ? '#c8c4d8' : pick(['#8a8898', '#9a98a8', '#7a7888']), s: () => rand(1.5, 2.2), k: 20, damp: 7, life: T - 11000 - 1800, twinkle: 0, kind: 'dot', a: 0.85 });
+      // Peak by peak, from the outside in, it breaks up and slides down in a cloud of rubble.
+      [0, 6, 1, 5, 2, 4, 3].forEach((j, k) => later(3400 + k * 600, () => {
+        for (const p of range.parts) if (p.home && p.home[3] === j && p.home[1] < base - H * 0.03) { p.form = null; p.home = null; p.vx = rand(-40, 40); p.vy = rand(-20, 40); p.g = 500; p.drag = 0.3; fadeSoon(p, rand(900, 1500)); }
+        dust.emit(8, () => ({ x: peaks[j].x + rand(-40, 40), y: base - peaks[j].h * 0.5, vx: rand(-50, 50), vy: -rand(10, 50), drag: 1, s: rand(20, 40), c: '#7a7888', a: 0.3, kind: 'smoke', life: 1600 }));
+      }));
+    });
+    // Act 4: two great chains hang across the sky, the bonds of the titans. They strain as the
+    // title lands, and burst, their links flying apart and raining down the page.
+    later(16000, () => {
+      const L = Math.max(14, W / 70), chains = [];
+      for (const [x0, x1, y0, sag] of [[-20, W * 0.5, H * 0.08, H * 0.14], [W * 0.5, W + 20, H * 0.12, H * 0.12]]) {
+        const pts = [], len = x1 - x0, n = Math.ceil(len / (L * 0.8));
+        for (let i = 0; i < n; i++) {
+          const u = (i + 0.5) / n, cx = x0 + len * u, cy = y0 + sag * 4 * u * (1 - u), tang = Math.atan2(sag * 4 * (1 - 2 * u), len);
+          const flat = i % 2 === 1, rw = L * 0.55, rh = flat ? L * 0.1 : L * 0.32;
+          for (let k = 0; k < 18; k++) { const a = k / 18 * 2 * Math.PI, ex = Math.cos(a) * rw, ey = Math.sin(a) * rh;
+            pts.push([cx + ex * Math.cos(tang) - ey * Math.sin(tang), cy + ex * Math.sin(tang) + ey * Math.cos(tang), i, u]); }
+        }
+        chains.push({ x0, x1, y0, form: rocks.form({ ready: true, pts }, i => [pts[i][0], -40 - rand(0, 60)], { x: 0, y: 0, w: 1, rot: 0 },
+          { c: () => pick(['#a8a8b4', '#c8c8d4', '#8a8a96', '#e0e0ea']), s: () => rand(1.5, 2.1), k: 40, damp: 9, life: 5000, twinkle: 0, kind: 'dot' }) });
+      }
+      later(700, () => run(0, 1200, t => chains.forEach(ch => ch.form.parts.forEach(p => { p.vx += rand(-1, 1) * 40 * t; p.vy += rand(-1, 1) * 40 * t; }))));   // they strain
+      later(1900, () => {
+        quake(14, 900);
+        for (const x of [W * 0.27, W * 0.73]) {
+          glow(back(), x, H * 0.15, { c: 'rgba(255, 220, 160, .7)', s: 260, life: 700, peak: 0.7 }).style.zIndex = 7;
+          rocks.emit(20, () => { const a = rand(0, 2 * Math.PI), v = rand(100, 300); return { x, y: H * 0.15, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 1.2, s: rand(1, 2), c: '#ffe08a', life: rand(500, 900) }; });
+        }
+        // Each chain snaps in the middle of its span; the two halves whip apart and the links fall.
+        chains.forEach(ch => ch.form.release(p => { const side = Math.sign(p.x - (ch.x0 + ch.x1) / 2) || 1;
+          p.vx = side * rand(80, 260); p.vy = -rand(40, 200); p.g = 900; p.drag = 0.15; p.bounce = true; fadeSoon(p, rand(1800, 2600)); }));
+      });
+    });
     later(16300, () => {
       title('TITANIC', 'stone', 0, 5200);
       quake(22, 2200, 400);
       glow(back(), c.x, c.y, { c: 'rgba(255, 241, 204, .85)', s: Math.max(sw, sh) * 1.3, life: 900, peak: 0.7 });
-      spray(back(), 120, () => ({ x: rand(0, innerWidth), y: -20, dx: rand(-40, 40), dy: innerHeight + 60, s: rand(4, 16),
-                                  c: '#6e6555', spin: rand(-300, 300), life: rand(1600, 2800), delay: rand(400, 3800), fall: true,
-                                  g: 0, s0: 1, cls: 'rock' }));
+      later(400, () => rocks.stream(35, 3400, () => ({ x: rand(0, W), y: -10, vx: rand(-40, 40), vy: rand(100, 300), g: 900, s: rand(1.6, 4), c: pick(STONE), kind: 'dot', life: rand(1600, 2400), bounce: true })));
     });
-    // Closing act: a stone titan rises from the earth behind the card and opens its eyes.
-    later(21100, () => {
-      const c2 = cardCenter(), tw = Math.min(innerWidth * 1.1, 1100);
-      const top = Math.max(-tw * 0.1, c2.top - 50 - tw * 0.65 * 0.354);   // its eyes end up just above the card
-      at(fx(back(), 'titan', { '--w': px(tw), '--rise': px(innerHeight + 4 - top), '--life': ms(T - 21100 - 300) }), c2.x, innerHeight + 4).innerHTML = ART.storyTitan();
-      quake(8, 2200);
-      spray(back(), 70, () => ({ x: rand(0, innerWidth), y: innerHeight - rand(0, 40), dx: rand(-80, 80), dy: -rand(60, 220), s: rand(20, 46),
-        c: 'rgba(150,140,120,.5)', life: rand(1400, 2200), delay: rand(0, 1400), g: 0, s0: 0.5, s1: 1.6, cls: 'puffball' }));
-      later(1500, () => glow(back(), c2.x, top + tw * 0.23, { c: 'rgba(122,255,216,.8)', s: tw * 0.4, life: T - 22600 - 300, peak: 0.6 }));
-    });
-    // With each footstep a giant's sandalled foot stamps down into view beside the card, the
-    // ground jumping and dust bursting out from under it.
-    [[1500, -1], [3100, 1], [4700, -1]].forEach(([when, side]) => later(when, () => {
-      const fw = Math.min(300, innerWidth * 0.24), fx0 = side < 0 ? Math.max(fw * 0.3, c.left - fw * 0.55) : Math.min(innerWidth - fw * 0.3, c.right + fw * 0.55);
-      const foot = picture(back(), 'giantfoot', ART.storyGiantFoot(), fx0, innerHeight - fw * 0.38, fw, { '--life': ms(1300) });
-      if (side > 0) foot.style.scale = '-1 1';
-      later(350, () => { quake(8, 400); spray(back(), 24, () => ({ x: fx0 + rand(-fw / 2, fw / 2), y: innerHeight - 10, dx: rand(-160, 160), dy: -rand(30, 120), s: rand(30, 60), c: 'rgba(150, 120, 90, .5)', life: 1200, g: 0, s0: 0.4, s1: 1.6, cls: 'puffball' })); });
-    }));
-    // Far off, a whole mountain range crumbles peak by peak as the titans hurl their boulders.
-    const mtn = picture(back(), 'mrange', ART.storyMountainRange(), innerWidth / 2, innerHeight * 0.68, Math.max(innerWidth, 900), { '--life': ms(T - 11000 - 1800), '--delay': ms(11000) });
-    later(13000, () => mtn.classList.add('crumble'));
-    // As each name lights, a giant's mallet and chisel strike it into the stone, stone chips flying.
-    const chiselW = Math.min(110, innerWidth * 0.08), nameLine = names.join(' · ');
-    let chisel = null;
-    later(8300, () => {
-      chisel = fx(back(), 'tchisels', { '--w': px(chiselW), '--life': ms(names.length * 420 + 600) });
-      chisel.innerHTML = ART.storyMalletChisel();
-      chisel.style.zIndex = 3;
-    });
-    names.forEach((n, i) => later(8450 + i * 420, () => {
-      if (!chisel) return;
-      const mid = (nameLine.indexOf(n) + n.length / 2) / nameLine.length, len = sw - 2 * 16 - 90, nx = c.x - len / 2 + mid * len, ly = sy - sh / 2 + 16 + 58;
-      at(chisel, nx - chiselW * 0.45, ly - chiselW * 0.86);
-      chisel.classList.remove('strike');
-      void chisel.offsetWidth;
-      chisel.classList.add('strike');
-      later(150, () => spray(back(), 8, () => ({ x: nx, y: ly, dx: rand(-70, 70), dy: -rand(20, 90), s: rand(3, 6), c: '#c8bca4', life: 600, fall: true, g: 0, s0: 1, cls: 'rock' })));
-    }));
-    // Act 4: two great chains hang across the sky, the bonds of the titans. They strain as the
-    // title lands, and burst, their links flying apart and tumbling down the page.
-    later(16000, () => {
-      const W = innerWidth, gw = W * 0.62;
-      const chains = [[-0.04, 0.04], [0.42, 0.1]].map(([x, y], k) => {
-        const el = fx(back(), 'tchain', { '--w': px(gw) });
-        el.innerHTML = ART.storyGreatChain();
-        at(el, W * x, innerHeight * y);
-        el.style.zIndex = 3;
-        if (k) el.style.scale = '-1 1';
-        return el;
-      });
-      later(700, () => chains.forEach(el => el.classList.add('strain')));
-      later(1900, () => {
-        chains.forEach(el => { el.classList.remove('strain'); el.classList.add('burst'); });
-        quake(14, 900);
-        for (const x of [W * 0.27, W * 0.73]) {
-          glow(back(), x, innerHeight * 0.15, { c: 'rgba(255, 220, 160, .7)', s: 260, life: 700, peak: 0.7 });
-          spray(back(), 16, () => ({ x, y: innerHeight * 0.15, dx: rand(-140, 140), dy: rand(-80, 60), s: rand(2, 4), c: '#ffe08a', life: rand(500, 900), g: 8 }));
-        }
-      });
-      later(4600, () => chains.forEach(el => el.remove()));
-    });
-    // Act 1, for scale: a tiny village sits at the foot of the page. With every footstep its
-    // houses jump and its windmill spins, and its villagers run for their lives.
-    const vw = Math.min(innerWidth * 0.5, 560), village = fx(back(), 'tvillage', { '--w': px(vw), '--life': ms(5600) });
-    village.innerHTML = ART.storyVillage();
-    at(village, c.x - vw / 2, innerHeight - vw * 0.3 + 2);
-    village.style.zIndex = 1;
-    [600, 2000, 3300, 4500].forEach((when, i) => later(when, () => {
-      village.classList.remove('jolt');
-      void village.offsetWidth;
-      village.classList.add('jolt');
-      spray(back(), 8 + i * 3, () => ({ x: c.x + rand(-vw / 2, vw / 2), y: innerHeight - vw * 0.05, dx: rand(-30, 30), dy: -rand(20, 60),
-        s: rand(3, 6), c: '#6e604a', life: 700, fall: true, g: 0, s0: 1, cls: 'rock' }));
-    }));
-    const folkColours = ['#3a5a8a', '#a8301e', '#5a7a2a', '#8a5a2a', '#6a3a8a'];
-    for (let i = 0; i < 12; i++) later(900 + i * 360, () => {
-      const dir = i % 2 ? 1 : -1, fw = rand(14, 20), y = innerHeight - rand(6, 22) - fw * 1.5;
-      const x0 = c.x + rand(-vw * 0.3, vw * 0.3), dist = innerWidth * 0.6;
-      const folk = fx(back(), 'tfolk', { '--w': px(fw) });
-      folk.innerHTML = ART.storyTinyFolk(folkColours[i % folkColours.length]);
-      folk.style.zIndex = 2;
-      if (dir < 0) folk.style.scale = '-1 1';
-      run(0, 2400, t => {
-        at(folk, x0 + dir * dist * t, y - Math.abs(Math.sin(t * 40)) * 3);
-        folk.style.opacity = Math.min(1, t * 10, (1 - t) * 6).toFixed(2);
-        if (t === 1) folk.remove();
-      });
-    });
-    // Act 3: far off, behind the crumbling range, Atlas rises on one knee, the globe of the
-    // heavens on his shoulders, its gold bands turning, its constellations glinting.
-    later(11200, () => {
-      const ah = innerHeight * 0.72, aw = ah * 300 / 360, ax = c.x < innerWidth / 2 ? innerWidth * 0.86 : innerWidth * 0.14;
-      const atlas = fx(back(), 'tatlas', { '--w': px(aw), '--life': ms(21100 - 11200 - 600) });
-      atlas.innerHTML = ART.storyAtlas();
-      at(atlas, (c.x < innerWidth / 2 ? Math.min(ax, innerWidth - aw * 0.4) : Math.max(ax, aw * 0.4)) - aw / 2, innerHeight * 0.7 - ah);
-      mtn.parentNode.insertBefore(atlas, mtn);   // behind the mountains
-      later(2600, () => glow(back(), ax, innerHeight * 0.7 - ah * 0.75, { c: 'rgba(120, 150, 255, .55)', s: aw * 1.4, life: 6000, peak: 0.5 }));
-      later(2800, () => quake(5, 900));
-    });
-    // Closing act: storm clouds gather round the rising titan's shoulders, birds wheeling in them,
-    // and the old gods hurl lightning at it, three times; the bolts only light it up, and the
-    // little villagers come back out to wave up at their giant.
+    // Closing act: storm mist swirls round the top of the tablet, and lightning strikes it three
+    // times, lighting up the names.
     later(22400, () => {
-      const c2 = cardCenter(), cw = Math.min(innerWidth * 1.1, 1100);
-      const collar = fx(back(), 'tcollar', { '--w': px(cw), '--life': ms(T - 22400 - 1300) });
-      collar.innerHTML = ART.storyCloudCollar();
-      at(collar, c2.x - cw / 2, Math.max(-cw * 0.1, c2.top - cw * 0.2));
+      const c2 = cardCenter(), R = sw * 0.62, cy = Math.max(40, sy - sh / 2), storm = Physics.world(back(), { z: 7 });
+      storm.emit(90, i => { const a = i / 90 * 2 * Math.PI; return { x: c2.x + Math.cos(a) * R, y: cy + Math.sin(a) * R * 0.22, s: rand(40, 80), c: pick(['#5a6070', '#6a7080', '#4a5060']), a: 0.35, kind: 'mist', life: T - 22400 - 1300, fadeIn: 0.15, free: true, ang: a, rr: rand(0.85, 1.15) }; });
+      run(0, T - 22400 - 1300, t => storm.p.forEach(p => { if (p.ang === undefined) return; const a = p.ang + t * 2.2; p.x = c2.x + Math.cos(a) * R * p.rr; p.y = cy + Math.sin(a) * R * 0.22 * p.rr; }));
       for (const when of [800, 1700, 2500]) later(when, () => {
+        const tx = c2.x + rand(-sw * 0.35, sw * 0.35), ty = cy + 6;
+        storm.bolt(tx + rand(-200, 200), -10, tx, ty, { c: '#d8f0ff', life: 320, w: when === 2500 ? 5 : 3, branches: 6 });
         strike(when === 2500, true);
-        glow(back(), c2.x, Math.max(0, c2.top - 60), { c: 'rgba(122, 255, 216, .6)', s: cw * 0.4, life: 700, peak: 0.6 });
-      });
-      for (let i = 0; i < 8; i++) {
-        const fw = rand(14, 18), x = (i < 4 ? rand(0.04, 0.3) : rand(0.7, 0.96)) * innerWidth;
-        const folk = fx(back(), 'tfolk wave', { '--w': px(fw) });
-        folk.innerHTML = ART.storyTinyFolk(folkColours[i % folkColours.length]);
-        at(folk, x, innerHeight - fw * 1.6 - rand(2, 10));
-        folk.style.zIndex = 4;
-        appear(folk, 300 + i * 120, 400, T - 22400 - 2400 - i * 120, 800);
-      }
-    });
-    // A giant stone hand bursts up out of the earth at the side of the page, catches one of the
-    // titans' boulders in mid-air and crushes it to gravel.
-    later(13800, () => {
-      const W = innerWidth, H = innerHeight, hw = Math.min(200, W * 0.15), hx = c.x < W / 2 ? W - hw * 0.65 : hw * 0.65, hy = H - hw * 1.38;
-      const hand = fx(back(), 'thand', { '--w': px(hw), '--life': ms(4200) });
-      hand.innerHTML = ART.storyStoneHand();
-      at(hand, hx - hw / 2, hy);
-      hand.style.zIndex = 3;
-      quake(7, 700);
-      spray(back(), 26, () => ({ x: hx + rand(-hw / 2, hw / 2), y: H - 10, dx: rand(-120, 120), dy: -rand(80, 220), s: rand(6, 14), c: '#6e604a',
-        spin: rand(-400, 400), life: rand(900, 1300), fall: true, g: 0, s0: 1, cls: 'rock' }));
-      // The boulder it catches comes from the far side.
-      const bs = rand(70, 90), rock = fx(back(), 'sboulder', { '--s': px(bs) }), palmX = hx, palmY = hy + hw * 0.4;
-      rock.innerHTML = boulder;
-      rock.style.zIndex = 3;
-      const x0 = c.x < W / 2 ? -bs : W + bs;
-      run(700, 1300, t => {
-        const x = x0 + (palmX - x0) * t, y = H * 0.3 + (palmY - H * 0.3) * t - Math.sin(t * Math.PI) * H * 0.2;
-        rock.style.transform = 'translate(' + (x - bs / 2).toFixed(1) + 'px, ' + (y - bs / 2).toFixed(1) + 'px) rotate(' + (t * 400).toFixed(0) + 'deg)';
-      });
-      later(2000, () => { hand.classList.add('grab'); quake(9, 500); });
-      later(2300, () => {
-        rock.remove();
-        spray(back(), 40, () => { const a = rand(0, 2 * Math.PI), d = rand(40, 200);
-          return { x: palmX, y: palmY, dx: Math.cos(a) * d, dy: Math.sin(a) * d, s: rand(4, 10), c: '#6e604a', spin: rand(-500, 500), life: rand(800, 1300), fall: true, g: 0, s0: 1, cls: 'rock' }; });
-        spray(back(), 14, () => ({ x: palmX + rand(-30, 30), y: palmY, dx: rand(-80, 80), dy: -rand(20, 100), s: rand(30, 50), c: 'rgba(150, 135, 110, .45)', life: 1400, g: 0, cls: 'puffball' }));
+        glow(back(), tx, ty, { c: 'rgba(255, 233, 168, .7)', s: sw * 0.5, life: 700, peak: 0.6 }).style.zIndex = 7;
+        rocks.emit(24, () => ({ x: tx + rand(-8, 8), y: ty, vx: rand(-220, 220), vy: -rand(80, 300), g: 900, s: rand(1.2, 2.4), c: pick(STONE), kind: 'dot', life: rand(900, 1400), bounce: true }));
+        quake(6, 500);
       });
     });
   },
 
-  // Primordial (57.4 s): the dawn of time, in six acts. Act 1: total darkness and a single point
-  // of light. Act 2: the big bang. Act 3: the dust settles into a stormy sky; the first sea rolls
-  // in from below, band after band, and volcano islands erupt on its horizon. Act 4: life in the
-  // ancient sea: ammonites, trilobites and jellyfish swim past; lightning strikes the water and
-  // the first glowing cells appear, then drift up into the card. Act 5: "PRIMORDIAL".
-  // Act 6: the first dawn, with long-necked dinosaurs plodding along the shore and pterosaurs
-  // gliding overhead.
-  // Also: a dust disk, the molten Earth and its new moon, a plesiosaur, the first fish crawling onto
-  // a volcano's shore, and meteors; at dawn a rex roars at the sauropod leaning in, a stegosaur
-  // grazes, a nest, dragonflies and an opening magnolia.
+  // Primordial (57.4 s): the dawn of time, in six acts, told in light and matter instead of pictures.
+  //   1. Total darkness; a single point of light, drawing in what little light there is.
+  //   2. The big bang: a blast of light and matter flung out in every direction, with a shockwave.
+  //      Far off, a ring of dust circles a newborn star and clumps into the young Earth, molten;
+  //      a wandering world smashes into it and the splash gathers into the Moon, which swings round it.
+  //   3. The dust settles into a stormy sky; the first sea rolls in from below, band after band,
+  //      and volcano islands erupt on its horizon in fountains of lava and smoke.
+  //   4. Life in the ancient sea: glowing jellyfish pulse up through the water and ammonites spiral
+  //      past; lightning strikes the sea and the first living cells burst out of the glow; a
+  //      plesiosaur made of light glides through, lifting its long neck; the cells drift up into the card.
+  //   5. "PRIMORDIAL", and a shower of meteors streaks down into the sea.
+  //   6. The first dawn: a sun of light climbs out of the sea, fern trees grow along the shore,
+  //      fireflies dart about, and a long-necked dinosaur plods along the far shore in silhouette.
   Primordial() {
-    const c = cardCenter(), T = FX_MS.Primordial;
+    const c = cardCenter(), T = FX_MS.Primordial, W = innerWidth, H = innerHeight, horizon = H * 0.6;
     backdrop('#000', 0, 500, T - 1700, 1200, 0.98);
     storyPage(T);
     move('dimcard 3.2s ease-in-out');
+    const space = Physics.world(back(), { z: 7 }), sea = Physics.world(back(), { z: 7 }), near = Physics.world(front());
     const seed = at(fx(front(), 'seed'), c.x, c.y);
     later(3000, () => seed.remove());
+    // Act 1: faint light drifts in from the dark and pours into the point.
+    space.attractor({ x: c.x, y: c.y }, { strength: 260, swirl: 120, soft: 30, eat: 12, life: 3000 });
+    space.stream(60, 2800, () => { const a = rand(0, 2 * Math.PI), d = rand(200, Math.max(W, H) * 0.6);
+      return { x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d, s: rand(0.8, 1.6), c: pick(['#fff', '#fff2d6', '#cfe0ff']), life: 3000, twinkle: 0.4, drag: 0.5 }; });
     // Act 2: the big bang.
     later(3000, () => {
-      // The light of the bang pours out from the card (behind it, so the page is not washed flat).
-      glow(back(), c.x, c.y, { c: '#fff6d8', s: Math.max(innerWidth, innerHeight) * 0.8, life: 1600, peak: 0.85 });
+      glow(back(), c.x, c.y, { c: '#fff6d8', s: Math.max(W, H) * 0.8, life: 1600, peak: 0.85 });
       at(fx(front(), 'bang'), c.x, c.y);
       for (const delay of [0, 160, 340, 600]) ring(front(), c.x, c.y, { c: '#ffd23f', to: 36, life: 1500, delay, w: 5 });
       quake(18, 1800);
-      spray(back(), 240, () => {
-        const a = rand(0, 2 * Math.PI), d = rand(200, Math.hypot(innerWidth, innerHeight) / 1.4);
-        return { x: c.x, y: c.y, dx: Math.cos(a) * d, dy: Math.sin(a) * d, s: rand(2, 6), c: pick(['#fff', '#ffe27a', '#ff9f43', '#9fd8ff']),
-                 life: rand(1200, 2600), g: 10, s0: 1, s1: 0.4 };
+      space.shock(c.x, c.y, { speed: 1400, power: 1200, c: '#fff2c8', a: 0.6 });
+      space.emit(700, () => { const a = rand(0, 2 * Math.PI), v = rand(200, 1100);
+        return { x: c.x, y: c.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: rand(0.6, 1.6), s: rand(1, 2.6), c: pick(['#fff', '#ffe27a', '#ff9f43', '#9fd8ff', '#ff6a3a']), life: rand(1400, 2800), twinkle: 0.3 }; });
+    });
+    // Far off in the new sky a ring of dust circles a newborn star and clumps into the young Earth.
+    const ex = W * 0.74, ey = H * 0.24, es = Math.min(W, H) * 0.2, disk = Physics.world(back(), { z: 7, trail: 0.8 });
+    later(4000, () => {
+      glow(back(), ex, ey, { c: 'rgba(255, 190, 120, .5)', s: es * 2.5, life: 3400, peak: 0.5 });
+      const motes = disk.emit(260, () => ({ x: ex, y: ey, s: rand(0.8, 1.8), c: pick(['#d89a5a', '#ffc87a', '#8a5a3a', '#ffe0a0']), life: 1400, free: true, ang: rand(0, 2 * Math.PI), rad: rand(0.3, 1.2), spd: rand(3, 6) }));
+      run(0, 1400, t => motes.forEach(m => { m.ang += m.spd / 60; const r = es * m.rad * (1 - t * 0.85); m.x = ex + Math.cos(m.ang) * r; m.y = ey + Math.sin(m.ang) * r * 0.35 * (1 - t) + Math.sin(m.ang) * r * t; }));
+    });
+    const ball = (n, r) => Physics.fill(n, (x, y) => x * x + y * y < r * r, 0.3);
+    let earth = null;
+    later(5300, () => {
+      earth = space.form(ball(700, 0.5), () => [ex + rand(-10, 10), ey + rand(-10, 10)], { x: ex, y: ey, w: es, rot: 0 },
+        { cAt: ([x, y]) => Math.hypot(x + 0.12, y + 0.12) < 0.22 ? pick(['#ffe08a', '#ffb03b']) : pick(['#ff7a1a', '#e8401a', '#b83a10', '#ff9f43']), s: () => rand(1.4, 2.2), k: 40, damp: 9, life: 3000, twinkle: 0.2, kind: 'over' });
+      glow(back(), ex, ey, { c: 'rgba(255, 120, 40, .7)', s: es * 2.2, life: 3000, peak: 0.6 }).style.zIndex = 7;
+      // A smaller world streaks in and strikes it.
+      const imp = space.form(ball(90, 0.5), () => [ex - es * 1.6, ey - es * 0.9], { x: ex - es * 1.6, y: ey - es * 0.9, w: es * 0.32, rot: 0 }, { c: () => pick(['#ff9f43', '#e8401a']), s: () => rand(1.2, 1.8), k: 80, damp: 12, life: 1400, kind: 'over' });
+      run(300, 700, t => { imp.pose.x = ex - es * 1.6 + es * 1.25 * t; imp.pose.y = ey - es * 0.9 + es * 0.6 * t; });
+      later(1000, () => {
+        imp.release(p => { fadeSoon(p, 200); });
+        const hx = ex - es * 0.35, hy = ey - es * 0.3;
+        glow(back(), hx, hy, { c: 'rgba(255, 230, 160, .95)', s: es * 1.6, life: 700, peak: 0.9 }).style.zIndex = 7;
+        quake(6, 500);
+        space.emit(80, () => { const a = rand(-2.6, -0.4), v = rand(80, es * 2.4); return { x: hx, y: hy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 1.2, s: rand(1, 2), c: pick(['#ffb03b', '#ff7a1a', '#ffe08a']), life: rand(600, 1100) }; });
+        // The splash gathers into the Moon, which swings once round the Earth.
+        const mp = { x: hx, y: hy, w: es * 0.28, rot: 0 };
+        space.form(ball(160, 0.5), () => [hx + rand(-30, 30), hy + rand(-30, 30)], mp, { cAt: ([x, y]) => Math.hypot(x - 0.1, y + 0.1) < 0.2 ? '#f0ece0' : pick(['#c8c4b8', '#a8a498']), s: () => rand(1.2, 1.8), k: 30, damp: 8, life: 1700, kind: 'over' });
+        run(100, 1500, t => { const a = -2.3 + t * 2 * Math.PI, r = es * (0.4 + 0.45 * Math.min(1, t * 3)); mp.x = ex + Math.cos(a) * r; mp.y = ey + Math.sin(a) * r * 0.5; });
       });
+      later(2600, () => earth.release(p => fadeSoon(p, 500)));
     });
-    // Act 3: the dust of the bang settles into a stormy sky, and the first sea rolls in from
-    // below, wave band after wave band, with volcano islands smoking on the horizon.
-    const W = innerWidth, H = innerHeight, horizon = H * 0.6;
+    // Act 3: the dust of the bang settles into a stormy sky, full of stars.
     later(5600, () => {
-      paintSky(['30,60,90', '70,40,110', '20,80,90', '90,50,60', '40,40,90'], 0, 2000, T - 5600 - 3200, 1200, 0.85, 30);   // a stormy primeval sky
-      spray(back(), 120, () => ({ x: rand(0, W), y: rand(0, horizon), s: rand(1, 3), c: '#fff', op: rand(0.3, 0.9), life: T - 7000, delay: rand(0, 2500), g: 5, cls: 'starry' }));
+      paintSky(['30,60,90', '70,40,110', '20,80,90', '90,50,60', '40,40,90'], 0, 2000, T - 5600 - 3200, 1200, 0.85, 30);
+      space.emit(140, () => ({ x: rand(0, W), y: rand(0, horizon), s: rand(0.6, 1.6), c: '#fff', a: rand(0.4, 0.9), life: T - 7000, delay: rand(0, 2500), twinkle: 0.7, free: true }));
     });
+    // Volcano islands on the horizon.
     const volcanoes = [[W * 0.14, 0.9], [W * 0.82, 1.15], [W * 0.5, 0.55]].map(([x, k]) => ({ x, w: Math.min(W * 0.3, 360) * k }));
     later(6800, () => {
       const cone = ART.storyVolcano();
@@ -3171,240 +3058,148 @@ const TIER_FX = {
         Object.assign(el.style, { left: px(v.x - v.w / 2), top: px(horizon - v.w * 0.62) });
         el.innerHTML = cone;
         appear(el, 0, 1200, T - 6800 - 1200 - 2400, 1200);
-        v.top = [v.x + v.w * 0.007, horizon - v.w * 0.62 + v.w * 0.147];   // the crater
+        v.top = [v.x + v.w * 0.007, horizon - v.w * 0.62 + v.w * 0.147];
       }
     });
     // Three bands of sea, the far one first; each slides up into place and keeps rolling.
-    [[0, '#1e4a5e', 0.6], [1, '#24607a', 0.72], [2, '#2f7a8e', 0.86]].forEach(([i, color, y], _, all) => {
+    [[0, '#1e4a5e', 0.6], [1, '#24607a', 0.72], [2, '#2f7a8e', 0.86]].forEach(([i, color, y]) => {
       later(7200 + i * 500, () => {
         const band = fx(back(), 'seaband b' + i);
-        band.innerHTML = ART.storyWaves(W + 160, H, H * (y - 0.02) + (i ? 0 : 0), 10 + i * 6, color);
-        if (i === 2) band.style.zIndex = 2;   // the near waves stay in front of the dawn's sun
+        band.innerHTML = ART.storyWaves(W + 160, H, H * (y - 0.02), 10 + i * 6, color);
+        if (i === 2) band.style.zIndex = 2;
         appear(band, 0, 900, T - 7200 - i * 500 - 900 - 1500, 1200);
         quake(3 + i * 2, 500);
       });
     });
-    // Under the near waves: the sea floor with swaying sea lilies and corals, shafts of light
-    // slanting down through the water, and bubbles rising.
+    // Under the near waves: the sea floor, shafts of light slanting down, and bubbles rising.
     later(8400, () => {
       const fH = H * 0.3, floor = fx(back(), 'seafloor');
       Object.assign(floor.style, { top: px(H - fH), height: px(fH), zIndex: 2 });
       floor.innerHTML = ART.storySeaFloor(W, fH);
       appear(floor, 0, 1200, T - 8400 - 1200 - 2600, 1200, 0.95);
       for (let k = 0; k < 5; k++) appear(at(fx(back(), 'seashaft', { '--w': px(rand(40, 110)) }), W * (0.1 + k * 0.2) + rand(-40, 40), H * 0.66), 400 + k * 200, 1400, T - 8400 - 4000, 1200, rand(0.4, 0.7)).style.zIndex = 2;
-      spray(back(), 40, () => ({ x: rand(0, W), y: H * rand(0.85, 1), dx: rand(-20, 20), dy: -H * rand(0.15, 0.3), s: rand(4, 9), c: 'rgba(220, 250, 255, .6)', life: rand(2600, 4200), delay: rand(0, 8000), g: 0, cls: 'bubble' }));
+      sea.flow(30, 0.01, 1.2, T - 8400 - 2600);
+      sea.stream(6, T - 8400 - 9000, () => ({ x: rand(0, W), y: H * rand(0.9, 1), vy: -rand(40, 90), drag: 0.3, s: rand(2, 4), c: '#dcf8ff', a: 0.55, kind: 'over', life: rand(2600, 4200), twinkle: 0 }));
     });
-    // The volcanoes erupt in turn: lava fountains, glowing smoke, rocks splashing into the sea.
+    // The volcanoes erupt in turn: fountains of lava, glowing smoke, rocks splashing into the sea.
     for (let n = 0; n < 7; n++) later(8600 + n * 1250, () => {
       const v = volcanoes[n % 3];
       if (!v.top) return;
       const [x, y] = v.top;
       glow(back(), x, y, { c: 'rgba(255, 120, 30, .8)', s: v.w * 1.4, life: 1400, peak: 0.8 });
-      sprayIn(back(), 26, 500, () => ({ x, y, dx: rand(-v.w * 0.5, v.w * 0.5), dy: -rand(v.w * 0.4, v.w * 1.1), s: rand(4, 10), c: pick(['#ff7a1a', '#ffb03b', '#ffe08a']),
-        life: rand(900, 1500), g: 10, fall: true, s0: 1 }), '', 3);
-      spray(back(), 8, () => ({ x: x + rand(-10, 10), y, dx: rand(-60, 60), dy: -rand(120, 240), s: rand(30, 60), c: 'rgba(80, 70, 80, .5)', life: rand(2200, 3200), delay: rand(0, 600), g: 0, cls: 'puffball' }));
+      space.stream(80, 600, () => ({ x: x + rand(-4, 4), y, vx: rand(-v.w * 0.6, v.w * 0.6), vy: -rand(v.w * 0.8, v.w * 1.8), g: v.w * 3, drag: 0.1, s: rand(1.4, 3), c: pick(['#ff7a1a', '#ffb03b', '#ffe08a']), life: rand(900, 1500) }));
+      space.emit(8, () => ({ x: x + rand(-10, 10), y, vx: rand(-40, 40), vy: -rand(60, 140), drag: 0.5, s: rand(20, 40), c: '#504850', a: 0.45, kind: 'smoke', life: rand(2200, 3200), delay: rand(0, 600) }));
       quake(4, 500);
     });
-    // Act 4: life in the ancient sea. Ammonites, trilobites and jellyfish swim past under the waves.
-    const kinds = { ammonite: ART.storyCreature('ammonite'), trilobite: ART.storyCreature('trilobite'), jelly: ART.storyCreature('jelly') };
-    for (let i = 0; i < 16; i++) {
-      const kind = ['ammonite', 'trilobite', 'jelly', 'ammonite', 'jelly', 'trilobite'][i % 6], dir = i % 2 ? -1 : 1;
-      const size = rand(60, 110) * (kind === 'jelly' ? 1.1 : 1), y0 = H * rand(0.72, 0.94), dur = rand(5200, 7600), bob = rand(6, 16), ph = rand(0, 6);
-      later(9400 + i * 420, () => {
-        const el = fx(back(), 'screature ' + kind + (dir < 0 ? ' left' : ''), { '--s': px(size) });
-        el.style.zIndex = 3;
-        el.innerHTML = kinds[kind];
-        run(0, dur, t => {
-          const x = dir > 0 ? -size + (W + size * 2) * t : W + size - (W + size * 2) * t;
-          const y = y0 + Math.sin(t * 9 + ph) * bob - (kind === 'jelly' ? t * H * 0.12 : 0);
-          el.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px)' + (dir < 0 ? ' scaleX(-1)' : '');
-          if (t === 1) el.remove();
-        });
-      });
-    }
-    // Lightning strikes the sea; where it hits, the water glows and the first living cells appear.
+    // Act 4: life in the ancient sea. Glowing jellyfish pulse up through the water...
+    const jellyShape = (() => { const pts = [];
+      for (let i = 0; i < 90; i++) { const a = Math.PI + (i / 89) * Math.PI; pts.push([Math.cos(a) * 0.5, Math.sin(a) * 0.36, 1]); }   // the bell
+      for (let i = 0; i < 40; i++) pts.push([rand(-0.48, 0.48), rand(-0.02, 0.02), 0]);                                             // its rim
+      for (let k = 0; k < 5; k++) for (let i = 0; i < 24; i++) { const u = i / 23; pts.push([-0.32 + k * 0.16 + Math.sin(u * 7 + k) * 0.05, 0.04 + u * 0.9, 2]); }   // the tentacles
+      return { ready: true, pts }; })();
+    for (let i = 0; i < 6; i++) later(9400 + i * 800, () => {
+      const js = rand(36, 60), x = W * (0.08 + (i / 5) * 0.84) + rand(-30, 30), y0 = H * rand(0.9, 1.02), col = pick(['#c8a8ff', '#a8e8ff', '#ffb8e8']);
+      const pose = { x, y: y0, w: js, rot: 0 };
+      sea.form(jellyShape, () => [x + rand(-20, 20), y0 + rand(-20, 20)], pose, { cAt: pt => pt[2] === 2 ? col : '#ffffff', sAt: pt => pt[2] === 2 ? 0.9 : 1.4, k: 60, damp: 6, life: 6200, twinkle: 0.3, kind: 'light', a: 0.85 });
+      run(0, 6000, t => { const beat = Math.sin(t * 24); pose.w = js * (1 + beat * 0.12); pose.y = y0 - t * H * 0.3 - Math.max(0, beat) * 4; pose.x = x + Math.sin(t * 5 + i) * 14; });
+    });
+    // ...and ammonites spiral past.
+    const spiral = Physics.curve(160, u => { const a = u * 5.2 * Math.PI, r = 0.04 + u * 0.46; return [Math.cos(a) * r, Math.sin(a) * r]; });
+    for (let i = 0; i < 5; i++) later(9800 + i * 900, () => {
+      const as = rand(34, 56), dir = i % 2 ? -1 : 1, y = H * rand(0.74, 0.94), dur = rand(5200, 7000), pose = { x: dir > 0 ? -as : W + as, y, w: as, rot: 0 };
+      sea.form(spiral, () => [pose.x, y], pose, { c: () => pick(['#ffd8a8', '#e8b888', '#fff0d8']), s: () => rand(1, 1.6), k: 80, damp: 10, life: dur + 200, twinkle: 0.1, kind: 'over' });
+      run(0, dur, t => { pose.x = dir > 0 ? -as + (W + as * 2) * t : W + as - (W + as * 2) * t; pose.y = y + Math.sin(t * 9 + i) * 10; pose.rot = -dir * t * 3; });
+    });
+    // Lightning strikes the sea; where it hits, the water glows and the first living cells burst out.
+    const cells = [];
     const seaStrike = (x1, big) => {
-      const y1 = H * rand(0.66, 0.74), bolt = screenSvg(front(), 'bolt story');
-      const main = jagged(x1 + rand(-120, 120), -10, x1, y1, 14, 50);
-      let art = ART.storyBolt(main.points, big ? 24 : 16);
-      for (let i = 0; i < 3; i++) { const [x, y] = main.points[Math.floor(rand(2, main.points.length - 3))]; art += ART.storyBolt(jagged(x, y, x + rand(-140, 140), y + rand(60, 160), 5, 20).points, 8); }
-      bolt.innerHTML = art;
-      bolt.addEventListener('animationend', () => bolt.remove());
+      const y1 = H * rand(0.66, 0.74);
+      space.bolt(x1 + rand(-120, 120), -10, x1, y1, { c: '#e0ecff', life: big ? 420 : 300, w: big ? 5 : 3, branches: big ? 7 : 4 });
       glow(back(), x1, 0, { c: 'rgba(190, 215, 255, .55)', s: 700, life: 500 });
-      glow(back(), x1, y1, { c: 'rgba(160, 255, 140, .8)', s: 340, life: 2200, peak: 0.85 });
+      glow(back(), x1, y1, { c: 'rgba(160, 255, 140, .8)', s: 340, life: 2200, peak: 0.85 }).style.zIndex = 7;
       ring(back(), x1, y1, { c: '#b8ffd0', to: 6, life: 1100, w: 3 });
-      spray(back(), big ? 30 : 18, () => ({ x: x1 + rand(-40, 40), y: y1 + rand(-10, 30), dx: rand(-120, 120), dy: -rand(40, 200), s: rand(8, 16), c: '#9dff7a', life: rand(2000, 3200), g: 14, cls: 'cell' }));
+      cells.push(...sea.emit(big ? 40 : 24, () => ({ x: x1 + rand(-30, 30), y: y1 + rand(-10, 20), vx: rand(-120, 120), vy: -rand(20, 140), drag: 1.4, s: rand(2.2, 3.6), c: pick(['#9dff7a', '#c8ffb0', '#6aff9a']), kind: 'over', life: T - 11600, twinkle: 0.5, fadeOut: 0.05 })));
       quake(big ? 10 : 6, big ? 800 : 450);
     };
     [[11600, 0.24], [13000, 0.7], [14300, 0.4], [15600, 0.86]].forEach(([when, u], i) => later(when, () => seaStrike(W * u, i === 3)));
+    // The hero: a plesiosaur made of light glides through the ancient sea, rowing with its flippers,
+    // and lifts its long neck to look at the card as it passes.
+    later(12200, () => {
+      const pw = Math.min(W * 0.36, 440), py = H * 0.85, pose = { x: -pw, y: py, w: pw, rot: 0 };
+      const beast = Physics.world(back(), { z: 7 });
+      beast.form(Physics.fromSvg(ART.storyPlesiosaur(), 2200, 'plesio', 480), () => [-pw + rand(-60, 60), py + rand(-40, 40)], pose,
+        { cAt: pt => pt[2] ? pick(['#ffffff', '#e8fffa']) : pick(['#a8fff0', '#c8fff8', '#88f0e0']), sAt: pt => pt[2] ? rand(1.1, 1.4) : rand(1.4, 2), k: 50, damp: 10, life: 5400, twinkle: 0.15, kind: 'over' });
+      run(0, 5200, t => {
+        const lift = Math.sin(Math.min(1, Math.max(0, (t - 0.35) / 0.3)) * Math.PI);
+        pose.x = -pw * 0.5 + (W + pw) * t; pose.y = py + Math.sin(t * 14) * 6 - lift * H * 0.06; pose.rot = -lift * 0.14;
+        if (Math.random() < 0.2) sea.add({ x: pose.x + pw * 0.4, y: pose.y - pw * 0.1, vy: -rand(40, 90), drag: 0.3, s: rand(2, 3.5), c: '#dcf8ff', a: 0.55, kind: 'over', life: 1400 });
+      });
+    });
     // The glowing cells drift up out of the sea and gather into the card.
     later(16800, () => {
-      spray(back(), 46, () => { const x = rand(0, W), y = H * rand(0.7, 0.95); return { x, y, dx: c.x + rand(-40, 40) - x, dy: c.y + rand(-30, 30) - y, s: rand(8, 14), c: '#9dff7a',
-        life: rand(1400, 1900), delay: rand(0, 900), g: 14, s0: 1, s1: 0.4, cls: 'cell' }; });
+      for (const p of cells) { p.toCard = true; }
+      sea.force((p, dt) => { if (!p.toCard) return; const dx = c.x - p.x, dy = c.y - p.y, d = Math.hypot(dx, dy) || 1;
+        p.vx += (dx / d * 700 - p.vx) * dt * 2; p.vy += (dy / d * 700 - p.vy) * dt * 2; if (d < 50) fadeSoon(p, 100); }, 2200);
       later(1700, () => { glow(back(), c.x, c.y, { c: 'rgba(170, 255, 150, .85)', s: Math.max(c.width, c.height) * 1.6, life: 1200, peak: 0.85 }); move('gleam 1.2s ease-out'); });
     });
-    // Act 5: the title.
+    // Act 5: the title, and a shower of meteors streaking down into the sea.
     later(18800, () => {
       title('PRIMORDIAL', 'primordial', 600, 5000);
       caption('the dawn of time', 'divine', 1400, 4000);
       quake(12, 1800, 600);
     });
-    // Closing act: the first dawn. A painted sun climbs out of the steaming sea, and ferns unfurl.
-    later(24000, () => {
-      const W = innerWidth, H = innerHeight, c2 = cardCenter();
-      at(fx(back(), 'epicsun', { '--s': px(Math.min(W, H) * 0.5), '--life': ms(T - 24000 - 300) }), c2.x, H * 0.75).innerHTML = ART.storySun(400);
-      glow(back(), c2.x, H * 0.6, { c: 'rgba(255,200,120,.85)', s: Math.max(W, H), life: T - 24000 - 300, peak: 0.7 });
-      const fern = ART.storyFern();
-      for (let i = 0; i < 16; i++) at(fx(back(), 'fern', { '--h': px(rand(H * 0.18, H * 0.34)), '--delay': ms(300 + i * 90), '--r': rand(-14, 14).toFixed(0) + 'deg' }),
-        (i / 15) * W + rand(-20, 20), H + 6).innerHTML = fern;
-      caption('...and then, life.', 'story', 900, 1800);
-    });
-    // In the first dawn, long-necked dinosaurs plod across the shore and pterosaurs glide overhead.
-    later(24000, () => {
-      // They walk along the far shore line, small with distance, from the left.
-      const dw = Math.min(150, innerWidth * 0.11), dino = ART.storyDino(), shore = innerHeight * 0.57;
-      [[0, 1], [1, 0.7]].forEach(([i, k]) => { const y = shore - dw * 0.3 * k, el = picture(back(), 'dino', dino, dw * 0.4, y, dw * k, { '--life': ms(T - 24000 - 900) });
-        run(i * 600, T - 24000 - 1200 - i * 600, t => at(el, dw * (0.4 - i * 0.7) + innerWidth * 0.8 * t, y - Math.abs(Math.sin(t * 60)) * 2)); });
-      const ptero = ART.storyPterosaur();
-      for (let i = 0; i < 4; i++) { const py = innerHeight * rand(0.08, 0.3), el = picture(back(), 'ptero', ptero, innerWidth + 60, py, rand(60, 100));
-        run(400 + i * 700, 4200, t => { at(el, innerWidth + 60 - (innerWidth + 120) * t, py + Math.sin(t * 8) * 20); el.style.scale = '-1 1'; if (t === 1) el.remove(); }); }
-    });
-    // After the bang: far off in the new sky a ring of dust gathers round a newborn star, and in
-    // it the young Earth forms, glowing molten. A wandering world smashes into it, and the
-    // splash flies off to become the Moon, which swings once round it before the sea rolls in.
-    const ex = W * 0.74, ey = H * 0.24, es = Math.min(W, H) * 0.2, dw2 = Math.min(W * 0.42, 480);
-    later(4000, () => {
-      const disk = fx(back(), 'pdisk', { '--w': px(dw2), '--life': ms(2000) });
-      disk.innerHTML = ART.storyDustDisk();
-      at(disk, ex - dw2 / 2, ey - dw2 * 0.175);
-      gather(back(), 50, ex, ey, 0, 1200, { c: () => pick(['#d89a5a', '#ffc87a', '#8a5a3a']), s: 4, life: 1200 });
-    });
-    later(4500, () => {
-      const earth = fx(back(), 'pearth', { '--w': px(es), '--life': ms(2600) });
-      earth.innerHTML = ART.storyMoltenEarth();
-      at(earth, ex - es / 2, ey - es / 2);
-      glow(back(), ex, ey, { c: 'rgba(255, 120, 40, .7)', s: es * 2.2, life: 3000, peak: 0.6 });
-      // The impact: a smaller world streaks in and strikes it.
-      const iw = es * 0.32, imp = fx(back(), 'pearth', { '--w': px(iw), '--life': ms(1200) });
-      imp.innerHTML = ART.storyMoltenEarth();
-      run(500, 800, t => at(imp, ex - es * 1.6 + es * 1.25 * t - iw / 2, ey - es * 0.9 + es * 0.6 * t - iw / 2));
-      later(1300, () => {
-        imp.remove();
-        glow(back(), ex - es * 0.35, ey - es * 0.3, { c: 'rgba(255, 230, 160, .95)', s: es * 1.6, life: 700, peak: 0.9 });
-        quake(6, 500);
-        spray(back(), 40, () => { const a = rand(-2.6, -0.4), d = rand(40, es * 1.2);
-          return { x: ex - es * 0.35, y: ey - es * 0.3, dx: Math.cos(a) * d, dy: Math.sin(a) * d, s: rand(3, 7), c: pick(['#ffb03b', '#ff7a1a', '#ffe08a']), life: rand(600, 1100), g: 10, fall: true }; });
-        const mw = es * 0.28, moon = fx(back(), 'pmoon', { '--w': px(mw) });
-        moon.innerHTML = ART.storyMoon();
-        run(100, 1500, t => {
-          const a = -2.3 + t * 2 * Math.PI, r = es * (0.4 + 0.45 * Math.min(1, t * 3));
-          at(moon, ex + Math.cos(a) * r - mw / 2, ey + Math.sin(a) * r * 0.5 - mw / 2);
-          moon.style.opacity = Math.min(1, t * 6, (1 - t) * 4).toFixed(2);
-          if (t === 1) moon.remove();
-        });
-      });
-    });
-    // Act 4: a plesiosaur glides through the ancient sea under the waves, rowing with its four
-    // flippers, and lifts its long neck to look at the card as it passes.
-    later(12200, () => {
-      const pw = Math.min(W * 0.32, 400), py = H * 0.8, ples = fx(back(), 'pplesio', { '--w': px(pw) });
-      ples.innerHTML = ART.storyPlesiosaur();
-      ples.style.zIndex = 3;
-      run(0, 5200, t => {
-        const lift = Math.sin(Math.min(1, Math.max(0, (t - 0.35) / 0.3)) * Math.PI);
-        at(ples, -pw + (W + pw) * t, py - pw * 0.24 + Math.sin(t * 14) * 6 - lift * H * 0.06);
-        ples.style.rotate = (-lift * 8).toFixed(1) + 'deg';
-        if (Math.random() < 0.15) bit(back(), -pw + (W + pw) * t + pw * 0.9, py - pw * 0.3, { s: rand(4, 8), c: 'rgba(220, 250, 255, .6)', dy: -rand(40, 90), life: 1400, g: 0, cls: 'bubble' });
-        if (t === 1) ples.remove();
-      });
-    });
-    // As the cells gather, the first fish heaves itself out of the shallows onto the shore on its
-    // stubby fins, looks about, and flops on, the first creature ever to walk on land.
-    later(16400, () => {
-      // It crawls up the shore of the nearest volcano island, out of the far sea.
-      const v = volcanoes[0], fw = Math.min(W * 0.09, 110), fy = horizon - fw * 0.28, fish = fx(back(), 'pfish', { '--w': px(fw) });
-      fish.innerHTML = ART.storyFirstFish();
-      const x0 = v.x - v.w * 0.62;
-      run(0, 2400, t => {
-        const step = Math.floor(t * 8) + Math.min(1, (t * 8 % 1) * 2);
-        at(fish, x0 + step * fw * 0.14, fy - step * v.w * 0.006 + (t < 0.2 ? (0.2 - t) * fw * 1.2 : 0) - Math.abs(Math.sin(t * 8 * Math.PI)) * 3);
-        fish.style.opacity = Math.min(1, t * 6).toFixed(2);
-      });
-      later(2400, () => { fish.classList.add('gone'); spray(back(), 6, () => ({ x: x0 + fw * 1.6, y: fy - v.w * 0.05, dx: rand(-20, 20), dy: -rand(20, 50), s: rand(3, 5), c: '#dff6ff', life: 600, fall: true, g: 4 })); });
-      later(3400, () => fish.remove());
-    });
-    // During the title, a shower of meteors streaks down the sky and splashes into the sea.
+    const streaks = Physics.world(back(), { z: 7, trail: 0.86 });
     for (let i = 0; i < 9; i++) later(19200 + i * 520, () => {
-      const len = rand(120, 200), mx = rand(W * 0.15, W * 1.05), my = rand(-40, H * 0.1), met = fx(back(), 'pmeteor');
-      met.innerHTML = ART.storyMeteor(len, len * 0.11);
-      met.style.width = px(len);
-      met.style.rotate = '-34deg';
-      const fall = H * 0.62 - my, dx = -fall * 0.68;
+      const mx = rand(W * 0.15, W * 1.05), my = rand(-40, H * 0.1), fall = H * 0.62 - my, dx = -fall * 0.68;
+      const head = streaks.add({ x: mx, y: my, s: 3, c: '#fff2c8', kind: 'over', life: 1000, free: true });
       run(0, 900, t => {
-        at(met, mx + dx * t, my + fall * t);
+        head.x = mx + dx * t; head.y = my + fall * t;
+        streaks.add({ x: head.x, y: head.y, vx: rand(-20, 20), vy: rand(-20, 20), s: rand(1, 2), c: pick(['#ffb03b', '#ffe08a']), life: 400 });
         if (t === 1) {
-          met.remove();
-          glow(back(), mx + dx, H * 0.62, { c: 'rgba(255, 200, 120, .8)', s: 160, life: 600, peak: 0.8 });
-          spray(back(), 10, () => ({ x: mx + dx, y: H * 0.62, dx: rand(-50, 50), dy: -rand(40, 120), s: rand(3, 5), c: '#dff6ff', life: 700, fall: true, g: 4 }));
+          glow(back(), head.x, H * 0.62, { c: 'rgba(255, 200, 120, .8)', s: 160, life: 600, peak: 0.8 }).style.zIndex = 7;
+          sea.emit(16, () => ({ x: head.x, y: H * 0.62, vx: rand(-80, 80), vy: -rand(80, 220), g: 700, s: rand(1.2, 2.2), c: '#dcf8ff', kind: 'over', life: 800 }));
         }
       });
     });
-    // In the first dawn a tyrannosaur climbs onto a crag and roars at the rising sun; a
-    // stegosaurus plods along the near shore, and giant dragonflies dart over the ferns.
-    later(24400, () => {
-      const rw = Math.min(W * 0.24, 300), rx = c.x < W / 2 ? rw * 0.02 : W - rw * 1.02;   // across from the sauropod
-      const rex = fx(back(), 'prex', { '--w': px(rw), '--life': ms(T - 24400 - 1300) });
-      rex.innerHTML = ART.storyRex();
-      at(rex, rx, H * 0.62 - rw * 0.8);
-      if (rx > W / 2) rex.style.scale = '-1 1';   // it faces the sun, in the middle
-      for (const when of [1400, 3200]) later(when, () => {
-        rex.classList.remove('roar'); void rex.offsetWidth; rex.classList.add('roar');
-        quake(7, 900);
-        ring(back(), rx + rw * (rx > W / 2 ? 0.15 : 0.85), H * 0.62 - rw * 0.55, { c: 'rgba(255, 220, 180, .6)', to: 8, life: 900, w: 3 });
+    // Closing act: the first dawn. A sun of light climbs out of the steaming sea...
+    later(24000, () => {
+      const c2 = cardCenter(), life = T - 24000 - 300, sunS = Math.min(W, H) * 0.5;
+      const sun = glow(back(), c2.x, H * 0.75, { c: 'rgba(255, 214, 140, .95)', s: sunS, life, peak: 1 });
+      sun.style.zIndex = 1;
+      const halo = glow(back(), c2.x, H * 0.75, { c: 'rgba(255,200,120,.85)', s: Math.max(W, H), life, peak: 0.7 });
+      const sunRays = rays(back(), c2.x, H * 0.75, { c: 'rgba(255, 220, 150, .35)', life, spin: 15 });
+      run(0, life, t => { const y = H * 0.75 - H * 0.2 * (1 - (1 - t) ** 2); for (const el of [sun, halo, sunRays]) el.style.top = px(y); });
+      caption('...and then, life.', 'story', 900, 1800);
+      // ...fern trees grow up along the shore...
+      const ferns = Physics.world(back(), { z: 7 });
+      for (let i = 0; i < 9; i++) later(300 + i * 90, () => {
+        const x = (i / 8) * W + rand(-20, 20);
+        if (Math.abs(x - c2.x) < c2.width * 0.45) return;   // not hidden behind the card
+        ferns.tree(x, H + 4, rand(H * 0.14, H * 0.26), { depth: 5, grow: 1600, spread: 0.7, w: 4, c: pick(['#2a5a24', '#345f2a', '#1e4a22']), life: life - 300 - i * 90, solid: true });
       });
-      const sw2 = Math.min(W * 0.2, 240), stego = fx(back(), 'pstego', { '--w': px(sw2) });
-      stego.innerHTML = ART.storyStego();
-      stego.style.zIndex = 3;
-      run(300, T - 24400 - 1500, t => {
-        at(stego, W + sw2 * 0.1 - (W + sw2 * 1.2) * t, H - sw2 * 0.64 - Math.abs(Math.sin(t * 50)) * 2);
-        stego.style.opacity = Math.min(1, t * 12, (1 - t) * 12).toFixed(2);
-      });
-      stego.style.scale = '-1 1';
-      // In the ferns at the card's foot, a nest of eggs hatches one by one.
-      const nw = Math.min(W * 0.16, 190), nest = fx(back(), 'pnest', { '--w': px(nw), '--life': ms(T - 24400 - 1300) });
-      nest.innerHTML = ART.storyNest();
-      at(nest, c.x - c.width * 0.3 - nw / 2, H - nw * 0.62);
-      nest.style.zIndex = 4;
-      later(1800, () => nest.classList.add('hatch'));
-      for (let i = 0; i < 5; i++) later(1800 + i * 380, () => spray(back(), 5, () => ({ x: c.x - c.width * 0.3 - nw * 0.2 + i * nw * 0.1, y: H - nw * 0.3, dx: rand(-30, 30), dy: -rand(20, 60),
-        s: rand(4, 7), c: '#f4ecd8', life: 700, fall: true, spin: rand(-300, 300), g: 0, shape: 'sshard', cls: 'inked' })));
-      // A huge sauropod leans its long neck in from the edge of the page, chewing a fern, and
-      // blinks at the card with a big, kind eye.
-      const shw = Math.min(W * 0.34, 420), side = c.x < W / 2 ? 1 : -1;
-      const sauro = fx(back(), 'psauro', { '--w': px(shw), '--life': ms(T - 24400 - 1300), '--from': px(side * shw * 0.8) });
-      sauro.innerHTML = ART.storySauropodHead();
-      at(sauro, side > 0 ? W - shw : 0, Math.max(0, c.top - shw * 0.3));
-      if (side < 0) sauro.style.scale = '-1 1';
-      sauro.style.zIndex = 2;
-      // And beside the nest the very first flower opens, petal by petal.
-      later(2800, () => {
-        const fw = Math.min(70, W * 0.05), flower = fx(back(), 'pflower', { '--w': px(fw), '--life': ms(T - 24400 - 2800 - 1300) });
-        flower.innerHTML = ART.storyMagnolia();
-        at(flower, c.x + c.width * 0.05 - fw / 2, H - fw * 1.3);
-        flower.style.zIndex = 4;
-        later(1200, () => glow(back(), c.x + c.width * 0.05, H - fw * 0.8, { c: 'rgba(255, 220, 235, .8)', s: fw * 3, life: 1600, peak: 0.7 }));
-      });
-      const fly = ART.storyDragonfly();
-      for (let i = 0; i < 6; i++) later(600 + i * 400, () => {
-        const fw = rand(50, 80), el = fx(back(), 'pfly', { '--w': px(fw) }), y0 = H * rand(0.5, 0.8), dir = i % 2 ? 1 : -1, ph = rand(0, 6);
-        el.innerHTML = fly;
-        el.style.zIndex = 4;
-        if (dir < 0) el.style.scale = '-1 1';
-        run(0, 3000, t => {
-          const x = dir > 0 ? -fw + (W + fw * 2) * t : W + fw - (W + fw * 2) * t;
-          at(el, x, y0 + Math.sin(t * 9 + ph) * 40 + (Math.sin(t * 31) > 0.9 ? -10 : 0));
-          if (t === 1) el.remove();
-        });
+      // ...and fireflies dart about over the ferns.
+      const flies = Physics.world(front());
+      flies.flow(120, 0.008, 3, life);
+      flies.emit(26, () => ({ x: rand(0, W), y: H * rand(0.62, 0.92), s: rand(1.6, 2.4), c: pick(['#e8ff8a', '#fff2a0']), life: life - 400, twinkle: 0.8, drag: 1.2, delay: rand(300, 1500) }));
+    });
+    // In the first dawn a long-necked dinosaur plods along the far shore in silhouette, a smaller
+    // one following, and pterosaurs glide overhead.
+    later(24000, () => {
+      const c2 = cardCenter(), life = T - 24000 - 900, walkers = Physics.world(back(), { z: 7 });
+      const spaceLeft = c2.left, dw = Math.max(120, Math.min(W * 0.26, 320, spaceLeft * 0.9));
+      [[0, 1], [700, 0.6]].forEach(([delay, k]) => later(delay, () => {
+        const w = dw * k, h = w * 140 / 220, y = horizon - h * 0.5 + 4, pose = { x: -w * 0.6, y, w, rot: 0 };
+        walkers.form(Physics.fromSvg(ART.storyDino(), Math.round(2200 * k), 'dino', 420), () => [pose.x + rand(-40, 40), y + rand(-30, 30)], pose,
+          { cAt: pt => pt[2] ? pick(['#ffb070', '#ffd0a0']) : pick(['#2a1a24', '#3a2230', '#1e141c']), sAt: pt => pt[2] ? rand(0.9, 1.2) : rand(1.3, 1.9), k: 60, damp: 11, life: life - delay, twinkle: 0, kind: 'dot' });
+        const goal = Math.max(w * 0.6, spaceLeft - w * 0.7);
+        run(0, life - delay, t => { pose.x = -w * 0.6 + (goal + w * 0.6) * t; pose.y = y - Math.abs(Math.sin(t * 40)) * 2; });
+      }));
+      // Pterosaurs: wide shallow Ms of dark dots gliding across the sky.
+      const wingShape = Physics.curve(60, u => { const x = u - 0.5; return [x, Math.abs(x) * 0.5 - Math.abs(Math.sin(x * Math.PI * 2)) * 0.12]; });
+      for (let i = 0; i < 4; i++) later(400 + i * 700, () => {
+        const py = H * rand(0.08, 0.3), ps = rand(50, 80), pose = { x: W + 60, y: py, w: ps, rot: 0 };
+        walkers.form(wingShape, () => [W + 60, py], pose, { c: () => '#2a1a24', s: () => 1.6, k: 90, damp: 12, life: 4400, twinkle: 0, kind: 'dot' });
+        run(0, 4200, t => { pose.x = W + 60 - (W + 120) * t; pose.y = py + Math.sin(t * 8) * 20; pose.w = ps * (1 + Math.sin(t * 30) * 0.08); });
       });
     });
   },
@@ -5977,6 +5772,23 @@ function unswallow() {
 }
 
 // ---------- Serpents and the phoenix (light and fire, for the physics effects) ----------
+const FIRE = ['#fff2b0', '#ffd27a', '#ffb03b', '#ff7a1a', '#e8401a'];
+/** Cut a particle's life short: it fades out over the next ms (script time) instead of blinking out. */
+function fadeSoon(p, ms) {
+  const rest = Physics.sec(ms);
+  if (p.age + rest >= p.life) return;
+  p.life = Math.max(0, p.age) + rest;
+  p.fadeOut = rest / p.life;
+}
+/** A flame: a stream of fire rising from (x, y), spread px wide, rate particles a second, for life ms (tall stretches it). */
+function flameStream(world, x, y, spread, rate, life, tall = 1, cols = FIRE) {
+  // Each puff starts wide and hot at the base and drifts up, drawn in towards the middle, so the
+  // flame tapers to a point.
+  return world.stream(rate, life, () => { const dx = rand(-spread, spread);
+    return { x: x + dx, y, vx: -dx * 1.6 + rand(-10, 10), vy: -rand(70, 150) * tall, g: -30, drag: 2.2, s: rand(4, 8) * Math.min(1.4, tall),
+             c: pick(cols), life: rand(380, 700), fadeIn: 0.05, fadeOut: 0.7 }; });
+}
+
 /**
  * A serpent of light: n particles in a chain, each one spacing px behind the one ahead along
  * the path the head has taken, so the body follows every turn. path(t) gives the head's [x, y]

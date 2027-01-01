@@ -33,3 +33,10 @@ Decisions (user, 2027-01-01):
 
 Each stage: build, check every changed tier in the ?effects preview on the test server (port
 8099, in-memory database), show the user, commit only when asked.
+
+Stage 3 hero moments (particle figures): Relic, a sand sphinx and a gold-dust mask; Exalted,
+wings of light and a laurel crown; Legendary, a sword of light and a gold crown (the drawn dragon stays, user's choice);
+Titanic, none (user removed the giant and kept the drawn columns and boulders); Primordial, a plesiosaur of light and a sauropod at dawn. Painted
+scenery stays (desert, tomb hall, hills and castle, tablet, sea and volcanoes); figures and props
+went. Lesson: particle figures need contrast. Give them dark outlines on pale, pale on dark, or a
+dark halo, and keep them out from behind the card.
