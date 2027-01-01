@@ -3648,235 +3648,214 @@ const TIER_FX = {
       });
     });
   },
-  // Mythic (69 s): the gods themselves, in seven acts (act 7: the hand from the clouds).
-  //   1. The storm: black sky, driving rain, seven lightning strikes on the card.
-  //   2. Heaven breaks: a beam of light, a halo, a rainbow aurora and a choir.
-  //   3. The pantheon: the zodiac turns, and a light for every tier below spirals into the card.
-  //   4. Ascension: the card rises on wings while fireworks fill the sky, and a golden chariot
-  //      drawn by winged horses races across the sky and back.
-  //   5. The title: "MYTHIC", 1 in 50,000,000, confetti and fireworks everywhere.
-  //   6. Peace: golden light settles and everything fades.
-  // Also: a storm god's face blows the clouds, Olympus appears with hippocamps in the sea, zodiac
-  // star beasts, three muses, a griffin, six Olympians, the Fates, Pegasus landing, an owl and a
-  // laurel.
+  // Mythic (69 s): the gods themselves, told in light and motion instead of pictures.
+  //   1. The storm: a black cloud wheels over the card, driving rain, seven lightning strikes
+  //      that throw sparks and blow shockwaves through the cloud.
+  //   2. Heaven breaks: a blast of light tears the cloud apart; gold light, a beam, a halo, an
+  //      aurora. A hippocamp made of sea foam leaps across the page, then another, and each
+  //      bursts back into spray.
+  //   3. The pantheon: the zodiac turns, a lion forms out of stars, and a light for every tier
+  //      below Mythic is flung into orbit round the card and spirals in, the lion's stars last.
+  //   4. Ascension: the card rises on wings of rainbow light while fireworks fill the sky, and
+  //      Pegasus, made of starlight, gallops across the heavens trailing stars.
+  //   5. The title: "MYTHIC", 1 in 50,000,000, a blast of light, confetti and fireworks.
+  //   6. Peace: golden dust drifts on the air, a halo of light circles the card, and the Fates'
+  //      golden thread comes down out of the sky, sways, and touches the card with a spark.
   Mythic() {
-    const c = cardCenter(), T = FX_MS.Mythic;
+    const c = cardCenter(), T = FX_MS.Mythic, W = innerWidth, H = innerHeight;
     backdrop('radial-gradient(ellipse at 50% 20%, #1c1640, #04030c 72%)', 0, 600, 4600, 1200, 0.96);
     paintSky(['50,40,110', '30,30,70', '70,60,130'], 0, 600, 4600, 1200, 0.9, 30);
     storyPage(T);
-    // Storybook storm clouds roll across the top; when heaven breaks they are pushed apart.
-    const W = innerWidth, ih = innerHeight, stormHalf = side => {
-      const list = Array.from({ length: 6 }, (_, i) => [side < 0 ? W * (i / 10) : W * (0.5 + i / 10), rand(-20, ih * 0.22), rand(320, 520)]);
-      const el = fx(back(), 'storyclouds');
-      el.innerHTML = ART.storyClouds(W, ih, list, '#343a5c', '#4d5478');
-      appear(el, 0, 800, 5600, 600);
-      run(0, 5300, t => { el.style.transform = 'translateX(' + (side * 30 * Math.sin(t * 6)).toFixed(1) + 'px)'; });   // they churn
-      // Pushed apart: a small lean inwards first (anticipation), then away to the sides.
-      run(5300, 1100, t => { const e = t < 0.25 ? -Math.sin(t / 0.25 * Math.PI) * 0.06 : ((t - 0.25) / 0.75) ** 2; el.style.transform = 'translateX(' + (side * e * W * 0.7).toFixed(1) + 'px)'; });
-    };
-    stormHalf(-1); stormHalf(1);
-    spray(back(), 260, () => ({ x: rand(-100, innerWidth), y: -20, dx: 120, dy: innerHeight + 60, s: 2, c: '#9fb4d8',
+    const world = Physics.world(back(), { z: 7 });
+
+    // Act 1: the storm. A great dark cloud wheels slowly round a point above the card.
+    const eye = { x: c.x, y: Math.max(40, c.top * 0.35) };
+    world.emit(230, () => {
+      const a = rand(0, 2 * Math.PI), d = rand(40, Math.max(W, H) * 0.55);
+      return { x: eye.x + Math.cos(a) * d, y: eye.y + Math.sin(a) * d * 0.35, vx: -Math.sin(a) * 60, vy: Math.cos(a) * 20,
+               s: rand(70, 150), c: pick(['#232946', '#2d3456', '#3a4268', '#1a1e34']), a: rand(0.45, 0.8), kind: 'smoke',
+               life: 6200, drag: 0.5, fadeIn: 0.12, fadeOut: 0.08 };
+    });
+    world.attractor(eye, { strength: 6, swirl: 55, soft: 260, life: 5400 });
+    spray(back(), 260, () => ({ x: rand(-100, W), y: -20, dx: 120, dy: H + 60, s: 2, c: '#9fb4d8',
                                 life: rand(500, 800), delay: rand(0, 5200), g: 0, op: 0.7, s0: 1, cls: 'rain' }));
-    MYTHIC_STRIKES.forEach((when, i) => later(when, () => strike(i === MYTHIC_STRIKES.length - 1, true)));
-    // Act 2: heaven breaks.
+    // Lightning out of the cloud onto the card. Each strike throws sparks that fall and bounce
+    // off the air, and its shockwave shoves the cloud.
+    MYTHIC_STRIKES.forEach((when, i) => later(when, () => {
+      const huge = i === MYTHIC_STRIKES.length - 1, c2 = cardCenter();
+      for (let b = 0; b < (huge ? 2 : 1); b++) {
+        const x0 = eye.x + rand(-W * 0.3, W * 0.3), x1 = c2.x + rand(-c2.width / 3, c2.width / 3);
+        world.bolt(x0, eye.y + rand(-20, 30), x1, c2.top + 6, { w: huge ? 4.5 : 3, branches: huge ? 8 : 5, life: huge ? 420 : 280 });
+        glow(back(), x0, eye.y, { c: 'rgba(190, 215, 255, .55)', s: 700, life: 500 });
+        world.emit(huge ? 70 : 36, () => ({ x: x1, y: c2.top + 4, vx: rand(-320, 320), vy: -rand(120, 520), g: 1100, drag: 0.3,
+                                            s: rand(1.5, 3), c: pick(['#e6eeff', '#bcd2ff', '#ffffff']), life: rand(700, 1200) }));
+        world.shock(x1, c2.top, { speed: 800, power: huge ? 700 : 350, reach: huge ? 520 : 300, c: '#bcd0ff', a: 0.5, w: 5 });
+      }
+      glow(back(), c2.x, c2.top, { c: 'rgba(220, 235, 255, .7)', s: 360, life: 450 });
+      quake(huge ? 14 : 7, huge ? 900 : 450);
+    }));
+
+    // Act 2: heaven breaks. A blast of light from above tears the cloud apart.
+    later(5300, () => {
+      world.shock(c.x, -40, { speed: 700, power: 900, width: 140, ring: false });
+      for (const p of world.p) if (p.kind === 'smoke') p.life = Math.min(p.life, p.age + Physics.sec(1500));
+    });
     later(5500, () => {
       backdrop('radial-gradient(ellipse at 50% 0%, #b8913f, #4a3510 40%, #100b03 80%)', 0, 1200, T - 8200, 1500, 0.95);
       paintSky(['220,170,80', '170,110,40', '255,220,140', '120,80,30'], 0, 1200, T - 8200, 1500, 0.8, 34);
-      // The temple of the gods rises behind the card on the golden clouds, its roof above the card.
-      const base = c.bottom + c.height * 0.12, th = Math.min(Math.min(innerWidth * 0.96, c.width * 1.7) * 230 / 300, base - 14), tw = th * 300 / 230;   // the roof stays on screen
-      const temple = at(fx(back(), 'storytemple'), c.x - tw / 2, base - th);
-      temple.style.width = px(tw);
-      temple.innerHTML = ART.storyTemple();
-      appear(temple, 0, 900, T - 8200, 1500);
-      run(0, 2200, t => { temple.style.transform = 'translateY(' + ((1 - backOut(t, 1.1)) * ih * 0.5).toFixed(1) + 'px)'; });
-      // Golden storybook clouds rise along the bottom, overshooting a little and settling.
-      const gold = fx(back(), 'storyclouds');
-      gold.innerHTML = ART.storyClouds(W, ih, Array.from({ length: 9 }, (_, i) => [W * (i / 8) + rand(-40, 40), ih * rand(0.9, 1.02), rand(300, 460)]), '#f2d79c', '#fff3d0', 0.6);
-      appear(gold, 0, 900, T - 8200, 1500);
-      run(0, 1800, t => { gold.style.transform = 'translateY(' + ((1 - backOut(t, 1.3)) * ih * 0.3).toFixed(1) + 'px)'; });
-      glow(back(), c.x, 0, { c: '#fffbe6', s: Math.max(innerWidth, innerHeight) * 0.9, life: 1800, peak: 0.9 });   // heaven's light pours down from the top
+      glow(back(), c.x, 0, { c: '#fffbe6', s: Math.max(W, H) * 0.9, life: 1800, peak: 0.9 });   // heaven's light pours down
       at(fx(back(), 'beam', { '--life': ms(T - 7000) }), c.x, 0).style.height = px(c.y);
       fx(back(), 'aurora', { '--life': ms(T - 7000) });
-      fx(resultCard(), 'halo', { '--life': ms(T - 6500) });
+      fx(resultCard(), 'halo', { '--life': ms(26800 - 5500) });   // the particle halo takes over in act 6
       caption(pick(['The gods have spoken.', 'Written in the stars.', 'A legend among legends.']), 'divine', 700, 3800);
-      spray(back(), 140, () => ({ x: rand(0, innerWidth), y: rand(innerHeight * 0.3, innerHeight + 20), dx: rand(-40, 40),
-                                  dy: -rand(200, 500), s: 6, c: '#fff0b8', life: rand(2200, 3800), delay: rand(0, 4500), g: 12 }));
+      // Golden light hangs low like mist, and motes rise through it on a slow swirling air.
+      world.emit(70, i => ({ x: (i / 70) * W + rand(-30, 30), y: H - rand(0, H * 0.18), vx: rand(-8, 8), s: rand(60, 120),
+                             c: pick(['#ffd98a', '#f2c45e', '#fff0c0']), a: rand(0.18, 0.32), kind: 'mist', life: T - 8500, drag: 1, fadeIn: 0.1, fadeOut: 0.15, free: true }));
+      world.flow(45, 0.004, 0.6, T - 5500);
+      world.emit(200, () => ({ x: rand(0, W), y: H + 10, vy: -rand(50, 130), s: rand(1.5, 3), c: pick(['#fff0b8', '#ffd27a', '#ffffff']),
+                               life: rand(3500, 5500), delay: rand(0, 9000), drag: 0.2, twinkle: 0.4 }));
     });
-    // Act 3: the zodiac, and one light for every tier below Mythic, worst first.
+    // Hippocamps, the sea horses of the gods, leap out of the golden sea as foam: the foam sprays
+    // up, gathers into the horse, it leaps across in an arc and bursts back into spray.
+    const hippo = Physics.fromSvg(ART.storyHippocamp(), 650, 'hippocamp');
+    const leap = (start, fromLeft, height) => later(start, () => {
+      const hw = Math.min(W * 0.26, 340), x0 = fromLeft ? W * 0.14 : W * 0.86, x1 = fromLeft ? W * 0.86 : W * 0.14, y0 = H * 0.86;
+      const pose = { x: x0, y: y0, w: hw, rot: 0, flip: fromLeft };   // the drawing faces left
+      const foam = world.form(hippo, () => [x0 + rand(-hw * 0.5, hw * 0.5), H + rand(10, 60)], pose,
+        { c: () => pick(['#f2fdff', '#b8eef6', '#6fd0e0', '#ffffff']), s: () => rand(1.4, 2.6), k: 34, damp: 8, life: 4200, delay: 500, vy: () => -rand(300, 700), wobble: 1.5 });
+      run(500, 2800, t => {
+        const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+        pose.x = x0 + (x1 - x0) * e;
+        pose.y = y0 - Math.sin(t * Math.PI) * H * height;
+        pose.rot = Math.cos(t * Math.PI) * -0.45 * (fromLeft ? -1 : 1);
+        // Drops fall from it as it flies.
+        if (foam.parts.length && Math.random() < 0.9) {
+          const q = pick(foam.parts);
+          world.add({ x: q.x, y: q.y, vx: rand(-40, 40), vy: rand(0, 60), g: 700, drag: 0.2, s: rand(1, 2), c: '#d8f7ff', life: 900 });
+        }
+        if (t === 1) {
+          foam.release(p => { p.vx = (fromLeft ? 1 : -1) * rand(80, 260); p.vy = -rand(0, 320); p.g = 900; p.drag = 0.4;
+                              p.life = Math.min(p.life, p.age + Physics.sec(rand(500, 1100))); });
+          glow(back(), pose.x, pose.y, { c: 'rgba(200, 245, 255, .6)', s: hw * 1.2, life: 700 });
+        }
+      });
+    });
+    leap(6300, true, 0.42);
+    leap(7900, false, 0.34);
+
+    // Act 3: the zodiac turns, a lion forms out of stars, and every tier below flies into orbit.
     later(10500, () => {
-      runeCircle('#ffe9a8', Math.min(1300, innerWidth * 2), ZODIAC, 0.9, (T - 11200) / 1000);
-      runeCircle('#ffffff', Math.min(760, innerWidth * 1.2), RUNES, 0.6, (T - 11600) / 1000, 300)
+      runeCircle('#ffe9a8', Math.min(1300, W * 2), ZODIAC, 0.9, 6.4);   // gone before the ascension: less clutter round the wings
+      runeCircle('#ffffff', Math.min(760, W * 1.2), RUNES, 0.6, 6, 300)
         .querySelector('svg').style.animation = 'turn 9s linear infinite reverse';
+      const c2 = cardCenter(), orbit = Physics.world(back(), { z: 7, trail: 0.88 }), core = { x: c2.x, y: c2.y };
+      orbit.attractor(core, { strength: 150, swirl: 0, soft: 80, eat: 26, life: 6400 });
       const all = [...BAD_TIERS].reverse().concat(TIERS.slice(0, TIERS.indexOf('Mythic')));
       const gap = 4800 / all.length;   // they all arrive within 4.8 s, however many tiers there are
       all.forEach((tier, i) => {
-        const a = (i / all.length) * 2 * Math.PI, d = Math.max(innerWidth, innerHeight) * 0.6;
-        bit(back(), c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, { s: 14, c: colorOf(tier), dx: -Math.cos(a) * d, dy: -Math.sin(a) * d,
-            life: 1500, delay: i * gap, s0: 1, s1: 0.2, g: 16, cls: 'inward' });
-        later(i * gap + 1450, () => glow(back(), c.x, c.y, { c: colorOf(tier), s: 260, life: 500 }));
+        // Flung in sideways, so gravity bends each one into a spiral instead of a straight line.
+        const a = (i / all.length) * 2 * Math.PI, d = Math.max(W, H) * 0.55;
+        orbit.add({ x: c2.x + Math.cos(a) * d, y: c2.y + Math.sin(a) * d, vx: -Math.sin(a) * 330 - Math.cos(a) * 60, vy: Math.cos(a) * 330 - Math.sin(a) * 60,
+                    s: 5, c: colorOf(tier), life: 3600, drag: 1.4, delay: i * gap, fadeIn: 0.03, fadeOut: 0.08,
+                    onDie: p => { if (Math.hypot(p.x - core.x, p.y - core.y) < 40) glow(back(), core.x, core.y, { c: colorOf(tier), s: 220, life: 450 }); } });
       });
-      later(4800 + 1500, () => { glow(back(), c.x, c.y, { c: '#fff', s: c.width * 1.8, life: 1000, peak: 0.9 }); move('gleam 1.6s ease-out'); quake(8, 900); });
+      // The lion of the zodiac forms out of stars high in the sky, facing the card: a golden
+      // mane, a paler body. It takes a slow step forward, then its stars fall in with the rest.
+      const right = W - c2.right >= c2.left, lw = Math.min(W * 0.3, 380), M = ART.LION_MANE;
+      const lion = { x: right ? W * 0.82 : W * 0.18, y: Math.max(lw * 0.32, H * 0.2), w: lw, rot: 0, flip: !right };   // the drawing faces left
+      const mane = ['#ffb020', '#ff9418', '#ffc83a'], body = ['#fff8e6', '#ffffff', '#fff0c8'];
+      const inMane = ([x, y]) => Math.hypot((x + 0.5) * 200 - M.x, (y + 0.3) * 200 - M.y) < M.r;   // back to the drawing's units
+      const stars = orbit.form(Physics.fromSvg(ART.starLion(), 800, 'starlion'), () => [rand(0, W), rand(0, H * 0.5)], lion,
+        { sAt: pt => rand(1.2, 2.1) * (inMane(pt) ? 1.3 : 1), k: 10, damp: 4.5, life: 6200, twinkle: 0.35, wobble: 0.8, kind: 'over',
+          cAt: pt => pick(inMane(pt) ? mane : body) });
+      run(0, 4400, t => { lion.x += (right ? -1 : 1) * 0.12; if (t === 1) stars.release(p => { p.vx = rand(-60, 60); p.drag = 0.3; }); });
+      later(4800 + 1500, () => { glow(back(), c2.x, c2.y, { c: '#fff', s: c2.width * 1.8, life: 1000, peak: 0.9 }); move('gleam 1.6s ease-out'); quake(8, 900);
+                                 world.shock(c2.x, c2.y, { speed: 900, power: 300, c: '#fff4d0', a: 0.6 }); });
     });
-    // Act 4: ascension.
+
+    // Act 4: ascension. The card rises on wings of rainbow light, which beat as it climbs.
     later(16500, () => {
       move('exalt 11s ease-in-out');
-      wings('rainbow', T - 17300, '#fff6f0', true);
-      rays(back(), c.x, c.y, { c: 'rgba(255, 255, 255, .35)', size: 2600, life: T - 17200, spin: 60, cls: 'rainbow' });
-      for (let i = 0; i < 9; i++) {
-        firework(rand(innerWidth * 0.1, innerWidth * 0.9), rand(innerHeight * 0.08, innerHeight * 0.45), 'rainbow', 60, 220, 600 + i * 520);
-      }
+      for (let i = 0; i < 9; i++) firework(rand(W * 0.1, W * 0.9), rand(H * 0.08, H * 0.45), 'rainbow', 60, 220, 600 + i * 520);
+      const wing = Physics.fromSvg(ART.wing('#ffffff'), 1300, 'wing'), WG = ART.WING;
+      const ww = Math.min(c.width * 1.25, W * 0.5), rx = (WG.x - WG.w / 2) / WG.w, ry = (WG.y - WG.h / 2) / WG.w;   // the root, from the drawing's middle
+      const poses = [false, true].map(flip => ({ x: 0, y: 0, w: ww, rot: 0, flip }));
+      const forms = poses.map((pose, side) => world.form(wing, () => [c.x + rand(-40, 40), c.y + rand(-40, 40)], pose,
+        { c: i => 'hsl(' + ((i * 11 + side * 180) % 360) + ' 100% 76%)', s: () => rand(1.6, 2.6), k: 90, damp: 16, life: 10800, delay: 700, wobble: 1, kind: 'over' }));
+      run(0, 10800, t => {
+        const c3 = cardCenter(), beat = Math.sin(t * 10800 * FX_SLOW / 1000 * 1.6) * 0.08 * Math.min(1, t * 8);
+        poses.forEach((pose, side) => {
+          const s = side ? -1 : 1, rot = beat * s, ox = rx * ww * s, oy = ry * ww;
+          const root = { x: c3.x + (side ? 6 : -6), y: c3.top + c3.height * 0.15 };
+          pose.rot = rot;
+          pose.x = root.x - (ox * Math.cos(rot) - oy * Math.sin(rot));
+          pose.y = root.y - (ox * Math.sin(rot) + oy * Math.cos(rot));
+        });
+        if (t === 1) forms.forEach((f, side) => f.release(p => { p.vx = (side ? 1 : -1) * rand(40, 200); p.vy = -rand(40, 160); p.drag = 0.5; }));
+      });
     });
-    // Act 5: the title.
+    // Pegasus, made of starlight, gathers in the sky and gallops across it, trailing stars.
+    const pegasus = Physics.fromSvg(ART.storyPegasus(), 1000, 'pegasus');
+    later(16800, () => {
+      const pw = Math.min(W * 0.3, 380), x0 = W * 0.84, x1 = W * 0.12, y0 = H * 0.2;
+      const pose = { x: x0, y: y0, w: pw, rot: 0, flip: false };   // the drawing flies left already
+      const horse = world.form(pegasus, () => { const a = rand(0, 2 * Math.PI), d = rand(0, pw * 0.2); return [x0 + Math.cos(a) * d, y0 + Math.sin(a) * d]; }, pose,
+        { c: () => pick(['#ffffff', '#fff3cf', '#ffe08a', '#dfe9ff']), s: () => rand(1.2, 2.3), k: 30, damp: 7, life: 5200, delay: 600, twinkle: 0.35, wobble: 1 });
+      glow(back(), x0, y0, { c: 'rgba(255, 246, 210, .8)', s: pw * 1.4, life: 900 });
+      run(900, 3900, t => {
+        const e = t * t * (3 - 2 * t);
+        pose.x = x0 + (x1 - x0) * e;
+        pose.y = y0 - Math.sin(t * Math.PI) * H * 0.06 + Math.sin(t * 22) * 5;
+        pose.rot = Math.sin(t * 22) * 0.04;
+        for (let k = 0; k < 3 && horse.parts.length; k++) {
+          const q = pick(horse.parts);
+          world.add({ x: q.x, y: q.y, vx: rand(40, 160), vy: rand(-10, 30), drag: 1.2, s: rand(1, 2), c: pick(['#ffe08a', '#fff']), life: rand(900, 1600), twinkle: 0.5 });
+        }
+        if (t === 1) horse.release(p => { p.vx = -rand(100, 300); p.vy = rand(-80, 80); p.drag = 0.8; p.life = Math.min(p.life, p.age + Physics.sec(rand(600, 1400))); });
+      });
+    });
+
+    // Act 5: the title, with a blast of light that sweeps everything outwards.
     later(21500, () => {
-      glow(back(), c.x, c.y, { c: '#fff', s: Math.max(innerWidth, innerHeight) * 0.9, life: 1200, peak: 0.9 });
+      const c2 = cardCenter();
+      glow(back(), c2.x, c2.y, { c: '#fff', s: Math.max(W, H) * 0.9, life: 1200, peak: 0.9 });
+      world.shock(c2.x, c2.y, { speed: 1100, power: 900, width: 90, c: '#fff6e0', a: 0.8, w: 8 });
       title('MYTHIC', 'mythic', 200, 6000);
-      title('1 in 50,000,000', 'mythic-sub', 900, 5200, null, cardCenter().y + Math.min(110, innerWidth * 0.15));
-      spray(front(), 240, () => ({ x: rand(0, innerWidth), y: -20, dx: rand(-120, 120), dy: innerHeight + 60, s: rand(7, 12),
+      title('1 in 50,000,000', 'mythic-sub', 900, 5200, null, cardCenter().y + Math.min(110, W * 0.15));
+      spray(front(), 240, () => ({ x: rand(0, W), y: -20, dx: rand(-120, 120), dy: H + 60, s: rand(7, 12),
                                    c: hue(), spin: rand(-900, 900), life: rand(3000, 5000), delay: rand(0, 3200), fall: true,
                                    cls: 'confetti', s0: 1, g: 0 }));
-      for (let i = 0; i < 12; i++) {
-        firework(rand(innerWidth * 0.05, innerWidth * 0.95), rand(innerHeight * 0.05, innerHeight * 0.5), 'rainbow', 70, 240, 300 + i * 420);
-      }
+      for (let i = 0; i < 12; i++) firework(rand(W * 0.05, W * 0.95), rand(H * 0.05, H * 0.5), 'rainbow', 70, 240, 300 + i * 420);
       quake(10, 1200);
     });
-    // Act 6: peace.
-    later(27200, () => spray(back(), 80, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), dx: rand(-20, 20), dy: -rand(40, 120),
-                                                   s: 5, c: '#ffe9a8', life: rand(2000, 2700), g: 12 })));
-    // Closing act: a great hand reaches down out of the clouds and touches the card with a spark.
-    later(28700, () => {
-      const c2 = cardCenter(), hw = Math.min(innerWidth * 0.62, 640);
-      const hand = at(fx(front(), 'godhand', { '--w': px(hw), '--life': ms(T - 28700 - 300) }), 0, Math.max(0, c2.top - hw * 0.5));
-      hand.innerHTML = ART.storyGodHand();
-      const tipX = hw * 0.97, tipY = Math.max(0, c2.top - hw * 0.5) + hw * 0.38;
-      later(1500, () => {
-        glow(back(), Math.min(tipX, c2.left + 30), tipY, { c: 'rgba(255,250,220,.95)', s: Math.max(c2.width, c2.height) * 2.4, life: T - 30200 - 300, peak: 0.9 });
-        ring(front(), Math.min(tipX, c2.left + 30), tipY, { c: '#fffae0', to: 24, life: 1300, w: 5 });
-        spray(front(), 60, () => { const a = rand(0, 2 * Math.PI), d = rand(40, 260);
-          return { x: Math.min(tipX, c2.left + 30), y: tipY, dx: Math.cos(a) * d, dy: Math.sin(a) * d, s: rand(3, 6), c: '#fffae0', life: rand(700, 1300), g: 10 }; });
+
+    // Act 6: peace. Golden dust drifts on the air and a halo of light circles the card.
+    later(26800, () => {
+      world.emit(140, () => ({ x: rand(0, W), y: rand(0, H), vx: rand(-10, 10), vy: -rand(5, 25), s: rand(1.2, 2.6),
+                               c: pick(['#ffe9a8', '#fff', '#ffd27a']), life: rand(4500, 7000), drag: 0.6, twinkle: 0.5, fadeIn: 0.3 }));
+      const c2 = cardCenter(), n = 70, ring0 = Array.from({ length: n }, (_, i) => [Math.cos(i / n * 2 * Math.PI) * 0.5, Math.sin(i / n * 2 * Math.PI) * 0.09]);
+      const halo = world.form({ ready: true, pts: ring0.map(p => [...p]) }, () => [c2.x + rand(-W * 0.4, W * 0.4), c2.y + rand(-H * 0.4, H * 0.4)],
+        { x: c2.x, y: c2.top - 40, w: c2.width * 0.7, rot: 0 }, { c: () => pick(['#fff3c4', '#ffd24a', '#ffffff']), s: 3, kind: 'over', k: 18, damp: 6, life: T - 26800 - 400, delay: 900 });
+      run(0, T - 26800 - 400, t => {
+        const turn = t * (T - 26800) / 1000 * 1.2, c3 = cardCenter();
+        halo.pose.x = c3.x; halo.pose.y = c3.top - 40;
+        halo.parts.forEach((p, i) => { const a = i / n * 2 * Math.PI + turn; p.home = [Math.cos(a) * 0.5, Math.sin(a) * 0.09]; p.a = 0.75 + 0.25 * Math.sin(a); });
+      });
+    });
+    // The Fates' golden thread comes down out of the sky, sways, and its end touches the card.
+    later(27400, () => {
+      const c2 = cardCenter(), x = c2.x + Math.min(c2.width * 0.3, 90);
+      const thread = world.rope(x, -10, c2.top * 0.92 + 10, { c: '#ffd86b', life: T - 27400 - 300, wind: 40, segments: 30 });
+      later(2800, () => { const c3 = cardCenter(); thread.pull = { x: c3.x + c3.width * 0.15, y: c3.top + 2 }; });
+      later(3400, () => {
+        const c3 = cardCenter(), tx = c3.x + c3.width * 0.15, ty = c3.top + 2;
+        glow(back(), tx, ty, { c: 'rgba(255,250,220,.95)', s: Math.max(c3.width, c3.height) * 2.4, life: T - 30800 - 300, peak: 0.9 });
+        ring(front(), tx, ty, { c: '#fffae0', to: 24, life: 1300, w: 5 });
+        world.emit(70, () => { const a = rand(0, 2 * Math.PI), v = rand(60, 360);
+          return { x: tx, y: ty, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 120, drag: 1.2, s: rand(1.4, 3), c: pick(['#fffae0', '#ffe08a']), life: rand(900, 1700) }; });
+        world.shock(tx, ty, { speed: 600, power: 200, reach: 420, c: '#fff2c0', a: 0.5 });
         quake(6, 500);
         move('gleam 1.6s ease-out');
-      });
-    });
-    // During the ascension, a golden chariot drawn by winged horses races across the sky on a cloud,
-    // trailing sparks, and circles back the other way higher up.
-    later(16800, () => {
-      const cw = Math.min(380, innerWidth * 0.3), ch = picture(back(), 'chariot', ART.storyChariot(), -cw, innerHeight * 0.3, cw, { '--life': ms(4200) });
-      run(0, 4200, t => {
-        const back2 = t > 0.5, u = back2 ? (t - 0.5) * 2 : t * 2, x = back2 ? innerWidth + cw / 2 - (innerWidth + cw) * u : -cw / 2 + (innerWidth + cw) * u, y = innerHeight * (back2 ? 0.12 : 0.3) + Math.sin(u * 6) * 12;
-        at(ch, x, y); ch.style.scale = back2 ? '-1 1' : '1 1';
-        if (Math.random() < 0.4) bit(back(), x - (back2 ? -1 : 1) * cw * 0.4, y + cw * 0.15, { c: pick(['#ffe08a', '#fff2d6']), s: rand(3, 5), dy: rand(20, 60), dx: (back2 ? 1 : -1) * rand(20, 60), life: 900, g: 8 });
-        if (t === 1) ch.remove();
-      });
-    });
-    const H = innerHeight;
-    // Act 1: in the storm clouds a great scowling face of the storm god forms, thunderbolt raised.
-    // Its eyes flash with every lightning strike, and it blows a gale before heaven breaks.
-    const sfw = Math.min(W * 0.6, 620), face = fx(back(), 'mstormface', { '--w': px(sfw), '--life': ms(5600 - 700) });
-    face.innerHTML = ART.storyStormFace();
-    at(face, c.x - sfw / 2, -sfw * 0.12);
-    MYTHIC_STRIKES.forEach(when => later(when + 400, () => { face.classList.remove('flash'); void face.offsetWidth; face.classList.add('flash'); }));
-    later(4400, () => {
-      face.classList.add('blow');
-      spray(back(), 40, () => ({ x: c.x, y: sfw * 0.55, dx: rand(-W * 0.4, W * 0.4), dy: rand(H * 0.2, H * 0.6), s: rand(14, 30), c: 'rgba(200, 210, 240, .3)', life: rand(700, 1100), g: 0, cls: 'puffball' }));
-    });
-    // Act 2: far behind the temple, Mount Olympus rises out of golden cloud, temples on its slopes.
-    later(5800, () => {
-      const ow = Math.min(W * 1.1, 1300), oly = fx(back(), 'molympus', { '--w': px(ow), '--life': ms(16500 - 5800) });
-      oly.innerHTML = ART.storyOlympus();
-      at(oly, c.x - ow / 2, H - ow * 0.6);
-      const sky = [...back().querySelectorAll('.zsky')].pop();   // just in front of the painted sky, behind everything else
-      if (sky) { sky.after(oly); oly.style.zIndex = getComputedStyle(sky).zIndex; }
-    });
-    // Hippocamps, the sea horses of the gods, leap through the golden clouds as heaven opens.
-    for (let i = 0; i < 4; i++) later(6600 + i * 700, () => {
-      const hw = Math.min(W * 0.13, 170), hip = fx(back(), 'mhippo', { '--w': px(hw), '--life': ms(2600) });
-      hip.innerHTML = ART.storyHippocamp();
-      const fromLeft = i % 2 === 0, y0 = H * 0.86 - hw * 0.4;
-      run(0, 2600, t => {
-        at(hip, fromLeft ? -hw + (W + hw) * t : W - (W + hw) * t, y0 - Math.sin(t * Math.PI * 2) * hw * 0.5);
-        hip.style.rotate = (Math.cos(t * Math.PI * 2) * -18 * (fromLeft ? 1 : -1)).toFixed(1) + 'deg';
-      });
-      if (!fromLeft) hip.style.scale = '-1 1';
-    });
-    // Act 3: the zodiac's beasts come alive in stars: the lion, ram, fish, bull and scorpion leap
-    // across the sky, their star knots twinkling.
-    ['lion', 'ram', 'fish', 'bull', 'scorpion'].forEach((kind, i) => later(10800 + i * 1000, () => {
-      const bw = Math.min(W * 0.2, 240), beast = fx(back(), 'mstarbeast', { '--w': px(bw), '--life': ms(4200) });
-      beast.innerHTML = ART.storyStarBeast(kind);
-      const left = i % 2 === 0, y0 = H * (0.1 + (i % 3) * 0.13);
-      run(0, 4200, t => at(beast, left ? -bw + (W * 0.42) * t : W - (W * 0.42) * t, y0 - Math.sin(t * Math.PI) * H * 0.08));
-      if (!left) beast.style.scale = '-1 1';
-    }));
-    // Act 5: as the title lands, the Olympians appear on their cloud thrones either side of the
-    // card, Zeus nearest, and raise what they hold to hail the card.
-    const gods = ['zeus', 'poseidon', 'athena', 'apollo', 'artemis', 'hermes'];
-    later(22400, () => {
-      const c2 = cardCenter(), gw = Math.min(130, (c2.left - 10) / 3.1, (W - c2.right - 10) / 3.1);
-      if (gw < 50) return;   // no room beside the card on a narrow screen
-      gods.forEach((kind, i) => later(i * 260, () => {
-        const side = i % 2 ? 1 : -1, k = Math.floor(i / 2), x = side < 0 ? c2.left - gw * (1.05 + k * 1.02) : c2.right + gw * (0.05 + k * 1.02);
-        const god = fx(back(), 'mgod', { '--w': px(gw), '--life': ms(T - 22400 - i * 260 - 1400) });
-        god.innerHTML = ART.storyOlympian(kind);
-        at(god, x, c2.y - gw * 0.4 - k * gw * 0.35);
-        if (side < 0) god.style.scale = '-1 1';
-        later(1600 + i * 180, () => {
-          god.classList.add('hail');
-          glow(back(), x + gw / 2, c2.y - k * gw * 0.35, { c: 'rgba(255, 240, 200, .7)', s: gw * 2.4, life: 1600, peak: 0.6 });
-        });
-      }));
-    });
-    // During the ascension three muses drift in on little clouds along the top and sing the card
-    // upwards, notes rising from their lyre, flute and scroll.
-    ['lyre', 'flute', 'scroll'].forEach((kind, i) => later(16700 + i * 400, () => {
-      const mw = Math.min(W * 0.08, 100), x = W * (0.2 + i * 0.3) - mw / 2, y = H * 0.04 + (i === 1 ? 0 : mw * 0.25);
-      const muse = fx(back(), 'mmuse', { '--w': px(mw), '--life': ms(4400 - i * 400) });
-      muse.innerHTML = ART.storyMuse(kind);
-      at(muse, x, y);
-      for (let k = 0; k < 5; k++) later(600 + k * 700, () => bit(back(), x + mw * 0.8, y + mw * 0.5, { shape: pick(['snote', 'snotes']), cls: 'inked', c: '#ffe08a', s: 16, dx: rand(-20, 30), dy: -rand(40, 90), life: 1600, g: 0 }));
-    }));
-    // During the ascension a griffin flies up past the card, wings beating, and wheels away.
-    later(17400, () => {
-      const gw = Math.min(W * 0.22, 260), gr = fx(back(), 'mgriffin', { '--w': px(gw), '--life': ms(4600) });
-      gr.innerHTML = ART.storyGriffin();
-      const fromLeft = c.x > W / 2;
-      run(0, 4600, t => at(gr, fromLeft ? -gw + (W * 0.5) * t : W - (W * 0.5) * t, H * 0.8 - t * H * 0.75 + Math.sin(t * 10) * 10));
-      if (!fromLeft) gr.style.scale = '-1 1';
-      // It drops golden feathers as it passes over the card.
-      for (let k = 0; k < 5; k++) later(1600 + k * 260, () => { const r = gr.getBoundingClientRect();
-        bit(back(), r.left + r.width / 2, r.top + r.height / 2, { shape: 'feather', cls: 'inked', c: '#ffd86b', s: 18, dx: rand(-40, 40), dy: rand(60, 140), spin: rand(-200, 200), life: 2200, g: 0 }); });
-    });
-    // Act 6: peace. The three Fates sit at the foot of the page and spin this card's thread: it
-    // glows gold, is measured, and Atropos lowers her shears without cutting it.
-    later(26800, () => {
-      const fw = Math.min(W * 0.26, 320), fates = fx(back(), 'mfates', { '--w': px(fw), '--life': ms(T - 26800 - 1400) });
-      fates.innerHTML = ART.storyFates();
-      at(fates, c.x < W / 2 ? W - fw * 1.02 : fw * 0.02, H - fw * 0.68);
-      later(1800, () => { fates.classList.add('spare'); glow(back(), (c.x < W / 2 ? W - fw * 0.5 : fw * 0.5), H - fw * 0.28, { c: 'rgba(255, 216, 107, .7)', s: fw * 1.4, life: 1800, peak: 0.6 }); });
-    });
-    // And Pegasus glides down to land beside the card, folds its wings and stands guard.
-    later(27400, () => {
-      const c2 = cardCenter(), pw = Math.min(W * 0.2, 240), side = c.x < W / 2 ? 1 : -1;
-      const peg = fx(back(), 'pegasus mpegasus', { '--w': px(pw), '--life': ms(T - 27400 - 1200) });
-      peg.innerHTML = ART.storyPegasus();
-      const x1 = side > 0 ? Math.min(W - pw, c2.right + 10) : Math.max(0, c2.left - pw - 10), y1 = c2.bottom - pw * 0.62;
-      run(0, 1800, t => { const e = 1 - (1 - t) * (1 - t); at(peg, x1 + side * (1 - e) * W * 0.3, y1 - (1 - e) * H * 0.4); if (t === 1) peg.classList.add('perched'); });
-      if (side < 0) peg.style.scale = '-1 1';
-    });
-    // Athena's owl flies in from her throne and perches on the corner of the card, blinking.
-    later(29800, () => {
-      const c2 = cardCenter(), ow = Math.min(64, c2.width * 0.16), owl = fx(front(), 'mowl', { '--w': px(ow), '--life': ms(T - 29800 - 900) });
-      owl.innerHTML = ART.storyLittleOwl();
-      const x1 = c2.right - ow * 1.1, y1 = c2.top - ow * 1.05;
-      run(0, 1400, t => { const e = 1 - (1 - t) * (1 - t); at(owl, x1 + (1 - e) * W * 0.25, y1 - (1 - e) * H * 0.3 - Math.sin(t * Math.PI) * 30); if (t === 1) owl.classList.add('perched'); });
-    });
-    // Closing act: after the touch, a golden laurel wreath settles on top of the card.
-    later(31200, () => {
-      const c2 = cardCenter(), lw = Math.min(c2.width * 0.7, 300), wreath = fx(front(), 'mlaurel', { '--w': px(lw), '--life': ms(T - 31200 - 900) });
-      wreath.innerHTML = ART.storyLaurel();
-      at(wreath, c2.x - lw / 2, c2.top - lw * 0.42);
-      later(900, () => {
-        ring(front(), c2.x, c2.top, { c: '#ffe08a', to: 10, life: 900, w: 4 });
-        spray(front(), 24, () => ({ x: c2.x + rand(-lw / 2, lw / 2), y: c2.top, dx: rand(-40, 40), dy: -rand(30, 90), s: rand(2, 4), c: '#ffe08a', life: 900, g: 8 }));
       });
     });
   },

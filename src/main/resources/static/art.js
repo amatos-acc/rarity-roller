@@ -6658,6 +6658,29 @@ const ART = {
   },
 
   /**
+   * Mythic: a lion's silhouette for the physics engine to build out of stars (never shown
+   * itself), 200 by 120 units, side on, facing left: a big spiky mane round the head, a
+   * muzzle, a long body, four legs and a tail with a tuft. LION_MANE is the mane's middle and
+   * size, so the effect can colour those stars gold.
+   */
+  LION_MANE: { x: 60, y: 44, r: 40 },
+  starLion() {
+    const spikes = Array.from({ length: 28 }, (_, i) => {
+      const a = i / 28 * 2 * Math.PI, r = i % 2 ? 27 : 42;
+      return (60 + Math.cos(a) * r).toFixed(1) + ' ' + (44 + Math.sin(a) * r * 0.92).toFixed(1);
+    });
+    return '<svg viewBox="0 0 200 120"><g fill="#fff" stroke="#fff" stroke-linejoin="round">'
+      + '<path d="M' + spikes.join(' L') + ' Z"/>'                                           // the mane
+      + '<path d="M46 36 C32 32 12 36 4 46 C0 54 6 62 16 64 C28 66 42 64 52 58 Z"/>'         // the muzzle, well out past the mane
+      + '<path d="M62 38 C92 28 140 32 164 42 C176 50 174 76 160 84 C130 92 92 92 64 82 Z"/>'   // the body
+      + '<path d="M44 72 L58 72 L60 110 L66 114 L44 114 Z M68 78 L82 78 L83 110 L88 114 L68 114 Z"/>'   // front legs
+      + '<path d="M126 80 L140 78 L146 110 L151 114 L130 114 Z M150 74 L164 72 L168 110 L173 114 L152 114 Z"/>'   // back legs
+      + '<path d="M166 52 C184 44 186 24 193 16" fill="none" stroke-width="5" stroke-linecap="round"/>'   // the tail
+      + '<circle cx="194" cy="14" r="7"/>'
+      + '</g></svg>';
+  },
+
+  /**
    * Mythic: Mount Olympus, 500 by 300 units: a tall snowy peak rising out of golden cloud, with
    * marble temples and colonnades on its slopes and a gleam of gold at the summit.
    */

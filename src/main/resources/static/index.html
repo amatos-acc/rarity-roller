@@ -10,6 +10,12 @@
     body { font-family: system-ui, sans-serif; background: #111418; color: #e8eaed;
            margin: 0; padding: 32px 16px; }
     h1, h2 { font-family: var(--display); }
+    /* Descriptive text in the serif too; tabs, buttons, badges, small labels and dense lists keep
+       the clean font so they stay easy to read. */
+    p.muted:not(.pvp-hint), #history-empty, #card-odds, #card-note, #best-desc, #total, #best-line, .card .desc {
+      font-family: var(--display); font-variant-numeric: lining-nums; }
+    #card-odds, #best-desc, #total, #best-line { font-size: 1.05em; }
+    #best-line button.link { font-family: inherit; font-size: inherit; }
 
     /* Atmosphere: three dim blobs of colour (violet, teal, gold) drifting slowly behind
        everything, and a barely visible film grain on top. Both ignore the mouse. */
@@ -2550,11 +2556,12 @@ account.then(me => {
     }
     lines.push(oneIn(c.oneIn));
     div.appendChild(name);
-    for (const line of lines) {
+    lines.forEach((line, i) => {
       const s = document.createElement('small');
+      if (entry && i === 0) s.className = 'desc';   // the description reads in the serif
       if (typeof line === 'string') s.textContent = line; else s.append(...line);
       div.appendChild(s);
-    }
+    });
     const p = document.createElement('small');
     p.className = 'pts';
     p.textContent = pointsText(c.points);
@@ -2939,6 +2946,7 @@ account.then(me => {
 <script src="sound.js"></script>
 <script src="art.js"></script>
 <script src="particles.js"></script>
+<script src="physics.js"></script>
 <script src="effects.js"></script>
 <script src="pvp.js"></script>
 </body>

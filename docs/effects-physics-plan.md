@@ -1,0 +1,35 @@
+# Effects: from pictures to physics
+
+Goal: the rarer effects stop parading separate drawn figures (hippocamps, gods, dinosaurs,
+mummies...) across the screen. Instead they lean on light, motion and physics, with one or two
+hero moments per tier where thousands of glowing particles briefly *form* a figure (a hippocamp of
+sea foam, Pegasus of starlight), hold it, then scatter. Less is more.
+
+Decisions (user, 2027-01-01):
+- Direction: mix. Mostly abstract physics, plus 1-2 particle-silhouette hero moments per tier.
+- Tiers (29): Mythic, Transcendent, Immortal, Infinite, Zenith; Primordial, Titanic, Legendary,
+  Exalted, Relic; Celestial, Ethereal, Arcane, Enchanted, Fabled; and all 14 bad tiers, Bleak
+  to Oblivion. Kept as they are: Storied, Heroic (they are meant to look drawn) and the one-prop
+  gag tiers (Noted to Epic, Bland to Dud).
+- Lengths stay the same, so sound.js timings and Tier.effectMillis() do not change.
+- Mythic is built first as the sample. Nothing else changes until the user approves it.
+
+## Stages
+
+0. **Physics engine** (`static/physics.js`): one canvas per layer, real particles with velocity
+   and forces (gravity, drag, wind, attractors, vortices, a curl-noise flow field, springs to
+   target points), additive light, motion trails, shockwaves that push particles, branching
+   lightning. Shape sources: a figure's silhouette sampled from its art.js drawing (drawn
+   off-screen, never shown), text, and curves. Cleared by clearFx() like everything else.
+1. **Mythic sample**: same six acts and timings, no standalone pictures. Show the user; tune.
+2. **Top**: Transcendent, Immortal, Infinite, Zenith (Zenith keeps its painted mountain world;
+   only the pasted-on figures go).
+3. **Upper middle**: Primordial, Titanic, Legendary, Exalted, Relic.
+4. **Middle**: Celestial, Ethereal, Arcane, Enchanted, Fabled.
+5. **Bad tiers, part 1**: Bleak, Dismal, Grim, Doomed, Haunted, Cursed, Abyssal.
+6. **Bad tiers, part 2**: Forsaken, Shattered, Wretched, Plagued, Damned, Blighted, Oblivion.
+7. **Clean-up**: delete art.js pictures and effects.css rules nothing uses any more; update the
+   Details tab's effect notes and the README.
+
+Each stage: build, check every changed tier in the ?effects preview on the test server (port
+8099, in-memory database), show the user, commit only when asked.
