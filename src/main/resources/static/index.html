@@ -5,8 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rarity Roller</title>
   <style>
+    /* The storybook serif for the title, headings and the big number (fonts already on the computer). */
+    :root { --display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
     body { font-family: system-ui, sans-serif; background: #111418; color: #e8eaed;
            margin: 0; padding: 32px 16px; }
+    h1, h2 { font-family: var(--display); }
+
+    /* Atmosphere: three dim blobs of colour (violet, teal, gold) drifting slowly behind
+       everything, and a barely visible film grain on top. Both ignore the mouse. */
+    #backdrop { position: fixed; inset: -20vmax; z-index: -1; pointer-events: none; overflow: hidden; }
+    #backdrop i { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; filter: blur(40px); opacity: .16; }
+    #backdrop .b1 { background: radial-gradient(circle, #7c5cff, transparent 65%); left: 5%; top: 0; animation: drift1 48s ease-in-out infinite alternate; }
+    #backdrop .b2 { background: radial-gradient(circle, #2fb5a4, transparent 65%); right: 0; top: 30%; animation: drift2 61s ease-in-out infinite alternate; }
+    #backdrop .b3 { background: radial-gradient(circle, #ffb942, transparent 65%); left: 30%; bottom: 0; opacity: .1; animation: drift3 55s ease-in-out infinite alternate; }
+    @keyframes drift1 { to { transform: translate(18vmax, 14vmax) scale(1.15); } }
+    @keyframes drift2 { to { transform: translate(-20vmax, -10vmax) scale(.9); } }
+    @keyframes drift3 { to { transform: translate(-12vmax, -18vmax) scale(1.2); } }
+    body::after { content: ""; position: fixed; inset: 0; z-index: 9; pointer-events: none; opacity: .06;
+                  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+    /* Header: a gold sparkle, the title in the serif with a gold shine, and a tagline. */
+    h1 { display: inline-flex; align-items: center; gap: .5rem; margin: 0; font-size: clamp(2rem, 6vw, 2.8rem); font-weight: 700;
+         letter-spacing: .01em; background: linear-gradient(180deg, #fff3cf 10%, #ffd23f 55%, #e8982e); -webkit-background-clip: text;
+         background-clip: text; color: transparent; }
+    h1 svg { width: .8em; height: .8em; flex: none; filter: drop-shadow(0 0 8px rgba(255, 210, 63, .5)); }
+    #tagline { margin: .2rem 0 1.1rem; color: #9aa0a6; font-family: var(--display); font-style: italic; font-size: 1.05rem; }
     main { max-width: 720px; margin: 0 auto; text-align: center; }
     .muted { color: #9aa0a6; }
 
@@ -15,6 +38,23 @@
     nav { flex-wrap: wrap; justify-content: center; }
     nav button { font-size: 1rem; padding: .45rem 1rem; background: none; color: #9aa0a6; white-space: nowrap; }
     nav button[aria-selected="true"] { background: #2c313a; color: #e8eaed; }
+    /* Tab icons, and a highlight that slides to the chosen tab (it replaces the tab's own background). */
+    nav { position: relative; }
+    nav button { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: .4rem; transition: color .2s; }
+    nav button svg { width: 17px; height: 17px; flex: none; }
+    nav.sliding button[aria-selected="true"] { background: none; }
+    #tab-slider { position: absolute; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: 999px; background: #2c313a;
+                  box-shadow: 0 0 0 1px rgba(255, 255, 255, .06) inset; transition: left .3s cubic-bezier(.3, .7, .2, 1), width .3s cubic-bezier(.3, .7, .2, 1); }
+    /* Small movements: each view fades up when opened, and cards lift under the mouse. */
+    main > [id^="view-"]:not([hidden]) { animation: view-in .28s ease-out; }
+    @keyframes view-in { from { opacity: 0; transform: translateY(6px); } }
+    .card, .fx-card { transition: transform .15s ease, box-shadow .15s ease; }
+    .card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0, 0, 0, .35); }
+    @media (prefers-reduced-motion: reduce) {
+      #tab-slider { transition: none; }
+      main > [id^="view-"]:not([hidden]) { animation: none; }
+      .card:hover { transform: none; }
+    }
     [hidden] { display: none !important; }
 
     /* Who is logged in, top left (the sound button is top right). */
@@ -35,7 +75,7 @@
     #card-tier { font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
                  color: #111418; background: var(--tier); border-radius: 999px; padding: 3px 10px; }
     #card-points { color: #ffd23f; font-weight: 700; font-size: 1.1rem; }
-    #number { font-size: clamp(2.2rem, 8vw, 4rem); font-variant-numeric: tabular-nums; font-weight: 600;
+    #number { font-size: clamp(2.2rem, 8vw, 4rem); font-variant-numeric: tabular-nums lining-nums; font-weight: 600; font-family: var(--display);
               text-align: center; margin: .5rem 0 0; }
     #card-odds { text-align: center; color: #9aa0a6; min-height: 1.4em; }
     .featured { border-top: 1px solid #2c313a; margin-top: 14px; padding-top: 12px; }
@@ -126,7 +166,7 @@
     #next-finds li { display: flex; align-items: center; padding: 3px 0; border: none; cursor: pointer; color: #c8ccd1; }
     #next-finds li .odds { margin-left: auto; padding-left: 12px; }
     #next-finds li:hover { color: #fff; }
-    #next-finds li i { flex: none; width: .6rem; height: .6rem; border-radius: 50%; margin-right: 8px; }
+    #next-finds li svg { flex: none; width: 18px; height: 18px; margin-right: 8px; }
     #next-finds .odds { color: #9aa0a6; }
     /* Save image: draws the card as a PNG to download. */
     #save-image { display: block; margin: 10px auto 0; padding: 6px 14px; font-size: .9rem; background: none;
@@ -159,7 +199,30 @@
             font-size: .85rem; line-height: 1.35; }
     .card b { display: block; font-size: .95rem; }
     .card small { display: block; color: #9aa0a6; }
-    .card.locked { border-style: dashed; background: none; color: #5f6670; }
+    /* Found cards: a thick edge in the tier's colour (set in card()), a theme icon in the corner,
+       and a slow foil shine for the six rarest category tiers. */
+    .card { position: relative; overflow: hidden; border-left-width: 4px; }
+    .card .theme-icon { position: absolute; top: 8px; right: 8px; width: 16px; height: 16px; color: #5f6670; }
+    .card b { padding-right: 20px; }
+    .card.foil::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: .22;
+                        background: linear-gradient(115deg, transparent 20%, #ff9fd8 35%, #9fe7ff 45%, #fff3a8 55%, transparent 70%);
+                        background-size: 250% 100%; animation: foil 7s linear infinite; }
+    @keyframes foil { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+    /* Locked cards: the back of a playing card, a fine violet lattice with a sparkle in the middle. */
+    .card.locked { border: 1px solid #2c313a; border-left-width: 4px; color: #6b7280;
+                   background: radial-gradient(circle at 50% 55%, rgba(124, 92, 255, .14), transparent 55%),
+                               repeating-linear-gradient(45deg, rgba(124, 92, 255, .07) 0 2px, transparent 2px 10px),
+                               repeating-linear-gradient(-45deg, rgba(124, 92, 255, .07) 0 2px, transparent 2px 10px), #15181e;
+                   box-shadow: inset 0 0 0 3px #15181e, inset 0 0 0 4px rgba(124, 92, 255, .18); }
+    .card.locked::before { content: "✦"; position: absolute; right: 10px; bottom: 6px; font-size: 1.3rem; color: rgba(124, 92, 255, .35); }
+    .card.locked .theme-icon { color: #4a4f5a; }
+    /* Each tier's progress as a small ring beside its count (not .ring: effects.css has one). */
+    .progress-ring { width: 22px; height: 22px; vertical-align: middle; margin-right: 6px; transform: rotate(-90deg); }
+    .progress-ring circle { fill: none; stroke-width: 3.5; }
+    .progress-ring .track { stroke: #2c313a; }
+    #theme-icon { display: inline-flex; align-items: center; width: 22px; color: #9aa0a6; }
+    #theme-icon svg { width: 20px; height: 20px; }
+    @media (prefers-reduced-motion: reduce) { .card.foil::after { animation: none; } }
     .card.locked b { color: #5f6670; letter-spacing: .1em; }
     .card .pts { color: #ffd23f; }
     .card.locked .pts { color: #7d6a2a; }
@@ -167,6 +230,23 @@
     /* Reveal: the number spins before it lands; rarer tiers spin longer and add effects. */
     #result { position: relative; z-index: 2; }
     #roll { position: relative; z-index: 2; }  /* stays clickable (as Skip) above the dimmed page */
+    /* The Roll button: a glowing gradient that breathes while it waits, shimmers on hover and
+       sinks a little when pressed. */
+    #roll { overflow: hidden; font-weight: 700; letter-spacing: .02em; background: linear-gradient(135deg, #8d6bff, #6a4dff 50%, #b04dff);
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, .12) inset, 0 6px 22px rgba(124, 92, 255, .45);
+            transition: transform .12s ease, box-shadow .2s ease; animation: breathe 3.2s ease-in-out infinite; }
+    #roll::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; transform: skewX(-20deg);
+                   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent); }
+    #roll:hover::after { animation: shimmer .9s ease; }
+    #roll:hover { box-shadow: 0 0 0 1px rgba(255, 255, 255, .2) inset, 0 8px 30px rgba(140, 100, 255, .65); }
+    #roll:active { transform: translateY(2px) scale(.96); }
+    #roll:disabled { animation: none; }
+    @keyframes breathe { 50% { box-shadow: 0 0 0 1px rgba(255, 255, 255, .12) inset, 0 6px 34px rgba(124, 92, 255, .75); } }
+    @keyframes shimmer { to { left: 130%; } }
+    @media (prefers-reduced-motion: reduce) {
+      #backdrop i, #roll { animation: none !important; }
+      #roll:hover::after { animation: none; }
+    }
     #result.spinning { cursor: pointer; }
     #result.spinning .top, #result.spinning .featured, #result.spinning #more,
     #result.spinning #matches, #result.spinning #near, #result.spinning #found-new, #result.spinning #next-tier,
@@ -422,8 +502,10 @@
   <button type="submit">Log out</button>
 </form>
 <button id="sound-toggle" aria-pressed="true" title="Every tier with an effect has a sound: from Noted up and from Bland down">🔊 Sound on</button>
+<div id="backdrop" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
 <main>
-  <h1>Rarity Roller</h1>
+  <h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 14.6 9.4 22.5 12 14.6 14.6 12 22.5 9.4 14.6 1.5 12 9.4 9.4Z" fill="#ffd23f"/></svg>Rarity Roller</h1>
+  <p id="tagline">400,000,001 numbers. How rare is yours?</p>
   <nav>
     <button id="tab-roll" aria-selected="true">Roll</button>
     <button id="tab-check" aria-selected="false">Check</button>
@@ -431,6 +513,7 @@
     <button id="tab-history" aria-selected="false">History</button>
     <button id="tab-details" aria-selected="false">Details</button>
     <button id="tab-pvp" aria-selected="false">PvP</button>
+    <span id="tab-slider" aria-hidden="true"></span>
   </nav>
 
   <div id="view-roll">
@@ -527,6 +610,7 @@
     </section>
     <div id="controls">
       <input id="search" type="search" placeholder="Search found categories or themes" autocomplete="off">
+      <span id="theme-icon" aria-hidden="true"></span>
       <select id="theme"><option value="">All themes</option></select>
     </div>
     <div id="filters">
@@ -848,8 +932,8 @@ account.then(me => {
 
   // ---------- Roll view ----------
   function updateTotals() {
-    $('total-points').textContent = fmtRoll(records.totals.hundredths / 100);
-    $('roll-count').textContent = fmt(records.totals.rolls);
+    countUp($('total-points'), records.totals.hundredths / 100, fmtRoll);
+    countUp($('roll-count'), records.totals.rolls, n => fmt(Math.round(n)));
     const best = records.best;
     if (!best) return $('best-line').replaceChildren();
     const link = document.createElement('button');
@@ -2162,6 +2246,57 @@ account.then(me => {
   $('record-best').addEventListener('click', () => records.best && showPast(records.best));
   $('record-worst').addEventListener('click', () => records.worst && showPast(records.worst));
 
+  // ---------- Theme icons ----------
+  // One line icon per theme, drawn by hand (24 × 24, in the text colour).
+  const THEME_ICONS = {
+    'Sign and size': '<path d="M4 8h6M7 5v6M14 16h6"/><path d="M17 4 7 20"/>',
+    'Decimals': '<circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/><path d="M19 5 5 19"/>',
+    'Digit patterns': '<path d="M3 17l4-4 4 4 4-4 4 4"/><path d="M3 9l4-4 4 4 4-4 4 4"/>',
+    'Digit mix': '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.3" fill="currentColor"/><circle cx="15" cy="9" r="1.3" fill="currentColor"/><circle cx="9" cy="15" r="1.3" fill="currentColor"/><circle cx="15" cy="15" r="1.3" fill="currentColor"/>',
+    'Divisibility': '<path d="M5 12h14"/><circle cx="12" cy="6.5" r="1.6" fill="currentColor"/><circle cx="12" cy="17.5" r="1.6" fill="currentColor"/>',
+    'Round numbers': '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/>',
+    'Math': '<path d="M4 7h16M9 7v12M15 7v9c0 2 1 3 3 3"/>',
+    'Famous numbers': '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8-4.3-4.1 5.9-.9Z"/>',
+    'Games': '<rect x="4" y="3" width="11" height="15" rx="2"/><path d="M8.5 21H17a2 2 0 0 0 2-2V7"/><path d="M9.5 7.5l2 2.5-2 2.5-2-2.5Z"/>',
+    'Science and nature': '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/>',
+    'Computers': '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+    'Shapes': '<circle cx="8" cy="8" r="4"/><rect x="12.5" y="12.5" width="8" height="8" rx="1"/><path d="M17 3l4 6.5h-8Z"/><path d="M3.5 20.5 8 14l4.5 6.5Z"/>',
+    'Clock and calendar': '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+    'Music': '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'
+  };
+  /** An SVG icon for a theme (a plain circle for a theme without one). */
+  function themeIcon(theme, className = 'theme-icon') {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.classList.add(className);
+    svg.innerHTML = THEME_ICONS[theme] || '<circle cx="12" cy="12" r="8"/>';   // fixed strings above, never user text
+    return svg;
+  }
+  /** A small progress ring: found out of total, in the tier's colour. */
+  function progressRing(found, total, color) {
+    const r = 8, around = 2 * Math.PI * r;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 22 22');
+    svg.classList.add('progress-ring');
+    svg.innerHTML = '<circle class="track" cx="11" cy="11" r="' + r + '"/><circle cx="11" cy="11" r="' + r + '"/>';
+    const fill = svg.lastChild;
+    fill.setAttribute('stroke', color);
+    fill.setAttribute('stroke-dasharray', around);
+    fill.setAttribute('stroke-dashoffset', around * (1 - found / total));
+    return svg;
+  }
+  const FOIL_TIERS = ['Celestial', 'Relic', 'Legendary', 'Titanic', 'Primordial', 'Mythic'];
+  function updateThemeIcon() {
+    $('theme-icon').replaceChildren(...($('theme').value ? [themeIcon($('theme').value, 'menu-icon')] : []));
+  }
+  $('theme').addEventListener('change', updateThemeIcon);
+
   // ---------- Easiest to find next ----------
   // The five commonest categories still missing, as theme and odds only: a hint of where to
   // look that keeps the names a surprise (locked names are never shown, see passesSearch).
@@ -2172,14 +2307,15 @@ account.then(me => {
     $('next-finds-list').replaceChildren(...missing.map(c => {
       const li = document.createElement('li');
       li.title = 'Show the missing ' + c.theme + ' categories';
-      const dot = document.createElement('i');
-      dot.style.background = colorOf(c.tier);
+      const icon = themeIcon(c.theme, 'hint-icon');
+      icon.style.color = colorOf(c.tier);
       const odds = document.createElement('span');
       odds.className = 'odds';
       odds.textContent = oneIn(c.oneIn);
-      li.append(dot, (/^[AEIOU]/.test(c.theme) ? 'An ' : 'A ') + c.theme + ' category', odds);
+      li.append(icon, (/^[AEIOU]/.test(c.theme) ? 'An ' : 'A ') + c.theme + ' category', odds);
       li.addEventListener('click', () => {
         $('theme').value = c.theme;
+        updateThemeIcon();
         filter = 'missing';
         for (const b of document.querySelectorAll('#filters button[data-filter]')) {
           b.setAttribute('aria-pressed', String(b.dataset.filter === 'missing'));
@@ -2201,8 +2337,9 @@ account.then(me => {
   }
 
   /** Shrinks the font until the text fits the width; returns the size used. */
-  function fitText(ctx, text, weight, size, maxWidth) {
-    do { ctx.font = weight + ' ' + size + 'px system-ui, sans-serif'; } while (ctx.measureText(text).width > maxWidth && --size > 12);
+  const DISPLAY_FONT = '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif';
+  function fitText(ctx, text, weight, size, maxWidth, family = 'system-ui, sans-serif') {
+    do { ctx.font = weight + ' ' + size + 'px ' + family; } while (ctx.measureText(text).width > maxWidth && --size > 12);
     return size;
   }
 
@@ -2247,7 +2384,7 @@ account.then(me => {
     ctx.fillText(roll.tier, 94, 122);
 
     ctx.fillStyle = '#ffffff';
-    fitText(ctx, roll.display, '800', 118, 580);
+    fitText(ctx, roll.display, '700', 118, 580, DISPLAY_FONT);
     ctx.fillText(roll.display, 70, 300);
     ctx.fillStyle = darkBadge(roll.tier) ? '#c8ccd1' : tint;   // the darkest tiers' colours vanish on the background
     ctx.font = '600 40px system-ui, sans-serif';
@@ -2281,8 +2418,9 @@ account.then(me => {
 
     // Footer: the game's name and when it was rolled.
     ctx.fillStyle = '#5f6670';
-    ctx.font = '600 26px system-ui, sans-serif';
+    ctx.font = '700 28px ' + DISPLAY_FONT;
     ctx.fillText('Rarity Roller', 70, H - 62);
+    ctx.font = '600 26px system-ui, sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText(label, W - 70, H - 62);
     return canvas;
@@ -2396,7 +2534,8 @@ account.then(me => {
   function card(c) {
     const entry = collection[c.id];
     const div = document.createElement('div');
-    div.className = entry ? 'card' : 'card locked';
+    div.className = entry ? 'card' + (FOIL_TIERS.includes(c.tier) ? ' foil' : '') : 'card locked';
+    div.appendChild(themeIcon(c.theme));
     const name = document.createElement('b');
     const lines = [];
     if (entry) {
@@ -2497,6 +2636,7 @@ account.then(me => {
     $('all-count').textContent = allCategories.length;
     $('overall-bar').style.width = (100 * foundCount / allCategories.length) + '%';
     $('tab-count').textContent = '(' + foundCount + '/' + allCategories.length + ')';
+    moveSlider();   // the count changes the Collection tab's width
     updateThemeMenu();
     renderNextFinds();
 
@@ -2531,17 +2671,10 @@ account.then(me => {
       });
       const progress = document.createElement('span');
       progress.className = 'muted';
-      progress.textContent = found + ' / ' + inTier.length;
+      progress.append(progressRing(found, inTier.length, colors[tierName]), found + ' / ' + inTier.length);
       header.append(h2, progress);
 
-      const bar = document.createElement('div');
-      bar.className = 'bar';
-      const fill = document.createElement('div');
-      fill.style.width = (100 * found / inTier.length) + '%';
-      fill.style.background = colors[tierName];
-      bar.appendChild(fill);
-
-      section.append(header, bar);
+      section.append(header);
       if (!isFolded) {
         const grid = document.createElement('div');
         grid.className = 'grid';
@@ -2668,6 +2801,46 @@ account.then(me => {
   }
 
   // ---------- Tabs ----------
+  // ---------- Tab icons and the sliding highlight ----------
+  const TAB_ICONS = {
+    roll: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/>',
+    check: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
+    collection: '<path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5Z"/><path d="M12 6v13.5"/>',
+    history: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v3.5h3.5"/><path d="M12 8v4.5l3 1.5"/>',
+    details: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
+    pvp: '<path d="M4 4l10 10M14 14l-2 2 4 4 2-2Z"/><path d="M20 4 10 14M10 14l2 2-4 4-2-2Z"/>'
+  };
+  for (const [name, path] of Object.entries(TAB_ICONS)) {
+    const icon = themeIcon(null, 'tab-icon');
+    icon.innerHTML = path;   // fixed strings above
+    $('tab-' + name).prepend(icon);
+  }
+  /** Moves the highlight under the chosen tab. */
+  function moveSlider() {
+    const chosen = document.querySelector('nav button[aria-selected="true"]');
+    if (!chosen) return;
+    $('tab-slider').style.left = chosen.offsetLeft + 'px';
+    $('tab-slider').style.width = chosen.offsetWidth + 'px';
+    document.querySelector('nav').classList.add('sliding');
+  }
+  window.addEventListener('resize', moveSlider);
+  document.fonts?.ready.then(moveSlider);
+
+  // Numbers that count up to their new value (instantly with reduced motion).
+  const shownValues = new Map();
+  function countUp(el, to, format) {
+    const from = shownValues.get(el) ?? to;
+    shownValues.set(el, to);
+    if (from === to || reducedMotion) { el.textContent = format(to); return; }
+    const start = performance.now(), length = 600;
+    const step = now => {
+      const t = Math.min(1, (now - start) / length), eased = 1 - (1 - t) ** 3;
+      el.textContent = format(from + (to - from) * eased);
+      if (t < 1 && shownValues.get(el) === to) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
   function show(view) {
     // The Check tab borrows the card, so a roll still spinning skips to its result first.
     if (view === 'check' && reveal) reveal.finish();
@@ -2676,6 +2849,7 @@ account.then(me => {
       $('view-' + name).hidden = view !== name;
       $('tab-' + name).setAttribute('aria-selected', String(view === name));
     }
+    moveSlider();
     if (view === 'check') { disarmClearChecks(); $('check-input').focus(); }
     if (view === 'collection') renderCollection();
     if (view === 'history') { disarmClear(); renderHistory(); }
