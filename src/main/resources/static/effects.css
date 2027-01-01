@@ -3241,3 +3241,16 @@ svg.infribbon { will-change: opacity; }   /* its own layer: the moving sweep rep
 .odoor .lddoor { transform: scaleX(-1); transition: transform 1.6s cubic-bezier(.6, 0, .9, 1); }
 .odoor.shut .lddoor { transform: none; }
 .ostar.fall { width: 4px; height: 4px; box-shadow: 0 0 8px #fff, -14px -6px 6px rgba(200, 190, 255, .6), -28px -12px 8px rgba(200, 190, 255, .3); }
+
+/* Zenith's painted golden eagle: its wings beat three times, then it glides; its tail steers and its head looks about. */
+.seagle { left: 0; top: 0; will-change: transform; filter: drop-shadow(0 4px 8px rgba(60, 30, 0, .35)) drop-shadow(0 0 14px rgba(255, 220, 140, .55)); }
+.seagle svg { display: block; width: 100%; overflow: visible; }
+.seagle .ewing, .seagle .etail, .seagle .ehead { transform-box: view-box; }
+.seagle .ewr { animation: ewbeatR 3.6s ease-in-out infinite; }
+.seagle .ewl { animation: ewbeatL 3.6s ease-in-out infinite; }
+.seagle .etail { animation: etail 2.2s ease-in-out infinite alternate; }
+.seagle .ehead { animation: ehead 4.4s ease-in-out infinite; }
+@keyframes ewbeatR { 0%, 46%, 100% { rotate: 0deg; } 8%, 23%, 38% { rotate: -16deg; } 15.5%, 30.5% { rotate: 12deg; } 73% { rotate: -3deg; } }
+@keyframes ewbeatL { 0%, 46%, 100% { rotate: 0deg; } 8%, 23%, 38% { rotate: 16deg; } 15.5%, 30.5% { rotate: -12deg; } 73% { rotate: 3deg; } }
+@keyframes etail { from { rotate: -4deg; } to { rotate: 4deg; } }
+@keyframes ehead { 0%, 55%, 100% { rotate: 0deg; } 70% { rotate: -9deg; } 85% { rotate: 5deg; } }

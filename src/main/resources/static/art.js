@@ -5551,12 +5551,124 @@ const ART = {
 
   /** Zenith: an eagle soaring, 160 by 70 units, wings spread wide (class "ewings", which tilt). */
   /**
-   * Zenith: a soaring eagle as a solid silhouette, 240 by 110 units, for tracing into particles
-   * (never shown as a picture). Seen from below with its wings spread and its head turned to the
-   * right in profile, hooked beak and all. Every feather is its own shape with a thin gap round
-   * it, so the traced points show the feather lines: six long "finger" feathers at each wingtip,
-   * a row of feathers along each wing's trailing edge, and a fanned tail of five.
+   * Zenith: a golden eagle soaring, painted in detail, 240 by 124 units, seen from below with its
+   * wings spread and its head turned to the right in profile. Each wing (class "ewing ewl"/"ewr",
+   * turning at the shoulder, so they can beat) has slotted fingertip feathers with pale patches
+   * at their roots, a row of barred flight feathers, scalloped rows of covert feathers and a
+   * sunlit leading edge. A fanned tail (class "etail"), white with a dark band at its tip; a
+   * scaled breast, feathered legs and yellow feet with black talons; and a head (class "ehead")
+   * with a golden nape, an amber eye with a glint under its brow, a yellow cere and a hooked beak.
    */
+  storyGoldenEagle() {
+    const f = n => n.toFixed(1), L = (pts, c, w = 0.5, op = 0.7) => '<path d="M' + pts.map(([x, y]) => f(x) + ' ' + f(y)).join(' L') + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" opacity="' + op + '"/>';
+    const GOLD = '#ffd98a';
+    // A feather from (x, y) pointing at angle a, len long: its outline points and a point at u along it.
+    const feather = (x, y, a, len, wide, tip) => {
+      const c = Math.cos(a), s = Math.sin(a), at = (u, v) => [x + c * u - s * v, y + s * u + c * v], pts = [at(0, -wide / 2), at(len * 0.78, -tip / 2)];
+      for (let k = 1; k < 6; k++) { const t = -Math.PI / 2 + k * Math.PI / 6; pts.push(at(len * 0.78 + Math.cos(t) * len * 0.22, Math.sin(t) * tip / 2)); }
+      pts.push(at(len * 0.78, tip / 2), at(0, wide / 2));
+      return { pts, at };
+    };
+    // Paint one feather: wash, bands across it, its shaft, then the ink outline.
+    const paint = (fe, len, fill, opts = {}) => {
+      let out = wash(fe.pts, fill, 0.4, 1, 0.3);
+      if (opts.root) out += wash([fe.at(0, -opts.w * 0.45), fe.at(len * opts.root, -opts.w * 0.42), fe.at(len * opts.root, opts.w * 0.42), fe.at(0, opts.w * 0.45)], opts.rootFill, 0.3, 0);
+      if (opts.tipBand) out += wash([fe.at(len * (1 - opts.tipBand), -opts.w * 0.42), fe.at(len * 0.98, -opts.w * 0.3), fe.at(len * 0.98, opts.w * 0.3), fe.at(len * (1 - opts.tipBand), opts.w * 0.42)], opts.tipFill, 0.3, 0);
+      for (const u of opts.bars || []) out += L([fe.at(len * u, -opts.w * 0.42), fe.at(len * (u + 0.03), 0), fe.at(len * u, opts.w * 0.42)], opts.barColor || '#1e120a', 0.7, 0.45);
+      out += L([fe.at(len * 0.04, 0), fe.at(len * 0.9, 0)], opts.shaft || '#c8a478', 0.35, 0.7);   // the shaft
+      for (let k = 0; k < 3; k++) { const u = 0.3 + k * 0.2; out += L([fe.at(len * u, 0), fe.at(len * (u + 0.08), -opts.w * 0.35)], '#000', 0.25, 0.25) + L([fe.at(len * u, 0), fe.at(len * (u + 0.08), opts.w * 0.35)], '#000', 0.25, 0.25); }   // a hint of barbs
+      return out + ink(brush(fe.pts, 0.15), 0.55, 0.85);
+    };
+    // The covert's trailing edge (shoulder to wrist), where the flight feathers are rooted.
+    const edgeY = x => 56 - (x - 128) * 0.37 + Math.sin((x - 128) / 77 * Math.PI) * 2;
+    const wing = () => {
+      let out = '';
+      // The primaries: seven slotted "fingers" at the wingtip, pale at the root (as young golden eagles are).
+      for (let j = 6; j >= 0; j--) {
+        const a = -0.46 + j * 0.135, len = 46 - Math.abs(j - 2) * 3.2, fe = feather(201, 27 + j * 2.4, a, len, 6.8, 4);
+        out += paint(fe, len, '#3a2414', { w: 6.8, root: 0.36, rootFill: '#efe4cc', bars: [0.5, 0.64, 0.78], tipBand: 0.14, tipFill: '#1e120a' });
+      }
+      // The secondaries along the trailing edge, barred grey-brown, each a little further out.
+      for (let k = 9; k >= 0; k--) {
+        const x = 132 + k * 7.4, len = 25 - k * 0.6, fe = feather(x, edgeY(x) - 1, Math.PI / 2 - 0.1 - k * 0.045, len, 8, 7.4);
+        out += paint(fe, len, k % 2 ? '#4a3020' : '#523624', { w: 8, root: 0.3, rootFill: '#e6d8bc', bars: [0.48, 0.64, 0.8], tipBand: 0.12, tipFill: '#24160c' });
+      }
+      // The coverts: the wing's inner half in one warm brown piece...
+      const cov = [[126, 42], [140, 34], [158, 27], [180, 21], [200, 18], [208, 22], [208, 32]];
+      for (let x = 204; x >= 128; x -= 6) cov.push([x, edgeY(x) + 2]);
+      out += wash(cov, '#6e4626', 0.6, 2, 0.35);
+      // ...with darker shading towards its trailing edge...
+      const shade = [];
+      for (let x = 130; x <= 204; x += 6) shade.push([x, edgeY(x) - 6]);
+      for (let x = 204; x >= 130; x -= 6) shade.push([x, edgeY(x) + 2]);
+      out += wash(shade, '#4e301a', 0.5, 1, 0.3);
+      // ...and three rows of small scalloped feathers, the last row overlapping the flight feathers.
+      for (let row = 0; row < 3; row++) for (let x = 132 + row * 3; x < 204 - row * 2; x += 5.2) {
+        const y = edgeY(x) - 12 + row * 5.5 + (row === 2 ? 1 : 0), w = 5.4;
+        if (row === 2) out += wash([[x - w / 2, y - 2], [x + w / 2, y - 2], [x + w / 2, y + 1.5], [x, y + 4], [x - w / 2, y + 1.5]], '#5e3c22', 0.2, 0);
+        out += '<path d="M' + f(x - w / 2) + ' ' + f(y) + ' Q' + f(x) + ' ' + f(y + 4.5) + ' ' + f(x + w / 2) + ' ' + f(y) + '" fill="none" stroke="' + (row === 2 ? INK : '#2e1c10') + '" stroke-width=".5" opacity="' + (row === 2 ? 0.8 : 0.5) + '"/>';
+        if (row < 2) out += L([[x, y - 2], [x, y + 2.5]], '#c89a64', 0.3, 0.45);
+      }
+      out += ink(brush(cov, 0.3), 0.7, 0.85);
+      // The leading edge, lit gold by the sun.
+      out += L([[128, 43], [140, 35.5], [158, 28.5], [180, 22.5], [200, 19.5], [207, 23]], GOLD, 1.1, 0.85) + L([[132, 41], [150, 32], [176, 25]], '#fff2c8', 0.5, 0.6);
+      return out;
+    };
+    let svg = '<svg viewBox="0 0 240 124" style="overflow:visible">';
+    svg += '<g class="ewing ewl" style="transform-origin:112px 46px"><g transform="translate(240 0) scale(-1 1)">' + wing() + '</g></g>';
+    svg += '<g class="ewing ewr" style="transform-origin:128px 46px">' + wing() + '</g>';
+    // The tail: twelve feathers fanning out, white with a broad dark band at the tip.
+    let tail = '';
+    for (let k = 11; k >= 0; k--) {
+      const i = k % 2 ? 6 + (k >> 1) : 5 - (k >> 1), a = Math.PI / 2 - (i - 5.5) * 0.095, len = 34 - Math.abs(i - 5.5) * 0.9, fe = feather(120 + (i - 5.5) * 1.6, 74, a, len, 6.4, 7.6);
+      tail += paint(fe, len, '#f2ead8', { w: 6.4, tipBand: 0.34, tipFill: '#2e1c10', bars: [], shaft: '#a88c6a' });
+    }
+    svg += '<g class="etail" style="transform-origin:120px 76px">' + tail + '</g>';
+    // The feathered legs and yellow feet with black talons, tucked up under the tail.
+    for (const side of [-1, 1]) {
+      const lx = 120 + side * 6.5;
+      const leg = [[lx - 4.5, 66], [lx + 4.5, 66], [lx + 5, 76], [lx + 2, 82], [lx - 2, 82], [lx - 5, 76]];
+      svg += wash(leg, '#6a4628', 0.4, 1, 0.35);
+      for (let k = 0; k < 4; k++) svg += '<path d="M' + f(lx - 3.5) + ' ' + f(69 + k * 3.2) + ' q3.5 2.6 7 0" fill="none" stroke="#2e1c10" stroke-width=".45" opacity=".55"/>';
+      svg += ink(brush(leg, 0.2), 0.6, 0.85);
+      for (let t = -1; t <= 1; t++) {   // three toes forward, each ending in a curved black talon
+        const tx = lx + t * 1.9, toe = [[tx - 0.9, 81], [tx + 0.9, 81], [tx + 0.7, 86], [tx - 0.7, 86]];
+        svg += wash(toe, '#f0c040', 0.1, 0) + ink(brush(toe, 0.1), 0.35, 0.8);
+        svg += '<path d="M' + f(tx - 0.7) + ' 86 q0.8 2.6 2.2 2.2 q-0.6 -1 -0.8 -2.2 Z" fill="#1a1410"/>';
+      }
+    }
+    // The body: a broad, dark breast scaled with small feathers, overlapping the wings' roots.
+    const body = [[108, 44], [113, 37], [127, 37], [132, 44], [133.5, 57], [130, 69], [120, 76], [110, 69], [106.5, 57]];
+    svg += wash(body, '#4a2c16', 0.6, 2, 0.35);
+    svg += wash([[112, 46], [128, 46], [129, 60], [120, 70], [111, 60]], '#5a3820', 0.6, 1, 0.3);   // the lighter middle of the breast
+    for (let row = 0; row < 7; row++) for (let k = -3; k <= 3; k++) {
+      const x = 120 + k * 4 + (row % 2) * 2, y = 44 + row * 4, inside = Math.abs(x - 120) < 12 - Math.max(0, row - 3) * 2.2;
+      if (inside) svg += '<path d="M' + f(x - 1.8) + ' ' + f(y) + ' q1.8 2.4 3.6 0" fill="none" stroke="#c8965a" stroke-width=".4" opacity=".55"/>';
+    }
+    svg += ink(brush(body, 0.3), 0.8, 0.85);
+    // The head, turned to the right: a golden nape streaked with brown, a darker face, and a ruff at the neck.
+    let head = '';
+    const skull = [[114, 30], [116, 23], [122, 20], [128, 21.5], [132, 25], [133, 31], [131, 36], [126, 39], [118, 39.5], [113, 36]];
+    head += wash(skull, '#5a3418', 0.4, 1, 0.35);
+    head += wash([[114, 30], [116, 23], [122, 20], [126, 20.6], [124, 27], [120, 33], [116, 37], [113, 35]], '#d89a34', 0.4, 1, 0.35);   // the golden nape
+    for (let k = 0; k < 7; k++) head += L([[116 + k * 1.3, 22 + k * 0.4], [114.5 + k * 1.1, 30 + k * 0.9]], '#8a5a1c', 0.45, 0.6);
+    for (let k = 0; k < 6; k++) head += L([[113 + k * 3.3, 38.5], [114.5 + k * 3.3, 42]], '#2e1c10', 0.5, 0.6);   // the ruff
+    head += L([[117, 21.6], [123, 19.8], [128.5, 21.2]], GOLD, 0.9, 0.85);   // sunlight on its crown
+    // The eye under its jutting brow: amber iris, black pupil and a glint.
+    head += '<path d="M123.6 25.2 Q127.5 23.6 131 25.6" fill="none" stroke="' + INK + '" stroke-width="1.1" opacity=".9"/>';
+    head += '<circle cx="127.5" cy="27.6" r="2.1" fill="#c87a1a" stroke="' + INK + '" stroke-width=".5"/><circle cx="127.9" cy="27.6" r="1.1" fill="#120c08"/><circle cx="127.2" cy="27" r=".45" fill="#fff"/>';
+    // The cere (yellow, over the beak's root), the gape line back under the eye, and the hooked beak.
+    head += '<path d="M130.2 25.6 Q133.5 25 134.6 27.4 L133.6 30.6 Q131.6 31 130.4 30 Z" fill="#f0c040" stroke="' + INK + '" stroke-width=".45"/>';
+    head += '<path d="M127 31.6 Q130 32.4 133.4 31.4" fill="none" stroke="#e8b030" stroke-width=".8"/>';
+    head += '<path d="M134.4 26.8 Q139.5 26.2 142.6 29.2 Q144 31.6 142.8 35.4 Q141.6 33.2 139.8 32.4 Q137 31.6 133.8 31.2 Z" fill="#4a4248" stroke="' + INK + '" stroke-width=".55"/>';   // upper mandible and hook
+    head += '<path d="M135 27.6 Q139 27.4 141.6 29.6" fill="none" stroke="#8a8088" stroke-width=".5" opacity=".8"/>';   // a sheen along its top
+    head += '<path d="M133.8 31.4 Q137 32.2 139.6 32.8 Q137.6 34.2 134 33.6 Z" fill="#3a3438" stroke="' + INK + '" stroke-width=".45"/>';   // lower mandible
+    head += '<circle cx="132.6" cy="27.6" r=".45" fill="#3a2a10"/>';   // the nostril
+    head += ink(brush(skull, 0.2), 0.75, 0.85);
+    svg += '<g class="ehead" style="transform-origin:122px 38px">' + head + '</g>';
+    return svg + '</svg>';
+  },
+
   // ---------- Silhouettes for particle figures (traced, never shown as pictures) ----------
   // Each part is its own shape with a thin gap round it, so the traced points show the lines
   // between the parts. Drawn solid black; only the shape matters.
@@ -5701,65 +5813,6 @@ const ART = {
     }
     out += '<path d="M100 108 L84 100 L82 118 Z M100 108 L116 100 L118 118 Z"/><circle cx="100" cy="108" r="5"/>';   // the bow
     return '<svg viewBox="0 0 200 124"><g fill="#000">' + out + '</g></svg>';
-  },
-
-  EAGLE_COVERT: [[128, 42], [142, 34], [160, 27], [182, 22], [202, 20], [210, 24], [209, 36], [194, 42], [176, 47], [156, 52], [140, 57], [128, 59]],
-  /** The right wing's covert trailing edge (shoulder to wrist): its y at x, where the row of feathers hangs. */
-  eagleEdgeY(x) {
-    const trail = ART.EAGLE_COVERT.slice(6).reverse();
-    for (let i = 1; i < trail.length; i++) if (x <= trail[i][0]) { const [x0, y0] = trail[i - 1], [x1, y1] = trail[i]; return y0 + (y1 - y0) * (x - x0) / (x1 - x0); }
-    return trail[trail.length - 1][1];
-  },
-  /**
-   * Which part of eagleOfLight() a traced point [x, y] (width 1, centred) is on: 'eye', 'beak',
-   * 'head', 'body', 'tail', 'tailtip', 'covert', 'feather', 'feathertip', 'finger' or 'fingertip'.
-   */
-  eaglePart([px, py]) {
-    const X = (px + 0.5) * 240, Y = py * 240 + 55, ax = 120 + Math.abs(X - 120);   // fold the left wing onto the right
-    if (Math.hypot(X - 126.5, Y - 27.5) < 2.2) return 'eye';
-    if (X > 130 && X < 145 && Y > 22 && Y < 36) return 'beak';
-    if (Math.hypot(X - 123, Y - 30) < 10.5) return 'head';
-    if (Math.abs(X - 120) < 13 && Y < 73) return 'body';
-    if (Math.abs(X - 120) < 26 && Y >= 73) return Y > 96 ? 'tailtip' : 'tail';
-    if (ax > 204) return ax > 228 ? 'fingertip' : 'finger';
-    const e = ART.eagleEdgeY(Math.min(209, ax));
-    return Y < e + 1 ? 'covert' : Y > e + 15 ? 'feathertip' : 'feather';
-  },
-  eagleOfLight() {
-    const f = n => n.toFixed(1);
-    const poly = pts => '<path d="M' + pts.map(([x, y]) => f(x) + ' ' + f(y)).join(' L') + ' Z"/>';
-    const mirror = pts => pts.map(([x, y]) => [240 - x, y]);
-    // A feather from (x, y), pointing at angle a (radians, 0 = right, down is positive), len long,
-    // wide at the root and narrowing to a rounded tip.
-    const feather = (x, y, a, len, wide, tip) => {
-      const c = Math.cos(a), s = Math.sin(a), out = [];
-      const at = (u, v) => [x + c * u - s * v, y + s * u + c * v];
-      out.push(at(0, -wide / 2), at(len * 0.8, -tip / 2));
-      for (let k = 1; k < 6; k++) { const t = -Math.PI / 2 + k * Math.PI / 6; out.push(at(len * 0.8 + Math.cos(t) * len * 0.2, Math.sin(t) * tip / 2)); }
-      out.push(at(len * 0.8, tip / 2), at(0, wide / 2));
-      return out;
-    };
-    let shapes = '';
-    // The covert feathers over each wing's inner half: one solid piece from shoulder to wrist.
-    const covert = ART.EAGLE_COVERT, edgeY = ART.eagleEdgeY;
-    const right = [covert];
-    for (let k = 0; k < 8; k++) {   // the row along the trailing edge: broad feathers with thin gaps, slanting out
-      const x = 134 + k * 9.4;
-      right.push(feather(x, edgeY(x) + 2.4, Math.PI / 2 - 0.12 - k * 0.05, 22 - k * 0.8, 7.2, 6.6));
-    }
-    for (let j = 0; j < 6; j++) {   // the fingers at the wingtip, rooted in the wrist, fanning up-and-out to down-and-out
-      const a = -0.38 + j * 0.13;
-      right.push(feather(203, 24 + j * 2.2, a, 44 - Math.abs(j - 2) * 3, 6.4, 3.8));
-    }
-    for (const pts of right) shapes += poly(pts) + poly(mirror(pts));
-    // The body, broad at the shoulders and overlapping the wings so they are joined on.
-    shapes += poly([[108, 44], [114, 36], [126, 36], [132, 44], [133, 58], [129, 72], [120, 78], [111, 72], [107, 58]]);
-    // The tail: five feathers fanning out below, each with its gap.
-    for (let k = 0; k < 5; k++) { const a = Math.PI / 2 - (k - 2) * 0.22; shapes += poly(feather(120 + (k - 2) * 3.6, 73, a, 30 - Math.abs(k - 2) * 1.2, 6.6, 7.8)); }
-    // The head in profile, turned to the right, with a hooked beak.
-    shapes += '<circle cx="123" cy="30" r="9.5"/>';
-    shapes += poly([[129, 24], [138, 25], [143, 29], [142, 35], [139, 33], [137, 31], [130, 34]]);
-    return '<svg viewBox="0 0 240 110"><g fill="#000">' + shapes + '</g></svg>';
   },
 
   storyEagle() {

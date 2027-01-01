@@ -3891,24 +3891,31 @@ const TIER_FX = {
       spray(front(), 60, () => { const a = rand(0, 2 * Math.PI), r = rand(120, 320);
         return { x: c.x, y: c.y, dx: Math.cos(a) * r, dy: Math.sin(a) * r, s: rand(3, 6), c: colorOf(pick(all)), life: rand(1000, 1700), g: 10, s0: 1.4, s1: 0.2 }; });
     });
-    // An eagle of golden light gathers in the sunrise and soars in wide circles round the peak.
+    // A painted golden eagle flies out of the sunrise and soars in wide circles round the peak:
+    // its wings beat, then it glides; its tail tilts to steer and its head turns to look about.
     later(23200, () => {
-      const ew = Math.min(W * 0.3, 380), life = T - 23200 - 1800, pose = { x: sunAt[0], y: sunAt[1], w: ew, rot: 0, flip: false };
-      // Painted on top in deep golds, so it stands out against the pale dawn sky. Each part has its
-      // own colour (white-gold head, bronze body, gold wings with paler feather tips), and the dots
-      // along every edge and feather gap are smaller and brighter, so the outline and feathers show.
-      const EAGLE = { eye: ['#4a2806'], beak: ['#ffb020', '#ffa010'], head: ['#fff4d6', '#ffeab8', '#fff8e6'], body: ['#a8641a', '#b87420', '#8e5214'],
-        tail: ['#c07a1a', '#d08a24', '#b06c14'], tailtip: ['#f0c050', '#e8b040'], covert: ['#d8901a', '#e8a024', '#c88014'],
-        feather: ['#eaa828', '#f0b434', '#dc9a1e'], feathertip: ['#ffd870', '#ffe08a'], finger: ['#e8a020', '#f0b030'], fingertip: ['#ffdc78', '#ffe694'] };
-      const EDGE = { eye: '#4a2806', beak: '#ffc840', head: '#ffffff', body: '#e0a030', tail: '#f0b838', tailtip: '#ffe08a' };
-      const eagle = air.form(Physics.fromSvg(ART.eagleOfLight(), 2800, 'eagle3', 480), () => [sunAt[0] + rand(-60, 60), sunAt[1] + rand(-60, 60)], pose,
-        { cAt: pt => { const part = ART.eaglePart(pt); return pt[2] ? EDGE[part] ?? pick(['#ffc21a', '#ffcc30']) : pick(EAGLE[part]); },
-          sAt: pt => { const part = ART.eaglePart(pt); return part === 'eye' ? 2.4 : pt[2] ? rand(0.9, 1.2) : rand(1.5, 2.1); }, k: 70, damp: 14, life, twinkle: 0, wobble: 0.25, kind: 'dot' });
-      let lx = pose.x;
+      const ew = Math.min(W * 0.34, 420), life = T - 23200 - 1800, eagle = fx(back(), 'seagle');
+      eagle.innerHTML = ART.storyGoldenEagle();
+      eagle.style.width = px(ew);
+      eagle.style.zIndex = 7;   // above the paper grain (z 6), which would wash it out
+      glow(back(), sunAt[0], sunAt[1], { c: 'rgba(255, 233, 168, .9)', s: ew * 1.2, life: 1400, peak: 0.8 });
+      const place = (x, y, k, rot, flip, op) => {
+        at(eagle, x, y);
+        eagle.style.transform = 'translate(-50%, -50%) rotate(' + rot.toFixed(3) + 'rad) scale(' + (flip ? -k : k).toFixed(3) + ', ' + k.toFixed(3) + ')';
+        eagle.style.opacity = op.toFixed(2);
+      };
+      const circle = t => { const a = -0.6 + t * 5.2; return [c.x + Math.cos(a) * W * 0.36, ih * 0.44 + Math.sin(a) * ih * 0.1, a]; };   // round the peak, under the sun
+      // Out of the sun: small and faint at first, growing as it flies to where it starts circling.
+      const [x0, y0] = circle(0);
+      run(0, 1200, t => { const e = 1 - (1 - t) ** 2; place(sunAt[0] + (x0 - sunAt[0]) * e, sunAt[1] + (y0 - sunAt[1]) * e, 0.25 + 0.75 * e, 0, x0 < sunAt[0], Math.min(1, t * 3)); });
+      let lx = x0;
       run(1200, life - 1200, t => {
-        const a = -0.6 + t * 5.2, x = c.x + Math.cos(a) * W * 0.36, y = ih * 0.44 + Math.sin(a) * ih * 0.1;   // round the peak, under the sun
-        pose.x = x; pose.y = y; pose.flip = x < lx; pose.rot = Math.sin(a) * 0.12; lx = x;
-        if (Math.random() < 0.6 && eagle.parts.length) { const q = pick(eagle.parts); air.add({ x: q.x, y: q.y, vx: rand(-20, 20), vy: rand(0, 30), drag: 1.2, s: rand(0.8, 1.6), c: '#ffe9b0', life: 900 }); }
+        const [x, y, a] = circle(t), flip = x < lx;
+        place(x, y, 1, Math.sin(a) * 0.12, flip, Math.min(1, (1 - t) * (life - 1200) / 600));
+        lx = x;
+        // Golden dust streams off its wingtips.
+        if (Math.random() < 0.5) { const side = Math.random() < 0.5 ? -1 : 1; air.add({ x: x + side * ew * 0.46, y: y - ew * 0.08, vx: rand(-20, 20), vy: rand(0, 30), drag: 1.2, s: rand(0.8, 1.6), c: '#ffe9b0', life: 900 }); }
+        if (t === 1) eagle.remove();
       });
     });
     title('ZENITH', 'zenith', 28200, 6400, c.x, c.y);
