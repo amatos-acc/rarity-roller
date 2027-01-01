@@ -25,9 +25,9 @@ Decisions (user, 2027-01-01):
 2. **Top**: Transcendent, Immortal, Infinite, Zenith (Zenith keeps its painted mountain world;
    only the pasted-on figures go).
 3. **Upper middle**: Primordial, Titanic, Legendary, Exalted, Relic.
-4. **Middle**: Celestial, Ethereal, Arcane, Enchanted, Fabled.
-5. **Bad tiers, part 1**: Bleak, Dismal, Grim, Doomed, Haunted, Cursed, Abyssal.
-6. **Bad tiers, part 2**: Forsaken, Shattered, Wretched, Plagued, Damned, Blighted, Oblivion.
+4. ~~**Middle**: Celestial, Ethereal, Arcane, Enchanted, Fabled.~~ Dropped (user, 2027-01-01).
+5. ~~**Bad tiers, part 1**: Bleak, Dismal, Grim, Doomed, Haunted, Cursed, Abyssal.~~ Dropped.
+6. ~~**Bad tiers, part 2**: Forsaken, Shattered, Wretched, Plagued, Damned, Blighted, Oblivion.~~ Dropped.
 7. **Clean-up**: delete art.js pictures and effects.css rules nothing uses any more; update the
    Details tab's effect notes and the README.
 
@@ -38,5 +38,8 @@ Stage 3 hero moments (particle figures): Relic, a sand sphinx and a gold-dust ma
 wings of light and a laurel crown; Legendary, a sword of light and a gold crown (the drawn dragon stays, user's choice);
 Titanic, none (user removed the giant and kept the drawn columns and boulders); Primordial, a plesiosaur of light and a sauropod at dawn. Painted
 scenery stays (desert, tomb hall, hills and castle, tablet, sea and volcanoes); figures and props
-went. Lesson: particle figures need contrast. Give them dark outlines on pale, pale on dark, or a
+went. Exalted keeps its painted rose window and drifting painted feathers (user's choice). Lesson: particle figures need contrast. Give them dark outlines on pale, pale on dark, or a
 dark halo, and keep them out from behind the card.
+
+Stages 4-6 were dropped by the user on 2027-01-01: those tiers keep their drawn effects, so the
+clean-up in Stage 7 must only delete drawings and CSS that no tier uses any more.

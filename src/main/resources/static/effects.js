@@ -2453,8 +2453,8 @@ const TIER_FX = {
   //   2. Light swells from below, the mist banks part like curtains, and a stairway of cloud builds
   //      itself up to the card from both corners as it is lifted; lanterns climb it one after
   //      another. Two heralds of light swoop in beside the card and blow fanfares in bursts of gold,
-  //      a harp of light beside the stairway rings with every one, and white feathers drift down.
-  //   3. A rose window of coloured light turns behind the card, a halo, "ALL RISE", petals circle
+  //      a harp of light beside the stairway rings with every one, and painted feathers drift down.
+  //   3. A painted rose window glows behind the card, a halo, "ALL RISE", petals circle
   //      the card, golden light streams up the page, and great wings of light unfold behind it.
   //   4. A road of gold runs up to the card, doves pour out, "Welcome home.", and a laurel crown of
   //      gold comes down and settles on the card.
@@ -2559,32 +2559,30 @@ const TIER_FX = {
       for (const p of strings.parts) p.vx += Math.sin(p.home[3] * Math.PI) * rand(160, 260) * (p.home[2] % 2 ? 1 : -1);
       air.emit(8, () => ({ x: harpX + rand(-harpW * 0.3, harpW * 0.3), y: harpY + rand(-harpW * 0.5, harpW * 0.5), vx: rand(20, 60), vy: -rand(30, 80), s: rand(1.2, 2), c: pick(GOLD), kind: 'over', life: 1200 }));
     });
-    // White feathers drift down, swaying like falling leaves.
+    // Painted feathers drift down, swaying and turning like falling leaves.
     later(6200, () => {
-      const feathers = Physics.world(front());
-      feathers.flow(40, 0.006, 0.5, T - 6200 - 1200);
-      feathers.stream(5, T - 6200 - 9000, () => ({ x: rand(0, W), y: -10, vy: rand(25, 45), drag: 0.8, g: 10, s: rand(2.2, 3.2), c: pick(WHITE), kind: 'over', twinkle: 0.1, life: rand(7000, 9000) }));
+      const feather = ART.storyFeather();
+      for (let i = 0; i < 14; i++) later(rand(200, T - 14000), () => {
+        const el = fx(i % 3 ? back() : front(), 'sfeather'), w = rand(18, 34), x0 = rand(0, W), sway = rand(30, 80), k = rand(2.5, 4.5), p = rand(0, 6);
+        el.style.width = px(w);
+        el.innerHTML = feather;
+        run(0, rand(6000, 8500), t => {
+          const x = x0 + Math.sin(t * k * Math.PI + p) * sway, y = -100 + t * (ih + 200);
+          el.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px) rotate(' + (Math.cos(t * k * Math.PI + p) * 40 + 20).toFixed(1) + 'deg)';
+          if (t === 1) el.remove();
+        });
+      });
     });
     // Golden pollen rises from the foot of the page as the light swells.
     later(5200, () => air.stream(8, 6000, () => ({ x: rand(0, W), y: ih + 4, vx: rand(-20, 20), vy: -rand(40, 110), drag: 0.3, s: rand(1, 2), c: pick(GOLD), life: rand(1800, 2600), twinkle: 0.5 })));
-    // Act 3: a rose window of coloured light turns slowly behind the card.
+    // Act 3: a cathedral's rose window glows behind the card.
     later(11000, () => {
-      const rs = Math.hypot(c.width, c.height) * 1.25, GLASS = ['#d8344a', '#3a6ad8', '#f0c040', '#3aa87a', '#8a4ad0'];
-      const glass = Physics.fill(4000, (x, y) => {
-        const r = Math.hypot(x, y), a = (Math.atan2(y, x) / (2 * Math.PI) + 1) % 1, cell = (a * 16) % 1;
-        if (r > 0.485 && r < 0.5) return true;                                            // the rim
-        if (r < 0.33 || r > 0.47) return false;
-        if (cell < 0.07 || cell > 0.93 || Math.abs(r - 0.4) < 0.008) return false;     // the lead lines between the panes
-        return true;
-      }, 0.3);
-      const pose = { x: c.x, y: c.y, w: rs, rot: 0 };
-      const rose = Physics.world(back(), { z: 7 }).form(glass, () => [c.x + rand(-rs * 0.6, rs * 0.6), c.y + rand(-rs * 0.6, rs * 0.6)], pose,
-        { cAt: ([x, y]) => { const r = Math.hypot(x, y), a = (Math.atan2(y, x) / (2 * Math.PI) + 1) % 1; if (r > 0.48) return '#f0c040'; return GLASS[(Math.floor(a * 16) + (r > 0.4 ? 2 : 0)) % GLASS.length]; },
-          s: () => rand(1.8, 2.6), k: 70, damp: 13, life: T - 11000 - 2600, twinkle: 0.1, kind: 'dot', a: 0.9 });
-      run(0, T - 11000 - 2600, t => { pose.rot = t * 0.35; });
-      // As the wings unfold it breaks up into coloured sparks that drift away.
-      later(2200, () => rose.release(p => { const a = Math.atan2(p.y - c.y, p.x - c.x); p.vx = Math.cos(a) * rand(40, 140); p.vy = Math.sin(a) * rand(40, 140) + 30; p.drag = 0.8;
-        fadeSoon(p, rand(700, 1400)); }));
+      const rose = at(fx(back(), 'rosewin'), c.x, c.y), rs = Math.hypot(c.width, c.height) * 1.6;   // big enough that its glass shows round the card
+      rose.style.width = px(rs);
+      rose.innerHTML = ART.storyRoseWindow();
+      appear(rose, 0, 1400, T - 11000 - 2600, 1200);
+      // As the wings of light unfold over it, the window dims so they stand out against it.
+      later(2000, () => { rose.style.transition = 'filter ' + ms(1200); rose.style.filter = 'brightness(.4) saturate(.7) drop-shadow(0 0 24px rgba(255, 220, 150, .4))'; });
       fx(resultCard(), 'halo', { '--life': ms(T - 11400) });
       glow(back(), c.x, c.y, { c: '#fff2d6', s: 1200, life: T - 11600, peak: 0.6 });
       rays(back(), c.x, c.y, { c: 'rgba(255, 230, 180, .45)', life: T - 11600, spin: 25 });
