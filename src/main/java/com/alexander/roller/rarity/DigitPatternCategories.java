@@ -178,6 +178,7 @@ final class DigitPatternCategories {
         addEvenStepFillersThree(list);
         addEvenStepFillersFour(list);
         addEyeCatchers(list);
+        addExtremes(list);
     }
 
     // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
@@ -837,5 +838,16 @@ final class DigitPatternCategories {
 
     private static boolean oneDigit(String s) {
         return s.chars().distinct().count() == 1;
+    }
+
+    // ---------------------------------------------------------------- extremes (added 2026-12-31)
+
+    private static void addExtremes(CategoryList list) {
+        list.add(DIGIT_PATTERNS, "eight-straight", "Eight straight", "Eight of the same digit in a row, one more than Seven up",
+                "1,111,111.15", f -> f.longestRun() >= 8).explain(Why.sameRun());
+        list.add(DIGIT_PATTERNS, "four-pair", "Four pair", "Four separate doubles, like 1,223,355.77", "1,223,355.77",
+                f -> runsOfAtLeast(f, 2) >= 4).explain(Why.runs());
+        list.add(DIGIT_PATTERNS, "pogo-stick", "Pogo stick", "Five digits or more, and every digit jumps at least 7 from the one before",
+                "18,192.90", f -> everyGap(f, 5, gap -> gap >= 7)).explain(Why.steps());
     }
 }

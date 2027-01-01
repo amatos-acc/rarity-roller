@@ -71,6 +71,7 @@ final class DigitMixCategories {
         addEvenStepFillersTwo(list);
         addEvenStepFillersThree(list);
         addEvenStepFillersFour(list);
+        addExtremes(list);
     }
 
     /** All the digits multiplied together (any 0 makes it 0). */
@@ -178,5 +179,39 @@ final class DigitMixCategories {
         list.add(DIGIT_MIX, "digit-sum-eleven", "Sum of eleven", "Digits add up to exactly 11", "2,018.00", f -> f.sum() == 11).explain(Why.digitSum());
         list.add(DIGIT_MIX, "digit-sum-fifteen", "Sum of fifteen", "Digits add up to exactly 15", "5,550.00", f -> f.sum() == 15).explain(Why.digitSum());
         list.add(DIGIT_MIX, "digit-sum-sixty-two", "Sum of sixty-two", "Digits add up to exactly 62", "789,995.96", f -> f.sum() == 62).explain(Why.digitSum());
+    }
+
+    // ---------------------------------------------------------------- extremes (added 2026-12-31)
+    // More extreme steps of ladders that stopped early: the trios (three of a digit) get
+    // quartets and quintets (7s, 9s and 0s already had theirs), and the 7s and 0s get an eighth.
+
+    private static void addExtremes(CategoryList list) {
+        list.add(DIGIT_MIX, "ones-quartet", "Ones quartet", "At least four 1s", "1,101,213.45", f -> f.count(1) >= 4).explain(Why.count(1));
+        list.add(DIGIT_MIX, "twos-quartet", "Twos quartet", "At least four 2s", "1,222,042.18", f -> f.count(2) >= 4).explain(Why.count(2));
+        list.add(DIGIT_MIX, "threes-quartet", "Threes quartet", "At least four 3s", "1,333,043.97", f -> f.count(3) >= 4).explain(Why.count(3));
+        list.add(DIGIT_MIX, "fours-quartet", "Fours quartet", "At least four 4s", "1,444,704.12", f -> f.count(4) >= 4).explain(Why.count(4));
+        list.add(DIGIT_MIX, "fives-quartet", "Fives quartet", "At least four 5s", "1,555,095.32", f -> f.count(5) >= 4).explain(Why.count(5));
+        list.add(DIGIT_MIX, "sixes-quartet", "Sixes quartet", "At least four 6s", "1,666,036.24", f -> f.count(6) >= 4).explain(Why.count(6));
+        list.add(DIGIT_MIX, "eights-quartet", "Eights quartet", "At least four 8s", "1,888,058.31", f -> f.count(8) >= 4).explain(Why.count(8));
+        list.add(DIGIT_MIX, "ones-quintet", "Ones quintet", "At least five 1s", "1,111,013.45", f -> f.count(1) >= 5).explain(Why.count(1));
+        list.add(DIGIT_MIX, "twos-quintet", "Twos quintet", "At least five 2s", "1,222,242.18", f -> f.count(2) >= 5).explain(Why.count(2));
+        list.add(DIGIT_MIX, "threes-quintet", "Threes quintet", "At least five 3s", "1,333,343.97", f -> f.count(3) >= 5).explain(Why.count(3));
+        list.add(DIGIT_MIX, "fours-quintet", "Fours quintet", "At least five 4s", "1,444,474.12", f -> f.count(4) >= 5).explain(Why.count(4));
+        list.add(DIGIT_MIX, "fives-quintet", "Fives quintet", "At least five 5s", "1,555,595.32", f -> f.count(5) >= 5).explain(Why.count(5));
+        list.add(DIGIT_MIX, "sixes-quintet", "Sixes quintet", "At least five 6s", "1,666,676.24", f -> f.count(6) >= 5).explain(Why.count(6));
+        list.add(DIGIT_MIX, "eights-quintet", "Eights quintet", "At least five 8s", "1,888,878.31", f -> f.count(8) >= 5).explain(Why.count(8));
+        list.add(DIGIT_MIX, "nines-quintet", "Nines quintet", "At least five 9s", "1,999,909.31", f -> f.count(9) >= 5).explain(Why.count(9));
+        list.add(DIGIT_MIX, "ultra-jackpot", "Ultra jackpot", "At least eight 7s", "1,777,777.77", f -> f.count(7) >= 8).explain(Why.count(7));
+        list.add(DIGIT_MIX, "ghost-world", "Ghost world", "At least eight 0s", "1,000,000.00", f -> f.count(0) >= 8).explain(Why.count(0));
+        list.add(DIGIT_MIX, "triple-triples", "Triple triples", "Three different digits each appear at least three times, anywhere", "1,213,231.23",
+                f -> {
+                    int triples = 0;
+                    for (int k = 0; k < 10; k++) if (f.count(k) >= 3) triples++;
+                    return triples >= 3;
+                }).explain(Why.tally(c -> c >= 3));
+        list.add(DIGIT_MIX, "top-shelf", "Top shelf", "Five digits or more, only 8s and 9s", "98,989.89",
+                f -> f.len() >= 5 && f.allDigits(x -> x >= 8)).explain(Why.everyDigit("8 or 9", x -> x >= 8));
+        list.add(DIGIT_MIX, "light-as-air", "Light as air", "Digits add up to 2 or less (but not 0.00)", "-200,000.00",
+                f -> f.sum() >= 1 && f.sum() <= 2).explain(Why.digitSum());
     }
 }

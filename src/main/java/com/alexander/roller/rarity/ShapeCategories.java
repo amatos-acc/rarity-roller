@@ -27,6 +27,14 @@ final class ShapeCategories {
                 f -> total(f, HOLES) >= 8).explain(holes());
         list.add(SHAPES, "hole-in-one", "Hole in one", "Exactly one hole in the whole number (0, 6 and 9 have one, 8 has two)", "1,234,571.50",
                 f -> total(f, HOLES) == 1).explain(holes());
+        list.add(SHAPES, "full-of-holes", "Full of holes", "At least 12 holes in all (0, 6 and 9 have one, 8 has two)", "1,886,098.86",
+                f -> total(f, HOLES) >= 12).explain(holes());
+        list.add(SHAPES, "black-hole", "Black hole", "At least 15 holes in all (0, 6 and 9 have one, 8 has two)", "888,888.88",
+                f -> total(f, HOLES) >= 15).explain(holes());
+        list.add(SHAPES, "vegas-strip", "Vegas strip", "On a digital clock the digits light 55 segments or more in all (8 lights all 7)",
+                "1,888,988.88", f -> total(f, SEGMENTS) >= 55).explain(segments());
+        list.add(SHAPES, "power-saver", "Power saver", "Seven digits or more, lighting 18 segments or fewer on a digital clock (1 lights 2, 7 lights 3)",
+                "11,171.11", f -> f.len() >= 7 && total(f, SEGMENTS) <= 18).explain(segments());
         list.add(SHAPES, "lit-up", "Lit up", "No 1, 4 or 7: every digit lights 5 or more segments on a digital clock", "835,926.03",
                 f -> f.count(1) + f.count(4) + f.count(7) == 0).explain(Why.counts(1, 4, 7));
         list.add(SHAPES, "no-holes", "No holes", "No digit has a hole: only 1, 2, 3, 4, 5 and 7", "1,435,227.31",

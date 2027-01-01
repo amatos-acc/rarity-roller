@@ -889,4 +889,33 @@ class CategoriesTest {
         assertEquals(Theme.SHAPES, byId("upside-down").theme());
         assertEquals(Theme.CLOCK, byId("leap-year").theme());
     }
+
+    @Test
+    void extremes() {
+        assertTrue(is("twos-quartet", "1,222,042.18"));
+        assertFalse(is("twos-quartet", "1,222,043.18"));       // only three 2s
+        assertTrue(is("nines-quintet", "1,999,909.31"));
+        assertFalse(is("nines-quintet", "1,999,809.31"));      // four 9s
+        assertTrue(is("ultra-jackpot", "1,777,777.77"));
+        assertTrue(is("ultra-jackpot", "-777,777.77"));
+        assertFalse(is("ultra-jackpot", "1,777,777.71"));
+        assertTrue(is("ghost-world", "2,000,000.00"));
+        assertTrue(is("eight-straight", "1,111,111.15"));
+        assertFalse(is("eight-straight", "1,111,111.55"));     // seven in a row
+        assertTrue(is("four-pair", "1,223,355.77"));
+        assertFalse(is("four-pair", "1,223,355.78"));
+        assertTrue(is("triple-triples", "1,213,231.23"));
+        assertTrue(is("pogo-stick", "18,192.90"));
+        assertFalse(is("pogo-stick", "18,192.95"));            // 9 to 5 is only a jump of 4
+        assertTrue(is("top-shelf", "98,989.89"));
+        assertTrue(is("top-shelf", "989.89"));                 // five digits is enough
+        assertFalse(is("top-shelf", "89.89"));                 // only four digits
+        assertTrue(is("light-as-air", "-200,000.00"));
+        assertFalse(is("light-as-air", "0.00"));
+        assertTrue(is("full-of-holes", "1,886,098.86"));       // 0+2+2+1+1+1+2+2+1 = 12 holes
+        assertTrue(is("black-hole", "888,888.88"));            // 16 holes
+        assertTrue(is("vegas-strip", "1,888,988.88"));         // 57 segments
+        assertTrue(is("power-saver", "11,171.11"));            // 15 segments
+        assertFalse(is("power-saver", "1,117.11"));            // only six digits
+    }
 }

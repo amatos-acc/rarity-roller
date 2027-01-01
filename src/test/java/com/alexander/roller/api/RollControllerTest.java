@@ -53,11 +53,11 @@ class RollControllerTest {
         List<TierView> tiers = controller.tiers();
         TierView uncommon = tiers.get(21);
         assertEquals("Uncommon", uncommon.name());
-        assertEquals(1_279.96, uncommon.minPoints());
+        assertEquals(1_298.12, uncommon.minPoints());
         assertEquals(21.0, uncommon.categoryMaxOneIn());
         assertEquals(2.0, uncommon.rollOneIn());
-        assertEquals(844.09, tiers.get(18).maxPoints());  // Dull ends just below Meh's 844.10
-        assertEquals(913.20, tiers.get(19).maxPoints());  // Meh ends just below Common's 913.21
+        assertEquals(845.15, tiers.get(18).maxPoints());  // Dull ends just below Meh's 845.16
+        assertEquals(915.50, tiers.get(19).maxPoints());  // Meh ends just below Common's 915.51
 
         TierView noted = tiers.get(22);                    // one of the four newer category tiers
         assertEquals("Noted", noted.name());
@@ -73,7 +73,7 @@ class RollControllerTest {
         assertEquals(7.2, curious.rollOneIn());
 
         TierView mythic = tiers.get(46);
-        assertEquals(1_846_830.56, mythic.minPoints());
+        assertEquals(1_846_834.29, mythic.minPoints());
         assertEquals(1_941_043.70, mythic.maxPoints());   // just below Transcendent
         assertNull(mythic.categoryMaxOneIn());   // the top category tier: no limit
         assertEquals(10, mythic.rolls());
@@ -81,7 +81,7 @@ class RollControllerTest {
         assertEquals(1_941_043.71, transcendent.minPoints());
         assertEquals(5, transcendent.rolls());
         TierView infinite = tiers.get(48);
-        assertEquals(2_011_098.14, infinite.minPoints());
+        assertEquals(2_045_094.30, infinite.minPoints());
         assertEquals(2_359_610.77, infinite.maxPoints());   // just below Zenith
         assertEquals(3, infinite.rolls());
         TierView zenith = tiers.get(49);
