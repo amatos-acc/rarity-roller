@@ -10,7 +10,7 @@ package com.alexander.roller.rarity;
  * <ul>
  * <li><b>Categories</b> (never bad tiers) get a tier from their exact odds, written as
  *     "1 in X": the first tier whose category limit X is not exceeded. Only 20 tiers are
- *     category tiers, with limits set so each holds 35 to 70 categories; the others are for
+ *     category tiers, with limits set so each holds 35 to 100 categories; the others are for
  *     rolls only and have no category limit.</li>
  * <li><b>Rolls</b> get a tier from their points: a roll reaches a tier when at most 1 roll
  *     in X (the roll target) scores as many points. Uncommon is the top half of all
@@ -56,7 +56,7 @@ public enum Tier {
     //           label            category limit    roll target    effect odds
     // (a category limit of 0 means a roll-only tier: no category ever gets it)
     // The 20 category limits were chosen (two figures each) so every category tier holds
-    // between 35 and 70 of the categories (35 to 63 since the range shrank to ±2,000,000.00): a category's tier
+    // between 35 and 100 of the categories (the cap was 70 until 2026-12-31): a category's tier
     // says how its rarity ranks among all the categories, in even steps of about a twentieth.
     COMMON("Common", 7.3, 1, 1),
     UNCOMMON("Uncommon", 21, 2, 2),

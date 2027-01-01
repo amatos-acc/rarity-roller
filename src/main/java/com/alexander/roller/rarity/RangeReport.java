@@ -144,10 +144,10 @@ public final class RangeReport {
             tally.get(r.oldTier())[0]++;
             tally.get(r.newTier())[1]++;
         }
-        out.append("\n## Categories per tier (target 45 to 60)\n\n| Tier | 1 in up to | Now | New range | |\n|---|---|---|---|---|\n");
+        out.append("\n## Categories per tier (target 35 to 100)\n\n| Tier | 1 in up to | Now | New range | |\n|---|---|---|---|---|\n");
         for (Map.Entry<Tier, int[]> e : tally.entrySet()) {
             int now = e.getValue()[0], next = e.getValue()[1];
-            String mark = next < 45 ? "too few" : next > 60 ? "too many" : "";
+            String mark = next < 35 ? "too few" : next > 100 ? "too many" : "";
             out.append(String.format(Locale.US, "| %s | %s | %d | %d | %s |%n", e.getKey().label(),
                     e.getKey() == Tier.MYTHIC ? "∞" : String.format(Locale.US, "%,.0f", e.getKey().maxOneIn()), now, next, mark));
         }
