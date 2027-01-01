@@ -237,6 +237,10 @@ final class MathCategories {
 
         list.add(MATH, "strangers", "Strangers", "The whole part and the decimals share no factor except 1",
                 "884,539.57", f -> f.dec() >= 1 && NumberSets.gcd(f.whole(), f.dec()) == 1).explain(Why.wholeAndDecimals().then(Why.say(f -> "The biggest number that divides both " + Why.n(f.whole()) + " and " + f.dec() + " is " + NumberSets.gcd(f.whole(), f.dec()) + ".")));
+        // Added 2026-12-31 so Oblivion stays in double digits: the 8 worst rolls all share a factor
+        // (518,026 and 58 are both even), while the next 18 are Strangers.
+        list.add(MATH, "common-ground", "Common ground", "The whole part and the decimals share a factor bigger than 1, like 518,026.58 (both even)",
+                "518,026.58", f -> f.whole() >= 2 && f.dec() >= 2 && NumberSets.gcd(f.whole(), f.dec()) > 1).explain(Why.wholeAndDecimals().then(Why.say(f -> "The biggest number that divides both " + Why.n(f.whole()) + " and " + f.dec() + " is " + NumberSets.gcd(f.whole(), f.dec()) + ".")));
         list.add(MATH, "clean-division", "Clean division", "The whole part divides evenly by the decimals (.02 or more)",
                 "96.12", f -> f.dec() >= 2 && f.whole() % f.dec() == 0).explain(Why.wholeAndDecimals().then(Why.say(f -> f.dec() == 0 ? "The decimals are 0, and nothing divides by 0." : Why.n(f.whole()) + " ÷ " + f.dec() + " = " + Why.n(f.whole() / f.dec()) + (f.whole() % f.dec() == 0 ? " exactly." : ", remainder " + f.whole() % f.dec() + "."))));
         // Clean division takes .02 or more; Perfect fit starts at a nickel, so the two stay different.

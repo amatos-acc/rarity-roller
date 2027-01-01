@@ -835,4 +835,58 @@ class CategoriesTest {
         assertFalse(is("two-halves", "1,227,777.77"));
         assertTrue(is("famous-starts", "-1,414,213.56"));
     }
+
+    @Test
+    void shapesClockAndMusic() {
+        // Shapes: holes (0, 6, 9 = one, 8 = two), segments, upside down
+        assertTrue(is("holey", "806,986.60"));                 // 2+1+1+1+2+1+1+1 = 10 holes
+        assertFalse(is("holey", "806,915.60"));                // only 7
+        assertTrue(is("hole-in-one", "1,234,571.50"));
+        assertFalse(is("hole-in-one", "1,234,571.60"));        // 6 and 0: two holes
+        assertTrue(is("no-holes", "1,435,227.31"));
+        assertTrue(is("dim-display", "1,171,711.17"));         // 1,1,7,1,7,1,1,1,7: 2+2+3+2+3+2+2+2+3 = 21 segments
+        assertTrue(is("neon-sign", "1,868,098.80"));
+        assertTrue(is("looking-glass", "1,088.01"));
+        assertFalse(is("looking-glass", "18.81"));             // too short
+        assertTrue(is("calculator-hello", "1,207,734.15"));
+        // Clock and calendar: the whole part's last four digits
+        assertTrue(is("twenty-four-hour-time", "1,231,845.07"));
+        assertFalse(is("twenty-four-hour-time", "1,232,460.00")); // 24:60
+        assertFalse(is("twenty-four-hour-time", "845.07"));    // fewer than four digits
+        assertTrue(is("day-month-date", "403,112.58"));        // 31 December
+        assertFalse(is("day-month-date", "403,104.58"));       // 31 April
+        assertTrue(is("date-code", "1,240,229.00"));           // 2024-02-29
+        assertFalse(is("date-code", "1,250,229.00"));          // 2025 isn't a leap year
+        assertTrue(is("palindrome-time", "481,221.09"));
+        assertTrue(is("midnight", "1,472,400.18"));
+        assertTrue(is("time-zone", "5.30"));
+        assertTrue(is("time-zone", "-3.30"));
+        assertFalse(is("time-zone", "5.15"));
+        assertTrue(is("week-and-day", "1,415.03"));
+        assertFalse(is("week-and-day", "1,453.03"));           // no week 53
+        // Music
+        assertTrue(is("on-pitch", "261.63"));                  // middle C
+        assertTrue(is("on-pitch", "27.50"));                   // the lowest key
+        assertTrue(is("on-pitch", "4,186.01"));                // the highest key
+        assertFalse(is("on-pitch", "261.62"));
+        assertTrue(is("perfect-fifth", "66.44"));
+        assertTrue(is("guitar-string", "82.41"));
+        assertTrue(is("crescendo", "1,123,557.89"));
+        assertFalse(is("crescendo", "1,123,557.80"));
+        assertTrue(is("record-speed", "45.12"));
+        assertFalse(is("record-speed", "-45.12"));
+        assertTrue(is("full-scale", "1,726,453.08"));
+        assertTrue(is("common-ground", "518,026.58"));          // both even
+        assertTrue(is("common-ground", "528,061.58"));          // 528,061 = 29 × 18,209, and 58 = 2 × 29
+        assertFalse(is("common-ground", "510,961.58"));         // Strangers
+        assertFalse(is("common-ground", "0.58"));               // a whole part of 0 doesn't count
+        // Older time and music categories moved into the new themes
+        assertEquals(Theme.CLOCK, byId("calendar-date").theme());
+        assertEquals(Theme.CLOCK, byId("every-day").theme());
+        assertEquals(Theme.MUSIC, byId("piano-keys").theme());
+        assertEquals(Theme.MUSIC, byId("concert-pitch").theme());
+        assertEquals(Theme.SHAPES, byId("loopy").theme());
+        assertEquals(Theme.SHAPES, byId("upside-down").theme());
+        assertEquals(Theme.CLOCK, byId("leap-year").theme());
+    }
 }

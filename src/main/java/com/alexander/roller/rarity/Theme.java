@@ -12,7 +12,10 @@ public enum Theme {
     FAMOUS("Famous numbers"),
     GAMES("Games"),
     SCIENCE("Science and nature"),
-    COMPUTERS("Computers");
+    COMPUTERS("Computers"),
+    SHAPES("Shapes"),
+    CLOCK("Clock and calendar"),
+    MUSIC("Music");
 
     private final String label;
 

@@ -117,11 +117,11 @@ class RarityEngineTest {
 
     @Test
     void rollTierComesFromPoints() {
-        // ...but the roll 3.14 is Immortal: 1,779,777.86 points from 64 matches, led by Pi,
-        // and only 29 other rolls score at least as much.
+        // ...but the roll 3.14 is Immortal: 1,779,778.37 points from 68 matches, led by Pi,
+        // and only 31 other rolls score at least as much.
         RarityResult pi = roll("3.14");
-        assertEquals(177_977_786, pi.pointsHundredths());
-        assertEquals(1_779_777.86, pi.points());
+        assertEquals(177_977_837, pi.pointsHundredths());
+        assertEquals(1_779_778.37, pi.points());
         assertEquals(Tier.IMMORTAL, pi.tier());
 
         // The two Zenith rolls, 0.00 and -40.00 (where Celsius meets Fahrenheit), and the best
