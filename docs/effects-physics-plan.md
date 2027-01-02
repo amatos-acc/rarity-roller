@@ -43,3 +43,18 @@ dark halo, and keep them out from behind the card.
 
 Stages 4-6 were dropped by the user on 2027-01-01: those tiers keep their drawn effects, so the
 clean-up in Stage 7 must only delete drawings and CSS that no tier uses any more.
+
+## Change of direction (user, 2027-01-01): drawn figures again
+
+After seeing the particle figures, the user asked for every figure in Relic and the tiers above it
+to be a detailed storybook drawing (as detailed as Zenith's painted golden eagle), to match the
+lower tiers. The physics stays for what moves: sand, fire, sparks, dust, smoke, lightning, rain
+of gold. Done tier by tier, each checked in the preview and committed when the user asks:
+
+- A. Relic: sphinx, cartouches, winged scarab, gold mask.
+- B. Exalted: harp, wings, laurel. Legendary: shield, swords of light, crown, ring of shields, stone.
+- C. Titanic: far mountain range, chains. Primordial: Earth and Moon, jellyfish, ammonites,
+  plesiosaur, ferns, dinosaurs, pterosaurs.
+- D. Immortal: phoenix, heart of fire, firebird serpent. Mythic: hippocamp, star lion, wings,
+  Pegasus, halo.
+- E. Transcendent: whale, tree of light, serpent dragon, lotus, mandala, ring, spirit deer.

@@ -2216,18 +2216,19 @@ const TIER_FX = {
     });
   },
 
-  // Relic (36.4 s): an ancient relic unearthed, told in sand, fire and gold instead of pictures.
+  // Relic (36.4 s): an ancient relic unearthed, with painted figures and real sand, fire and gold.
   //   1. A desert at dusk, pyramids far off. The wind blows sand across the dunes, a dust devil
-  //      whirls across the floor, the ground shakes, and the sand rises and builds itself into a
-  //      great sphinx; its eyes blaze open, then it crumbles back into the desert.
+  //      whirls across the floor, the ground shakes, and a great painted sphinx rises out of the
+  //      sand; its eyes blaze open, then it sinks back into the desert in a cloud of dust.
   //   2. Great stone doors close over the desert and grind open onto a tomb hall, pillars marching
   //      back to a glowing doorway. A cloud of bats bursts out past the card, the torches catch pair
-  //      by pair in real fire, sand trickles from cracks in the ceiling, and two golden cartouches
-  //      trace themselves on the walls either side of the card.
-  //   3. The far doorway blazes with gold and "UNEARTHED". A scarab of gold whirs out of it,
+  //      by pair in real fire, sand trickles from cracks in the ceiling, and two painted cartouches
+  //      glow into view on the walls either side of the card.
+  //   3. The far doorway blazes with gold and "UNEARTHED". A painted scarab of gold whirs out of it,
   //      circles the card and lands on top; gold dust swirls round the card, two fountains of
   //      gold burst up from the floor, and the gold pours up into the card.
-  //   4. The treasure: a golden mask made of gold dust rises behind the card, and gold rains down.
+  //   4. The treasure: a painted golden mask rises beside the card, the cartouches melt into gold
+  //      that streams into it, and gold rains down.
   Relic() {
     const c = cardCenter(), T = FX_MS.Relic, W = innerWidth, H = innerHeight;
     backdrop('radial-gradient(ellipse at 50% 50%, #3a2a12, #0c0803 72%)', 0, 800, T - 2000, 1200, 0.92);
@@ -2271,37 +2272,40 @@ const TIER_FX = {
         }
       });
     }
-    // The hero: the sand rises out of the ground and builds a great sphinx, grain by grain.
-    const sphW = Math.min(W * 0.4, 500), sphX = Math.max(c.right + sphW * 0.25, W - sphW * 0.52), sphY = H * 0.9 - sphW * 0.22;
-    const sphinxPose = { x: sphX, y: sphY, w: sphW, rot: 0, flip: false };   // the drawing faces left, towards the card
-    let sphinx = null;
-    later(700, () => {
-      // A dark halo behind it, above the painted desert but under the grains, so the pale sand
-      // figure stands out clearly.
-      glow(back(), sphX, sphY, { c: 'rgba(20, 10, 2, .8)', s: sphW * 1.25, life: 3800, peak: 0.85 }).style.zIndex = 6;
-      sphinx = sand.form(Physics.fromSvg(ART.sphinxOfSand(), 3800, 'sphinx', 600), () => [sphX + rand(-sphW * 0.5, sphW * 0.5), H * 0.97 + rand(0, 20)], sphinxPose,
-        // A bold dark outline along every edge and line, pale sand inside.
-        { cAt: pt => pt[2] ? pick(['#2e1a0a', '#3a220e']) : pick(['#f8e4b4', '#f0d8a4', '#fff0c8']), sAt: pt => pt[2] ? rand(1.5, 1.9) : rand(1.5, 2.1), k: 40, damp: 9, life: 3700, delay: 300, twinkle: 0, wobble: 0.2, kind: 'dot',
-          vy: () => -rand(100, 300), fadeOut: 0.02 });
-      quake(6, 1800);
+    // The hero: a great painted sphinx rises up out of the dunes, sand pouring off it, opens its
+    // glowing eyes, and sinks back into the sand in a cloud of dust just before the doors close.
+    const sphW = Math.min(W * 0.4, 500), sphX = Math.max(c.right + sphW * 0.25, W - sphW * 0.52), sphH = sphW / 2, ground = H * 0.9 - sphW * 0.22 + sphH / 2;
+    const sphinx = fx(back(), 'ssphinx');
+    sphinx.innerHTML = ART.storySphinx();
+    Object.assign(sphinx.style, { width: px(sphW), left: px(sphX - sphW / 2), top: px(ground - sphH), zIndex: 7, opacity: 0 });   // above the paper and the blowing sand haze
+    const rise = u => {   // u = how much of it is out of the sand, 0 to 1
+      const down = (1 - u) * sphH * 0.98;
+      sphinx.style.transform = 'translateY(' + down.toFixed(1) + 'px)';
+      sphinx.style.clipPath = 'inset(0 -20px ' + down.toFixed(1) + 'px -20px)';
+      sphinx.style.opacity = u > 0 ? '1' : '0';
+    };
+    rise(0);
+    run(700, 1600, t => {
+      const u = 1 - (1 - t) ** 2;
+      rise(u);
+      for (let k = 0; k < 4; k++) sand.add({ x: sphX + rand(-sphW * 0.48, sphW * 0.48), y: ground - sphH * u * rand(0.2, 0.9), vx: rand(-20, 20), vy: rand(0, 40), g: 700, drag: 0.2, s: rand(0.8, 1.5), c: pick(SAND), life: 800, kind: 'dot', twinkle: 0 });
+      if (Math.random() < 0.3) sand.add({ x: sphX + rand(-sphW * 0.5, sphW * 0.5), y: ground, vx: rand(-40, 40), vy: -rand(10, 40), drag: 1, s: rand(20, 36), c: pick(SAND), a: 0.3, kind: 'smoke', life: 1200 });
     });
-    run(900, 2200, () => {   // sand pours off it as it rises
-      if (!sphinx || !sphinx.parts.length) return;
-      for (let k = 0; k < 3; k++) { const q = pick(sphinx.parts);
-        sand.add({ x: q.x, y: q.y, vx: rand(-20, 20), vy: rand(0, 40), g: 700, drag: 0.2, s: rand(0.8, 1.4), c: pick(SAND), life: 700, kind: 'dot', twinkle: 0 }); }
-    });
+    later(700, () => quake(6, 1600));
     // Its eyes blaze open...
     later(3000, () => {
-      const [ex, ey] = ART.SPHINX_EYE, px0 = sphX + (ex / 240 - 0.5) * sphW, py0 = sphY + (ey - 60) / 240 * sphW;
-      glow(back(), px0, py0, { c: 'rgba(255,216,107,.8)', s: sphW * 0.3, life: 1300, peak: 0.8 });
-      sand.emit(2, () => ({ x: px0, y: py0, s: 4, c: '#fff2b0', life: 1300, free: true, twinkle: 0.2 }));
+      const [ex, ey] = ART.SPHINX_EYE, px0 = sphX - sphW / 2 + ex / 240 * sphW, py0 = ground - sphH + ey / 240 * sphW;
+      sphinx.classList.add('lit');
+      glow(back(), px0, py0, { c: 'rgba(255,216,107,.9)', s: sphW * 0.22, life: 1300, peak: 0.9 }).style.zIndex = 7;
       quake(5, 600);
     });
-    // ...and it crumbles back into the desert, just before the doors close.
-    later(4300, () => {
-      if (!sphinx) return;
-      sphinx.release(p => { p.vx = rand(-40, 40); p.vy = rand(-40, 20); p.g = 600; p.drag = 0.3; fadeSoon(p, rand(500, 900)); });
+    // ...and it sinks back into the desert in a cloud of dust.
+    later(4000, () => {
+      run(0, 700, t => rise(1 - t * t));
+      sand.emit(30, () => ({ x: sphX + rand(-sphW * 0.5, sphW * 0.5), y: ground - rand(0, 10), vx: rand(-80, 80), vy: -rand(20, 80), drag: 1, s: rand(24, 44), c: pick(SAND), a: 0.4, kind: 'smoke', life: rand(900, 1500) }));
+      sand.emit(50, () => ({ x: sphX + rand(-sphW * 0.5, sphW * 0.5), y: ground, vx: rand(-120, 120), vy: -rand(80, 240), g: 700, s: rand(1, 1.8), c: pick(SAND), kind: 'dot', twinkle: 0, life: rand(600, 1000) }));
       quake(7, 700);
+      later(720, () => sphinx.remove());
     });
 
     // Act 2: great stone doors close over the desert, then grind open onto a tomb hall.
@@ -2344,17 +2348,17 @@ const TIER_FX = {
       air.stream(45, 3200, () => ({ x: sx + rand(-2, 2), y: hy(150), vy: rand(20, 60), g: 800, drag: 0, s: rand(0.8, 1.4), c: pick(SAND), kind: 'dot', twinkle: 0,
         life: 1000, onDie: p => { if (Math.random() < 0.3) air.add({ x: p.x, y: Math.min(p.y, floor), vx: rand(-60, 60), vy: -rand(30, 80), g: 600, s: 1, c: pick(SAND), kind: 'dot', twinkle: 0, life: 300 }); } }));
     });
-    // Golden cartouches trace themselves on the walls either side of the card: an oval outline
-    // drawn in gold dust, with the signs of a name inside it.
-    const oval = Physics.curve(110, u => [Math.cos(u * 2 * Math.PI) * 0.5, Math.sin(u * 2 * Math.PI) * 1.2]);
-    const signs = Physics.fill(70, (x, y) => Math.abs(x) < 0.3 && Math.abs(y) < 1.05 && Math.sin(y * 14) > 0.35, 0.5), cartouches = [];
+    // Painted cartouches glow into view on the walls either side of the card, each a gold rope
+    // ring round a name written in hieroglyphs.
+    const cartouches = [];
     [[c.left - 60, 7000], [c.right + 60, 7300]].forEach(([x, when]) => later(when, () => {
       if (x < 30 || x > W - 30) return;
-      const cw = Math.min(56, W * 0.045), pose = { x, y: c.y, w: cw, rot: 0 }, life = T - when - 1500;
-      // Painted on the wall: a dark gold ring, with the signs inside in lapis blue.
-      cartouches.push(air.form(oval, i => { const u = i / 110; return [x + Math.cos(u * 2 * Math.PI) * cw * 0.5, c.y + Math.sin(u * 2 * Math.PI) * cw * 1.2 + 8]; }, pose, { c: () => pick(['#7a4a10', '#8a5a18', '#6a3c0c']), s: () => rand(1.7, 2.3), k: 30, damp: 8, life, delay: 900, twinkle: 0, kind: 'dot' }));
-      cartouches.push(air.form(signs, () => [x + rand(-cw, cw), c.y + rand(-cw, cw)], pose, { c: () => pick(['#2a4aa8', '#1e3a8e', '#3456b8']), s: () => rand(1.6, 2.2), k: 20, damp: 6, life, delay: 1600, twinkle: 0, kind: 'dot' }));
-      glow(back(), x, c.y, { c: 'rgba(255,214,120,.6)', s: 220, life: 2600, peak: 0.6 });
+      const cw = Math.min(62, W * 0.05), el = fx(back(), 'scartouche');
+      el.innerHTML = ART.storyCartouche();
+      Object.assign(el.style, { width: px(cw), left: px(x - cw / 2), top: px(c.y - cw * 1.25), zIndex: 6 });
+      appear(el, 900, 1200, T - when - 900 - 1200 - 1500, 600);
+      cartouches.push({ el, x, y: c.y });
+      glow(back(), x, c.y, { c: 'rgba(255,214,120,.6)', s: 220, life: 2600, peak: 0.6, delay: 900 });
     }));
 
     // Act 3: the far doorway blazes with gold, and the card gleams back to life.
@@ -2380,18 +2384,24 @@ const TIER_FX = {
       }, 4800);
       swirl.stream(60, 3600, () => ({ x: dx + rand(-20, 20), y: dy + rand(-20, 20), vx: rand(-120, 120), vy: rand(-120, 120), drag: 0.6, s: rand(1.4, 2.6), c: pick(GOLD), life: rand(1600, 2400), twinkle: 0.4, kind: 'over' }));
     });
-    // A scarab of gold light whirs out of the doorway on spread wings, circles the card twice and
-    // lands on its top corner, shedding gold dust.
+    // A painted scarab of gold whirs out of the doorway on beating wings, circles the card twice
+    // and lands on its top corner, folding its wings and shedding gold dust.
     later(11200, () => {
-      const sw = Math.min(150, W * 0.11), rx = c.width * 0.5 + 70, ry = c.height * 0.5 + 50, pose = { x: dx, y: dy, w: sw, rot: 0 };
-      const bug = Physics.world(front()).form(Physics.fromSvg(ART.storyWingedScarab(), 1300, 'wscarab', 360), () => [dx + rand(-20, 20), dy + rand(-20, 20)], pose,
-        { cAt: pt => pt[2] ? pick(['#6a3c0c', '#7a4a10']) : pick(GOLD), sAt: pt => pt[2] ? rand(1, 1.3) : rand(1.4, 1.9), k: 60, damp: 12, life: T - 11200 - 900, twinkle: 0, kind: 'dot' });
-      run(0, 3200, t => {
-        const a = Math.PI / 2 + t * 4 * Math.PI, out = Math.min(1, t * 4), land = Math.max(0, (t - 0.8) / 0.2);
-        pose.x = dx + (c.x + Math.cos(a) * rx * (1 - land) + (c.width * 0.5 - sw * 0.35) * land - dx) * out;
-        pose.y = dy + (c.y + Math.sin(a) * ry * (1 - land) - (c.height * 0.5 + sw * 0.15) * land - dy) * out;
-        pose.rot = (1 - land) * (Math.atan2(Math.cos(a) * ry, -Math.sin(a) * rx) + Math.PI / 2);
-        if (Math.random() < 0.5 && bug.parts.length) { const q = pick(bug.parts); sand.add({ x: q.x, y: q.y, vy: rand(20, 60), g: 80, s: rand(1, 1.8), c: pick(GOLD), life: 800 }); }
+      const sw = Math.min(150, W * 0.11), rx = c.width * 0.5 + 70, ry = c.height * 0.5 + 50;
+      const bug = fx(front(), 'sscarab wscarab');
+      bug.innerHTML = ART.storyScarabOfGold();
+      bug.style.width = px(sw);
+      const life = T - 11200 - 900;
+      run(0, life, t => {
+        const u = Math.min(1, t * life / 3200), a = Math.PI / 2 + u * 4 * Math.PI, out = Math.min(1, u * 4), land = Math.max(0, (u - 0.8) / 0.2);
+        const x = dx + (c.x + Math.cos(a) * rx * (1 - land) + (c.width * 0.5 - sw * 0.25) * land - dx) * out;
+        const y = dy + (c.y + Math.sin(a) * ry * (1 - land) - (c.height * 0.5 + sw * 0.34) * land - dy) * out;   // perched above the corner, clear of the card's text
+        const rot = (1 - land) * (Math.atan2(Math.cos(a) * ry, -Math.sin(a) * rx) + Math.PI / 2);
+        bug.style.transform = 'translate(' + (x - sw / 2).toFixed(1) + 'px, ' + (y - sw * 0.375).toFixed(1) + 'px) rotate(' + rot.toFixed(3) + 'rad) scale(' + (0.4 + 0.6 * out).toFixed(3) + ')';
+        bug.style.opacity = Math.min(1, out * 2, (1 - t) * life / 300).toFixed(2);
+        if (land === 1) bug.classList.add('landed');
+        if (u < 1 && Math.random() < 0.5) sand.add({ x: x + rand(-sw * 0.3, sw * 0.3), y: y + rand(-sw * 0.2, sw * 0.2), vy: rand(20, 60), g: 80, s: rand(1, 1.8), c: pick(GOLD), life: 800 });
+        if (t === 1) bug.remove();
       });
     });
     // Two fountains of gold burst up out of the floor either side of the card, the coins bouncing
@@ -2416,31 +2426,32 @@ const TIER_FX = {
       later(700, () => { glow(back(), c.x, c.y, { c: 'rgba(255,216,107,.85)', s: Math.max(c.width, c.height) * 1.8, life: 900, peak: 0.8 }); move('gleam 1.2s ease-out'); });
       void coins;
     });
-    // Closing act: the treasure. A golden mask made of gold dust rises beside the card in a blaze of
-    // light, its headdress striped gold and lapis blue; the cartouches dissolve into gold that
-    // streams into it, and gold rains down.
+    // Closing act: the treasure. A painted golden mask rises beside the card in a blaze of light,
+    // its headdress striped gold and lapis blue; the cartouches dissolve into gold that streams
+    // into it, and gold rains down.
     later(14800, () => {
       const c2 = cardCenter(), life = T - 14800 - 300, side = c2.left, roomy = side > 170;
       // Beside the card if there is room for it, otherwise smaller, above it.
-      const mw = roomy ? Math.min(side * 0.82, H * 0.44, 380) : Math.min(c2.top * 0.8, 200), mx = roomy ? side / 2 : c2.x;
-      const y1 = roomy ? H * 0.52 : c2.top * 0.5, pose = { x: mx, y: y1 + 60, w: mw, rot: 0 };
+      const mw = roomy ? Math.min(side * 0.82, H * 0.4, 340) : Math.min(c2.top * 0.7, 170), mh = mw * 1.25, mx = roomy ? side / 2 : c2.x;
+      const y1 = roomy ? H * 0.52 : c2.top * 0.5;
       rays(back(), mx, y1, { c: 'rgba(255, 216, 107, .45)', life, spin: 30 });
-      glow(back(), mx, y1, { c: 'rgba(36, 20, 6, .9)', s: mw * 1.9, life, peak: 0.7 }).style.zIndex = 7;   // a dark halo for the gold to stand out against, above the paper
-      const DEEP = ['#e8b030', '#d49a1e', '#f0c040', '#c88a18'];
-      const isEye = (X, Y) => Y > 57 && Y < 71 && (Math.abs(X - 67) < 11 || Math.abs(X - 93) < 11);
-      const band = ([, y]) => Math.floor((y * 160 + 90 - 17) / 14);   // which headdress band a point is in (back in the drawing's units)
-      Physics.world(back(), { z: 7 }).form(Physics.fromSvg(ART.maskOfGold(), 2600, 'mask', 480), () => [mx + rand(-mw, mw), H + rand(0, 40)], pose,
-        { cAt: pt => { const [x, y] = pt, X = x * 160 + 80, Y = y * 160 + 90, inFace = Math.abs(X - 80) < 30 && Y > 30 && Y < 122, b = band(pt);
-            if (pt[2] && isEye(X, Y)) return '#0c1024';   // the eyes, lined in kohl
-            if (inFace) return pt[2] ? '#5a3008' : pick(['#ffd86b', '#fff2b0', '#f0c040']);   // the face, brightest
-            if (Y > 118) return pt[2] ? '#5a3008' : pick(DEEP);
-            return b % 2 ? (pt[2] ? '#0e1c4a' : pick(['#2a4aa8', '#3456b8', '#24408e'])) : (pt[2] ? '#5a3008' : pick(DEEP)); },
-          sAt: pt => pt[2] ? (isEye(pt[0] * 160 + 80, pt[1] * 160 + 90) ? 1.9 : rand(1.2, 1.5)) : rand(1.5, 2.1), k: 30, damp: 9, life, delay: 500, twinkle: 0, wobble: 0.3, kind: 'dot', vy: () => -rand(200, 500) });
-      run(0, 2600, t => { pose.y = y1 + 60 * (1 - t) ** 3; });
+      glow(back(), mx, y1, { c: 'rgba(255, 200, 90, .55)', s: mw * 2, life, peak: 0.6 });
+      const mask = fx(back(), 'smask');
+      mask.innerHTML = ART.storyGoldMask();
+      Object.assign(mask.style, { width: px(mw), left: px(mx - mw / 2), top: px(y1 - mh * 0.45), zIndex: 7 });
+      run(0, life, t => {
+        const u = Math.min(1, t * life / 2600), e = 1 - (1 - u) ** 3;
+        mask.style.transform = 'translateY(' + (60 * (1 - e)).toFixed(1) + 'px)';
+        mask.style.opacity = Math.min(1, u * 2.5, (1 - t) * life / 400).toFixed(2);
+        if (t === 1) mask.remove();
+      });
       // The cartouches melt into gold dust that streams into the mask.
-      for (const h of cartouches) h.release(p => { p.toMask = true; p.c = pick(GOLD); p.col = Physics.rgb(p.c); p.kind = 'over';
-        p.vx = rand(-60, 60); p.vy = rand(-60, 60); fadeSoon(p, 1400); });
-      air.force((p, dt) => { if (!p.toMask) return; p.vx += ((mx - p.x) * 3 - p.vx) * dt * 2; p.vy += ((y1 - p.y) * 3 - p.vy) * dt * 2; }, 1500);
+      for (const { el, x, y } of cartouches) {
+        el.style.animation = 'none'; el.style.opacity = '1'; void el.offsetWidth;
+        el.style.transition = 'opacity ' + ms(900); el.style.opacity = '0';
+        air.emit(110, () => ({ x: x + rand(-20, 20), y: y + rand(-60, 60), vx: rand(-60, 60), vy: rand(-60, 60), s: rand(1.4, 2.4), c: pick(GOLD), kind: 'over', life: 1400, toMask: true, delay: rand(0, 600) }));
+      }
+      air.force((p, dt) => { if (!p.toMask) return; p.vx += ((mx - p.x) * 3 - p.vx) * dt * 2; p.vy += ((y1 - p.y) * 3 - p.vy) * dt * 2; }, 2000);
       const rain = Physics.world(front());
       rain.stream(70, 2600, () => ({ x: rand(0, W), y: -10, vx: rand(-30, 30), vy: rand(80, 200), g: 500, s: rand(2, 3.2), c: pick(GOLD), kind: 'dot', twinkle: 0.5, life: rand(1600, 2400) }));
       caption('The treasure was real.', 'whisper', 700, 1700);

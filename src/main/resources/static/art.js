@@ -5669,79 +5669,236 @@ const ART = {
     return svg + '</svg>';
   },
 
+  /**
+   * Relic: the great sphinx lying in the sand, painted in detail, 240 by 120 units, facing left.
+   * Sandstone body with its courses of blocks, weathering cracks, shading and sunlit back; paws
+   * stretched out with their toes, a haunch and a tail curled along the ground; a nemes headdress
+   * painted in faded gold and lapis stripes with its lappet on the chest, a cobra on the brow, a
+   * kohl-lined eye (class "sphx-eye", at SPHINX_EYE), a plaited beard; and sand drifted round its foot.
+   */
+  SPHINX_EYE: [60, 32.6],
+  storySphinx() {
+    const f = n => n.toFixed(1), id = 'sx' + Math.floor(Math.random() * 1e6);
+    const STONE = '#dcb87c', SHADE = '#b48a52', DEEP = '#8e6638', LIGHT = '#f4dca4', GOLD = '#e2b450', LAPIS = '#3a5aa8';
+    const line = (d, c = INK, w = 0.6, op = 0.6) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" opacity="' + op + '"/>';
+    const body = [[70, 72], [66, 86], [60, 91], [16, 92], [9, 95], [7, 103], [12, 106], [232, 106], [234, 96], [229, 80], [221, 64], [207, 55], [190, 57], [150, 62], [114, 63], [104, 64], [92, 68], [80, 71]];
+    let out = '<svg viewBox="0 0 240 120" style="overflow:visible"><defs><clipPath id="' + id + 'b"><path d="M' + body.map(p => p.map(f).join(' ')).join(' L') + ' Z"/></clipPath>';
+    const nemes = [[62, 20], [70, 13.5], [84, 11.5], [96, 17], [103, 29], [106, 43], [108, 57], [104, 65], [92, 69], [78, 72], [70, 70], [67, 46], [66, 22]];
+    out += '<clipPath id="' + id + 'n"><path d="M' + nemes.map(p => p.map(f).join(' ')).join(' L') + ' Z"/></clipPath></defs>';
+    // The body in sandstone, shaded underneath and lit along the back.
+    out += wash(body, STONE, 0.8, 2, 0.35);
+    out += '<g clip-path="url(#' + id + 'b)">';
+    out += wash([[60, 96], [232, 96], [232, 108], [60, 108]], SHADE, 1, 1, 0.35);   // the shadowed underside
+    out += wash([[150, 62], [190, 57], [207, 55], [221, 64], [226, 74], [200, 68], [160, 70], [116, 70], [114, 64]], LIGHT, 1, 1, 0.35);   // the sunlit back
+    out += wash([[180, 66], [206, 58], [222, 66], [230, 90], [224, 104], [196, 104], [188, 86]], '#c8a068', 1, 1, 0.3);   // the rounded haunch, a little darker
+    for (const y of [70, 78, 86, 94, 102]) {   // courses of stone blocks with staggered joints
+      out += line('M0 ' + y + ' L240 ' + (y - 1.5), DEEP, 0.4, 0.35);
+      for (let x = (y % 16) + 20; x < 236; x += 22) out += line('M' + x + ' ' + (y - 8) + ' L' + (x + 0.6) + ' ' + y, DEEP, 0.35, 0.3);
+    }
+    out += '</g>';
+    // Weathering: cracks and chips in the stone.
+    out += line('M132 64 L135 70 L133 76 L137 84', DEEP, 0.6, 0.6) + line('M176 62 L173 68 L177 73', DEEP, 0.55, 0.55) + line('M96 70 L99 78 L96 84', DEEP, 0.55, 0.55) + line('M210 60 L214 66', DEEP, 0.5, 0.5);
+    for (const [x, y, r] of [[150, 80, 1.6], [120, 88, 1.2], [196, 92, 1.4], [40, 96, 1]]) out += '<ellipse cx="' + x + '" cy="' + y + '" rx="' + r + '" ry="' + r * 0.7 + '" fill="' + DEEP + '" opacity=".45"/>';
+    // The front leg, the paws and their toes; the hind leg and the tail along the ground.
+    out += ink(brush([[62, 92], [80, 94], [100, 96]], 0.2, false), 0.8, 0.7);
+    out += ink(brush([[18, 99], [54, 99], [90, 99]], 0.2, false), 0.6, 0.55);
+    for (const [x, y] of [[9, 97.5], [11, 101], [9, 104.5]]) out += line('M' + (x + 4) + ' ' + y + ' Q' + x + ' ' + y + ' ' + (x + 0.5) + ' ' + (y + 2), INK, 0.6, 0.7);
+    out += line('M13 92.5 L14 96.5 M13 99.5 L14 103', INK, 0.5, 0.55);
+    out += ink(brush([[186, 104], [189, 94], [194, 84], [204, 74], [214, 68]], 0.3, false), 0.9, 0.75);
+    out += line('M198 102 L206 100 L214 100', INK, 0.5, 0.5);   // the hind paw's toes
+    out += wash([[140, 100], [170, 98.5], [196, 98], [198, 101.5], [170, 102.5], [140, 103.5]], SHADE, 0.3, 0);   // the tail
+    out += ink(brush([[140, 100], [170, 98.5], [196, 98], [198, 101.5], [170, 102.5], [140, 103.5]], 0.2), 0.55, 0.7);
+    out += ink(brush(body, 0.4), 1.1, 0.9);
+    // The nemes headdress, in faded gold and lapis stripes, with a band across the brow.
+    out += wash(nemes, GOLD, 0.6, 1, 0.3);
+    out += '<g clip-path="url(#' + id + 'n)">';
+    for (let k = 0; k < 14; k++) { const y = 12 + k * 4.6; out += '<path d="M60 ' + f(y) + ' L112 ' + f(y + 3) + ' L112 ' + f(y + 5.2) + ' L60 ' + f(y + 2.2) + ' Z" fill="' + LAPIS + '" opacity=".78"/>'; }
+    out += wash([[96, 20], [106, 44], [108, 58], [100, 64], [96, 40]], DEEP, 0.4, 0, 0.25).replace('fill="' + DEEP + '"', 'fill="' + DEEP + '" opacity=".35"');   // shade on the back of the headdress
+    out += '</g>';
+    out += '<path d="M63 20 Q80 12 97 17.5 L98.6 21 Q80 15.6 64.6 23.6 Z" fill="' + GOLD + '" stroke="' + INK + '" stroke-width=".5"/>';   // the brow band
+    out += ink(brush(nemes, 0.3), 0.9, 0.85);
+    // The lappet falling in front of the shoulder, striped across.
+    const lap = [[66, 38], [74, 37], [79, 72], [70, 75]];
+    out += wash(lap, GOLD, 0.3, 0);
+    for (let k = 0; k < 7; k++) { const y = 40 + k * 5; out += '<path d="M' + f(66.4 + k * 0.5) + ' ' + f(y) + ' L' + f(74.6 + k * 0.6) + ' ' + f(y - 0.6) + ' L' + f(75 + k * 0.6) + ' ' + f(y + 2.2) + ' L' + f(66.8 + k * 0.5) + ' ' + f(y + 2.8) + ' Z" fill="' + LAPIS + '" opacity=".8"/>'; }
+    out += ink(brush(lap, 0.2), 0.6, 0.8);
+    // The face: brow, nose, lips and chin in profile, shaded under the brow and cheek.
+    const face = [[66, 22], [62, 20.5], [58, 27], [56, 32], [52.5, 36.5], [50, 40], [54, 44], [53, 48], [56, 51], [54, 55], [58, 59], [66, 62], [68, 60], [67, 38]];
+    out += wash(face, STONE, 0.4, 1, 0.3);
+    out += wash([[60, 36], [67, 38], [68, 58], [62, 56], [58, 48]], SHADE, 0.4, 0, 0.3).replace('fill="' + SHADE + '"', 'fill="' + SHADE + '" opacity=".55"');   // the shaded cheek
+    out += line('M55.6 29.6 Q59 28 63 29.6', INK, 0.8, 0.85);   // the brow
+    out += line('M53.2 44.4 Q55.4 45.4 56.2 44', INK, 0.5, 0.7) + line('M54.8 50.6 Q56.6 51.6 57.4 50.8', INK, 0.5, 0.7);   // the nostril and the line of the lips
+    out += line('M61 52 Q63 56 66 57', DEEP, 0.5, 0.5);   // the jaw
+    // The eye, lined in kohl with the line drawn out to the temple; it glows gold when it opens.
+    out += '<path d="M57.4 32.6 Q60 30.8 63 32.4 Q60.4 34.4 57.4 32.6 Z" fill="#f4ead0" stroke="' + INK + '" stroke-width=".55"/>';
+    out += '<g class="sphx-eye"><circle cx="60.2" cy="32.6" r="1.15" fill="#2a1a0a"/></g>';
+    out += line('M63 32.4 L67.6 33', INK, 0.7, 0.85) + line('M57.4 33.4 Q60 35 62.8 34', '#2a1a0a', 0.4, 0.6);
+    // The cobra (uraeus) rearing on the brow.
+    out += '<path d="M62.6 20.6 Q60.4 17 61.6 13.6 Q63.4 11.8 64.4 14 Q64.8 17 63.8 20.4 Z" fill="' + GOLD + '" stroke="' + INK + '" stroke-width=".5"/><path d="M62.4 15.6 L63.6 15.6" stroke="' + LAPIS + '" stroke-width=".8"/>';
+    // The plaited false beard, strapped to the chin.
+    const beard = [[58.6, 61], [66, 62], [66.6, 76], [61, 77], [59.4, 70]];
+    out += wash(beard, '#c89a5a', 0.3, 0);
+    for (let k = 0; k < 5; k++) out += line('M' + f(59.2 + k * 0.2) + ' ' + f(63.6 + k * 2.6) + ' L' + f(66.2) + ' ' + f(63.8 + k * 2.6), DEEP, 0.5, 0.7);
+    out += ink(brush(beard, 0.15), 0.6, 0.85) + line('M66 60 L68 48', DEEP, 0.5, 0.5);   // its strap
+    // Sand drifted against its foot.
+    const drift = [[-6, 110], [-4, 104], [14, 103.5], [30, 105], [60, 104], [90, 106], [120, 104.5], [160, 106], [200, 104], [226, 105.5], [246, 104], [248, 112], [-6, 113]];
+    out += wash(drift, '#ecd39a', 1, 1, 0.4) + line('M8 106 Q40 103.6 70 106 M150 107 Q190 104 230 106.6', '#c8a468', 0.5, 0.6);
+    return out + '</svg>';
+  },
+
+  /**
+   * Relic: a cartouche painted on the tomb wall, 60 by 150 units: a gold oval rope ring tied off
+   * with a bar at its foot, on a limestone plaque, holding a name written in hieroglyphs (a sun
+   * disc, an owl, a reed leaf, water, an ankh and a loaf) in lapis, red and black.
+   */
+  storyCartouche() {
+    const f = n => n.toFixed(1), GOLD = '#e8b84a', LAPIS = '#2e4a9a', RED = '#b8362a';
+    const oval = (rx, ry) => Array.from({ length: 40 }, (_, i) => { const a = i / 40 * 2 * Math.PI; return [30 + Math.cos(a) * rx, 66 + Math.sin(a) * ry]; });
+    let out = '<svg viewBox="0 0 60 150" style="overflow:visible">';
+    out += wash(oval(27, 62), GOLD, 0.6, 1, 0.35) + wash(oval(22, 57), '#f2e4c2', 0.5, 1, 0.3);
+    for (let i = 0; i < 44; i++) { const a = i / 44 * 2 * Math.PI, x = 30 + Math.cos(a) * 24.5, y = 66 + Math.sin(a) * 59.5;   // the twist of the rope
+      out += '<path d="M' + f(x - Math.cos(a) * 2.2) + ' ' + f(y - Math.sin(a) * 2.2) + ' L' + f(x + Math.cos(a) * 2.2 + Math.sin(a) * 1.4) + ' ' + f(y + Math.sin(a) * 2.2 - Math.cos(a) * 1.4) + '" stroke="#9a6a1c" stroke-width=".6" opacity=".7"/>'; }
+    out += ink(brush(oval(27, 62), 0.3), 0.9, 0.9) + ink(brush(oval(22, 57), 0.3), 0.7, 0.8);
+    out += wash(polyPts([[10, 128], [50, 128], [50, 135], [10, 135]], 8), GOLD, 0.3, 0) + ink(brush(polyPts([[10, 128], [50, 128], [50, 135], [10, 135]], 8), 0.2), 0.8, 0.9);   // the bar it is tied to
+    // The signs, top to bottom.
+    out += '<circle cx="30" cy="20" r="6" fill="' + RED + '" stroke="' + INK + '" stroke-width=".6"/><circle cx="28" cy="18" r="1.6" fill="#f0a080" opacity=".7"/>';   // the sun
+    out += '<path d="M24 46 Q23 34 30 31 Q37 34 36 46 Q36 50 33 50 L33 52 L27 52 L27 50 Q24 50 24 46 Z" fill="' + INK + '"/><circle cx="27.6" cy="37" r="1.4" fill="#f2e4c2"/><circle cx="32.4" cy="37" r="1.4" fill="#f2e4c2"/><path d="M29.2 39.6 L30 41.4 L30.8 39.6 Z" fill="#d89a2a"/>';   // the owl
+    out += '<path d="M24 74 Q26 60 32 56 Q30 64 30 74 Z" fill="' + LAPIS + '" stroke="' + INK + '" stroke-width=".5"/><path d="M29 74 Q34 64 38 60 Q35 68 33 74 Z" fill="#4a6ac0" stroke="' + INK + '" stroke-width=".5"/>';   // the reed leaf
+    out += '<path d="M15 84 L18 81 L21 84 L24 81 L27 84 L30 81 L33 84 L36 81 L39 84 L42 81 L45 84" fill="none" stroke="' + LAPIS + '" stroke-width="1.6" stroke-linejoin="round"/>';   // water
+    out += '<path d="M30 93 Q24 93 24 99 Q24 104 30 105 Q36 104 36 99 Q36 93 30 93 Z M30 96 Q27 96 27 99 Q27 102 30 102 Q33 102 33 99 Q33 96 30 96 Z" fill="' + RED + '" fill-rule="evenodd" stroke="' + INK + '" stroke-width=".5"/><path d="M22 105 L38 105 L38 108 L22 108 Z M28.6 108 L31.4 108 L31.4 120 L28.6 120 Z" fill="' + RED + '" stroke="' + INK + '" stroke-width=".5"/>';   // the ankh
+    return out + '</svg>';
+  },
+
+  /**
+   * Relic: a scarab of gold flying on spread wings, 120 by 90 units. Its shell is ridged and
+   * polished, with a carnelian sun disc at its heart; its head and horned clypeus, six legs, and two
+   * pairs of wings (class "swing l"/"swing r", which beat): the outer wing cases of gold, the
+   * inner wings of veined turquoise and lapis feathers, as on the treasures of the tombs.
+   */
+  storyScarabOfGold() {
+    const f = n => n.toFixed(1), GOLD = '#e8b030', DEEP = '#a8701a', LIGHT = '#fff0b0', TURQ = '#3ab0a0', LAPIS = '#2e4a9a';
+    const wing = side => {
+      const m = ([x, y]) => [side < 0 ? x : 120 - x, y];
+      let out = '';
+      // The inner wing: a fan of feathers in turquoise and lapis, gold between them.
+      for (let k = 0; k < 7; k++) {
+        const a = -0.5 + k * 0.16, len = 44 - Math.abs(k - 3) * 2.6, x0 = 46, y0 = 38, c = Math.cos(Math.PI + a), s = Math.sin(Math.PI + a);
+        const pts = [[x0, y0 - 2.6], [x0 + c * len * 0.85 - s * 3.2, y0 + s * len * 0.85 + c * 3.2 - 0.2], [x0 + c * len, y0 + s * len], [x0 + c * len * 0.85 + s * 3.2, y0 + s * len * 0.85 - c * 3.2], [x0, y0 + 2.6]].map(m);
+        out += wash(pts, k % 2 ? TURQ : LAPIS, 0.3, 0) + ink(brush(pts, 0.15), 0.5, 0.8);
+        out += '<path d="M' + m([x0, y0]).map(f).join(' ') + ' L' + m([x0 + c * len * 0.9, y0 + s * len * 0.9]).map(f).join(' ') + '" stroke="' + GOLD + '" stroke-width=".7"/>';
+      }
+      // The gold wing case over it, polished, with a raised rim.
+      const cas = [[44, 30], [30, 24], [18, 26], [14, 32], [24, 36], [40, 40]].map(m);
+      out += wash(cas, GOLD, 0.4, 1, 0.35) + '<path d="M' + [[40, 32], [28, 28], [20, 29]].map(m).map(p => p.map(f).join(' ')).join(' L') + '" fill="none" stroke="' + LIGHT + '" stroke-width="1" opacity=".8"/>' + ink(brush(cas, 0.2), 0.7, 0.85);
+      return out;
+    };
+    let out = '<svg viewBox="0 0 120 90" style="overflow:visible">';
+    out += '<g class="swing l" style="transform-origin:46px 36px">' + wing(-1) + '</g><g class="swing r" style="transform-origin:74px 36px">' + wing(1) + '</g>';
+    // Six legs, gold, jointed, with little hooked feet.
+    for (const side of [-1, 1]) for (let k = 0; k < 3; k++) {
+      const x0 = 60 + side * 9, y0 = 44 + k * 8, x1 = 60 + side * (18 + k * 2), y1 = y0 + 4 + k * 2, x2 = 60 + side * (22 + k * 3), y2 = y1 + 8;
+      out += '<path d="M' + x0 + ' ' + y0 + ' L' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2 + ' l' + side * 2 + ' 1" fill="none" stroke="' + INK + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+      out += '<path d="M' + x0 + ' ' + y0 + ' L' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2 + '" fill="none" stroke="' + DEEP + '" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>';
+    }
+    // The shell: two polished wing covers with ridges, the thorax, and the sun disc.
+    const shell = pathPoints('M60 34 C74 34 80 46 78 58 C76 70 68 78 60 78 C52 78 44 70 42 58 C40 46 46 34 60 34 Z', 3);
+    out += wash(shell, GOLD, 0.6, 1, 0.35);
+    for (const side of [-1, 1]) for (let k = 1; k < 4; k++) out += '<path d="M' + (60 + side * k * 4.2) + ' 46 Q' + (60 + side * (k * 4.6 + 1)) + ' 62 ' + (60 + side * k * 3.6) + ' 75" fill="none" stroke="' + DEEP + '" stroke-width=".6" opacity=".7"/>';
+    out += '<path d="M60 44 L60 78" stroke="' + DEEP + '" stroke-width="1"/><path d="M50 42 Q52 38 58 38" fill="none" stroke="' + LIGHT + '" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>';
+    out += ink(brush(shell, 0.2), 1, 0.9);
+    const thorax = pathPoints('M48 38 C48 28 72 28 72 38 C70 44 50 44 48 38 Z', 3);
+    out += wash(thorax, '#d89a22', 0.3, 0) + '<path d="M52 34 Q60 31 68 34" fill="none" stroke="' + LIGHT + '" stroke-width="1" opacity=".7"/>' + ink(brush(thorax, 0.2), 0.9, 0.9);
+    out += '<circle cx="60" cy="58" r="7.5" fill="#c0302a" stroke="' + INK + '" stroke-width=".8"/><circle cx="57.6" cy="55.6" r="2.2" fill="#f08a70" opacity=".8"/><circle cx="60" cy="58" r="9.5" fill="none" stroke="' + LIGHT + '" stroke-width=".6" opacity=".7"/>';
+    // The head with its toothed clypeus and little antennae.
+    const head = pathPoints('M52 28 C52 20 68 20 68 28 L66 30 L54 30 Z', 2.5);
+    out += wash(head, '#c8901e', 0.3, 0);
+    out += '<path d="M53 23 L54.4 20 L56 22.6 L57.6 19.4 L60 22 L62.4 19.4 L64 22.6 L65.6 20 L67 23" fill="none" stroke="' + INK + '" stroke-width=".7" stroke-linejoin="round"/>' + ink(brush(head, 0.2), 0.8, 0.9);
+    out += '<path d="M55 21 Q50 14 46 13 M65 21 Q70 14 74 13" fill="none" stroke="' + INK + '" stroke-width=".9" stroke-linecap="round"/><circle cx="55.6" cy="26" r="1" fill="' + INK + '"/><circle cx="64.4" cy="26" r="1" fill="' + INK + '"/>';
+    return out + '</svg>';
+  },
+
+  /**
+   * Relic: the golden death mask of a king, face on, painted in detail, 200 by 250 units. A nemes
+   * headdress in gold and lapis stripes with its lappets on the shoulders, a vulture and a cobra on
+   * the brow, lapis brows and kohl-lined eyes of white and obsidian, ears with pierced lobes, a
+   * polished gold face lit from the left, a plaited lapis-and-gold beard and a broad collar of
+   * lapis, carnelian, turquoise and gold beads with falcon-head clasps.
+   */
+  storyGoldMask() {
+    const f = n => n.toFixed(1), id = 'gm' + Math.floor(Math.random() * 1e6);
+    const GOLD = '#e8b030', DEEP = '#a8701a', LIGHT = '#fff2b8', LAPIS = '#24408e', LAPIS2 = '#3456b8', CARN = '#c0402a', TURQ = '#3ab0a0';
+    const P = pts => 'M' + pts.map(p => p.map(f).join(' ')).join(' L') + ' Z';
+    let out = '<svg viewBox="0 0 200 250" style="overflow:visible"><defs>';
+    const nemes = [[100, 8], [136, 16], [156, 40], [162, 80], [166, 120], [176, 150], [178, 182], [150, 186], [140, 150], [136, 110], [64, 110], [60, 150], [50, 186], [22, 182], [24, 150], [34, 120], [38, 80], [44, 40], [64, 16]];
+    out += '<clipPath id="' + id + 'n"><path d="' + P(nemes) + '"/></clipPath>';
+    out += '<radialGradient id="' + id + 'f" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#fff0a8"/><stop offset=".45" stop-color="#f0c040"/><stop offset="1" stop-color="#b87a18"/></radialGradient></defs>';
+    // The neck, polished gold, shaded under the jaw.
+    const neck = [[66, 108], [134, 108], [140, 176], [60, 176]];
+    out += wash(neck, '#d89a22', 0.4, 1, 0.3) + '<path d="M70 118 Q100 134 130 118 L132 130 Q100 146 68 130 Z" fill="#8a5a10" opacity=".35"/>' + ink(brush(neck, 0.3), 0.8, 0.7);
+    // The broad collar over the neck: rows of beads in lapis, carnelian, turquoise and gold.
+    const rows = [[GOLD, 0], [LAPIS2, 1], [CARN, 1], [TURQ, 1], [GOLD, 0], [LAPIS2, 1], [GOLD, 2]];
+    rows.forEach(([col, beads], r) => {
+      const rIn = 48 + r * 8, rOut = rIn + 8, pts = [];
+      for (let i = 0; i <= 24; i++) { const a = Math.PI * (0.08 + i / 24 * 0.84); pts.push([100 + Math.cos(a) * rOut * 1.35, 150 + Math.sin(a) * rOut * 0.55]); }
+      for (let i = 24; i >= 0; i--) { const a = Math.PI * (0.08 + i / 24 * 0.84); pts.push([100 + Math.cos(a) * rIn * 1.35, 150 + Math.sin(a) * rIn * 0.55]); }
+      out += wash(pts, col, 0.3, 0);
+      if (beads === 1) for (let i = 0; i < 18 + r * 2; i++) { const a = Math.PI * (0.1 + (i + 0.5) / (18 + r * 2) * 0.8), rm = rIn + 4;   // the bead divisions
+        out += '<path d="M' + f(100 + Math.cos(a) * rIn * 1.35) + ' ' + f(150 + Math.sin(a) * rIn * 0.55) + ' L' + f(100 + Math.cos(a) * rOut * 1.35) + ' ' + f(150 + Math.sin(a) * rOut * 0.55) + '" stroke="' + GOLD + '" stroke-width=".8"/>'; void rm; }
+      if (beads === 2) for (let i = 0; i < 22; i++) { const a = Math.PI * (0.1 + (i + 0.5) / 22 * 0.8);   // drop-shaped pendants on the outer row
+        out += '<ellipse cx="' + f(100 + Math.cos(a) * (rIn + 4) * 1.35) + '" cy="' + f(150 + Math.sin(a) * (rIn + 4) * 0.55) + '" rx="2" ry="3.2" fill="' + (i % 2 ? LAPIS2 : CARN) + '" stroke="' + INK + '" stroke-width=".4"/>'; }
+      out += ink(brush(pts, 0.2), 0.6, 0.7);
+    });
+    for (const side of [-1, 1]) {   // the falcon-head clasps at the collar's ends
+      const x = 100 + side * 96, y = 164;
+      out += '<path d="M' + x + ' ' + (y - 8) + ' Q' + (x + side * 10) + ' ' + (y - 6) + ' ' + (x + side * 9) + ' ' + y + ' L' + (x + side * 14) + ' ' + (y + 3) + ' L' + (x + side * 6) + ' ' + (y + 5) + ' Q' + x + ' ' + (y + 6) + ' ' + x + ' ' + (y - 8) + ' Z" fill="' + GOLD + '" stroke="' + INK + '" stroke-width=".8"/><circle cx="' + (x + side * 5) + '" cy="' + (y - 2) + '" r="1.2" fill="' + INK + '"/>';
+    }
+    // The nemes: gold with lapis stripes, the lappets falling onto the shoulders.
+    out += wash(nemes, GOLD, 0.8, 1, 0.35);
+    out += '<g clip-path="url(#' + id + 'n)">';
+    for (let k = 0; k < 20; k++) { const y = 14 + k * 9; out += '<path d="M0 ' + f(y + Math.abs(100 - 100) * 0) + ' Q100 ' + f(y - 10) + ' 200 ' + f(y) + ' L200 ' + f(y + 4.6) + ' Q100 ' + f(y - 5.4) + ' 0 ' + f(y + 4.6) + ' Z" fill="' + LAPIS + '"/>'; }
+    out += '<path d="M40 60 Q44 30 70 16 L80 22 Q56 36 52 70 Z" fill="' + LIGHT + '" opacity=".25"/>';   // light on the headdress's left side
+    out += '<path d="M150 50 Q160 90 166 150 L176 182 L150 186 L142 120 Z" fill="#000" opacity=".15"/>';   // shade on its right
+    out += '</g>' + ink(brush(nemes, 0.4), 1.2, 0.9);
+    // The brow band across the forehead.
+    out += '<path d="M62 46 Q100 34 138 46 L136 54 Q100 43 64 54 Z" fill="' + GOLD + '" stroke="' + INK + '" stroke-width=".8"/>';
+    // The ears, with pierced lobes.
+    for (const side of [-1, 1]) {
+      const x = 100 + side * 40, ear = [[x, 70], [x + side * 8, 72], [x + side * 10, 86], [x + side * 6, 100], [x, 98]];
+      out += wash(ear, GOLD, 0.3, 0) + '<path d="M' + (x + side * 2) + ' 76 Q' + (x + side * 7) + ' 82 ' + (x + side * 3) + ' 92" fill="none" stroke="' + DEEP + '" stroke-width="1"/><circle cx="' + (x + side * 4) + '" cy="96" r="1.6" fill="' + INK + '" opacity=".7"/>' + ink(brush(ear, 0.2), 0.8, 0.85);
+    }
+    // The face, polished gold, lit from the upper left.
+    const face = [[64, 50], [100, 44], [136, 50], [140, 76], [136, 104], [126, 124], [112, 136], [100, 138], [88, 136], [74, 124], [64, 104], [60, 76]];
+    out += '<path d="' + brush(face, 0.4) + '" fill="url(#' + id + 'f)"/>';
+    out += '<path d="M72 56 Q80 52 90 54 Q78 60 74 74 Z" fill="#fff8d0" opacity=".5"/>';   // a gleam on the brow
+    // Lapis brows, and the eyes: white, with obsidian irises, lined in lapis kohl drawn out to the temples.
+    for (const side of [-1, 1]) {
+      const cx = 100 + side * 19;
+      out += '<path d="M' + (cx - side * 14) + ' 66 Q' + cx + ' 58 ' + (cx + side * 16) + ' 66 L' + (cx + side * 16) + ' 69 Q' + cx + ' 62 ' + (cx - side * 14) + ' 69.6 Z" fill="' + LAPIS + '" stroke="' + INK + '" stroke-width=".5"/>';
+      out += '<path d="M' + (cx - side * 11) + ' 77 Q' + cx + ' 70 ' + (cx + side * 11) + ' 77 Q' + cx + ' 82 ' + (cx - side * 11) + ' 77 Z" fill="#f6f2e8" stroke="' + LAPIS + '" stroke-width="1.8"/>';
+      out += '<circle cx="' + cx + '" cy="76.6" r="3.6" fill="#1a1620"/><circle cx="' + (cx - 1.2) + '" cy="75.4" r="1" fill="#fff" opacity=".9"/>';
+      out += '<path d="M' + (cx + side * 11) + ' 77 L' + (cx + side * 20) + ' 76 L' + (cx + side * 20) + ' 78.4 L' + (cx + side * 10) + ' 79 Z" fill="' + LAPIS + '"/>';   // the kohl line to the temple
+      out += '<path d="M' + (cx - side * 4) + ' 81 Q' + (cx - side * 3) + ' 88 ' + (cx - side * 6) + ' 92" fill="none" stroke="' + LAPIS + '" stroke-width="1.2" opacity=".8"/>';   // the line below the eye
+    }
+    // The nose, its nostrils, and the full lips.
+    out += '<path d="M97 80 Q96 96 92 102 Q96 106 100 105 Q104 106 108 102 Q104 96 103 80" fill="none" stroke="' + DEEP + '" stroke-width="1.1" stroke-linecap="round"/>';
+    out += '<path d="M94 103 Q95 101 96.6 102.4 M103.4 102.4 Q105 101 106 103" fill="none" stroke="' + INK + '" stroke-width=".8"/>';
+    out += '<path d="M88 114 Q94 110 100 112 Q106 110 112 114 Q106 116 100 115.6 Q94 116 88 114 Z" fill="#d89020" stroke="' + DEEP + '" stroke-width=".8"/><path d="M89 114.4 Q100 122 111 114.4 Q100 119 89 114.4 Z" fill="#c88018" stroke="' + DEEP + '" stroke-width=".6"/>';
+    out += '<path d="M82 122 Q100 134 118 122" fill="none" stroke="' + DEEP + '" stroke-width=".8" opacity=".6"/>';   // the chin
+    out += ink(brush(face, 0.4), 1, 0.85);
+    // The beard: plaited bands of lapis and gold, curling out at its tip.
+    const beard = [[92, 136], [108, 136], [107, 168], [104, 174], [96, 174], [93, 168]];
+    out += wash(beard, GOLD, 0.3, 0);
+    for (let k = 0; k < 7; k++) out += '<path d="M' + f(92.4 + k * 0.1) + ' ' + f(139 + k * 4.6) + ' Q100 ' + f(142 + k * 4.6) + ' ' + f(107.6 - k * 0.1) + ' ' + f(139 + k * 4.6) + ' L' + f(107.6 - k * 0.1) + ' ' + f(141.6 + k * 4.6) + ' Q100 ' + f(144.6 + k * 4.6) + ' ' + f(92.4 + k * 0.1) + ' ' + f(141.6 + k * 4.6) + ' Z" fill="' + LAPIS2 + '"/>';
+    out += ink(brush(beard, 0.2), 0.9, 0.9) + '<path d="M96 174 Q100 180 104 174" fill="' + GOLD + '" stroke="' + INK + '" stroke-width=".7"/>';
+    // On the brow: the vulture's head and the rearing cobra, in gold with lapis and carnelian.
+    out += '<path d="M92 46 Q92 36 96 32 Q99 30 100 34 L100 46 Z" fill="' + GOLD + '" stroke="' + INK + '" stroke-width=".7"/><path d="M96 32 L92 31 L95 34 Z" fill="' + INK + '"/><circle cx="97.2" cy="34" r=".9" fill="' + INK + '"/>';   // the vulture
+    out += '<path d="M102 46 Q100 38 102 30 Q104 24 107 26 Q110 28 108 34 Q106 40 107 46 Z" fill="' + GOLD + '" stroke="' + INK + '" stroke-width=".7"/><path d="M103 34 L107 34 M103 38 L107 38" stroke="' + LAPIS + '" stroke-width="1.2"/><circle cx="105" cy="30" r="1" fill="' + CARN + '"/>';   // the cobra
+    return out + '</svg>';
+  },
+
   // ---------- Silhouettes for particle figures (traced, never shown as pictures) ----------
   // Each part is its own shape with a thin gap round it, so the traced points show the lines
   // between the parts. Drawn solid black; only the shape matters.
-
-  /**
-   * Relic: a sphinx lying in the sand, 240 by 120, facing left. One solid outline (head, chest,
-   * outstretched paws, long back and haunch) so the whole shape reads at a glance; thin cuts
-   * inside it draw the headdress edge and stripes, the legs, the tail and the eye (SPHINX_EYE).
-   */
-  SPHINX_EYE: [60, 33],
-  sphinxOfSand() {
-    const poly = pts => 'M' + pts.map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join(' L') + ' Z ';
-    const cut = (x1, y1, x2, y2, w = 1.8) => {   // a thin slot from one point to another
-      const d = Math.hypot(x2 - x1, y2 - y1), nx = -(y2 - y1) / d * w / 2, ny = (x2 - x1) / d * w / 2;
-      return poly([[x1 + nx, y1 + ny], [x2 + nx, y2 + ny], [x2 - nx, y2 - ny], [x1 - nx, y1 - ny]]);
-    };
-    // The outline, clockwise from the tip of the nose.
-    let d = poly([[50, 40], [54, 44], [53, 48], [56, 51], [54, 55], [58, 59],   // nose, lips, chin
-      [59, 62], [61, 76], [67, 77], [66, 66],                                          // the plaited beard
-      [70, 74], [66, 86], [60, 91],                                                    // the chest
-      [16, 92], [8, 96], [7, 103], [12, 106],                                          // the outstretched paws
-      [232, 106], [234, 96], [229, 80], [221, 64], [207, 55], [190, 57],              // the haunch
-      [150, 62], [114, 63],                                                            // the long back
-      [108, 58], [106, 44], [103, 30], [96, 18], [84, 12], [70, 14], [62, 20],        // the headdress, back to brow
-      [58, 27], [56, 33], [52, 37]]);
-    // The headdress: its front edge behind the face, down to the chest, and its stripes.
-    d += cut(66, 21, 71, 72);
-    for (const y of [24, 32, 40, 48, 56]) d += cut(70, y, 101 + (y - 24) * 0.12, y + 2, 1.5);
-    d += cut(74, 14, 96, 20, 1.5);   // the band across the crown
-    // The front leg and the paws between them, the hind leg and the tail along the ground.
-    d += cut(62, 92, 100, 96) + cut(18, 99, 90, 99, 1.5);
-    d += cut(186, 102, 192, 84) + cut(192, 84, 212, 68);
-    d += cut(140, 102, 196, 100, 1.5);
-    // The eye.
-    d += poly([[57, 32], [63, 31], [63, 34], [57, 34]]);
-    return '<svg viewBox="0 0 240 120"><path fill="#000" fill-rule="evenodd" d="' + d + '"/></svg>';
-  },
-
-  /**
-   * Relic: the golden death mask, face on, 160 by 180. A striped headdress (MASK_BANDS: its bands
-   * alternate gold and blue), the face with its eyes cut out, a uraeus on the brow, the plaited
-   * beard and a broad collar of three bands.
-   */
-  MASK_BANDS: 9,
-  maskOfGold() {
-    const P = pts => 'M' + pts.map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join(' L') + ' Z';
-    let out = '', head = '';
-    // The headdress: a dome that widens into lappets, cut into horizontal bands with gaps.
-    const half = y => y < 46 ? 42 * Math.sqrt(Math.max(0, 1 - ((46 - y) / 30) ** 2)) + 4 : 46 + (y - 46) * 0.5;   // half-width at height y
-    for (let k = 0; k < ART.MASK_BANDS; k++) {
-      const y0 = 17 + k * 14, y1 = y0 + 12, L = [], R = [];
-      for (let y = y0; y <= y1 + 0.01; y += 2) { L.push([80 - half(y), y]); R.unshift([80 + half(y), y]); }
-      head += '<path d="' + P(L.concat(R)) + '"/>';
-    }
-    // The face: a rounded shield shape with its two eyes cut out (even-odd fill makes holes), drawn
-    // over the headdress with a gap round it.
-    const outline = [[50, 40], [56, 34], [80, 31], [104, 34], [110, 40], [110, 80], [104, 102], [92, 116], [80, 120], [68, 116], [56, 102], [50, 80]];
-    const eye = cx => { const e = []; for (let i = 0; i < 16; i++) { const a = 2 * Math.PI * i / 16; e.push([cx + Math.cos(a) * 8.5, 64 + Math.sin(a) * (Math.sin(a) > 0 ? 3.6 : 4.6)]); } return e; };
-    // The headdress is cut away a little wider than the face, leaving a gap round it.
-    const gap = outline.map(([x, y]) => [x + (x < 80 ? -2.5 : x > 80 ? 2.5 : 0), y + (y < 50 ? -2.5 : 2.5)]);
-    out += '<defs><mask id="mfg"><rect x="0" y="0" width="160" height="180" fill="#fff"/><path fill="#000" d="' + P(gap) + '"/></mask></defs><g mask="url(#mfg)">' + head + '</g>';
-    out += '<path d="' + P(outline) + ' ' + P(eye(67)) + ' ' + P(eye(93)) + '"/>';
-    out += '<path d="' + P([[76, 24], [84, 24], [86, 30], [80, 36], [74, 30]]) + '"/>';   // the cobra on the brow
-    out += '<path d="' + P([[74, 124], [86, 124], [85, 150], [80, 154], [75, 150]]) + '"/>';   // the beard
-    // The collar: three curved bands under the chin, reaching out over the shoulders.
-    for (let k = 0; k < 3; k++) {
-      const r0 = 40 + k * 11, r1 = r0 + 9, pts = [];
-      for (let i = 0; i <= 24; i++) { const a = Math.PI * (0.12 + 0.76 * i / 24); pts.push([80 - Math.cos(a) * r1 * 1.5, 118 + Math.sin(a) * r1 * 0.7]); }
-      for (let i = 24; i >= 0; i--) { const a = Math.PI * (0.12 + 0.76 * i / 24); pts.push([80 - Math.cos(a) * r0 * 1.5, 118 + Math.sin(a) * r0 * 0.7]); }
-      out += '<path d="' + P(pts) + '"/>';
-    }
-    return '<svg viewBox="0 0 160 180"><g fill="#000" fill-rule="evenodd">' + out + '</g></svg>';
-  },
 
   /** Legendary: a sword point down, 60 by 240: pommel, wrapped grip, crossguard, and a blade with a fuller groove. */
   swordOfLight() {

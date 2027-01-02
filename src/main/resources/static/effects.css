@@ -3254,3 +3254,12 @@ svg.infribbon { will-change: opacity; }   /* its own layer: the moving sweep rep
 @keyframes ewbeatL { 0%, 46%, 100% { rotate: 0deg; } 8%, 23%, 38% { rotate: 16deg; } 15.5%, 30.5% { rotate: -12deg; } 73% { rotate: 3deg; } }
 @keyframes etail { from { rotate: -4deg; } to { rotate: 4deg; } }
 @keyframes ehead { 0%, 55%, 100% { rotate: 0deg; } 70% { rotate: -9deg; } 85% { rotate: 5deg; } }
+
+/* Relic's painted figures: the sphinx (its eye glows gold), the cartouches, the scarab and the gold mask. */
+.ssphinx, .scartouche, .sscarab, .smask { left: 0; top: 0; will-change: transform; }
+.ssphinx svg, .scartouche svg, .sscarab svg, .smask svg { display: block; width: 100%; overflow: visible; }
+.ssphinx { filter: drop-shadow(0 6px 10px rgba(40, 20, 0, .45)); }
+.ssphinx.lit .sphx-eye circle { fill: #ffd86b; filter: drop-shadow(0 0 2px #fff2b0); }
+.scartouche { filter: drop-shadow(0 0 8px rgba(255, 210, 120, .6)); }
+.sscarab { filter: drop-shadow(0 0 10px rgba(255, 216, 107, .7)); }
+.smask { filter: drop-shadow(0 0 18px rgba(255, 200, 90, .7)) drop-shadow(0 10px 16px rgba(30, 15, 0, .5)); }
