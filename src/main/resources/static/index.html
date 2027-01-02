@@ -148,6 +148,22 @@
     .why .verdict.yes { color: #7fd17f; }
     .why .verdict.no { color: #ff8a80; }
     .why .loading { color: #9aa0a6; font-style: italic; }
+    /* What the category wants, first, so the steps below read as checking it. */
+    .why .why-rule { color: #9aa0a6; font-size: .85rem; margin-bottom: 6px; }
+    .why .why-rule b { color: #e8eaed; font-weight: 600; }
+    /* Pointing at a step lights up just the digits it talks about; the rest fade. */
+    .why-number .d { transition: opacity .15s; border-radius: 3px; }
+    .why-number.pointing .d { opacity: .3; }
+    .why-number.pointing .d.on { opacity: 1; }
+    .why-number.pointing .d.on:not(mark) { background: rgba(255, 210, 63, .18); color: #ffd23f; }
+    .why ol li.points { cursor: pointer; border-radius: 4px; }
+    .why ol li.points:hover, .why ol li.points.held { background: rgba(255, 255, 255, .05); }
+    .why ol li.points::marker { color: #ffd23f; }
+    .why button.why-more { font-size: .78rem; padding: 0 6px; margin-left: 4px; background: none; color: #9aa0a6;
+                           text-decoration: underline dotted; border-radius: 0; }
+    .why button.why-more:hover { color: #e8eaed; }
+    .why ol li.why-skip { list-style: none; margin-left: -1.3em; }
+    .why ol li[hidden] { display: none; }
     #whynot-form { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; margin-top: 1rem; }
     #whynot-form[hidden] { display: none; }
     #whynot-form label { width: 100%; color: #9aa0a6; font-size: .9rem; }
@@ -1017,33 +1033,98 @@ account.then(me => {
     return whyCache.get(key);
   }
 
-  /** Fills a panel with the number (its key digits highlighted), the steps, then ✓ or ✗ and the rule. */
+  /**
+   * Fills a panel: what the category wants, the number (its key digits highlighted), the
+   * steps, then ✓ or ✗. Pointing at a step (or tapping it) lights up only the digits that
+   * step talks about. Long explanations fold: with four steps or more only the first step
+   * and the ones that point at digits show until "Show all steps", and a very long step is
+   * cut short with "more".
+   */
+  const WHY_FOLD_STEPS = 4, WHY_LONG_STEP = 140;
   function drawWhy(panel, why) {
+    const rule = document.createElement('div');
+    rule.className = 'why-rule';
+    const wants = document.createElement('b');
+    wants.textContent = why.rule;
+    rule.append('Wants: ', wants);
+
     const number = document.createElement('div');
     number.className = 'why-number';
-    let digit = 0;   // digits are counted without the sign, commas and point, as the server counts them
+    const digits = [];   // the digit elements, counted without the sign, commas and point, as the server counts them
     for (const ch of why.display) {
       if (ch >= '0' && ch <= '9') {
-        const other = why.other.includes(digit);
-        if (other || why.marked.includes(digit)) {
-          const mark = document.createElement('mark');
-          if (other) mark.className = 'other';
-          mark.textContent = ch;
-          number.appendChild(mark);
-        } else number.append(ch);
-        digit++;
+        const k = digits.length;
+        const other = why.other.includes(k);
+        const el = document.createElement(other || why.marked.includes(k) ? 'mark' : 'span');
+        el.className = 'd' + (other ? ' other' : '');
+        el.textContent = ch;
+        number.appendChild(el);
+        digits.push(el);
       } else number.append(ch);
     }
+
+    const stepMarks = why.stepMarks || [];
+    let held = null;   // a step tapped to keep its digits lit
+    const point = (li, marks) => {
+      number.classList.toggle('pointing', !!marks);
+      digits.forEach((el, k) => el.classList.toggle('on', !!marks && marks.includes(k)));
+    };
     const steps = document.createElement('ol');
-    for (const text of why.steps) {
+    const items = why.steps.map((text, n) => {
       const li = document.createElement('li');
-      li.textContent = text;
-      steps.appendChild(li);
-    }
+      if (text.length > WHY_LONG_STEP) {
+        // Cut at a space, and let "more" show the rest.
+        const cut = text.lastIndexOf(' ', WHY_LONG_STEP);
+        const short = text.slice(0, cut > 60 ? cut : WHY_LONG_STEP) + '…';
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'why-more';
+        more.textContent = 'more';
+        more.addEventListener('click', e => { e.stopPropagation(); li.replaceChildren(text); });
+        li.append(short, more);
+      } else li.textContent = text;
+      const marks = stepMarks[n] || [];
+      if (marks.length) {
+        li.classList.add('points');
+        li.title = 'Lights up the digits this step is about';
+        li.addEventListener('mouseenter', () => { if (!held) point(li, marks); });
+        li.addEventListener('mouseleave', () => { if (!held) point(li, null); });
+        li.addEventListener('click', e => {
+          e.stopPropagation();
+          if (held) held.classList.remove('held');
+          held = held === li ? null : li;
+          if (held) held.classList.add('held');
+          point(li, held ? marks : null);
+        });
+      }
+      return li;
+    });
+    if (items.length >= WHY_FOLD_STEPS) {
+      // Keep the first step and every step that points at digits (those are the finds); if
+      // none after the first do, keep the last step instead (usually the conclusion).
+      const pointing = items.filter((li, n) => n > 0 && (stepMarks[n] || []).length);
+      const keep = new Set([items[0], ...(pointing.length ? pointing : [items[items.length - 1]])]);
+      const middle = items.filter(li => !keep.has(li));
+      middle.forEach(li => li.hidden = true);
+      const skip = document.createElement('li');
+      skip.className = 'why-skip';
+      const all = document.createElement('button');
+      all.type = 'button';
+      all.className = 'why-more';
+      all.textContent = 'Show all ' + items.length + ' steps';
+      all.addEventListener('click', e => {
+        e.stopPropagation();
+        middle.forEach(li => li.hidden = false);
+        skip.remove();
+      });
+      skip.appendChild(all);
+      steps.append(...items, skip);
+    } else steps.append(...items);
+
     const verdict = document.createElement('div');
     verdict.className = 'verdict ' + (why.matches ? 'yes' : 'no');
-    verdict.textContent = (why.matches ? '✓ ' : '✗ Needs: ') + why.rule;
-    panel.replaceChildren(number, steps, verdict);
+    verdict.textContent = why.matches ? '✓ It fits' : '✗ It doesn\'t fit';
+    panel.replaceChildren(rule, number, steps, verdict);
   }
 
   /** Opens a panel and loads the explanation of one category for one number. */

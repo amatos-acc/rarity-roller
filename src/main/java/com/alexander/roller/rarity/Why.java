@@ -71,8 +71,8 @@ final class Why {
     /** For rules about the whole part, the number before the point (ranges and sets). */
     static Explainer wholePart() {
         return (f, out) -> {
-            out.line("The whole part (before the point, ignoring the sign) is " + n(f.whole()) + ".");
             out.markRange(0, wholeDigits(f));
+            out.line("The whole part (before the point, ignoring the sign) is " + n(f.whole()) + ".");
         };
     }
 

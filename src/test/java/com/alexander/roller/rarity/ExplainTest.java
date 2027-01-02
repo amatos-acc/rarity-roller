@@ -33,7 +33,20 @@ class ExplainTest {
             int len = RollFacts.of(Roll.parse(c.example())).len();
             for (int i : why.marked()) assertTrue(i >= 0 && i < len, c.id() + " marks digit " + i);
             for (int i : why.other()) assertTrue(i >= 0 && i < len, c.id() + " marks digit " + i + " (second colour)");
+            // Each step says which digits it is about, and together they cover every highlight.
+            assertEquals(why.steps().size(), why.stepMarks().size(), c.id());
+            java.util.Set<Integer> pointed = new java.util.HashSet<>();
+            why.stepMarks().forEach(pointed::addAll);
+            assertTrue(pointed.containsAll(why.marked()) && pointed.containsAll(why.other()), c.id());
         }
+    }
+
+    @Test
+    void eachStepPointsAtItsOwnDigits() {
+        // 1,277,380.15 → digits 1 2 7 7 3 8 0 1 5. Step 1 lists them (no marks); step 2 finds
+        // 7738 at the 3rd digit; steps 3 and 4 find no 3045 and no 5508.
+        Explanation why = explain(byId("calculator-words"), "1,277,380.15");
+        assertEquals(List.of(List.of(), List.of(2, 3, 4, 5), List.of(), List.of()), why.stepMarks());
     }
 
     @Test

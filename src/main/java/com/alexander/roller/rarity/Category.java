@@ -38,7 +38,8 @@ public record Category(
     public Explanation explain(RollFacts facts) {
         Explainer.Steps steps = new Explainer.Steps();
         explainer.explain(facts, steps);
-        return new Explanation(matches(facts), steps.lines(), steps.marked(facts.len()), steps.other(), description);
+        return new Explanation(matches(facts), steps.lines(), steps.marked(facts.len()), steps.other(), description,
+                steps.stepMarks());
     }
 
     /**

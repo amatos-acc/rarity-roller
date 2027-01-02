@@ -34,26 +34,45 @@ public interface Explainer {
         private final List<String> lines = new ArrayList<>();
         private final TreeSet<Integer> marked = new TreeSet<>();   // sorted, no repeats
         private final TreeSet<Integer> other = new TreeSet<>();    // the second colour
+        // The digits each step points at, in either colour. Explainers mark the digits, then
+        // write the step that talks about them, so a mark waits (pending) for the next step.
+        // Marks left over at the end belong to the last step.
+        private final List<TreeSet<Integer>> stepMarks = new ArrayList<>();
+        private final TreeSet<Integer> pending = new TreeSet<>();
 
         /**
-         * Adds one step. Returns this, so calls can be chained: out.line(...).mark(3).
+         * Adds one step, which points at the digits marked since the last step. Returns this,
+         * so calls can be chained.
          * A line that is already there is skipped, so chained explainers don't repeat
          * themselves.
          */
         public Steps line(String text) {
-            if (!lines.contains(text)) lines.add(text);
+            int at = lines.indexOf(text);
+            if (at < 0) {
+                lines.add(text);
+                stepMarks.add(new TreeSet<>());
+                at = lines.size() - 1;
+            }
+            stepMarks.get(at).addAll(pending);
+            pending.clear();
             return this;
+        }
+
+        /** Notes that the next step points at digit i. */
+        private void point(int i) {
+            pending.add(i);
         }
 
         /** Highlights digit i (0 is the first digit). */
         public Steps mark(int i) {
             marked.add(i);
+            point(i);
             return this;
         }
 
         /** Highlights digits from (included) to to (not included). */
         public Steps markRange(int from, int to) {
-            for (int i = from; i < to; i++) marked.add(i);
+            for (int i = from; i < to; i++) mark(i);
             return this;
         }
 
@@ -63,7 +82,10 @@ public interface Explainer {
          * against the decimals.
          */
         public Steps markOther(int from, int to) {
-            for (int i = from; i < to; i++) other.add(i);
+            for (int i = from; i < to; i++) {
+                other.add(i);
+                point(i);
+            }
             return this;
         }
 
@@ -82,6 +104,13 @@ public interface Explainer {
 
         List<Integer> other() {
             return List.copyOf(other);
+        }
+
+        /** The digits each step points at, one list per step (empty when a step marks none). */
+        List<List<Integer>> stepMarks() {
+            if (!pending.isEmpty() && !stepMarks.isEmpty()) stepMarks.get(stepMarks.size() - 1).addAll(pending);
+            pending.clear();
+            return stepMarks.stream().map(s -> (List<Integer>) List.copyOf(s)).toList();
         }
 
         /**

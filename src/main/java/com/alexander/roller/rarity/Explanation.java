@@ -15,5 +15,8 @@ import java.util.List;
  * @param other   digits to highlight in a second colour, when the rule compares two parts
  *                (the first half in one colour, the second half in the other)
  * @param rule    what the category needs (its description), shown with ✓ or ✗
+ * @param stepMarks the digits each step talks about, one list per step, so a player can
+ *                point at a step and see just its digits light up
  */
-public record Explanation(boolean matches, List<String> steps, List<Integer> marked, List<Integer> other, String rule) {}
+public record Explanation(boolean matches, List<String> steps, List<Integer> marked, List<Integer> other, String rule,
+                          List<List<Integer>> stepMarks) {}
