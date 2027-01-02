@@ -1026,7 +1026,9 @@ body { overflow-x: clip; }   /* effects that fly past the card never add a sidew
 /* Preview panel, shown with ?effects in the address */
 #preview { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #2c313a; }
 #preview h2 { font-size: 1rem; color: #9aa0a6; margin: 0 0 .25rem; }
-#preview label { font-size: .9rem; color: #9aa0a6; }
+#preview label { font-size: .9rem; color: #9aa0a6; margin-right: 1rem; }
+#preview select { font-size: .85rem; margin-left: .3rem; }
+#play-all { font-size: .85rem; padding: .3rem .9rem; }
 #preview-tiers { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: .6rem; }
 #preview-tiers button { font-size: .85rem; padding: .3rem .8rem; background: #1c2027; color: #e8eaed; }
 #preview-tiers button:hover { background: #2c313a; }
@@ -3304,3 +3306,71 @@ svg.infribbon { will-change: opacity; }   /* its own layer: the moving sweep rep
 .sptero .pwr { animation-name: pflapr; }
 @keyframes pflapl { from { transform: rotate(-12deg); } to { transform: rotate(14deg); } }
 @keyframes pflapr { from { transform: rotate(12deg); } to { transform: rotate(-14deg); } }
+
+/* Immortal and Mythic painted figures (placed by figure() in effects.js). */
+.shourglass { filter: drop-shadow(0 0 10px rgba(255, 210, 122, .5)); }
+.sfheart { filter: drop-shadow(0 0 18px rgba(255, 110, 30, .9)); }
+.sfheart .fhflame { transform-box: view-box; transform-origin: 60px 40px; animation: fhflick .25s ease-in-out infinite alternate; }
+@keyframes fhflick { to { transform: scaleY(1.12) skewX(3deg); } }
+.sphoenix { filter: drop-shadow(0 0 16px rgba(255, 140, 40, .9)); }
+.sphoenix .phwf, .sphoenix .phwn, .sphoenix .phtail { transform-box: view-box; }
+.sphoenix .phwf { animation: phbeatf .7s ease-in-out infinite alternate; }
+.sphoenix .phwn { animation: phbeatn .7s ease-in-out infinite alternate; }
+.sphoenix .phtail { animation: phtail 1.4s ease-in-out infinite alternate; }
+.sphoenix.perched .phwf, .sphoenix.perched .phwn { animation-duration: 2.2s; }
+@keyframes phbeatf { from { transform: rotate(-10deg); } to { transform: rotate(14deg) scaleY(.9); } }
+@keyframes phbeatn { from { transform: rotate(12deg); } to { transform: rotate(-16deg) scaleY(.9); } }
+@keyframes phtail { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
+.sfegg { filter: drop-shadow(0 0 20px rgba(255, 190, 80, .95)); }
+.sfegg .ecrack { opacity: 0; transition: opacity .6s; }
+.sfegg.cracking .ecrack { opacity: 1; }
+.sserphead { filter: drop-shadow(0 0 10px rgba(255, 140, 40, .9)); }
+.shippo { filter: drop-shadow(0 0 12px rgba(170, 240, 255, .6)); }
+.shippo .hcmane, .shippo .hcleg, .shippo .hctail { transform-box: view-box; }
+.shippo .hcmane { animation: hcmane .5s ease-in-out infinite alternate; }
+.shippo .hcleg { animation: hcleg .45s ease-in-out calc(var(--i) * -.22s) infinite alternate; }
+.shippo .hctail { animation: hctail .9s ease-in-out infinite alternate; }
+@keyframes hcmane { from { transform: rotate(-3deg); } to { transform: rotate(4deg) skewX(-4deg); } }
+@keyframes hcleg { from { transform: rotate(-12deg); } to { transform: rotate(14deg); } }
+@keyframes hctail { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
+.sstarlion { filter: drop-shadow(0 0 12px rgba(150, 180, 255, .7)); }
+.sstarlion .sleg { transform-box: view-box; animation: sstep 1s ease-in-out calc(var(--i) * -.5s) infinite alternate; }
+.srwings { filter: drop-shadow(0 0 16px rgba(255, 255, 255, .8)); }
+.srwings .awing { transform-box: view-box; }
+.spegasus { filter: drop-shadow(0 0 14px rgba(255, 246, 210, .85)); }
+.spegasus .pgleg, .spegasus .pgwf, .spegasus .pgwn { transform-box: view-box; }
+.spegasus .pgleg { animation: pgleg .35s ease-in-out calc(var(--i) * -.17s) infinite alternate; }
+.spegasus .pgwf { animation: pgwing .6s ease-in-out infinite alternate; }
+.spegasus .pgwn { animation: pgwing .6s ease-in-out -.05s infinite alternate; }
+@keyframes pgleg { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+@keyframes pgwing { from { transform: rotate(-8deg); } to { transform: rotate(12deg) scaleY(.88); } }
+.shalo { filter: drop-shadow(0 0 14px rgba(255, 230, 140, .9)); }
+
+/* Transcendent painted figures (placed by figure() in effects.js). */
+@keyframes sfspin { to { transform: rotate(360deg); } }
+.slwhale { filter: drop-shadow(0 0 16px rgba(180, 190, 255, .7)); }
+.slwhale .lwtail, .slwhale .lwfin { transform-box: view-box; }
+.slwhale .lwtail { animation: lwtail 2.6s ease-in-out infinite alternate; }
+.slwhale .lwfin { animation: lwfin 3.2s ease-in-out infinite alternate; }
+@keyframes lwtail { from { transform: rotate(-7deg); } to { transform: rotate(6deg); } }
+@keyframes lwfin { from { transform: rotate(-6deg); } to { transform: rotate(8deg); } }
+.sworldtree { filter: drop-shadow(0 0 12px rgba(150, 220, 255, .65)); }
+.sworldtree .wtleaf { animation: wtshim 1.8s ease-in-out calc(var(--i) * -.26s) infinite alternate; }
+@keyframes wtshim { from { opacity: .55; } to { opacity: 1; } }
+.sldragon { filter: drop-shadow(0 0 10px rgba(255, 224, 138, .9)); }
+.slotus { filter: drop-shadow(0 0 14px rgba(255, 190, 230, .8)); }
+.slotus .lpet { transform-box: view-box; animation: lopen 1.5s cubic-bezier(.3, 1.2, .5, 1) calc(.2s + var(--i) * .09s) both; }
+@keyframes lopen { from { transform: scale(.15); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.smandala { filter: drop-shadow(0 0 10px rgba(220, 200, 255, .6)); }
+.smandala .mdl1, .smandala .mdl2, .smandala .mdl3 { transform-box: view-box; animation: sfspin 80s linear infinite; }
+.smandala .mdl2 { animation-duration: 50s; animation-direction: reverse; }
+.smandala .mdl3 { animation-duration: 30s; }
+.slring { filter: drop-shadow(0 0 14px rgba(255, 230, 160, .85)); }
+.slring .lrspin, .slring .lrrays { transform-box: view-box; animation: sfspin 14s linear infinite; }
+.slring .lrrays { animation-duration: 40s; animation-direction: reverse; }
+.sspdeer { filter: drop-shadow(0 0 14px rgba(200, 240, 255, .8)); }
+.sspdeer .dlight { animation: dtwinkle 1.2s ease-in-out calc(var(--i) * -.3s) infinite alternate; }
+@keyframes dtwinkle { from { opacity: .5; } to { opacity: 1; } }
+.sspdeer .sdleg { transform-box: view-box; }
+.sspdeer.walk .sdleg { animation: sdstep .45s ease-in-out calc(var(--i) * -.22s) infinite alternate; }
+@keyframes sdstep { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }

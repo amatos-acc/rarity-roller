@@ -13,14 +13,17 @@
 // has the class fx, so clearFx() removes it, and the world stops when fxGen changes.
 //
 // Timing: like the rest of the effects, times given in milliseconds are script time (slowed by
-// FX_SLOW). Speeds are pixels per real second, so motion looks the same at any FX_SLOW.
+// FX_SLOW). Speeds are pixels per second of the normal speed (FX_SLOW 2). When the preview plays
+// faster (?effects&speed=4, which makes FX_SLOW smaller), the physics clock runs faster to match,
+// so the whole effect is fast-forwarded rather than cut short.
 //
 // This file loads after particles.js and before effects.js; it reads FX_SLOW and fxGen from
 // effects.js only while an effect is playing.
 const Physics = (() => {
   const TAU = Math.PI * 2;
   const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
-  const sec = scriptMs => scriptMs * FX_SLOW / 1000;   // script ms -> real seconds
+  const NORMAL_SLOW = 2;   // FX_SLOW at normal speed: the physics clock counts seconds at that speed
+  const sec = scriptMs => scriptMs * NORMAL_SLOW / 1000;   // script ms -> physics seconds
 
   // ---------- Colours and the glow sprite ----------
   const probe = document.createElement('canvas').getContext('2d');
@@ -227,7 +230,7 @@ const Physics = (() => {
       const f = this.force((p, dt) => {
         const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy) || 1;
         if (Math.abs(d - r) < width) { p.vx += dx / d * power * dt * 8; p.vy += dy / d * power * dt * 8; }
-      }, reach / speed * 1000 / FX_SLOW);
+      }, reach / speed * 1000 / NORMAL_SLOW);
       if (o.ring !== false) {
         const col = rgb(o.c ?? '#fff');
         this.marks.push({
@@ -409,7 +412,7 @@ const Physics = (() => {
       const branch = (x1, y1, ang, len, w, d) => {
         const x2 = x1 + Math.cos(ang) * len, y2 = y1 + Math.sin(ang) * len;
         segs.push({ x1, y1, x2, y2, w, t0: d * step + rnd(0, step * 0.2), t1: (d + 1) * step });
-        if (d === depth) { tips.push({ x: x2, y: y2, at: (d + 1) * step * 1000 / FX_SLOW }); return; }
+        if (d === depth) { tips.push({ x: x2, y: y2, at: (d + 1) * step * 1000 / NORMAL_SLOW }); return; }
         const n = Math.random() < 0.3 && d > 1 ? 3 : 2;
         for (let k = 0; k < n; k++) {
           const a = ang + (n === 2 ? (k ? 1 : -1) : k - 1) * spread * rnd(0.6, 1.2) + rnd(-0.12, 0.12);
@@ -452,7 +455,8 @@ const Physics = (() => {
     // ---------- Each frame ----------
     frame(now) {
       if (this.gen !== fxGen || !this.canvas.isConnected) { this.stopped = true; live.delete(this); return; }
-      const dt = Math.min(0.05, (now - this.last) / 1000);
+      // Real seconds, sped up when the preview is faster; capped so springs stay steady.
+      const dt = Math.min(0.1, Math.min(0.05, (now - this.last) / 1000) * NORMAL_SLOW / FX_SLOW);
       this.last = now;
       this.t += dt;
       this.forces = this.forces.filter(f => f.until > this.t);

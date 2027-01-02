@@ -178,6 +178,60 @@ function band(pts, up, down) {
   return pts.map(([x, y]) => [x, y - up]).concat(pts.slice().reverse().map(([x, y]) => [x, y + down]));
 }
 
+/**
+ * Builds Transcendent's world tree once (the same tree every time, from a fixed seed) and keeps it:
+ * { svg, tips }, where tips are its bough ends in its own 600 by 700 units, lowest first.
+ */
+let worldTreeCache = null;
+function worldTree() {
+  if (worldTreeCache) return worldTreeCache;
+  let seed = 20270101;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  const f = n => n.toFixed(1), id = 'wt' + Math.floor(Math.random() * 1e6), tips = [];
+  let wood = '', core = '', leaves = '';
+  const branch = (x1, y1, ang, len, w, d) => {
+    const bend = (rnd() - 0.5) * 0.5, x2 = x1 + Math.cos(ang) * len, y2 = y1 + Math.sin(ang) * len;
+    const mx = (x1 + x2) / 2 + Math.cos(ang + Math.PI / 2) * len * bend * 0.3, my = (y1 + y2) / 2 + Math.sin(ang + Math.PI / 2) * len * bend * 0.3;
+    const w2 = w * 0.68, nx = Math.cos(ang + Math.PI / 2), ny = Math.sin(ang + Math.PI / 2);
+    // A tapering bough: its outline both sides, then a bright line of light down its middle.
+    wood += '<path d="M' + f(x1 + nx * w / 2) + ' ' + f(y1 + ny * w / 2) + ' Q' + f(mx + nx * (w + w2) / 4) + ' ' + f(my + ny * (w + w2) / 4) + ' ' + f(x2 + nx * w2 / 2) + ' ' + f(y2 + ny * w2 / 2)
+      + ' L' + f(x2 - nx * w2 / 2) + ' ' + f(y2 - ny * w2 / 2) + ' Q' + f(mx - nx * (w + w2) / 4) + ' ' + f(my - ny * (w + w2) / 4) + ' ' + f(x1 - nx * w / 2) + ' ' + f(y1 - ny * w / 2) + ' Z"/>';
+    core += '<path d="M' + f(x1) + ' ' + f(y1) + ' Q' + f(mx) + ' ' + f(my) + ' ' + f(x2) + ' ' + f(y2) + '" stroke-width="' + f(Math.max(0.8, w * 0.28)) + '"/>';
+    if (d === 6) {
+      tips.push([x2, y2]);
+      // A cluster of glowing leaves round the tip.
+      let g = '<circle cx="' + f(x2) + '" cy="' + f(y2) + '" r="11" fill="rgba(190, 240, 255, .22)"/>';
+      for (let k = 0; k < 5; k++) { const a = rnd() * Math.PI * 2, r = 3 + rnd() * 6, lx = x2 + Math.cos(a) * r, ly = y2 + Math.sin(a) * r;
+        g += '<ellipse cx="' + f(lx) + '" cy="' + f(ly) + '" rx="3.6" ry="1.8" transform="rotate(' + f(a * 57.3) + ' ' + f(lx) + ' ' + f(ly) + ')" fill="' + (k % 2 ? '#d8f8ff' : '#a8e8ff') + '"/>'; }
+      leaves += '<g class="wtleaf" style="--i:' + (tips.length % 7) + '">' + g + '</g>';
+      return;
+    }
+    const n = rnd() < 0.3 && d > 1 ? 3 : 2;
+    for (let k = 0; k < n; k++) {
+      const a = ang + (n === 2 ? (k ? 1 : -1) : k - 1) * 0.5 * (0.6 + rnd() * 0.6) + (rnd() - 0.5) * 0.24;
+      branch(x2, y2, a, len * (0.7 + rnd() * 0.12), w2, d + 1);
+    }
+  };
+  // The trunk, twisting a little, then the crown from its top.
+  branch(300, 700, -Math.PI / 2 + 0.03, 190, 44, 1);
+  // Roots, spreading over the ground from the foot.
+  let roots = '';
+  for (const [a, l] of [[-0.25, 150], [-0.12, 110], [0.05, 90], [Math.PI + 0.25, 150], [Math.PI + 0.12, 110], [Math.PI - 0.05, 90]]) {
+    const x2 = 300 + Math.cos(a) * l, y2 = 700 + Math.sin(a) * l * 0.2;
+    roots += '<path d="M300 690 Q' + f(300 + Math.cos(a) * l * 0.4) + ' ' + f(700 - 4) + ' ' + f(x2) + ' ' + f(y2) + '" stroke-width="' + f(l / 14) + '"/>';
+  }
+  // The grain twisting up the trunk.
+  let grain = '';
+  for (let k = 0; k < 5; k++) grain += '<path d="M' + (288 + k * 6) + ' 700 C' + (280 + k * 8) + ' 640 ' + (300 + k * 3) + ' 580 ' + (292 + k * 4) + ' 520" fill="none" stroke="#e8faff" stroke-width=".9" opacity=".55"/>';
+  tips.sort((a, b) => b[1] - a[1]);
+  const svg = '<svg viewBox="0 0 600 700" style="overflow:visible"><defs><linearGradient id="' + id + '" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#5a9ad8"/><stop offset=".5" stop-color="#8ad0f0"/><stop offset="1" stop-color="#c8f0ff"/></linearGradient></defs>'
+    + '<g fill="none" stroke="#8ad0f0" stroke-linecap="round" opacity=".9">' + roots + '</g>'
+    + '<g fill="url(#' + id + ')" stroke="#e8faff" stroke-width="1" stroke-opacity=".8">' + wood + '</g>' + grain
+    + '<g fill="none" stroke="#ffffff" stroke-linecap="round" opacity=".55">' + core + '</g>' + leaves + '</svg>';
+  worldTreeCache = { svg, tips };
+  return worldTreeCache;
+}
+
 const ART = {
   // ---------- Good tiers ----------
 
@@ -1310,87 +1364,6 @@ const ART = {
     }
     out += ridge(h * 0.99, h * 0.03, '#1c1622', 0.8)[1];
     return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + out + '</svg>';
-  },
-
-  /**
-   * Immortal: the phoenix, painted (same viewBox, classes and joints as phoenix(), so the same
-   * flapping, flicking and perching work): flame-shaped feathers washed red to gold and inked,
-   * with a quill line down each, a gold body with a pale breast, plumes trailing from the tail
-   * with inked eye-spots, a cream hooked beak and a white-hot eye (that glow is magic).
-   */
-  storyPhoenix() {
-    const rot = (x, y, a) => { const c = Math.cos(a * Math.PI / 180), s2 = Math.sin(a * Math.PI / 180); return [x * c - y * s2, x * s2 + y * c]; };
-    // A feather from the origin out to len at angle a: wide w, with a flicked tip; tip paints its outer third.
-    const feather = (len, w, a, fill, tip, cls = '') => {
-      const pts = [[0, 0], [len * 0.25, -w], [len * 0.65, -w * 0.9], [len, -w * 0.25], [len * 1.02, w * 0.45], [len * 0.86, w * 0.45], [len * 0.55, w * 0.8], [len * 0.2, w * 0.6]].map(([x, y]) => rot(x, y, a));
-      const outer = [[len * 0.62, -w * 0.9], [len, -w * 0.25], [len * 1.02, w * 0.45], [len * 0.86, w * 0.45], [len * 0.6, w * 0.78]].map(([x, y]) => rot(x, y, a));
-      const q = [rot(len * 0.05, 0, a), rot(len * 0.5, w * 0.05, a), rot(len * 0.88, w * 0.1, a)];
-      return '<g' + (cls ? ' class="' + cls + '"' : '') + '>' + wash(pts, fill, 0.6, 1, 0.4) + (tip ? wash(outer, tip, 0.6, 0) : '')
-        + ink(brush(pts, 0.5), 1.3, 0.85) + '<path d="' + brush(q, 0.3, false) + '" fill="none" stroke="#7a1400" stroke-width="1" opacity=".6"/></g>';
-    };
-    // A tongue of flame from (bx, by) streaming out at angle ang (degrees), len long and wid wide
-    // at its foot, curling as it goes: red outside, orange, then a yellow core, with a soft ink
-    // line round it. phase changes how it curls, so each frame of a flame is a little different.
-    const tongue = (bx, by, ang, len, wid, phase) => {
-      const a = ang * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux;
-      const shape = (k, w2) => { const l = [], r = [];
-        for (let j = 0; j <= 6; j++) { const t = j / 6, curl = Math.sin(t * Math.PI * 1.3 + phase) * wid * 0.9 * t, half = w2 * (1 - t) ** 0.85;
-          const cx = bx + ux * len * k * t + nx * curl, cy = by + uy * len * k * t + ny * curl;
-          l.push([cx + nx * half, cy + ny * half]); r.unshift([cx - nx * half, cy - ny * half]); }
-        return l.concat(r.slice(1)); };
-      const outer = shape(1, wid), mid = shape(0.72, wid * 0.62), core = shape(0.42, wid * 0.32);
-      return wash(outer, '#e0401a', 0.4, 0) + wash(mid, '#ff8a2a', 0.3, 0) + wash(core, '#ffe08a', 0.2, 0) + ink(brush(outer, 0.3), 1, 0.45);
-    };
-    // A flame mane: tongues at the given feet, drawn three times a little differently; the page
-    // flips between the three frames (class "mane"), like Legendary's hand-drawn fire.
-    const mane = feet => '<g class="mane">' + [0, 1, 2].map(f => '<g class="f' + f + '">'
-      + feet.map(([x, y, ang, len, wid]) => tongue(x, y, ang + between(-8, 8), len * between(0.85, 1.15), wid, between(0, 6))).join('') + '</g>').join('') + '</g>';
-    const wing = (cls, tilt, shade) => {
-      let f = '';
-      // Flames streaming off the tips of the long feathers.
-      const tips = [];
-      for (let i = 1; i < 9; i += 3) { const a = -168 + i * 12 + tilt, len = 150 - Math.abs(i - 3) * 9; tips.push([...rot(len * 0.92, 0, a), a, 32, 7]); }
-      for (let i = 0; i < 9; i++) f += feather(150 - Math.abs(i - 3) * 9, 13, -168 + i * 12 + tilt, '#c42a12', '#ffb02e');
-      for (let i = 0; i < 8; i++) f += feather(98 - Math.abs(i - 3) * 5, 12, -160 + i * 12 + tilt, '#f0601a', '#ffd04a');
-      for (let i = 0; i < 7; i++) f += feather(54, 11, -150 + i * 13 + tilt, '#ffb43a', '#fff0b0');
-      return '<g class="' + cls + '" transform="translate(150 92)" opacity="' + shade + '">' + mane(tips) + f + '</g>';
-    };
-    let tail = '';
-    [[-14, 1], [-4, 0.95], [8, 0.9], [20, 0.85], [-26, 0.8], [32, 0.7], [44, 0.6]].forEach(([bend, op], i) => {
-      const ex = -64 + i * 3, ey = 150 + bend * 2.2, wd = (9 - i * 0.8).toFixed(1);
-      const d = 'M104 108 C70 ' + (118 + bend) + ' 20 ' + (140 + bend * 1.6) + ' ' + ex + ' ' + ey;
-
-      tail += '<g class="plume" style="animation-delay:-' + (i * 0.23).toFixed(2) + 's" opacity="' + op + '">'
-        + '<path d="' + d + '" stroke="' + INK + '" stroke-width="' + (+wd + 2.6) + '" fill="none" stroke-linecap="round" opacity=".85"/>'
-        + '<path d="' + d + '" stroke="#ff7a1a" stroke-width="' + wd + '" fill="none" stroke-linecap="round"/>'
-        + '<path d="' + d + '" stroke="#ffd23f" stroke-width="' + (wd * 0.35).toFixed(1) + '" fill="none" stroke-linecap="round" opacity=".8"/>'
-        + '<g class="flick tuft">' + tongue(ex - 4, ey, 160 + bend * 0.8, 26, 6, i) + '</g>'
-        + '<ellipse cx="' + ex + '" cy="' + ey + '" rx="8" ry="5.5" fill="#ffd23f" stroke="' + INK + '" stroke-width="1.6"/><ellipse cx="' + ex + '" cy="' + ey + '" rx="4.6" ry="3.2" fill="none" stroke="#c22a00" stroke-width="1.6"/><circle cx="' + ex + '" cy="' + ey + '" r="2.2" fill="' + INK + '"/></g>';
-    });
-    // The mane of fire along the neck and back, streaming back from the head.
-    // The back's flames rise behind the wings; the neck's stream back over the shoulder, in front.
-    const licks = mane([[112, 90, -150, 62, 10], [128, 80, -144, 74, 11], [144, 76, -138, 80, 11], [160, 75, -132, 72, 10]]);
-    const neckFire = mane([[178, 66, -150, 58, 9], [190, 60, -144, 52, 8.5], [200, 56, -138, 44, 7.5]]);
-    let crest = '';
-    for (let i = 0; i < 5; i++) crest += feather(34 - i * 3, 5, -120 + i * 16, '#f0601a', '#ffd04a');
-    const body = pathPoints('M96 108 C104 84 136 74 166 76 C178 66 190 56 204 56 C216 56 222 66 218 76 C212 90 194 98 178 100 C152 114 118 118 96 108 Z', 5);
-    const breast = pathPoints('M120 106 C140 96 166 90 186 92 C176 100 152 110 120 106 Z', 4);
-    const beak = pathPoints('M214 62 C226 60 240 62 248 68 C250 74 246 82 240 86 C242 80 240 76 236 75 C230 76 224 78 216 79 Z', 3);
-    let ruff = '';
-    for (let i = 0; i < 5; i++) ruff += '<g transform="translate(' + (180 + i * 4) + ' ' + (88 - i * 5) + ')">' + feather(26 - i * 2, 6, 150 + i * 6, '#ffb43a', '#fff0b0') + '</g>';
-    return '<svg viewBox="-80 -70 360 260" overflow="visible">'
-      + tail + wing('pw-far', 10, 0.75)
-      + wash(body, '#ff8a2a', 1.2, 2, 0.4) + wash(breast, '#ffe08a', 0.8, 1) + hatch(130, 106, 4, 8, '#7a1400', 0.45) + hatch(160, 98, 3, 7, '#7a1400', 0.4)
-      + ink(brush(body, 0.8), 1.8, 0.9)
-      + licks
-      + '<g transform="translate(200 56)">' + crest + '</g>'
-      + ruff
-      + wash(beak, '#ffe9a0', 0.5, 0) + wash([[236, 75], [248, 68], [246, 80], [240, 86]], '#d9a050', 0.3, 0) + ink(brush(beak, 0.4), 1.6, 0.9)
-      + '<path d="M216 72 Q226 72 236 74" stroke="' + INK + '" stroke-width="1.1" fill="none"/>'
-      + '<circle cx="204" cy="67" r="12" fill="#fff6c0" opacity=".55"/>'
-      + '<path d="M194 68 C198 62 206 61 212 64 C208 70 200 72 194 68 Z" fill="#fff" stroke="' + INK + '" stroke-width="1"/><circle cx="205" cy="66.4" r="2.4" fill="#ff2a00"/><circle cx="205" cy="66.4" r="1" fill="' + INK + '"/>'
-      + '<path d="' + brush([[190, 62], [198, 56.5], [208, 56.5], [216, 62]], 0.4, false) + '" fill="none" stroke="' + INK + '" stroke-width="3.2" stroke-linecap="round"/>'
-      + wing('pw-near', -6, 1) + neckFire + '</svg>';
   },
 
   /**
@@ -2958,76 +2931,6 @@ const ART = {
   },
 
 
-  /**
-   * Mythic: Pegasus, 300 by 200 units, flying left: a white horse painted in layers (a shaded
-   * barrel, an arched neck, a fine head with a pink muzzle), a flowing golden mane and tail in
-   * strands, gold hooves, and two great feathered wings (class "pwing", hinged at the shoulder)
-   * made of rows of coverts, secondaries and long primaries. Its legs are groups (class "pleg
-   * f"/"pleg h") hinged at the shoulder and hip, so the page can make them gallop.
-   */
-  storyPegasus() {
-    const white = '#fbf6ec', shade = '#d9cdb6', deep = '#a8977a', gold = '#e8b84a', goldDeep = '#b8841e';
-    const feather = (bx, by, ang, len, wid, fill, op = 1) => {
-      const a = ang * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux;
-      const pts = [[bx + nx * wid * 0.4, by + ny * wid * 0.4], [bx + ux * len * 0.5 + nx * wid, by + uy * len * 0.5 + ny * wid], [bx + ux * len * 0.92 + nx * wid * 0.6, by + uy * len * 0.92 + ny * wid * 0.6],
-        [bx + ux * len, by + uy * len], [bx + ux * len * 0.85 - nx * wid * 0.55, by + uy * len * 0.85 - ny * wid * 0.55], [bx + ux * len * 0.4 - nx * wid * 0.8, by + uy * len * 0.4 - ny * wid * 0.8], [bx - nx * wid * 0.4, by - ny * wid * 0.4]];
-      return '<g opacity="' + op + '">' + wash(pts, fill, 0.4, 0) + ink(brush(pts, 0.3), 1.1, 0.8)
-        + '<path d="M' + r1(bx) + ' ' + r1(by) + ' L' + r1(bx + ux * len * 0.88) + ' ' + r1(by + uy * len * 0.88) + '" stroke="' + deep + '" stroke-width=".8" opacity=".7"/></g>';
-    };
-    // A wing: primaries fanned from the wrist, secondaries along the forearm, then two rows of coverts.
-    const wingArt = (fill, tip, op) => {
-      let w = '';
-      // Feathers trail back from the arm (towards the tail, on the right), longest at the wrist.
-      for (let k = 0; k < 8; k++) w += feather(226 - k, 8 + k * 2, -58 + k * 11, 74 - k * 3, 10, k < 3 ? tip : fill, op);   // primaries, fanned from the wrist
-      for (let k = 0; k < 7; k++) { const t = k / 6; w += feather(158 + t * 62, 76 - t * 62, 22 - t * 26, 46 + t * 14, 10, fill, op); }   // secondaries
-      for (let k = 0; k < 8; k++) { const t = k / 7; w += feather(154 + t * 70, 78 - t * 70, 8 - t * 22, 30, 9, fill, op); }   // greater coverts
-      for (let k = 0; k < 8; k++) { const t = k / 7; w += feather(151 + t * 72, 81 - t * 73, -6 - t * 18, 17, 7, '#fffdf6', op); }   // lesser coverts
-      const arm = [[150, 84], [178, 52], [206, 24], [228, 6]];
-      return w + '<path d="' + brush(arm, 0.4, false) + '" stroke="' + INK + '" stroke-width="2" fill="none" opacity=".6"/>';
-    };
-    let art = '<g class="pwing far" opacity=".8">' + wingArt(shade, '#c9b48a', 1) + '</g>';
-    // Legs: the forelegs tucked under in flight, the hind legs stretched back.
-    const leg = (cls, ox, oy, pts, hoof) => '<g class="pleg ' + cls + '" style="transform-origin:' + ox + 'px ' + oy + 'px">' + wash(pts, white, 0.4, 0)
-      + wash(band(pts.slice(0, Math.ceil(pts.length / 2)), 0, 2), shade, 0.3, 0).replace('<path', '<path opacity=".6"') + ink(brush(pts, 0.3), 1.4, 0.9)
-      + wash(hoof, gold, 0.2, 0) + ink(brush(hoof, 0.2), 1, 0.9) + '</g>';
-    const fore = (x, y, far) => leg('f' + (far ? ' far' : ''), x, y, [[x - 8, y], [x + 8, y], [x + 2, y + 24], [x - 4, y + 30], [x + 10, y + 44], [x + 6, y + 48], [x - 10, y + 32], [x - 10, y + 22]],
-      [[x + 4, y + 44], [x + 13, y + 42], [x + 14, y + 49], [x + 6, y + 51]]);
-    const hind = (x, y, far) => leg('h' + (far ? ' far' : ''), x, y, [[x - 10, y], [x + 10, y - 2], [x + 22, y + 22], [x + 40, y + 36], [x + 38, y + 41], [x + 16, y + 30], [x - 2, y + 14]],
-      [[x + 37, y + 34], [x + 46, y + 36], [x + 44, y + 44], [x + 36, y + 42]]);
-    art += '<g opacity=".7">' + fore(128, 122, true) + hind(226, 120, true) + '</g>';
-    // The tail: long golden strands streaming back.
-    for (let k = 0; k < 9; k++) {
-      const d = 'M244 ' + (100 + k * 2) + ' C262 ' + (96 + k * 4) + ' 278 ' + (108 + k * 6) + ' ' + (296 + k * 2) + ' ' + (124 + k * 7);
-      art += '<path d="' + d + '" stroke="' + goldDeep + '" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="' + d + '" stroke="' + (k % 2 ? gold : '#ffd876') + '" stroke-width="3.5" fill="none" stroke-linecap="round"/>';
-    }
-    // The body, neck and head.
-    const body = pathPoints('M96 100 C100 80 130 72 170 74 C206 76 236 84 246 104 C252 120 240 136 216 138 C190 140 150 140 124 136 C104 132 92 118 96 100 Z', 5);
-    const neck = pathPoints('M128 84 C114 64 98 46 78 32 C66 28 54 38 58 50 C68 66 78 88 86 114 C98 122 116 112 128 84 Z', 4);
-    const head = pathPoints('M76 36 C68 24 54 22 42 28 C32 34 24 42 18 50 C15 56 20 62 30 60 C40 58 52 58 62 60 C70 58 78 50 76 36 Z', 3);
-    art += wash(body, white, 1.2, 1, 0.35) + wash(pathPoints('M104 120 C130 136 190 140 238 126 C230 136 200 140 160 140 C130 140 110 134 104 120 Z', 5), shade, 1, 0).replace('<path', '<path opacity=".8"')
-         + wash(pathPoints('M120 80 C150 74 200 76 236 90 C200 82 160 80 124 86 Z', 5), '#ffffff', 0.6, 0)
-         + hatch(214, 118, 5, 12, deep, 0.45) + hatch(116, 118, 4, 10, deep, 0.4)
-         + '<path d="M206 92 C214 104 216 118 210 130" stroke="' + deep + '" stroke-width="1" fill="none" opacity=".5"/><path d="M124 96 C118 106 118 118 124 128" stroke="' + deep + '" stroke-width="1" fill="none" opacity=".5"/>'
-         + ink(brush(body, 0.6), 1.8, 0.95);
-    art += fore(118, 122, false) + hind(216, 122, false);
-    art += wash(neck, white, 0.8, 1, 0.35) + wash(pathPoints('M98 104 C92 88 84 72 72 56 L66 50 C76 66 84 86 90 110 Z', 3), shade, 0.5, 0).replace('<path', '<path opacity=".7"') + ink(brush(neck, 0.5), 1.7, 0.95);
-    art += '<g transform="translate(66 44) scale(1.3) translate(-66 -44)">' + wash(head, white, 0.6, 1, 0.3) + wash(blob(24, 54, 8, 8, 0.8, 0.1), '#f2c8c0', 0.3, 0).replace('<path', '<path opacity=".8"') + ink(brush(head, 0.4), 1.6, 0.95)
-         + '<ellipse cx="21" cy="52" rx="2" ry="1.4" fill="' + INK + '"/><path d="M20 58 q6 2 12 0" stroke="' + INK + '" stroke-width="1" fill="none"/>'
-         + '<path d="M44 34 q5 -4 10 0 q-5 5 -10 0 z" fill="' + INK + '"/><circle cx="50" cy="33" r="1" fill="#fff"/><path d="M42 30 q6 -4 13 -1" stroke="' + INK + '" stroke-width="1" fill="none"/>'
-         + '<path d="M36 44 C44 42 54 44 60 50" stroke="' + deep + '" stroke-width=".9" fill="none" opacity=".6"/>';
-    for (const [x, o] of [[64, 0.7], [70, 1]]) art += '<g opacity="' + o + '">' + wash([[x - 4, 30], [x + 2, 12], [x + 6, 30]], white, 0.2, 0) + wash([[x - 1, 28], [x + 2, 18], [x + 4, 28]], '#f2c8c0', 0.1, 0) + ink(brush([[x - 4, 30], [x + 2, 12], [x + 6, 30]], 0.2), 1.2, 0.9) + '</g>';
-    art += '</g>';
-    // The mane: golden strands along the crest of the neck, and a forelock.
-    for (let k = 0; k < 12; k++) {
-      const t = k / 11, x = 66 + t * 54, y = 30 + t * 52, len = 18 + Math.sin(t * 3) * 8;
-      const d = 'M' + r1(x) + ' ' + r1(y) + ' q' + r1(len * 0.6) + ' ' + r1(-len * 0.5) + ' ' + r1(len * 1.1) + ' ' + r1(-len * 0.1);
-      art += '<path d="' + d + '" stroke="' + goldDeep + '" stroke-width="7" fill="none" stroke-linecap="round"/><path d="' + d + '" stroke="' + (k % 2 ? gold : '#ffd876') + '" stroke-width="4.5" fill="none" stroke-linecap="round"/>';
-    }
-    art += '<path d="M62 30 q-10 -2 -14 6" stroke="' + goldDeep + '" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M62 30 q-10 -2 -14 6" stroke="#ffd876" stroke-width="3.5" fill="none" stroke-linecap="round"/>';
-    art += '<g class="pwing">' + wingArt(white, '#f6e2b0', 1) + '</g>';
-    return '<svg viewBox="0 0 300 200" style="overflow:visible">' + art + '</svg>';
-  },
-
 
   /** Mythic: a golden laurel wreath, 200 by 120 units: two curving branches of inked gold leaves and a ribbon. */
   storyLaurel() {
@@ -3042,67 +2945,6 @@ const ART = {
     }
     art += wash(polyPts([[90, 104], [110, 104], [118, 124], [100, 114], [82, 124]], 4), '#c8301e', 0.3, 0) + ink(brush(polyPts([[90, 104], [110, 104], [118, 124], [100, 114], [82, 124]], 4), 0.2), 1.2);
     return '<svg viewBox="0 0 200 130" style="overflow:visible">' + art + '</svg>';
-  },
-
-  /**
-   * Transcendent: the world tree, 600 by 700 units, its foot at (300, 700): a trunk and boughs
-   * that draw themselves in (paths with pathLength 1 and a --d delay), with roots of light.
-   * Returns { svg, tips }: the bough tips [x, y, delay] where lights can hang.
-   */
-  storyWorldTree() {
-    const parts = [], tips = [];
-    const grow = (x, y, a, len, w, depth, delay) => {
-      const ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len, bend = between(-0.25, 0.25);
-      const mx = x + Math.cos(a + bend) * len * 0.5, my = y + Math.sin(a + bend) * len * 0.5;
-      parts.push([x, y, mx, my, ex, ey, w, delay, depth]);
-      if (depth === 0) { tips.push([ex, ey, delay + 400]); return; }
-      const n = depth > 2 ? 2 : 3;
-      for (let k = 0; k < n; k++) grow(ex, ey, a + (k - (n - 1) / 2) * between(0.45, 0.65), len * between(0.62, 0.74), w * 0.62, depth - 1, delay + 420);
-    };
-    grow(300, 700, -Math.PI / 2, 230, 34, 4, 0);
-    let art = '';
-    for (const [ang, len] of [[0.25, 260], [0.6, 200], [2.55, 200], [2.9, 260], [1.4, 120], [1.75, 120]]) {   // roots of light
-      const pts = [[300, 690]]; for (let k = 1; k <= 6; k++) pts.push([300 + Math.cos(ang) * len * k / 6 + between(-10, 10), 690 + Math.sin(ang) * len * k / 6 * 0.25 + between(-6, 6)]);
-      art += '<path class="grow" pathLength="1" style="--d:0ms" d="' + brush(pts, 1, false) + '" stroke="#bfe8ff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>';
-    }
-    // Great roots gripping the ground at its foot, in ink and bark.
-    for (const [ex2, ey2, w2] of [[160, 712], [220, 716], [380, 716], [450, 712], [300, 718]].map(([x, y]) => [x, y, 16])) {
-      const dd = 'M300 676 Q' + r1((300 + ex2) / 2) + ' ' + r1(Math.min(ey2, 690)) + ' ' + ex2 + ' ' + ey2;
-      art += '<path class="grow" pathLength="1" style="--d:0ms" d="' + dd + '" stroke="' + INK + '" stroke-width="' + (w2 + 4) + '" fill="none" stroke-linecap="round"/>'
-        + '<path class="grow" pathLength="1" style="--d:0ms" d="' + dd + '" stroke="#8a7aa8" stroke-width="' + w2 + '" fill="none" stroke-linecap="round"/>';
-    }
-    // Each bough is drawn twice: an ink line under, and the bark over it.
-    for (const pass of [0, 1]) for (const [x, y, mx, my, ex, ey, w, d] of parts) {
-      const dd = 'M' + r1(x) + ' ' + r1(y) + ' Q' + r1(mx) + ' ' + r1(my) + ' ' + r1(ex) + ' ' + r1(ey);
-      art += '<path class="grow" pathLength="1" style="--d:' + d + 'ms" d="' + dd + '" stroke="' + (pass ? '#8a7aa8' : INK) + '" stroke-width="' + r1(pass ? w : w + 4) + '" fill="none" stroke-linecap="round"/>';
-      if (pass && w > 8) art += '<path class="grow" pathLength="1" style="--d:' + d + 'ms" d="' + dd + '" stroke="#c8bce0" stroke-width="' + r1(w * 0.25) + '" fill="none" stroke-linecap="round" opacity=".6" transform="translate(' + r1(-w * 0.2) + ' 0)"/>';
-    }
-    // Bark: furrows and knots along the thick boughs, drawn in as they grow.
-    for (const [x, y, mx, my, ex, ey, w, d] of parts) {
-      if (w < 12) continue;
-      const len = Math.hypot(ex - x, ey - y), nx = -(ey - y) / len, ny = (ex - x) / len;
-      for (const off of [-0.3, 0.05, 0.32]) {
-        const o = off * w, a0 = between(0.05, 0.3), a1 = between(0.55, 0.95);
-        const P = t => [(1 - t) * (1 - t) * x + 2 * (1 - t) * t * mx + t * t * ex + nx * o, (1 - t) * (1 - t) * y + 2 * (1 - t) * t * my + t * t * ey + ny * o];
-        art += '<path class="grow" pathLength="1" style="--d:' + (d + 200) + 'ms" d="' + brush([P(a0), P((a0 + a1) / 2), P(a1)], 1.2, false) + '" stroke="#4a3e66" stroke-width="' + r1(Math.max(1, w * 0.06)) + '" fill="none" stroke-linecap="round" opacity=".7"/>';
-      }
-      if (w > 18) { const [kx, ky] = [mx + nx * w * 0.15, my + ny * w * 0.15]; art += '<ellipse class="wleaf" style="--d:' + (d + 400) + 'ms" cx="' + r1(kx) + '" cy="' + r1(ky) + '" rx="' + r1(w * 0.14) + '" ry="' + r1(w * 0.22) + '" fill="#5a4e78" stroke="' + INK + '" stroke-width="1.2"/>'; }
-    }
-    // Foliage: soft clusters of leaves along the outer boughs and round every tip, in sea-glass
-    // greens, blues and lilacs, each fading in once its bough has grown.
-    const leafCols = ['#8fd4c4', '#a8c4f0', '#c8b4ec', '#b4e4d4'];
-    for (const [x, y, mx, my, ex, ey, w, d, depth] of parts) {
-      if (depth > 1) continue;
-      for (const t of depth === 0 ? [0.5, 1] : [0.75]) {
-        const cx = (1 - t) * (1 - t) * x + 2 * (1 - t) * t * mx + t * t * ex, cy = (1 - t) * (1 - t) * y + 2 * (1 - t) * t * my + t * t * ey;
-        for (let k = 0; k < 3; k++) {
-          const b = blob(cx + between(-18, 18), cy + between(-14, 10), between(8, 14), 9, 0.85, 0.25);
-          art += '<g class="wleaf" style="--d:' + (d + 500 + k * 120) + 'ms">' + wash(b, pickA(leafCols), 0.6, 0).replace('<path', '<path opacity=".85"') + ink(brush(b, 0.4), 1.2, 0.6)
-            + '<path d="M' + r1(cx - 4) + ' ' + r1(cy - 2) + ' q4 -5 8 0" stroke="#fff" stroke-width="1.4" fill="none" opacity=".55"/></g>';
-        }
-      }
-    }
-    return { svg: '<svg viewBox="0 0 600 700" style="overflow:visible">' + art + '</svg>', tips };
   },
 
   /**
@@ -5501,19 +5343,6 @@ const ART = {
       + wash(car, '#f0c040', 1, 1, 0.4) + '<path d="M18 84 L60 82" stroke="#fff2b0" stroke-width="3"/>' + ink(brush(car, 0.6), 1.6, 0.9) + '</svg>';
   },
 
-  /** Transcendent: a mandala of light, 400 by 400 units: rings of petals and dots (each ring, class "mring" with --i, turns its own way). */
-  storyMandala() {
-    let out = '<svg viewBox="0 0 400 400" style="overflow:visible">';
-    [[60, 8, '#fff6d8', 26], [100, 12, '#d8c8ff', 30], [140, 16, '#bfe8ff', 34], [180, 24, '#ffd8ec', 26]].forEach(([r, n, col, len], i) => {
-      let ring = '';
-      for (let k = 0; k < n; k++) { const a = k / n * 2 * Math.PI, x = 200 + Math.cos(a) * r, y = 200 + Math.sin(a) * r, d = a * 180 / Math.PI;
-        ring += '<ellipse cx="' + r1(x) + '" cy="' + r1(y) + '" rx="' + r1(len * 0.5) + '" ry="' + r1(len * 0.2) + '" transform="rotate(' + r1(d) + ' ' + r1(x) + ' ' + r1(y) + ')" fill="' + col + '" fill-opacity=".5" stroke="' + col + '" stroke-width="1.2"/>'
-          + '<circle cx="' + r1(200 + Math.cos(a + Math.PI / n) * (r + 10)) + '" cy="' + r1(200 + Math.sin(a + Math.PI / n) * (r + 10)) + '" r="2" fill="#fff"/>'; }
-      out += '<g class="mring" style="--i:' + i + ';transform-origin:200px 200px"><circle cx="200" cy="200" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="1" opacity=".6"/>' + ring + '</g>';
-    });
-    return out + '<circle cx="200" cy="200" r="30" fill="#fffaf0" opacity=".5"/></svg>';
-  },
-
   /** Zenith: an eagle soaring, 160 by 70 units, wings spread wide (class "ewings", which tilt). */
   /**
    * Zenith: a golden eagle soaring, painted in detail, 240 by 124 units, seen from below with its
@@ -5911,7 +5740,7 @@ const ART = {
    * gold shaft and a gold edge on each feather. Each wing is a group ("awing awl"/"awr") that
    * turns at its shoulder, so they can unfold and beat.
    */
-  storyAngelWings() {
+  storyAngelWings(rainbow = false) {
     const f = n => n.toFixed(1), sx = 168, sy = 170, deg = Math.PI / 180;
     const feather = (bx, by, len, wid, ang) => {
       const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx, L = [], R = [];
@@ -5921,10 +5750,11 @@ const ART = {
       }
       return { pts: L.concat(R), at: (t, v = 0) => [bx + dx * len * t + nx * v, by + dy * len * t + ny * v], L };
     };
-    const row = (count, a0, a1, r0, len0, len1, wid, fill, shade) => {
+    const row = (count, a0, a1, r0, len0, len1, wid, fill0, shade) => {
       let out = '';
       for (let i = count - 1; i >= 0; i--) {   // the outermost first, so each overlaps the next one out
         const u = i / (count - 1), ang = (a0 + (a1 - a0) * u) * deg, len = len0 + (len1 - len0) * Math.sin(u * Math.PI * 0.9);
+        const fill = rainbow ? 'hsl(' + Math.round(300 - u * 300 + r0) + ' 95% ' + (82 - r0 * 0.3) + '%)' : fill0;
         const fe = feather(sx + Math.cos(ang) * r0, sy + Math.sin(ang) * r0, len, wid, ang);
         out += wash(fe.pts, fill, 0.6, 1, 0.35);
         out += wash([fe.at(0, -wid * 0.45), fe.at(0.45, -wid * 0.4), fe.at(0.45, wid * 0.4), fe.at(0, wid * 0.45)], shade, 0.4, 0);   // shaded at the root
@@ -6278,6 +6108,610 @@ const ART = {
     out += '<path d="M70 16 Q62 12 56 16 L30 20 L56 21 Q62 24 70 21 Z" fill="#c8a070" stroke="' + INK + '" stroke-width=".8"/><path d="M34 20 L56 19" stroke="' + INK + '" stroke-width=".5"/>';
     out += '<path d="M66 15 Q76 4 92 2 Q80 10 70 18 Z" fill="#c8402a" stroke="' + INK + '" stroke-width=".8"/><path d="M70 13 Q78 7 86 5" stroke="#ff8a5a" stroke-width=".8" fill="none"/>';
     out += '<circle cx="63" cy="16.4" r="1.4" fill="#ffe08a" stroke="' + INK + '" stroke-width=".4"/><circle cx="62.8" cy="16.4" r=".6" fill="' + INK + '"/>';
+    return out + '</svg>';
+  },
+
+  /**
+   * Immortal: an hourglass frame of brass and dark wood, 160 by 260 units, drawn round the glass the
+   * sand falls through (the glass is x = 80 ± 72 at top and bottom, pinched to a neck at y 130):
+   * carved end plates with a band of leaves, two turned posts with rings, and a faint glass with
+   * its highlights. The sand itself is real, in effects.js.
+   */
+  storyHourglass() {
+    const f = n => n.toFixed(1), BRASS = '#d8a040', DEEP = '#8a5a1a', WOOD = '#5a3418';
+    const side = u => 3 + 69 * Math.abs(1 - 2 * u) ** 0.75;
+    let out = '<svg viewBox="0 0 160 260" style="overflow:visible">';
+    // The glass: a faint fill and bright edges with a curved highlight on each bulb.
+    const L = [], R = [];
+    for (let i = 0; i <= 40; i++) { const u = i / 40; L.push([80 - side(u), u * 260]); R.unshift([80 + side(u), u * 260]); }
+    out += '<path d="M' + L.concat(R).map(p => p.map(f).join(' ')).join(' L') + ' Z" fill="#dff4ff" fill-opacity=".1" stroke="#e8f6ff" stroke-width="1.4" stroke-opacity=".7"/>';
+    out += '<path d="M' + f(80 - side(0.1) + 8) + ' 30 Q' + f(80 - side(0.25) + 4) + ' 62 ' + f(80 - side(0.4) + 6) + ' 96" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".5"/>';
+    out += '<path d="M' + f(80 - side(0.6) + 6) + ' 166 Q' + f(80 - side(0.75) + 4) + ' 198 ' + f(80 - side(0.9) + 8) + ' 232" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".5"/>';
+    // Turned posts at the two edges (none in the middle, where it would hide the falling sand).
+    const post = (x, back) => { let g = '<rect x="' + (x - 3.6) + '" y="0" width="7.2" height="260" fill="' + (back ? '#3a2210' : WOOD) + '" stroke="' + INK + '" stroke-width=".8"/>';
+      g += '<path d="M' + (x - 1.6) + ' 4 L' + (x - 1.6) + ' 256" stroke="' + (back ? '#5a3a20' : '#8a5a34') + '" stroke-width="1.4"/>';
+      for (const y of [28, 64, 100, 130, 160, 196, 232]) g += '<ellipse cx="' + x + '" cy="' + y + '" rx="' + (y === 130 ? 6.4 : 5.2) + '" ry="3" fill="' + (back ? '#8a6020' : BRASS) + '" stroke="' + INK + '" stroke-width=".6"/><path d="M' + (x - 3.6) + ' ' + (y - 1) + ' l3 -1" stroke="#fff2b8" stroke-width=".7"/>';
+      return g; };
+    out += post(4, false) + post(156, false);
+    // The end plates: brass, with a carved band of leaves and studs at the corners.
+    for (const [y, dir] of [[0, -1], [260, 1]]) {
+      const y0 = dir < 0 ? -14 : 260, h = 14;
+      out += '<rect x="-10" y="' + y0 + '" width="180" height="' + h + '" rx="3" fill="' + BRASS + '" stroke="' + INK + '" stroke-width="1"/>';
+      out += '<rect x="-6" y="' + (y0 + 3.4) + '" width="172" height="' + (h - 6.8) + '" rx="2" fill="' + DEEP + '" opacity=".6"/>';
+      for (let x = 0; x < 160; x += 10) out += '<path d="M' + x + ' ' + f(y0 + 7) + ' q5 -3.4 10 0 q-5 3.4 -10 0 Z" fill="#f0c060" stroke="' + DEEP + '" stroke-width=".4"/>';   // the band of leaves
+      for (const x of [-4, 164]) out += '<circle cx="' + x + '" cy="' + f(y0 + 7) + '" r="3.4" fill="#ffe08a" stroke="' + INK + '" stroke-width=".6"/>';
+      out += '<path d="M-8 ' + f(y0 + 1.6) + ' L168 ' + f(y0 + 1.6) + '" stroke="#fff2b8" stroke-width="1" opacity=".8"/>';
+      // A knob at the centre of each plate.
+      out += '<path d="M72 ' + f(dir < 0 ? y0 : y0 + h) + ' Q80 ' + f(dir < 0 ? y0 - 9 : y0 + h + 9) + ' 88 ' + f(dir < 0 ? y0 : y0 + h) + ' Z" fill="' + BRASS + '" stroke="' + INK + '" stroke-width=".8"/>';
+    }
+    return out + '</svg>';
+  },
+
+  /**
+   * Immortal: a heart of fire, 120 by 120 units: a heart of glowing embers, dark red at its edge,
+   * orange and then white-hot at its core, veined with gold cracks, with tongues of flame licking up
+   * from its two lobes.
+   */
+  storyFireHeart() {
+    const id = 'fh' + Math.floor(Math.random() * 1e6);
+    const heart = 'M60 112 C20 82 2 58 10 36 C18 16 46 14 60 34 C74 14 102 16 110 36 C118 58 100 82 60 112 Z';
+    let out = '<svg viewBox="0 0 120 120" style="overflow:visible"><defs><radialGradient id="' + id + '" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#fffbe0"/><stop offset=".3" stop-color="#ffd23a"/><stop offset=".65" stop-color="#ff7a1a"/><stop offset="1" stop-color="#a8200c"/></radialGradient></defs>';
+    // Flames licking up from the lobes, behind the heart.
+    const flame = (x, y, h, lean, col) => '<path d="M' + (x - 8) + ' ' + y + ' C' + (x - 10) + ' ' + (y - h * 0.5) + ' ' + (x + lean - 4) + ' ' + (y - h * 0.7) + ' ' + (x + lean) + ' ' + (y - h) + ' C' + (x + lean + 2) + ' ' + (y - h * 0.6) + ' ' + (x + 10) + ' ' + (y - h * 0.4) + ' ' + (x + 8) + ' ' + y + ' Z" fill="' + col + '"/>';
+    out += '<g class="fhflame">' + flame(30, 30, 40, -8, '#ff7a1a') + flame(90, 30, 42, 8, '#ff7a1a') + flame(44, 26, 30, -2, '#ffb03b') + flame(76, 26, 32, 4, '#ffb03b') + flame(60, 38, 26, 0, '#ffd23a') + flame(22, 44, 24, -12, '#e8401a') + flame(98, 44, 26, 12, '#e8401a') + '</g>';
+    out += '<path d="' + heart + '" fill="url(#' + id + ')" stroke="#5a0c06" stroke-width="2"/>';
+    out += '<path d="M60 44 L54 58 L62 66 L56 84 M40 46 L46 60 L40 72 M80 46 L74 58 L82 70 L76 82 M60 66 L70 74" fill="none" stroke="#fff2a0" stroke-width="1.4" stroke-linecap="round" opacity=".85"/>';   // glowing cracks
+    out += '<path d="M24 40 Q28 26 42 24" fill="none" stroke="#fff6d8" stroke-width="3" stroke-linecap="round" opacity=".6"/>';
+    return out + '</svg>';
+  },
+
+  /**
+   * Immortal: the phoenix, painted in detail, 300 by 240 units, flying right with its wings raised:
+   * a far wing (group "phwf") and a near wing (group "phwn"), each turning at its shoulder, of
+   * flame-tipped feathers in three rows, gold at the root and red at the tip; a breast of scalloped
+   * gold feathers, a fierce head with a hooked beak and a crest of flame plumes, and five long tail
+   * plumes (group "phtail") flowing behind, each ending in a gold eye.
+   */
+  storyPhoenixDrawn() {
+    const f = n => n.toFixed(1), deg = Math.PI / 180;
+    const feather = (bx, by, len, wid, ang, fill, tip) => {
+      const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx, L = [], R = [];
+      for (let i = 0; i <= 10; i++) { const t = i / 10, w = wid * Math.min(1, t * 3 + 0.35) * (t > 0.7 ? Math.max(0, 1 - ((t - 0.7) / 0.3) ** 1.6) : 1) * 0.5 + 0.3;
+        L.push([bx + dx * len * t + nx * w, by + dy * len * t + ny * w]); R.unshift([bx + dx * len * t - nx * w, by + dy * len * t - ny * w]); }
+      const pts = L.concat(R), at = t => [bx + dx * len * t, by + dy * len * t];
+      let g = wash(pts, fill, 0.5, 0);
+      g += wash([at(0.62).map((v, k) => v + (k ? ny : nx) * wid * 0.45), at(1.08), at(0.62).map((v, k) => v - (k ? ny : nx) * wid * 0.45)], tip, 0.6, 0);   // the flame at its tip
+      g += '<path d="M' + at(0.05).map(f).join(' ') + ' L' + at(0.85).map(f).join(' ') + '" stroke="#fff2b0" stroke-width=".8" opacity=".8"/>';
+      return g + ink(brush(pts, 0.3), 0.8, 0.7, '#6a1a08');
+    };
+    const wing = (sx, sy, a0, a1, scale, dark) => {
+      let g = '';
+      const rows = [[11, 60, 100, 13, dark ? '#e06a1a' : '#ff9a2a', dark ? '#b8280e' : '#e8401a'], [9, 38, 56, 14, dark ? '#e88a2a' : '#ffb83a', dark ? '#d0501a' : '#ff6a1a'], [8, 20, 28, 14, dark ? '#f0a83a' : '#ffd24a', dark ? '#e0802a' : '#ffa02a']];
+      rows.forEach(([n, l0, l1, w, fill, tip], r) => {
+        for (let i = n - 1; i >= 0; i--) { const u = i / (n - 1), a = (a0 + (a1 - a0) * u) * deg, len = (l0 + (l1 - l0) * Math.sin(u * Math.PI * 0.85)) * scale, r0 = [26, 14, 4][r] * scale;
+          g += feather(sx + Math.cos(a) * r0, sy + Math.sin(a) * r0, len, w * scale, a, fill, tip); }
+      });
+      return g;
+    };
+    let out = '<svg viewBox="0 0 300 240" style="overflow:visible">';
+    // The far wing, raised up and back, behind everything.
+    out += '<g class="phwf" style="transform-origin:160px 104px">' + wing(158, 104, 168, 234, 0.92, true) + '</g>';
+    // The tail: five long plumes flowing back and down, each ending in a gold eye.
+    let tail = '';
+    for (let k = 0; k < 5; k++) {
+      const a = (150 + k * 9) * deg, len = 120 + k * 8, bx = 124, by = 140, pts = [];
+      for (let t = 0; t <= 12; t++) { const u = t / 12; pts.push([bx + Math.cos(a) * len * u, by + Math.sin(a) * len * u + Math.sin(u * Math.PI * 1.4 + k) * 10 * u]); }
+      tail += '<path d="M' + pts.map(p => p.map(f).join(' ')).join(' L') + '" fill="none" stroke="' + INK + '" stroke-width="' + (7 - k * 0.4) + '" stroke-linecap="round" opacity=".8"/>';
+      tail += '<path d="M' + pts.map(p => p.map(f).join(' ')).join(' L') + '" fill="none" stroke="' + ['#e8401a', '#ff6a1a', '#ff8a2a', '#ff6a1a', '#e8401a'][k] + '" stroke-width="' + (5.6 - k * 0.4) + '" stroke-linecap="round"/>';
+      tail += '<path d="M' + pts.slice(0, 11).map(p => p.map(f).join(' ')).join(' L') + '" fill="none" stroke="#ffd24a" stroke-width="1.2"/>';
+      for (let t = 2; t < 11; t++) { const [x, y] = pts[t]; tail += '<path d="M' + f(x) + ' ' + f(y) + ' l-4 -5 M' + f(x) + ' ' + f(y) + ' l-4 5" stroke="#ffb03b" stroke-width="1" opacity=".8"/>'; }   // barbs
+      const [ex, ey] = pts[12];
+      tail += '<ellipse cx="' + f(ex) + '" cy="' + f(ey) + '" rx="9" ry="6.4" fill="#ff8a1a" stroke="' + INK + '" stroke-width=".8" transform="rotate(' + f(a / deg) + ' ' + f(ex) + ' ' + f(ey) + ')"/><ellipse cx="' + f(ex) + '" cy="' + f(ey) + '" rx="5.4" ry="3.8" fill="#ffe08a" transform="rotate(' + f(a / deg) + ' ' + f(ex) + ' ' + f(ey) + ')"/><circle cx="' + f(ex) + '" cy="' + f(ey) + '" r="2.2" fill="#c8200e"/>';
+    }
+    out += '<g class="phtail" style="transform-origin:124px 140px">' + tail + '</g>';
+    // The neck and head.
+    const neck = [[176, 112], [190, 92], [206, 74], [222, 64], [238, 68], [238, 82], [226, 88], [212, 102], [198, 124]];
+    out += wash(neck, '#ffb83a', 0.4, 1, 0.35) + ink(brush(neck, 0.3), 1, 0.85);
+    // The body: a gold breast of scalloped feathers, orange along the back.
+    const body = [[116, 146], [122, 128], [140, 112], [166, 104], [190, 104], [200, 116], [196, 134], [178, 148], [150, 154], [128, 152]];
+    out += wash(body, '#ff9a2a', 0.5, 1, 0.35) + wash([[150, 150], [176, 146], [194, 132], [198, 116], [188, 124], [170, 136], [148, 142]], '#ffd24a', 0.4, 0);
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 6 - r; i++) { const x = 150 + i * 8 + r * 6, y = 118 + r * 8 + i * 1.6; out += '<path d="M' + (x - 4) + ' ' + f(y) + ' Q' + x + ' ' + f(y + 5) + ' ' + (x + 4) + ' ' + f(y) + '" fill="none" stroke="#c86a10" stroke-width=".8"/>'; }   // scalloped breast feathers
+    out += ink(brush(body, 0.3), 1.1, 0.85);
+    // Tucked talons.
+    out += '<path d="M164 150 l-4 8 l-3 -2 M164 150 l0 9 M172 148 l-2 9 l3 -1" fill="none" stroke="#5a2a0a" stroke-width="1.4" stroke-linecap="round"/>';
+    // The near wing, raised up and forward, in front of the body, behind the head.
+    out += '<g class="phwn" style="transform-origin:170px 110px">' + wing(172, 110, 236, 304, 1.05, false) + '</g>';
+    for (let k = 0; k < 5; k++) { const x = 200 + k * 7, y = 100 - k * 7; out += '<path d="M' + (x - 3) + ' ' + y + ' q3 4 6 0" fill="none" stroke="#d87a1a" stroke-width=".7"/>'; }
+    // The crest: flame plumes sweeping back from the crown.
+    for (let k = 0; k < 5; k++) { const a = (200 + k * 14) * deg, x0 = 220, y0 = 66, len = 30 + (k % 2) * 10, tx = x0 + Math.cos(a) * len, ty = y0 + Math.sin(a) * len;
+      out += '<path d="M' + x0 + ' ' + y0 + ' Q' + f((x0 + tx) / 2 + 2) + ' ' + f((y0 + ty) / 2 - 6) + ' ' + f(tx) + ' ' + f(ty) + '" fill="none" stroke="' + INK + '" stroke-width="2.6" stroke-linecap="round"/><path d="M' + x0 + ' ' + y0 + ' Q' + f((x0 + tx) / 2 + 2) + ' ' + f((y0 + ty) / 2 - 6) + ' ' + f(tx) + ' ' + f(ty) + '" fill="none" stroke="' + (k % 2 ? '#ff6a1a' : '#ffd24a') + '" stroke-width="1.6" stroke-linecap="round"/>';
+      out += '<path d="M' + f(tx) + ' ' + f(ty + 3) + ' Q' + f(tx - 6) + ' ' + f(ty - 4) + ' ' + f(tx + 1) + ' ' + f(ty - 9) + ' Q' + f(tx + 4) + ' ' + f(ty - 2) + ' ' + f(tx) + ' ' + f(ty + 3) + ' Z" fill="#ffe08a" stroke="' + INK + '" stroke-width=".5"/>'; }
+    // The beak, hooked and gold, and a fierce eye.
+    out += '<path d="M234 70 Q246 68 250 74 Q250 80 244 82 Q246 77 240 76 L234 80 Z" fill="#ffe08a" stroke="' + INK + '" stroke-width=".8"/><path d="M236 78 L244 79" stroke="' + INK + '" stroke-width=".5"/>';
+    out += '<path d="M222 72 Q227 68 232 72 Q227 75 222 72 Z" fill="#fff6c8" stroke="' + INK + '" stroke-width=".6"/><circle cx="228" cy="72" r="1.8" fill="#c8200e"/><circle cx="228" cy="72" r=".8" fill="' + INK + '"/>';
+    out += '<path d="M220 69 Q227 64 234 69" fill="none" stroke="' + INK + '" stroke-width="1.2"/>';   // its brow
+    return out + '</svg>';
+  },
+
+  /**
+   * Immortal: the phoenix's egg, 80 by 110 units: an egg of living flame, white-gold at its heart,
+   * swirled with fire, and cracks (group "ecrack", hidden until the svg gets "cracking") glowing
+   * white through its shell.
+   */
+  storyFireEgg() {
+    const id = 'fe' + Math.floor(Math.random() * 1e6);
+    let out = '<svg viewBox="0 0 80 110" style="overflow:visible"><defs><radialGradient id="' + id + '" cx=".45" cy=".55" r=".6"><stop offset="0" stop-color="#fffbe0"/><stop offset=".45" stop-color="#ffd24a"/><stop offset=".8" stop-color="#ff8a1a"/><stop offset="1" stop-color="#c8400e"/></radialGradient></defs>';
+    out += '<path d="M40 4 C64 4 76 44 76 70 C76 94 60 106 40 106 C20 106 4 94 4 70 C4 44 16 4 40 4 Z" fill="url(#' + id + ')" stroke="#8a2a08" stroke-width="1.6"/>';
+    out += '<path d="M18 44 Q30 34 28 54 Q26 72 44 66 M52 30 Q64 44 56 56 M22 84 Q36 90 50 82 Q60 76 64 84" fill="none" stroke="#ff6a1a" stroke-width="2" stroke-linecap="round" opacity=".7"/>';   // swirls of fire
+    out += '<path d="M24 20 Q30 10 40 9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/>';
+    out += '<g class="ecrack"><path d="M40 8 L36 24 L46 34 L38 48 L48 58 M46 34 L58 40 M38 48 L26 54 L30 66" fill="none" stroke="#fffbe8" stroke-width="2.2" stroke-linecap="round"/></g>';
+    return out + '</svg>';
+  },
+
+  /** Immortal: the head of the serpent of fire, 70 by 44 units, facing right: horned, fanged and flaming, with a burning eye. */
+  storyFireSerpentHead() {
+    let out = '<svg viewBox="0 0 70 44" style="overflow:visible">';
+    for (const [x, y, h, c] of [[10, 14, 18, '#e8401a'], [18, 10, 20, '#ff7a1a'], [26, 10, 14, '#ffb03b'], [6, 24, 14, '#ff7a1a']]) out += '<path d="M' + (x - 5) + ' ' + y + ' Q' + (x - 10) + ' ' + (y - h * 0.6) + ' ' + (x - 12) + ' ' + (y - h) + ' Q' + (x - 2) + ' ' + (y - h * 0.5) + ' ' + (x + 5) + ' ' + y + ' Z" fill="' + c + '"/>';   // a mane of flame
+    out += '<path d="M4 22 C6 10 24 6 40 10 C52 12 62 16 68 22 L60 24 L44 24 L60 28 L66 32 C56 36 40 38 24 36 C12 34 4 30 4 22 Z" fill="#ff8a1a" stroke="#6a1a08" stroke-width="1.2"/>';
+    out += '<path d="M44 24 L60 24 L60 28 Z" fill="#6a0c06"/>';   // the open mouth
+    for (const x of [46, 51, 56]) out += '<path d="M' + x + ' 24 l1.4 3 l1.4 -3 M' + (x + 1) + ' 28 l1.2 -2.6 l1.2 2.6" fill="#fff8e0"/>';
+    out += '<path d="M22 12 Q14 0 4 -2 Q16 6 18 14 Z" fill="#ffd24a" stroke="#6a1a08" stroke-width=".8"/>';   // the horn
+    out += '<path d="M12 30 Q30 34 50 30" fill="none" stroke="#ffd24a" stroke-width="1.2" opacity=".8"/><path d="M14 16 Q30 10 46 14" fill="none" stroke="#fff2b0" stroke-width="1.4" opacity=".7"/>';
+    out += '<circle cx="38" cy="17" r="5" fill="rgba(255, 240, 160, .4)"/><ellipse cx="38" cy="17" rx="3.4" ry="2.2" fill="#fffbe0" stroke="#6a1a08" stroke-width=".6"/><ellipse cx="38.6" cy="17" rx="1" ry="1.8" fill="#c8200e"/>';
+    out += '<circle cx="64" cy="20" r=".9" fill="#6a1a08"/>';
+    return out + '</svg>';
+  },
+
+  /**
+   * Mythic: a hippocamp, the sea horse of the gods, painted in great detail, 340 by 220 units,
+   * leaping right. The front is a horse: a fine head with a flared nostril, a bright eye and fins
+   * for ears, a gold bridle set with shells and pearls, a muscled neck and chest, and forelegs
+   * (groups "hcleg" with --i, turning at the shoulder) that end in webbed fins with fins at the
+   * fetlocks. A mane of long translucent fins (group "hcmane") streams back from its crest. Behind
+   * the chest it becomes a fish: a long tail (group "hctail") coiling down and up again, covered in
+   * rows of shining scales with a pale plated belly, a rayed dorsal fin along its back, little
+   * side fins, and a great forked fluke. Foam and droplets spray round it.
+   */
+  storyHippocampDrawn() {
+    const f = n => n.toFixed(1), id = 'hc' + Math.floor(Math.random() * 1e6);
+    const TEAL = '#2a8a96', DEEP = '#175a6a', PALE = '#c8f0e4', FIN = '#8ae0e8', GOLD = '#f0c040';
+    let out = '<svg viewBox="0 0 340 220" style="overflow:visible"><defs>'
+      + '<linearGradient id="' + id + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e6a80"/><stop offset=".55" stop-color="' + TEAL + '"/><stop offset="1" stop-color="#5ab8b0"/></linearGradient>'
+      + '<linearGradient id="' + id + 'f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8ffff" stop-opacity=".9"/><stop offset="1" stop-color="' + FIN + '" stop-opacity=".55"/></linearGradient></defs>';
+    // ---- The fish tail: a centre line coiling down and back up, with a width that tapers.
+    const C = [[214, 112], [180, 128], [140, 148], [100, 170], [64, 176], [38, 160], [28, 132], [36, 106]];
+    const cat = u => { const n = C.length - 1, i = Math.min(n - 1, Math.floor(u * n)), t = u * n - i, p0 = C[Math.max(0, i - 1)], p1 = C[i], p2 = C[i + 1], p3 = C[Math.min(n, i + 2)];
+      return [0, 1].map(k => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t * t * t)); };
+    const width = u => 46 * (1 - u) ** 0.9 + 7;
+    const frame = u => { const a = cat(Math.max(0, u - 0.01)), b = cat(Math.min(1, u + 0.01)), dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1; return { p: cat(u), t: [dx / d, dy / d], n: [dy / d, -dx / d] }; };
+    const edge = (u, v) => { const { p, n } = frame(u), w = width(u) / 2; return [p[0] + n[0] * w * v, p[1] + n[1] * w * v]; };   // v = -1 is the back (outside of the coil), 1 the belly
+    const N = 40, top = [], bot = [];
+    for (let i = 0; i <= N; i++) { top.push(edge(i / N, -1)); bot.unshift(edge(i / N, 1)); }
+    let tail = '';
+    // The great forked fluke at the tail's end, fanned and rayed.
+    const end = frame(1), ex = end.p[0], ey = end.p[1], ta = Math.atan2(end.t[1], end.t[0]);
+    for (const side of [-1, 1]) {
+      const a = ta + side * 0.75, L = 54, tipx = ex + Math.cos(a) * L, tipy = ey + Math.sin(a) * L, mid = ta + side * 0.25;
+      const lobe = [[ex, ey], [ex + Math.cos(mid) * L * 0.5 - Math.sin(mid) * side * 4, ey + Math.sin(mid) * L * 0.5 + Math.cos(mid) * side * 4], [tipx, tipy], [ex + Math.cos(a + side * 0.5) * L * 0.55, ey + Math.sin(a + side * 0.5) * L * 0.55]];
+      tail += '<path d="M' + f(ex) + ' ' + f(ey) + ' Q' + f(lobe[1][0]) + ' ' + f(lobe[1][1]) + ' ' + f(tipx) + ' ' + f(tipy) + ' Q' + f(lobe[3][0]) + ' ' + f(lobe[3][1]) + ' ' + f(ex) + ' ' + f(ey) + ' Z" fill="url(#' + id + 'f)" stroke="' + DEEP + '" stroke-width="1"/>';
+      for (let k = 1; k <= 6; k++) { const aa = ta + side * (0.2 + k * 0.1), ll = L * (0.6 + 0.4 * Math.sin(k / 6 * Math.PI * 0.9)); tail += '<path d="M' + f(ex) + ' ' + f(ey) + ' L' + f(ex + Math.cos(aa) * ll) + ' ' + f(ey + Math.sin(aa) * ll) + '" stroke="#4ab0c0" stroke-width=".7"/>'; }
+    }
+    // The dorsal fin along the back of the coil, rayed, with a scalloped edge.
+    const dor = []; for (let i = 0; i <= 16; i++) { const u = 0.08 + i / 16 * 0.5, [x, y] = edge(u, -1), { n } = frame(u), h = 14 * Math.sin(i / 16 * Math.PI) + 2 + (i % 2) * 3; dor.push([[x, y], [x - n[0] * h, y - n[1] * h]]); }
+    tail += '<path d="M' + dor.map(q => q[0].map(f).join(' ')).join(' L') + ' L' + dor.slice().reverse().map(q => q[1].map(f).join(' ')).join(' L') + ' Z" fill="url(#' + id + 'f)" stroke="' + DEEP + '" stroke-width=".8"/>';
+    for (const q of dor) tail += '<path d="M' + q[0].map(f).join(' ') + ' L' + q[1].map(f).join(' ') + '" stroke="#4ab0c0" stroke-width=".6"/>';
+    // The tail itself, then its pale plated belly, then the scales.
+    tail += '<path d="M' + top.concat(bot).map(p => p.map(f).join(' ')).join(' L') + ' Z" fill="url(#' + id + 'b)"/>';
+    const belly = []; for (let i = 0; i <= N; i++) belly.push(edge(i / N, 1)); for (let i = N; i >= 0; i--) belly.push(edge(i / N, 0.45));
+    tail += '<path d="M' + belly.map(p => p.map(f).join(' ')).join(' L') + ' Z" fill="' + PALE + '" opacity=".9"/>';
+    for (let i = 1; i < 30; i++) { const u = i / 30; tail += '<path d="M' + edge(u, 0.5).map(f).join(' ') + ' L' + edge(u, 0.98).map(f).join(' ') + '" stroke="#8ac8b8" stroke-width=".7"/>'; }   // belly plates
+    for (let r = 0; r < 5; r++) for (let i = 0; i < 34; i++) {   // scales, row by row, each a little arc opening towards the head, with a glint
+      const u = 0.02 + i / 34 * 0.94 + (r % 2) * 0.014, v = -0.85 + r * 0.3;
+      if (v > 0.35) continue;
+      const { p, t, n } = frame(u), w = width(u) / 2, cx = p[0] + n[0] * w * v, cy = p[1] + n[1] * w * v, sz = Math.max(1.6, width(u) * 0.1);
+      const a1 = [cx + n[0] * sz, cy + n[1] * sz], a2 = [cx - n[0] * sz, cy - n[1] * sz], bulge = [cx - t[0] * sz * 1.5, cy - t[1] * sz * 1.5];
+      tail += '<path d="M' + a1.map(f).join(' ') + ' Q' + bulge.map(f).join(' ') + ' ' + a2.map(f).join(' ') + '" fill="none" stroke="' + (r === 0 ? '#0e4a58' : DEEP) + '" stroke-width=".8"/>';
+      if ((i + r) % 3 === 0) tail += '<circle cx="' + f(cx - t[0] * sz * 0.6) + '" cy="' + f(cy - t[1] * sz * 0.6) + '" r="' + f(sz * 0.35) + '" fill="' + ((i + r) % 6 === 0 ? GOLD : '#c8ffff') + '" opacity=".75"/>';
+    }
+    tail += '<path d="M' + top.slice(2, 26).map(p => p.map(f).join(' ')).join(' L') + '" fill="none" stroke="#a8f0f0" stroke-width="1.4" opacity=".6" transform="translate(1.6 2.4)"/>';   // a pearly shine along the back
+    tail += ink(brush(top.concat(bot), 0.3), 1.2, 0.85);
+    // Little side fins along the tail.
+    for (const u of [0.22, 0.46]) { const [x, y] = edge(u, 0.6), { t } = frame(u); tail += '<path d="M' + f(x) + ' ' + f(y) + ' q' + f(-t[0] * 16 + 4) + ' ' + f(-t[1] * 16 + 12) + ' ' + f(-t[0] * 22) + ' ' + f(-t[1] * 22 + 4) + ' q' + f(t[0] * 8) + ' ' + f(t[1] * 8 - 6) + ' ' + f(t[0] * 22) + ' ' + f(t[1] * 22 - 4) + ' Z" fill="url(#' + id + 'f)" stroke="' + DEEP + '" stroke-width=".7"/>'; }
+    out += '<g class="hctail" style="transform-origin:214px 112px">' + tail + '</g>';
+    // ---- The far foreleg, behind the chest.
+    const leg = (i, sx, sy, kx, ky, fx2, fy2, far) => {
+      const c = far ? '#1e6a78' : TEAL;
+      let g = '<path d="M' + sx + ' ' + sy + ' Q' + f((sx + kx) / 2 + 6) + ' ' + f((sy + ky) / 2 - 4) + ' ' + kx + ' ' + ky + ' L' + fx2 + ' ' + fy2 + '" fill="none" stroke="' + INK + '" stroke-width="' + (far ? 11 : 13) + '" stroke-linecap="round" stroke-linejoin="round"/>'
+        + '<path d="M' + sx + ' ' + sy + ' Q' + f((sx + kx) / 2 + 6) + ' ' + f((sy + ky) / 2 - 4) + ' ' + kx + ' ' + ky + ' L' + fx2 + ' ' + fy2 + '" fill="none" stroke="' + c + '" stroke-width="' + (far ? 9 : 11) + '" stroke-linecap="round" stroke-linejoin="round"/>'
+        + '<path d="M' + (sx + 2) + ' ' + (sy - 3) + ' Q' + f((sx + kx) / 2 + 8) + ' ' + f((sy + ky) / 2 - 8) + ' ' + kx + ' ' + (ky - 4) + '" fill="none" stroke="#6ad0d0" stroke-width="1.6" opacity=".7"/>';
+      // Fins at the fetlock, and the webbed fin for a hoof.
+      const a = Math.atan2(fy2 - ky, fx2 - kx);
+      g += '<path d="M' + kx + ' ' + ky + ' q' + f(-Math.sin(a) * 14 - 8) + ' ' + f(Math.cos(a) * 14 + 4) + ' ' + f(-Math.sin(a) * 10 - 16) + ' ' + f(Math.cos(a) * 10 + 14) + ' q6 -8 ' + f(14 + Math.cos(a) * 6) + ' ' + f(-6 + Math.sin(a) * 6) + ' Z" fill="url(#' + id + 'f)" stroke="' + DEEP + '" stroke-width=".7"/>';
+      for (let k = -2; k <= 2; k++) { const aa = a + k * 0.32, L = 20 - Math.abs(k) * 2; g += '<path d="M' + fx2 + ' ' + fy2 + ' L' + f(fx2 + Math.cos(aa) * L) + ' ' + f(fy2 + Math.sin(aa) * L) + '" stroke="' + DEEP + '" stroke-width="1.1"/>'; }
+      const web = [[fx2, fy2]]; for (let k = -2; k <= 2; k++) { const aa = a + k * 0.32, L = 20 - Math.abs(k) * 2; web.push([fx2 + Math.cos(aa) * L, fy2 + Math.sin(aa) * L]); if (k < 2) { const am = aa + 0.16; web.push([fx2 + Math.cos(am) * L * 0.78, fy2 + Math.sin(am) * L * 0.78]); } }
+      g = g.replace('<path d="M' + fx2 + ' ' + fy2 + ' L', '<path d="M' + web.map(p => p.map(f).join(' ')).join(' L') + ' Z" fill="url(#' + id + 'f)" stroke="' + DEEP + '" stroke-width=".8"/><path d="M' + fx2 + ' ' + fy2 + ' L');
+      return '<g class="hcleg" style="--i:' + i + ';transform-origin:' + sx + 'px ' + sy + 'px">' + g + '</g>';
+    };
+    out += leg(1, 226, 128, 246, 160, 262, 178, true);
+    // ---- The chest, shoulder and neck.
+    const chest = pathPoints('M196 108 C206 92 226 84 244 86 C256 76 262 60 268 48 L286 58 C280 76 274 96 266 112 C262 128 250 140 232 142 C214 144 200 134 196 120 Z', 4);
+    out += wash(chest, TEAL, 0.5, 1, 0.35);
+    out += '<path d="M' + chest.map(p => p.map(f).join(' ')).join(' L') + ' Z" fill="url(#' + id + 'b)" opacity=".8"/>';
+    out += '<path d="M236 104 Q246 116 240 132 M252 98 Q262 110 258 126 M260 70 Q266 82 264 94" fill="none" stroke="' + DEEP + '" stroke-width="1.1" opacity=".8"/>';   // muscles
+    out += '<path d="M204 104 Q220 90 244 88 Q256 78 266 52" fill="none" stroke="#8ae8e0" stroke-width="1.8" opacity=".7"/>';   // light along the crest
+    out += '<path d="M214 140 Q236 146 256 130" fill="none" stroke="' + PALE + '" stroke-width="3" opacity=".7"/>';
+    out += ink(brush(chest, 0.3), 1.2, 0.85);
+    // ---- The mane: long translucent fins streaming back from the crest, foam at their tips.
+    let mane = '';
+    for (let k = 0; k < 8; k++) {
+      const x0 = 262 - k * 5, y0 = 50 + k * 7, len = 58 - k * 3, pts = [];
+      for (let t = 0; t <= 10; t++) { const u = t / 10; pts.push([x0 - len * u, y0 - 10 * u + Math.sin(u * Math.PI * 1.6 + k) * 7 * u]); }
+      const L = pts.map(([x, y], t) => [x, y - (5 - t * 0.45)]), R = pts.map(([x, y], t) => [x, y + (5 - t * 0.45)]).reverse();
+      mane += '<path d="M' + L.concat(R).map(p => p.map(f).join(' ')).join(' L') + ' Z" fill="url(#' + id + 'f)" stroke="' + DEEP + '" stroke-width=".7" stroke-opacity=".8"/>';
+      mane += '<path d="M' + pts.map(p => p.map(f).join(' ')).join(' L') + '" fill="none" stroke="#4ab0c0" stroke-width=".7"/>';
+      for (let t = 2; t < 10; t += 2) { const [x, y] = pts[t]; mane += '<path d="M' + f(x) + ' ' + f(y) + ' l-3 -4 M' + f(x) + ' ' + f(y) + ' l-3 4" stroke="#4ab0c0" stroke-width=".5"/>'; }
+      const [tx, ty] = pts[10]; mane += '<circle cx="' + f(tx) + '" cy="' + f(ty) + '" r="2.6" fill="#ffffff" opacity=".9"/><circle cx="' + f(tx - 4) + '" cy="' + f(ty + 2) + '" r="1.5" fill="#ffffff" opacity=".8"/>';
+    }
+    out += '<g class="hcmane" style="transform-origin:262px 56px">' + mane + '</g>';
+    // ---- The head.
+    const head = pathPoints('M262 46 C268 30 284 24 298 28 C310 32 320 44 330 58 C336 66 334 76 326 80 C318 84 308 80 302 78 C296 82 288 84 280 80 C270 76 264 68 262 58 Z', 3);
+    out += wash(head, TEAL, 0.4, 1, 0.35) + '<path d="M' + head.map(p => p.map(f).join(' ')).join(' L') + ' Z" fill="url(#' + id + 'b)" opacity=".7"/>';
+    out += '<path d="M326 78 Q316 76 304 77" fill="none" stroke="' + INK + '" stroke-width=".9"/><path d="M272 52 Q270 66 282 76 Q294 74 296 62 Q292 50 280 48" fill="none" stroke="' + DEEP + '" stroke-width="1.1" opacity=".8"/>';   // the mouth and the round of the cheek
+    out += '<path d="M278 32 Q296 26 314 40 Q324 50 330 60" fill="none" stroke="#8ae8e0" stroke-width="1.6" opacity=".75"/>';   // light down the face
+    out += '<path d="M270 34 Q276 40 272 48 Q280 40 276 32" fill="#5ab8c0" stroke="' + DEEP + '" stroke-width=".6"/>';   // a forelock of fin
+    out += ink(brush(head, 0.2), 1.2, 0.9);
+    out += '<path d="M325 64 Q331 62 332 67 Q328 70 325 68 Z" fill="' + INK + '"/><path d="M323 61 Q328 58 333 62" fill="none" stroke="#8ae8e0" stroke-width=".8"/>';   // the flared nostril
+    out += '<ellipse cx="288" cy="42" rx="4.6" ry="3.6" fill="#ffffff" stroke="' + INK + '" stroke-width=".8"/><circle cx="289" cy="42" r="2.6" fill="#1a2a4a"/><circle cx="289.4" cy="42" r="1.4" fill="' + INK + '"/><circle cx="290.2" cy="41" r=".9" fill="#ffffff"/>';
+    out += '<path d="M283 39 l-2 -2 M285 38 l-1 -2.6 M287.6 37.6 l0 -2.6" stroke="' + INK + '" stroke-width=".6"/>';   // lashes
+    // Fins for ears, swept back.
+    for (const [x, y, c] of [[276, 30, '#5ab8c0'], [282, 28, FIN]]) out += '<path d="M' + x + ' ' + y + ' Q' + (x - 10) + ' ' + (y - 16) + ' ' + (x - 22) + ' ' + (y - 18) + ' Q' + (x - 12) + ' ' + (y - 8) + ' ' + (x - 6) + ' ' + (y + 4) + ' Z" fill="' + c + '" stroke="' + DEEP + '" stroke-width=".8"/><path d="M' + x + ' ' + y + ' L' + (x - 16) + ' ' + (y - 14) + ' M' + x + ' ' + y + ' L' + (x - 12) + ' ' + (y - 8) + '" stroke="#2a8a96" stroke-width=".5"/>';
+    // The gold bridle: a noseband and cheek strap with a shell at the joint and pearls along it.
+    out += '<path d="M314 42 Q314 62 318 81" fill="none" stroke="' + INK + '" stroke-width="4.2"/><path d="M314 42 Q314 62 318 81" fill="none" stroke="' + GOLD + '" stroke-width="2.8"/>';
+    out += '<path d="M278 32 Q294 50 314 62" fill="none" stroke="' + INK + '" stroke-width="4.2"/><path d="M278 32 Q294 50 314 62" fill="none" stroke="' + GOLD + '" stroke-width="2.8"/>';
+    for (const [x, y] of [[283, 38.4], [290, 46.6], [297, 52.6], [304, 57], [314, 50], [315, 71], [317, 77]]) out += '<circle cx="' + x + '" cy="' + y + '" r="1.3" fill="#fff8f0" stroke="#a89878" stroke-width=".3"/>';
+    out += '<path d="M314 63 m-6 0 a6 6 0 0 1 12 0 Z" fill="#ffd8c8" stroke="' + INK + '" stroke-width=".7"/>';   // a scallop shell at the joint
+    for (let k = -2; k <= 2; k++) out += '<path d="M314 63 L' + f(314 + Math.sin(k * 0.55) * 5.6) + ' ' + f(63 - Math.cos(k * 0.55) * 5.6) + '" stroke="#c8907a" stroke-width=".5"/>';
+    // ---- The near foreleg, reaching forward.
+    out += leg(0, 236, 124, 270, 138, 298, 134, false);
+    // ---- Foam and droplets round it.
+    for (const [x, y, r] of [[30, 190, 4], [18, 176, 2.6], [46, 196, 2], [300, 150, 3], [312, 142, 2], [290, 166, 1.8], [10, 110, 2.4], [60, 86, 1.6], [250, 190, 2.4], [214, 160, 1.8]]) out += '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#ffffff" opacity=".85"/><circle cx="' + (x - r * 0.3) + '" cy="' + (y - r * 0.3) + '" r="' + (r * 0.35) + '" fill="#e8ffff"/>';
+    out += '<path d="M14 200 Q30 190 44 202 Q58 192 70 204" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>';
+    return out + '</svg>';
+  },
+
+  /**
+   * Mythic: the lion of the zodiac, 240 by 160 units, striding right: a lion painted in the deep blue
+   * of the night sky and dusted with stars, gold constellation lines joining its brightest stars, a
+   * blazing mane of gold flame locks, a glowing eye, and legs (groups "sleg" with --i) that step.
+   */
+  storyStarLion() {
+    const f = n => n.toFixed(1), id = 'sl' + Math.floor(Math.random() * 1e6), NIGHT = '#1a2a6a', GOLD = '#ffc83a';
+    let out = '<svg viewBox="0 0 240 160" style="overflow:visible"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3a8a"/><stop offset="1" stop-color="#101a4a"/></linearGradient></defs>';
+    const leg = (i, x, far) => { const pts = pathPoints('M' + (x - 9) + ' 92 C' + (x - 11) + ' 110 ' + (x - 6) + ' 122 ' + (x - 8) + ' 138 L' + (x - 10) + ' 146 L' + (x + 8) + ' 146 L' + (x + 6) + ' 138 C' + (x + 6) + ' 122 ' + (x + 10) + ' 108 ' + (x + 9) + ' 92 Z', 4);
+      return '<g class="sleg" style="--i:' + i + ';transform-origin:' + x + 'px 94px">' + wash(pts, far ? '#101a40' : NIGHT, 0.3, 0) + '<path d="M' + pts.map(p => p.map(f).join(' ')).join(' L') + ' Z" fill="url(#' + id + ')" opacity="' + (far ? 0.5 : 0.8) + '"/>' + ink(brush(pts, 0.2), 1, 0.8, '#8aa0ff')
+        + '<path d="M' + (x - 10) + ' 146 l1 -3 M' + (x - 4) + ' 146 l.6 -3 M' + (x + 2) + ' 146 l0 -3" stroke="' + GOLD + '" stroke-width="1"/></g>'; };
+    out += leg(1, 70, true) + leg(3, 170, true);
+    // The tail, with a tuft of gold flame.
+    out += '<path d="M40 76 Q14 70 12 96 Q10 118 24 122" fill="none" stroke="#8aa0ff" stroke-width="5.4" stroke-linecap="round"/><path d="M40 76 Q14 70 12 96 Q10 118 24 122" fill="none" stroke="' + NIGHT + '" stroke-width="3.8" stroke-linecap="round"/>';
+    out += '<path d="M24 122 Q16 130 20 138 Q26 132 28 136 Q30 128 36 130 Q30 122 24 122 Z" fill="' + GOLD + '" stroke="#8a5a10" stroke-width=".6"/>';
+    // The body, deep blue, dusted with stars.
+    const body = pathPoints('M40 80 C44 64 70 58 100 60 C130 62 150 58 170 60 C186 62 192 74 190 90 C188 104 176 108 160 106 C130 104 100 106 72 104 C52 102 38 96 40 80 Z', 5);
+    out += wash(body, NIGHT, 0.5, 1, 0.35) + '<path d="M' + body.map(p => p.map(f).join(' ')).join(' L') + ' Z" fill="url(#' + id + ')" opacity=".85"/>';
+    for (let k = 0; k < 40; k++) { const x = 48 + (k * 37) % 138, y = 64 + (k * 53) % 40; out += '<circle cx="' + x + '" cy="' + y + '" r="' + (k % 5 ? 0.6 : 1) + '" fill="#ffffff" opacity="' + (0.4 + (k % 4) * 0.15) + '"/>'; }
+    out += '<path d="M48 76 Q100 62 170 64" fill="none" stroke="#6a80e0" stroke-width="1.4" opacity=".7"/>';   // starlight along the back
+    out += ink(brush(body, 0.3), 1.2, 0.85, '#8aa0ff') + leg(0, 86, false) + leg(2, 182, false);
+    // The mane and head, drawn a size larger about (200, 60).
+    out += '<g transform="translate(200 60) scale(1.35) translate(-200 -60)">';
+    // The mane: gold flame locks round the head.
+    for (let k = 0; k < 16; k++) { const a = -2.6 + k / 15 * 3.6, r = 30 + (k % 2) * 6, x0 = 196, y0 = 56, tx = x0 + Math.cos(a) * r, ty = y0 + Math.sin(a) * r * 0.95;
+      out += '<path d="M' + f(x0 + Math.cos(a - 0.2) * 14) + ' ' + f(y0 + Math.sin(a - 0.2) * 14) + ' Q' + f(x0 + Math.cos(a - 0.1) * r * 0.8) + ' ' + f(y0 + Math.sin(a - 0.1) * r * 0.8) + ' ' + f(tx) + ' ' + f(ty) + ' Q' + f(x0 + Math.cos(a + 0.2) * r * 0.7) + ' ' + f(y0 + Math.sin(a + 0.2) * r * 0.7) + ' ' + f(x0 + Math.cos(a + 0.2) * 14) + ' ' + f(y0 + Math.sin(a + 0.2) * 14) + ' Z" fill="' + (k % 3 ? GOLD : '#ff9a18') + '" stroke="#8a5a10" stroke-width=".6"/>'; }
+    // The head.
+    const head = pathPoints('M184 44 C190 34 206 32 216 38 C224 42 230 50 232 58 C232 66 226 72 216 74 C206 76 194 72 188 64 C182 58 180 50 184 44 Z', 3);
+    out += wash(head, NIGHT, 0.3, 1, 0.35) + '<path d="M' + head.map(p => p.map(f).join(' ')).join(' L') + ' Z" fill="url(#' + id + ')" opacity=".85"/>' + ink(brush(head, 0.2), 1.1, 0.9, '#8aa0ff');
+    out += '<path d="M222 60 Q228 64 232 60 M226 66 Q222 70 216 68" fill="none" stroke="#8aa0ff" stroke-width=".9"/><path d="M228 56 L232 58 L230 60 Z" fill="#8aa0ff"/>';   // the muzzle and nose
+    out += '<circle cx="212" cy="50" r="5" fill="rgba(255, 220, 120, .35)"/><ellipse cx="212" cy="50" rx="3" ry="2" fill="#fff6c8"/><circle cx="212.6" cy="50" r="1" fill="#1a1a3a"/>';
+    out += '<path d="M192 38 Q194 30 200 32 Q198 38 194 40 Z" fill="' + NIGHT + '" stroke="#8aa0ff" stroke-width=".8"/>';   // the ear, through the mane
+    out += '</g>';
+    // The constellation: gold lines joining its brightest stars.
+    const S = [[216.2, 46.5], [194.6, 68.1], [170, 64], [130, 62], [92, 66], [58, 74], [40, 80], [86, 100], [176, 102], [24, 122]];
+    out += '<path d="M' + [0, 1, 2, 3, 4, 5, 6].map(i => S[i].join(' ')).join(' L') + ' M92 66 L86 100 M170 64 L176 102 M40 80 L24 122" fill="none" stroke="' + GOLD + '" stroke-width=".9" stroke-dasharray="2.4 1.6" opacity=".9"/>';
+    for (const [x, y] of S) out += '<circle cx="' + x + '" cy="' + y + '" r="4" fill="rgba(255, 230, 150, .35)"/><path d="M' + x + ' ' + (y - 3.4) + ' L' + (x + 0.8) + ' ' + (y - 0.8) + ' L' + (x + 3.4) + ' ' + y + ' L' + (x + 0.8) + ' ' + (y + 0.8) + ' L' + x + ' ' + (y + 3.4) + ' L' + (x - 0.8) + ' ' + (y + 0.8) + ' L' + (x - 3.4) + ' ' + y + ' L' + (x - 0.8) + ' ' + (y - 0.8) + ' Z" fill="#fffbe8"/>';
+    return out + '</svg>';
+  },
+
+  /**
+   * Mythic: Pegasus, painted, 320 by 220 units, galloping left through the sky: a white horse shaded
+   * in moonlight blue, two great feathered wings raised (groups "pgwf", behind, and "pgwn"), legs
+   * (groups "pgleg" with --i) reaching and pushing, and a mane and tail of flowing starlight.
+   */
+  storyPegasusDrawn() {
+    const f = n => n.toFixed(1), deg = Math.PI / 180, WHITE = '#fbfbff', SHADE = '#c8d0ec';
+    const feather = (bx, by, len, wid, ang, fill) => {
+      const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx, L = [], R = [];
+      for (let i = 0; i <= 10; i++) { const t = i / 10, w = wid * Math.min(1, t * 3 + 0.35) * (t > 0.72 ? Math.sqrt(Math.max(0, 1 - ((t - 0.72) / 0.28) ** 2)) : 1) * 0.5 + 0.4;
+        L.push([bx + dx * len * t + nx * w, by + dy * len * t + ny * w]); R.unshift([bx + dx * len * t - nx * w, by + dy * len * t - ny * w]); }
+      return wash(L.concat(R), fill, 0.5, 0) + '<path d="M' + L.slice(3, 9).map(p => p.map(f).join(' ')).join(' L') + '" fill="none" stroke="#f0c870" stroke-width=".9" opacity=".85"/>'
+        + '<path d="M' + f(bx) + ' ' + f(by) + ' L' + f(bx + dx * len * 0.9) + ' ' + f(by + dy * len * 0.9) + '" stroke="#b8c0e0" stroke-width=".7"/>' + ink(brush(L.concat(R), 0.3), 0.8, 0.6, '#5a5a8a');
+    };
+    const wing = (sx, sy, a0, a1, k, fill) => { let g = '';
+      for (const [n, r0, l0, l1, w] of [[11, 24, 70, 96, 12], [9, 12, 46, 56, 13], [8, 3, 24, 30, 13]]) for (let i = n - 1; i >= 0; i--) {
+        const u = i / (n - 1), a = (a0 + (a1 - a0) * u) * deg, len = (l0 + (l1 - l0) * Math.sin(u * Math.PI * 0.85)) * k;
+        g += feather(sx + Math.cos(a) * r0 * k, sy + Math.sin(a) * r0 * k, len, w * k, a, fill); }
+      return g; };
+    let out = '<svg viewBox="0 0 320 220" style="overflow:visible">';
+    out += '<g class="pgwf" style="transform-origin:170px 100px">' + wing(170, 100, 262, 330, 0.9, '#dde2f4') + '</g>';
+    // The starlight tail, streaming back.
+    let tail = '';
+    for (let k = 0; k < 7; k++) { const pts = []; for (let t = 0; t <= 10; t++) { const u = t / 10; pts.push([232 + u * 76, 108 + u * (26 + k * 6) + Math.sin(u * Math.PI * 1.5 + k) * 6]); }
+      tail += '<path d="M' + pts.map(p => p.map(f).join(' ')).join(' L') + '" fill="none" stroke="' + (k % 2 ? '#e8ecff' : '#fff2c8') + '" stroke-width="' + (4 - k * 0.35) + '" stroke-linecap="round" opacity=".9"/>'; }
+    for (let k = 0; k < 8; k++) tail += '<circle cx="' + (270 + k * 6) + '" cy="' + (126 + (k * 13) % 30) + '" r="1.2" fill="#ffe08a"/>';
+    out += tail;
+    // The legs: far pair first.
+    const leg = (i, hx, hy, kx, ky, fx2, fy2, far) => '<g class="pgleg" style="--i:' + i + ';transform-origin:' + hx + 'px ' + hy + 'px"><path d="M' + hx + ' ' + hy + ' L' + kx + ' ' + ky + ' L' + fx2 + ' ' + fy2 + '" fill="none" stroke="#5a5a8a" stroke-width="' + (far ? 9 : 10.4) + '" stroke-linecap="round" stroke-linejoin="round"/><path d="M' + hx + ' ' + hy + ' L' + kx + ' ' + ky + ' L' + fx2 + ' ' + fy2 + '" fill="none" stroke="' + (far ? SHADE : WHITE) + '" stroke-width="' + (far ? 7.4 : 8.6) + '" stroke-linecap="round" stroke-linejoin="round"/>'
+      + '<path d="M' + f(fx2 - 4) + ' ' + f(fy2 - 1) + ' L' + f(fx2 + 4) + ' ' + f(fy2 + 1) + ' L' + f(fx2 + 3) + ' ' + f(fy2 + 5) + ' L' + f(fx2 - 5) + ' ' + f(fy2 + 4) + ' Z" fill="#c8a040" stroke="' + INK + '" stroke-width=".6"/></g>';   // a gold hoof
+    out += leg(1, 124, 120, 92, 140, 70, 150, true) + leg(3, 222, 118, 250, 146, 276, 158, true);
+    // The body.
+    const body = pathPoints('M112 104 C118 86 150 80 190 82 C216 84 236 90 240 106 C244 124 228 134 200 134 C170 136 140 136 122 130 C110 124 108 114 112 104 Z', 5);
+    out += wash(body, WHITE, 0.4, 1, 0.35) + wash([[120, 124], [160, 132], [210, 132], [236, 118], [230, 128], [200, 136], [150, 136], [122, 130]], SHADE, 0.4, 0);
+    out += '<path d="M130 100 Q150 110 146 126 M206 96 Q220 108 214 126" fill="none" stroke="' + SHADE + '" stroke-width="1.2"/>' + ink(brush(body, 0.3), 1.2, 0.8, '#5a5a8a');
+    // The neck and head, thrown forward.
+    const neck = pathPoints('M150 88 C138 70 118 52 100 44 L94 40 C84 40 72 48 62 58 C56 64 54 72 58 76 C64 80 72 78 80 74 C86 72 92 74 98 80 C106 92 114 106 122 118 Z', 4);
+    out += wash(neck, WHITE, 0.4, 1, 0.35) + '<path d="M120 114 C110 100 104 90 98 82" fill="none" stroke="' + SHADE + '" stroke-width="3" opacity=".8"/><path d="M74 66 Q80 58 88 62" fill="none" stroke="' + SHADE + '" stroke-width="1.4"/>' + ink(brush(neck, 0.3), 1.1, 0.85, '#5a5a8a');
+    out += '<path d="M60 66 Q57 70 61 72" fill="none" stroke="#5a5a8a" stroke-width="1"/><path d="M58 75 Q64 76 70 74" fill="none" stroke="#5a5a8a" stroke-width=".8"/>';   // the nostril and mouth
+    out += '<ellipse cx="80" cy="52" rx="2.8" ry="2.1" fill="#2a2a5a"/><circle cx="80.6" cy="51.4" r=".8" fill="#fff"/><path d="M77 49.6 Q80 47.6 83 49.6" fill="none" stroke="#5a5a8a" stroke-width=".7"/>';
+    out += '<path d="M90 42 L96 28 L100 44 Z" fill="' + WHITE + '" stroke="#5a5a8a" stroke-width=".9"/>';   // the ear
+    // The starlight mane, streaming back along the neck.
+    for (let k = 0; k < 8; k++) { const x0 = 100 + k * 6, y0 = 44 + k * 6, pts = []; for (let t = 0; t <= 8; t++) { const u = t / 8; pts.push([x0 + u * 46, y0 - 10 * u + Math.sin(u * Math.PI * 1.4 + k) * 5]); }
+      out += '<path d="M' + pts.map(p => p.map(f).join(' ')).join(' L') + '" fill="none" stroke="' + (k % 2 ? '#e8ecff' : '#fff2c8') + '" stroke-width="' + (4 - k * 0.3) + '" stroke-linecap="round"/>'; }
+    for (const [x, y] of [[140, 38], [150, 54], [136, 66], [158, 44]]) out += '<path d="M' + x + ' ' + (y - 3) + ' L' + (x + 0.7) + ' ' + (y - 0.7) + ' L' + (x + 3) + ' ' + y + ' L' + (x + 0.7) + ' ' + (y + 0.7) + ' L' + x + ' ' + (y + 3) + ' L' + (x - 0.7) + ' ' + (y + 0.7) + ' L' + (x - 3) + ' ' + y + ' L' + (x - 0.7) + ' ' + (y - 0.7) + ' Z" fill="#ffe08a"/>';
+    // The near legs: a foreleg reaching forward, a hind leg pushing back.
+    out += leg(0, 130, 124, 100, 132, 82, 118, false) + leg(2, 230, 120, 258, 136, 290, 136, false);
+    out += '<g class="pgwn" style="transform-origin:160px 98px">' + wing(160, 98, 250, 320, 1.05, WHITE) + '</g>';
+    return out + '</svg>';
+  },
+
+  /** Mythic: a halo of gold, 200 by 50 units, seen a little from above: a ring with an engraved band, set with little gems, shining. */
+  storyHalo() {
+    const id = 'ha' + Math.floor(Math.random() * 1e6);
+    let out = '<svg viewBox="0 0 200 50" style="overflow:visible"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8801a"/><stop offset=".3" stop-color="#ffe08a"/><stop offset=".5" stop-color="#fffbe0"/><stop offset=".7" stop-color="#ffd24a"/><stop offset="1" stop-color="#a8701a"/></linearGradient></defs>';
+    out += '<ellipse cx="100" cy="25" rx="94" ry="19" fill="none" stroke="#fff6c8" stroke-width="16" opacity=".25"/>';
+    out += '<ellipse cx="100" cy="25" rx="92" ry="18" fill="none" stroke="' + INK + '" stroke-width="9.4"/><ellipse cx="100" cy="25" rx="92" ry="18" fill="none" stroke="url(#' + id + ')" stroke-width="7.6"/>';
+    out += '<ellipse cx="100" cy="25" rx="92" ry="18" fill="none" stroke="#a8701a" stroke-width="1" stroke-dasharray="1.4 3"/>';   // the engraved band
+    for (let k = 0; k < 12; k++) { const a = k / 12 * 2 * Math.PI, x = 100 + Math.cos(a) * 92, y = 25 + Math.sin(a) * 18; out += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="1.8" fill="' + ['#4a8aff', '#ff4a6a', '#4aff9a'][k % 3] + '" stroke="' + INK + '" stroke-width=".4"/>'; }
+    out += '<path d="M30 14 Q100 2 170 14" fill="none" stroke="#fff" stroke-width="1.4" opacity=".7"/>';
+    return out + '</svg>';
+  },
+
+  /**
+   * Transcendent: a humpback whale of starlight, 420 by 180 units, swimming left: a body shaded from
+   * deep indigo on the back to a pale glowing belly, throat pleats, knobbly tubercles on the head,
+   * long scalloped flippers (the near one, group "lwfin", rows), a small dorsal hump, a glowing eye,
+   * a dusting of stars with faint constellation lines, and tail flukes (group "lwtail") that beat.
+   */
+  storyLightWhaleDrawn() {
+    const f = n => n.toFixed(1), id = 'lw' + Math.floor(Math.random() * 1e6), LINE = '#d8e0ff';
+    const P = pts => 'M' + pts.map(p => p.map(f).join(' ')).join(' L') + ' Z';
+    let out = '<svg viewBox="0 0 420 180" style="overflow:visible"><defs>'
+      + '<linearGradient id="' + id + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2a78"/><stop offset=".45" stop-color="#5a62c0"/><stop offset=".75" stop-color="#a8b4f0"/><stop offset="1" stop-color="#e8eeff"/></linearGradient>'
+      + '<linearGradient id="' + id + 'f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#8a96e0"/></linearGradient>'
+      + '<radialGradient id="' + id + 'g"><stop offset="0" stop-color="rgba(190, 200, 255, .45)"/><stop offset="1" stop-color="rgba(190, 200, 255, 0)"/></radialGradient></defs>';
+    out += '<ellipse cx="190" cy="92" rx="230" ry="90" fill="url(#' + id + 'g)"/>';   // its glow
+    // The far flipper, behind the body.
+    const farFin = pathPoints('M104 120 C120 134 146 150 178 162 C186 164 188 158 182 154 C160 140 138 126 122 114 Z', 3);
+    out += '<path d="' + P(farFin) + '" fill="#4a52a8" opacity=".9"/>' + ink(brush(farFin, 0.2), 0.9, 0.7, LINE);
+    // The tail flukes, beating about the narrow of the tail.
+    const fluke = pathPoints('M336 88 C350 82 362 68 374 52 C382 42 398 40 410 44 C400 52 392 64 388 76 C386 84 382 88 374 91 C382 95 388 102 392 114 C396 124 404 132 412 136 C398 140 382 136 374 126 C362 112 350 100 336 95 Z', 3);
+    out += '<g class="lwtail" style="transform-origin:334px 91px"><path d="' + P(fluke) + '" fill="url(#' + id + 'b)"/>'
+      + '<path d="M344 90 Q370 80 396 50 M344 92 Q372 104 400 132" fill="none" stroke="#c8d0ff" stroke-width="1" opacity=".6"/>' + ink(brush(fluke, 0.2), 1.1, 0.85, LINE) + '</g>';
+    // The body.
+    const body = pathPoints('M28 98 C32 72 68 54 120 50 C180 46 250 58 300 76 C318 82 330 86 340 89 L340 95 C330 98 318 102 300 108 C250 122 180 134 120 133 C80 132 46 124 34 114 C27 108 26 102 28 98 Z', 4);
+    out += '<path d="' + P(body) + '" fill="url(#' + id + 'b)"/>';
+    // Throat pleats, running back from the chin along the pale belly.
+    for (let k = 0; k < 7; k++) { const y0 = 110 + k * 3.2; out += '<path d="M' + (44 + k * 4) + ' ' + f(y0) + ' C100 ' + f(y0 + 6 + k) + ' 150 ' + f(y0 + 6 + k * 0.6) + ' ' + (190 - k * 6) + ' ' + f(y0 + 2) + '" fill="none" stroke="#7a86d0" stroke-width=".8" opacity=".65"/>'; }
+    // The mouth line, the eye and the knobbly tubercles on the head.
+    out += '<path d="M28 100 C50 104 80 110 110 110" fill="none" stroke="#1c1a50" stroke-width="1.4"/>';
+    out += '<circle cx="96" cy="100" r="7" fill="rgba(255, 246, 200, .35)"/><ellipse cx="96" cy="100" rx="3.2" ry="2.4" fill="#fff6d0"/><circle cx="95.4" cy="100" r="1.1" fill="#1c1a50"/>';
+    for (let k = 0; k < 9; k++) { const x = 36 + k * 8, y = 88 - Math.sin(k / 8 * 2.2) * 16 + (k % 2) * 3; out += '<circle cx="' + x + '" cy="' + f(y) + '" r="1.6" fill="#8a94e0" stroke="' + LINE + '" stroke-width=".5"/>'; }
+    // The dorsal hump and the starlight along the back.
+    out += '<path d="M262 61 Q270 50 280 58 Q284 64 288 66" fill="#3a3a90" stroke="' + LINE + '" stroke-width="1"/>';
+    out += '<path d="M44 80 C90 58 180 50 300 80" fill="none" stroke="#9aa8ff" stroke-width="1.6" opacity=".55"/>';
+    // Stars, some of them joined by faint constellation lines.
+    for (let k = 0; k < 60; k++) { const x = 50 + (k * 47) % 280, y = 62 + (k * 29) % 56; if (y > 58 + (x < 120 ? 18 - (x - 50) * 0.2 : 0)) out += '<circle cx="' + x + '" cy="' + y + '" r="' + (k % 6 ? 0.6 : 1.1) + '" fill="#fff" opacity="' + (0.45 + (k % 4) * 0.14) + '"/>'; }
+    const S = [[130, 64], [170, 70], [212, 66], [250, 76], [290, 84]];
+    out += '<path d="M' + S.map(p => p.join(' ')).join(' L') + '" fill="none" stroke="#fff3c8" stroke-width=".7" stroke-dasharray="2 2" opacity=".7"/>';
+    for (const [x, y] of S) out += '<circle cx="' + x + '" cy="' + y + '" r="3.4" fill="rgba(255, 240, 190, .3)"/><circle cx="' + x + '" cy="' + y + '" r="1.3" fill="#fffbe8"/>';
+    out += ink(brush(body, 0.25), 1.3, 0.9, LINE);
+    // The near flipper: long and pale, its leading edge scalloped with knobs.
+    let fin = '<path d="M112 116 C130 132 164 152 206 170 C216 174 222 166 212 160 C186 142 156 124 134 110 Z" fill="url(#' + id + 'f)"/>';
+    for (let k = 0; k < 6; k++) { const u = k / 6, x = 118 + u * 88, y = 122 + u * 44 + 2; fin += '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="2.4" fill="#eef2ff" stroke="' + LINE + '" stroke-width=".5"/>'; }
+    fin += '<path d="M130 120 C160 138 184 152 208 164" fill="none" stroke="#8a96e0" stroke-width=".8"/>' + ink('M112 116 C130 132 164 152 206 170 C216 174 222 166 212 160 C186 142 156 124 134 110', 1, 0.85, LINE);
+    out += '<g class="lwfin" style="transform-origin:122px 114px">' + fin + '</g>';
+    return out + '</svg>';
+  },
+
+  /**
+   * Transcendent: the world tree of light, 600 by 700 units, its foot at (300, 700): roots spreading
+   * over the ground, a trunk of pale glowing wood with a bright core and twisting grain, boughs that
+   * fork six times, and clusters of luminous leaves (groups "wtleaf" with --i) at the tips. The same
+   * tree every time (a fixed seed), so ART.WORLD_TREE_TIPS can give where its bough tips are, lowest
+   * first, in its own units.
+   */
+  storyWorldTree() {
+    return worldTree().svg;
+  },
+  get WORLD_TREE_TIPS() { return worldTree().tips; },
+
+  /**
+   * Transcendent: the head of a dragon of light, 90 by 60 units, facing right, to lead a chain of light:
+   * a long snout with an open jaw and fangs, a glowing pearl eye, branching antlers, a flowing mane
+   * and long whiskers, in gold and pale blue light.
+   */
+  storyLightDragonHead() {
+    const f = n => n.toFixed(1), id = 'ld' + Math.floor(Math.random() * 1e6), LINE = '#fff3c8';
+    let out = '<svg viewBox="0 0 90 60" style="overflow:visible"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2b0"/><stop offset=".6" stop-color="#ffd27a"/><stop offset="1" stop-color="#bfefff"/></linearGradient></defs>';
+    // The mane, streaming back.
+    for (let k = 0; k < 6; k++) { const y0 = 16 + k * 4.4, tx = 4 - k * 3, ty = y0 - 10 + k * 4, wv = k % 2 ? 5 : -5;
+      out += '<path d="M32 ' + f(y0) + ' C' + 22 + ' ' + f(y0 - 4 + wv) + ' ' + f(tx + 14) + ' ' + f(ty - wv) + ' ' + f(tx) + ' ' + f(ty) + ' C' + f(tx + 12) + ' ' + f(ty + 4 - wv) + ' ' + 20 + ' ' + f(y0 + 4 + wv * 0.4) + ' 30 ' + f(y0 + 4) + ' Z" fill="' + (k % 2 ? '#9ad8ff' : '#d8f4ff') + '" opacity=".8" stroke="#ffffff" stroke-width=".4"/>'; }
+    // The antlers.
+    out += '<path d="M34 16 Q30 6 22 2 M28 8 Q24 10 20 10 M38 15 Q38 4 32 -2 M36 6 Q40 2 42 -2" fill="none" stroke="#ffe08a" stroke-width="2.2" stroke-linecap="round"/>';
+    // The lower jaw, open.
+    out += '<path d="M40 36 C52 40 66 42 80 40 C82 42 80 46 76 46 C62 48 48 46 38 42 Z" fill="#f0c860" stroke="' + LINE + '" stroke-width=".8"/>';
+    out += '<path d="M48 40 l2 -4 l2 4 M60 42 l2 -4 l2 4 M72 41 l1.6 -3.4 l1.6 3.4" fill="#fff" stroke="#fff" stroke-width=".6"/>';   // fangs
+    // The head and snout.
+    out += '<path d="M28 20 C34 12 46 12 56 18 C66 22 78 24 86 28 C90 30 88 36 82 36 C70 36 58 34 48 36 C40 38 32 36 28 30 Z" fill="url(#' + id + ')" stroke="' + LINE + '" stroke-width="1"/>';
+    out += '<path d="M40 18 Q46 14 54 20 Q48 20 42 22 Z" fill="#ffb03b"/>';   // the brow
+    out += '<circle cx="48" cy="22" r="4.6" fill="rgba(255, 255, 255, .45)"/><circle cx="48" cy="22" r="2.4" fill="#fff"/><circle cx="48.6" cy="22" r="1" fill="#1a2a5a"/>';
+    out += '<path d="M82 30 q2 -1 3 1" fill="none" stroke="#8a5a10" stroke-width=".8"/>';   // the nostril
+    out += '<path d="M60 26 Q70 28 80 28 M58 30 Q68 32 78 32" fill="none" stroke="#ffffff" stroke-width=".6" opacity=".8"/>';
+    // Long whiskers trailing from the snout.
+    out += '<path d="M84 34 Q70 50 52 52 Q40 53 30 60 M80 28 Q74 14 62 8 Q54 4 48 6" fill="none" stroke="#fff6d8" stroke-width="1.3" stroke-linecap="round"/>';
+    return out + '</svg>';
+  },
+
+  /**
+   * Transcendent: a lotus of light, 300 by 160 units, its base at (150, 124): pink petals glowing
+   * white at their tips in three rings (groups "lpet" with --i, which open from the middle out), a
+   * gold seed pod with glowing seeds and stamens, resting on two round leaves and a ripple of light.
+   */
+  storyLotus() {
+    const f = n => n.toFixed(1), id = 'lo' + Math.floor(Math.random() * 1e6);
+    let out = '<svg viewBox="0 0 300 160" style="overflow:visible"><defs>'
+      + '<linearGradient id="' + id + 'p" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#c8489a"/><stop offset=".6" stop-color="#ff8ac8"/><stop offset="1" stop-color="#ffe0f2"/></linearGradient>'
+      + '<linearGradient id="' + id + 'q" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#9a3a88"/><stop offset="1" stop-color="#f0a8d8"/></linearGradient>'
+      + '<radialGradient id="' + id + 'g"><stop offset="0" stop-color="rgba(255, 220, 245, .6)"/><stop offset="1" stop-color="rgba(255, 220, 245, 0)"/></radialGradient></defs>';
+    out += '<ellipse cx="150" cy="110" rx="160" ry="70" fill="url(#' + id + 'g)"/>';
+    // The ripple of light and the two round leaves.
+    out += '<ellipse cx="150" cy="134" rx="146" ry="16" fill="none" stroke="#e8d8ff" stroke-width="1.2" opacity=".6"/><ellipse cx="150" cy="134" rx="118" ry="11" fill="none" stroke="#ffffff" stroke-width=".8" opacity=".5"/>';
+    // Each leaf a round pad seen from the side, with a notch cut to its middle and veins.
+    for (const [cx, s] of [[52, 1], [248, -1]]) out += '<path d="M' + cx + ' 136 L' + (cx + s * 36) + ' 131 A38 10 0 1 ' + (s > 0 ? 0 : 1) + ' ' + (cx + s * 36) + ' 139 Z" fill="#3a9a80" fill-opacity=".85" stroke="#bff0e0" stroke-width="1"/><path d="M' + cx + ' 136 L' + (cx - s * 30) + ' 133 M' + cx + ' 136 L' + (cx - s * 24) + ' 143 M' + cx + ' 136 L' + cx + ' 145" stroke="#bff0e0" stroke-width=".7" opacity=".7"/>';
+    // A petal: pointed, from the base at angle a (0 = straight up), L long.
+    const petal = (a, L, wid, fill, i, tilt = 0.62) => {
+      const s = Math.sin(a), co = Math.cos(a), pts = [];
+      for (let k = 0; k <= 12; k++) { const u = k / 12, w = wid * Math.sin(Math.PI * Math.pow(u, 0.8)) * (1 - 0.15 * u); pts.push([u * L, w]); }
+      const side = pts.concat(pts.slice().reverse().map(([u, w]) => [u, -w]));
+      const map = ([u, w]) => [150 + u * s + w * co, 124 + (-u * co + w * s) * tilt];
+      const P = side.map(map), mid = [map([0, 0]), map([L * 0.85, 0])];
+      return '<g class="lpet" style="--i:' + i + ';transform-origin:150px 124px"><path d="M' + P.map(p => p.map(f).join(' ')).join(' L') + ' Z" fill="url(#' + fill + ')" stroke="#fff0fa" stroke-width=".9"/>'
+        + '<path d="M' + mid.map(p => p.map(f).join(' ')).join(' L') + '" stroke="#ffffff" stroke-width=".7" opacity=".7"/></g>'; };
+    // Back ring (seen behind the pod), then the pod, then the side and front rings.
+    let i = 0;
+    for (const a of [-0.62, -0.21, 0.21, 0.62]) out += petal(a, 96, 22, id + 'q', i++);
+    out += '<path d="M128 90 Q150 80 172 90 L168 102 Q150 108 132 102 Z" fill="#f0c040" stroke="#fff3c8" stroke-width="1"/>';
+    for (let k = 0; k < 7; k++) out += '<circle cx="' + (136 + k * 4.6) + '" cy="' + f(92 - Math.sin(k / 6 * Math.PI) * 4) + '" r="1.6" fill="#fff8d0"/>';   // the seeds
+    for (let k = 0; k < 14; k++) { const x = 128 + k * 3.3; out += '<path d="M' + f(x) + ' 102 Q' + f(x + (k - 7) * 0.6) + ' 94 ' + f(x + (k - 7) * 1.1) + ' 88" stroke="#ffe08a" stroke-width=".8" fill="none"/><circle cx="' + f(x + (k - 7) * 1.1) + '" cy="88" r=".9" fill="#fff3a0"/>'; }
+    for (const a of [-1.3, -0.98, 0.98, 1.3]) out += petal(a, 80, 22, id + 'p', i++);
+    for (const a of [-0.66, -0.34, 0, 0.34, 0.66]) out += petal(a, 74, 24, id + 'p', i++, 0.55);
+    return out + '</svg>';
+  },
+
+  /**
+   * Transcendent: a mandala of light, 400 by 400 units about (200, 200), in three rings that turn
+   * (groups "mdl1", "mdl2", "mdl3"): 24 lavender outer petals and a ring of gold beads; twelve pointed
+   * pink-and-cyan petals; a twelve-pointed star with an eight-petalled flower and a jewel at its heart.
+   */
+  storyMandala() {
+    const f = n => n.toFixed(1), C = 200, T = Math.PI * 2;
+    const petalRing = (n, r0, r1, wid, fill, line, off = 0) => { let g = '';
+      for (let k = 0; k < n; k++) { const a = off + k / n * T, ca = Math.cos(a), sa = Math.sin(a), b = wid / r1;
+        const p = (r, d) => f(C + Math.cos(a + d) * r) + ' ' + f(C + Math.sin(a + d) * r);
+        g += '<path d="M' + p(r0, 0) + ' Q' + p((r0 + r1) / 2, b * 2) + ' ' + p(r1, 0) + ' Q' + p((r0 + r1) / 2, -b * 2) + ' ' + p(r0, 0) + ' Z" fill="' + fill + '" stroke="' + line + '" stroke-width=".9"/>'
+          + '<path d="M' + p(r0 + 4, 0) + ' L' + p(r1 - 6, 0) + '" stroke="' + line + '" stroke-width=".5" opacity=".7"/>'; }
+      return g; };
+    let out = '<svg viewBox="0 0 400 400" style="overflow:visible">';
+    // Ring 1: the outer petals and the gold beads.
+    let g1 = '<circle cx="200" cy="200" r="196" fill="none" stroke="#e8dcff" stroke-width="1" opacity=".6"/>' + petalRing(24, 140, 194, 16, 'rgba(200, 180, 255, .35)', '#efe6ff');
+    for (let k = 0; k < 48; k++) { const a = k / 48 * T; g1 += '<circle cx="' + f(C + Math.cos(a) * 134) + '" cy="' + f(C + Math.sin(a) * 134) + '" r="' + (k % 2 ? 1.6 : 2.8) + '" fill="#ffe08a"/>'; }
+    g1 += '<circle cx="200" cy="200" r="128" fill="none" stroke="#ffe08a" stroke-width="1.2" opacity=".8"/>';
+    out += '<g class="mdl1" style="transform-origin:200px 200px">' + g1 + '</g>';
+    // Ring 2: twelve pointed petals, pink over cyan.
+    let g2 = petalRing(12, 60, 126, 20, 'rgba(150, 230, 255, .32)', '#d8f8ff', T / 24) + petalRing(12, 56, 118, 16, 'rgba(255, 180, 230, .4)', '#ffe6f6');
+    g2 += '<circle cx="200" cy="200" r="60" fill="none" stroke="#fff3c8" stroke-width="1.2"/>';
+    out += '<g class="mdl2" style="transform-origin:200px 200px">' + g2 + '</g>';
+    // Ring 3: the star, the flower and the jewel.
+    let star = '';
+    for (let k = 0; k < 12; k++) { const a0 = k / 12 * T, a1 = (k + 5) / 12 * T; star += (k ? ' L' : 'M') + f(C + Math.cos(a0) * 56) + ' ' + f(C + Math.sin(a0) * 56) + ' L' + f(C + Math.cos(a1) * 56) + ' ' + f(C + Math.sin(a1) * 56); }
+    let g3 = '<path d="' + star + '" fill="none" stroke="#bfefff" stroke-width="1.3"/>' + petalRing(8, 8, 38, 10, 'rgba(255, 243, 200, .55)', '#fff8e0');
+    g3 += '<circle cx="200" cy="200" r="11" fill="rgba(255, 255, 255, .35)"/><path d="M200 191 L208 200 L200 209 L192 200 Z" fill="#c8b4ff" stroke="#fff" stroke-width="1"/><circle cx="200" cy="200" r="2.6" fill="#fff"/>';
+    out += '<g class="mdl3" style="transform-origin:200px 200px">' + g3 + '</g>';
+    return out + '</svg>';
+  },
+
+  /**
+   * Transcendent: a ring of light, 300 by 300 units about (150, 150): a band of gold light edged in
+   * white, set with jewels in the colours of the tiers and carved with runes, a rim of short rays
+   * (group "lrrays") and an inner ring of lavender light (group "lrspin") that turns.
+   */
+  storyLightRing(colours) {
+    const f = n => n.toFixed(1), C = 150, T = Math.PI * 2, cols = colours && colours.length ? colours : ['#ff8aa8', '#ffe08a', '#8af0c8', '#8ad0ff', '#c8a0ff'];
+    let out = '<svg viewBox="0 0 300 300" style="overflow:visible">';
+    let rays = '';
+    for (let k = 0; k < 48; k++) { const a = k / 48 * T, r0 = 134, r1 = 134 + (k % 2 ? 8 : 16); rays += '<path d="M' + f(C + Math.cos(a) * r0) + ' ' + f(C + Math.sin(a) * r0) + ' L' + f(C + Math.cos(a) * r1) + ' ' + f(C + Math.sin(a) * r1) + '" stroke="#fff3c8" stroke-width="' + (k % 2 ? 1 : 1.8) + '" stroke-linecap="round" opacity=".8"/>'; }
+    out += '<g class="lrrays" style="transform-origin:150px 150px">' + rays + '</g>';
+    // The gold band.
+    out += '<circle cx="150" cy="150" r="120" fill="none" stroke="rgba(255, 210, 110, .55)" stroke-width="22"/><circle cx="150" cy="150" r="131" fill="none" stroke="#fff8e0" stroke-width="1.4"/><circle cx="150" cy="150" r="109" fill="none" stroke="#fff8e0" stroke-width="1.4"/>';
+    // Runes round the band, between the jewels.
+    const R = ['M-3 -4 L3 4 M3 -4 L-3 4', 'M0 -5 L0 5 M0 -1 L4 -4', 'M-3 5 L0 -5 L3 5', 'M-3 -4 L3 -4 L-3 4 L3 4', 'M0 -5 L0 5 M-3 0 L3 0', 'M-3 -5 L-3 5 L3 0 Z'];
+    for (let k = 0; k < 24; k++) { const a = (k + 0.5) / 24 * T; if (k % 3 === 0) continue;
+      out += '<path d="' + R[k % R.length] + '" transform="translate(' + f(C + Math.cos(a) * 120) + ' ' + f(C + Math.sin(a) * 120) + ') rotate(' + f(a * 180 / Math.PI + 90) + ')" fill="none" stroke="#fffbe8" stroke-width="1.2"/>'; }
+    for (let k = 0; k < 8; k++) { const a = k / 8 * T + T / 48, x = C + Math.cos(a) * 120, y = C + Math.sin(a) * 120, col = cols[k % cols.length];
+      out += '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="10" fill="' + col + '" fill-opacity=".35"/><path d="M' + f(x) + ' ' + f(y - 6.5) + ' L' + f(x + 5.5) + ' ' + f(y) + ' L' + f(x) + ' ' + f(y + 6.5) + ' L' + f(x - 5.5) + ' ' + f(y) + ' Z" fill="' + col + '" stroke="#fff" stroke-width="1"/><circle cx="' + f(x - 1.4) + '" cy="' + f(y - 2) + '" r="1.2" fill="#fff"/>'; }
+    // The inner ring of lavender light, turning.
+    let inner = '<circle cx="150" cy="150" r="98" fill="none" stroke="#c8b4ff" stroke-width="1.6" stroke-dasharray="10 5 2 5"/>';
+    for (let k = 0; k < 12; k++) { const a = k / 12 * T; inner += '<circle cx="' + f(C + Math.cos(a) * 98) + '" cy="' + f(C + Math.sin(a) * 98) + '" r="2" fill="#efe6ff"/>'; }
+    out += '<g class="lrspin" style="transform-origin:150px 150px">' + inner + '</g>';
+    return out + '</svg>';
+  },
+
+  /**
+   * Transcendent: a spirit stag of light, 220 by 240 units, standing facing right: a slender body of
+   * pale glowing blue with a bright core and spots of light, a raised head with a glowing eye, great
+   * branching antlers hung with lights (in the colours given, or gold) that twinkle (class "dlight"),
+   * and legs (groups "sdleg" with --i) that step while it walks.
+   */
+  storySpiritDeerDrawn(colours) {
+    const f = n => n.toFixed(1), id = 'sd' + Math.floor(Math.random() * 1e6), LINE = '#e8f8ff', cols = colours && colours.length ? colours : ['#ffe08a', '#fff3c8'];
+    const P = pts => 'M' + pts.map(p => p.map(f).join(' ')).join(' L') + ' Z';
+    let out = '<svg viewBox="0 0 220 240" style="overflow:visible"><defs>'
+      + '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfeeff"/><stop offset=".6" stop-color="#8ac8f0"/><stop offset="1" stop-color="#e8f8ff"/></linearGradient>'
+      + '<radialGradient id="' + id + 'g"><stop offset="0" stop-color="rgba(200, 240, 255, .55)"/><stop offset="1" stop-color="rgba(200, 240, 255, 0)"/></radialGradient></defs>';
+    out += '<ellipse cx="110" cy="130" rx="120" ry="110" fill="url(#' + id + 'g)"/>';
+    // A leg: hip, knee, hock and hoof.
+    // A leg: a thigh that tapers from 20 units to a slim shank, drawn round the joints.
+    const leg = (i, hx, hy, pts, far) => { const J = [[hx, hy - 8], ...pts], W = [22, 9, 5.4, 4.4].slice(0, J.length), L = [], R = [];
+      J.forEach(([x, y], k) => { const [ax, ay] = J[Math.max(0, k - 1)], [bx, by] = J[Math.min(J.length - 1, k + 1)], d = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / d, ny = (bx - ax) / d, w = (W[k] ?? 4.4) / 2;
+        L.push([x + nx * w, y + ny * w]); R.unshift([x - nx * w, y - ny * w]); });
+      const d = P(L.concat(R));
+      return '<g class="sdleg" style="--i:' + i + ';transform-origin:' + hx + 'px ' + hy + 'px"><path d="' + d + '" fill="' + (far ? '#6aa8d8' : 'url(#' + id + ')') + '" stroke="' + LINE + '" stroke-width="1" stroke-linejoin="round" opacity="' + (far ? 0.8 : 1) + '"/>'
+        + (() => { const [x, y] = pts[pts.length - 1]; return '<path d="M' + (x - 3) + ' ' + (y - 2) + ' L' + (x + 4) + ' ' + (y - 2) + ' L' + (x + 5) + ' ' + (y + 3) + ' L' + (x - 3) + ' ' + (y + 3) + ' Z" fill="#fff8d8"/>'; })() + '</g>'; };
+    out += leg(1, 70, 150, [[62, 184], [70, 206], [66, 232]], true) + leg(3, 148, 150, [[152, 186], [150, 232]], true);
+    // The tail.
+    out += '<path d="M44 128 Q34 126 32 138 Q40 136 46 136 Z" fill="#e8f8ff" stroke="' + LINE + '" stroke-width=".8"/>';
+    // The body.
+    const body = pathPoints('M46 130 C46 114 66 108 96 110 C124 112 146 106 160 112 C172 118 172 136 164 150 C156 160 140 160 120 158 C96 158 72 160 58 154 C48 148 46 140 46 130 Z', 4);
+    out += '<path d="' + P(body) + '" fill="url(#' + id + ')" opacity=".92"/><path d="M60 136 Q100 128 150 132" fill="none" stroke="#ffffff" stroke-width="5" opacity=".35" stroke-linecap="round"/>';
+    for (const [x, y, r] of [[70, 122, 2], [84, 118, 1.6], [98, 120, 2.2], [112, 117, 1.6], [126, 119, 2], [140, 116, 1.6], [78, 130, 1.4], [106, 128, 1.6], [132, 127, 1.4]]) out += '<circle cx="' + x + '" cy="' + y + '" r="' + (r + 2) + '" fill="rgba(255,255,255,.3)"/><circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#ffffff"/>';
+    out += ink(brush(body, 0.25), 1.2, 0.9, LINE);
+    out += leg(0, 80, 150, [[78, 186], [84, 208], [80, 232]], false) + leg(2, 156, 148, [[160, 188], [158, 232]], false);
+    // The neck, raised, and the head.
+    const neck = pathPoints('M148 118 C152 96 158 78 164 64 L182 66 C180 82 174 104 166 126 Z', 3);
+    out += '<path d="' + P(neck) + '" fill="url(#' + id + ')"/><path d="M160 112 Q166 90 172 72" fill="none" stroke="#ffffff" stroke-width="3" opacity=".4"/>' + ink(brush(neck, 0.2), 1.1, 0.9, LINE);
+    const head = pathPoints('M160 62 C162 52 172 48 182 50 C190 52 198 58 206 66 C210 70 208 76 202 76 C194 76 186 74 178 74 C168 74 160 70 160 62 Z', 3);
+    out += '<path d="' + P(head) + '" fill="url(#' + id + ')"/>' + ink(brush(head, 0.2), 1.1, 0.9, LINE);
+    out += '<circle cx="206" cy="70" r="2" fill="#4a6a9a"/><path d="M200 75 Q196 76 192 74" fill="none" stroke="#4a6a9a" stroke-width=".8"/>';   // the nose and mouth
+    out += '<circle cx="180" cy="60" r="5" fill="rgba(255, 250, 220, .45)"/><ellipse cx="180" cy="60" rx="2.6" ry="2" fill="#fffbe8"/><circle cx="180.6" cy="60" r=".9" fill="#2a4a7a"/>';
+    out += '<path d="M166 56 Q154 46 150 50 Q154 58 166 60 Z" fill="#cfeeff" stroke="' + LINE + '" stroke-width=".9"/><path d="M164 57 Q157 52 154 52" stroke="#ffd0e0" stroke-width="1" fill="none"/>';   // the ear
+    // The antlers: two great branching crowns, hung with lights.
+    const lights = [];
+    const antler = (x0, y0, ang, len, d, w, far) => {
+      let s = '';
+      const x1 = x0 + Math.cos(ang) * len, y1 = y0 + Math.sin(ang) * len;
+      s += '<path d="M' + f(x0) + ' ' + f(y0) + ' Q' + f((x0 + x1) / 2 + Math.cos(ang + 1.5) * len * 0.12) + ' ' + f((y0 + y1) / 2 + Math.sin(ang + 1.5) * len * 0.12) + ' ' + f(x1) + ' ' + f(y1) + '" fill="none" stroke="' + (far ? '#9ad0f0' : '#f0faff') + '" stroke-width="' + w + '" stroke-linecap="round"/>';
+      if (d === 0) { lights.push([x1, y1]); return s; }
+      return s + antler(x1, y1, ang - 0.42, len * 0.72, d - 1, w * 0.72, far) + antler(x1, y1, ang + 0.38, len * 0.66, d - 1, w * 0.72, far);
+    };
+    out += antler(170, 52, -1.95, 26, 3, 3.6, true) + antler(176, 50, -1.2, 28, 3, 4, false);
+    lights.forEach(([x, y], k) => { const col = cols[k % cols.length];
+      out += '<g class="dlight" style="--i:' + k + '"><circle cx="' + f(x) + '" cy="' + f(y) + '" r="5" fill="' + col + '" opacity=".35"/><circle cx="' + f(x) + '" cy="' + f(y) + '" r="2.4" fill="' + col + '"/><circle cx="' + f(x) + '" cy="' + f(y) + '" r="1" fill="#fff"/></g>'; });
     return out + '</svg>';
   },
 
@@ -7413,29 +7847,6 @@ const ART = {
   },
 
   /**
-   * Mythic: a lion's silhouette for the physics engine to build out of stars (never shown
-   * itself), 200 by 120 units, side on, facing left: a big spiky mane round the head, a
-   * muzzle, a long body, four legs and a tail with a tuft. LION_MANE is the mane's middle and
-   * size, so the effect can colour those stars gold.
-   */
-  LION_MANE: { x: 60, y: 44, r: 40 },
-  starLion() {
-    const spikes = Array.from({ length: 28 }, (_, i) => {
-      const a = i / 28 * 2 * Math.PI, r = i % 2 ? 27 : 42;
-      return (60 + Math.cos(a) * r).toFixed(1) + ' ' + (44 + Math.sin(a) * r * 0.92).toFixed(1);
-    });
-    return '<svg viewBox="0 0 200 120"><g fill="#fff" stroke="#fff" stroke-linejoin="round">'
-      + '<path d="M' + spikes.join(' L') + ' Z"/>'                                           // the mane
-      + '<path d="M46 36 C32 32 12 36 4 46 C0 54 6 62 16 64 C28 66 42 64 52 58 Z"/>'         // the muzzle, well out past the mane
-      + '<path d="M62 38 C92 28 140 32 164 42 C176 50 174 76 160 84 C130 92 92 92 64 82 Z"/>'   // the body
-      + '<path d="M44 72 L58 72 L60 110 L66 114 L44 114 Z M68 78 L82 78 L83 110 L88 114 L68 114 Z"/>'   // front legs
-      + '<path d="M126 80 L140 78 L146 110 L151 114 L130 114 Z M150 74 L164 72 L168 110 L173 114 L152 114 Z"/>'   // back legs
-      + '<path d="M166 52 C184 44 186 24 193 16" fill="none" stroke-width="5" stroke-linecap="round"/>'   // the tail
-      + '<circle cx="194" cy="14" r="7"/>'
-      + '</g></svg>';
-  },
-
-  /**
    * Mythic: Mount Olympus, 500 by 300 units: a tall snowy peak rising out of golden cloud, with
    * marble temples and colonnades on its slopes and a gleam of gold at the summit.
    */
@@ -7553,27 +7964,6 @@ const ART = {
   },
 
   /**
-   * Mythic: a hippocamp, the sea horse of the gods, 160 by 100 units: a horse's head, mane and
-   * forelegs (class "hleg", which paw) on a long curling fish tail with fins.
-   */
-  storyHippocamp() {
-    let out = '<svg viewBox="0 0 160 100" style="overflow:visible">';
-    const sea = '#5aa8b8', fin = '#8ad8c8';
-    const tail = pathPoints('M60 50 C90 46 120 54 136 72 C146 84 140 96 128 92 C122 80 110 72 96 70 C80 68 66 68 56 64 Z', 5);
-    out += wash(tail, sea, 1, 1, 0.4) + ink(brush(tail, 0.6), 1.4, 0.85);
-    for (let k = 0; k < 6; k++) out += '<path d="M' + (70 + k * 11) + ' ' + (54 + k * 3) + ' q4 6 0 10" stroke="#3a7a8a" stroke-width="1" fill="none"/>';
-    out += '<path d="M128 92 C140 100 156 96 158 86 C150 90 142 88 136 84 C146 80 150 72 148 64 C140 72 134 78 128 82 Z" fill="' + fin + '" stroke="' + INK + '" stroke-width="1"/>';
-    for (const x of [40, 52]) out += '<g class="hleg" style="--d:' + (x === 52 ? -0.15 : 0) + 's;transform-origin:' + x + 'px 60px"><path d="M' + x + ' 60 L' + (x - 6) + ' 78 L' + (x - 14) + ' 80" stroke="' + sea + '" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M' + (x - 14) + ' 80 l-4 -4 M' + (x - 14) + ' 80 l-4 4" stroke="' + fin + '" stroke-width="2.4" stroke-linecap="round"/></g>';
-    const body = pathPoints('M30 56 C28 42 38 30 50 30 C62 32 68 42 66 58 C56 66 40 66 30 56 Z', 4);
-    out += wash(body, sea, 1, 1, 0.4) + ink(brush(body, 0.5), 1.4, 0.85);
-    const head = pathPoints('M36 34 C30 20 22 10 12 8 C4 8 0 14 4 20 C8 24 14 24 20 26 C24 32 28 38 34 42 Z', 4);
-    out += wash(head, sea, 1, 0) + ink(brush(head, 0.5), 1.4, 0.85);
-    out += '<path d="M38 30 C30 20 30 8 40 0 C40 10 46 16 50 30 Z" fill="' + fin + '" stroke="' + INK + '" stroke-width="1"/>';
-    out += '<circle cx="16" cy="13" r="2" fill="' + INK + '"/><path d="M4 16 L8 16" stroke="' + INK + '" stroke-width="1"/>';
-    return out + '</svg>';
-  },
-
-  /**
    * Mythic: Athena's little owl, 70 by 80 units: round and feathery, with big amber eyes that
    * blink (class "oweyes"), ear tufts, a speckled chest and wings (class "owwing") that flap.
    */
@@ -7598,36 +7988,6 @@ const ART = {
   },
 
   /**
-   * Transcendent: a whale made of light, 360 by 160 units, swimming through the sky: a pale
-   * glowing body with throat grooves, a constellation of star freckles along its back, a long
-   * pectoral fin (class "lwfin", which sweeps) and a tail (class "lwtail", which beats).
-   */
-  storyLightWhale() {
-    let out = '<svg viewBox="0 0 360 160" style="overflow:visible">';
-    const glowC = '#efe8ff', edge = '#b8a8f0';
-    // A soft halo all round it.
-    out += wash(blob(170, 80, 170, 14, 0.38, 0.1), 'rgba(220, 210, 255, .25)', 4, 2, 0.3);
-    out += '<g class="lwtail" style="transform-origin:290px 78px">';
-    const tail = pathPoints('M286 72 C310 64 326 44 350 34 C344 56 336 70 324 80 C336 92 346 108 352 128 C328 116 308 94 286 88 Z', 5);
-    out += wash(tail, glowC, 1, 1, 0.4) + ink(brush(tail, 0.6), 1.3, 0.5) + '</g>';
-    const body = pathPoints('M20 86 C24 52 70 34 130 36 C190 38 250 54 290 72 L290 88 C250 108 190 124 130 124 C70 122 26 112 20 86 Z', 8);
-    out += wash(body, glowC, 2, 1, 0.4);
-    out += wash(pathPoints('M30 96 C70 120 160 126 250 102 C200 112 110 114 30 96 Z', 6), '#ffffff', 0.6, 0);
-    for (let k = 0; k < 9; k++) out += '<path d="M' + (40 + k * 12) + ' ' + (100 + k * 1.2) + ' C' + (60 + k * 14) + ' ' + (110 + k) + ' ' + (90 + k * 16) + ' ' + (114 + k * 0.5) + ' ' + (120 + k * 16) + ' ' + (112) + '" stroke="' + edge + '" stroke-width=".9" fill="none" opacity=".7"/>';
-    out += ink(brush(body, 1.2), 1.6, 0.5);
-    // Star freckles joined like a constellation along the back.
-    const stars = [[70, 46], [100, 42], [134, 44], [168, 48], [204, 56], [236, 64], [262, 72]];
-    out += '<path d="' + brush(stars, 0.6, false) + '" stroke="#fff6d8" stroke-width=".8" fill="none" stroke-dasharray="3 3"/>';
-    stars.forEach(([x, y], i) => out += '<circle class="lwstar" style="--i:' + i + '" cx="' + x + '" cy="' + (y + 6) + '" r="' + (i % 3 ? 2 : 3) + '" fill="#fff6d8"/>');
-    // The eye, closed in bliss, and the long pectoral fin.
-    out += '<path d="M58 84 Q64 88 70 84" stroke="' + INK + '" stroke-width="1.4" fill="none" opacity=".7"/>';
-    out += '<g class="lwfin" style="transform-origin:110px 108px">';
-    const fin = pathPoints('M104 104 C120 120 140 140 170 150 C150 136 136 124 122 104 Z', 4);
-    out += wash(fin, glowC, 0.6, 0) + ink(brush(fin, 0.4), 1.1, 0.5) + '</g>';
-    return out + '</svg>';
-  },
-
-  /**
    * Transcendent: a koi of light, 120 by 60 units: a slender fish of pale gold and white with
    * long flowing fins and tail (class "lktail", which ripples) and a few scale marks.
    */
@@ -7643,30 +8003,6 @@ const ART = {
     out += ink(brush(body, 0.5), 1.2, 0.6);
     for (const s of [-1, 1]) out += '<path d="M34 ' + (30 + s * 10) + ' C40 ' + (30 + s * 22) + ' 52 ' + (30 + s * 24) + ' 56 ' + (30 + s * 14) + '" fill="rgba(255, 250, 235, .7)" stroke="' + INK + '" stroke-width=".7" stroke-opacity=".45"/>';
     out += '<circle cx="18" cy="27" r="2" fill="' + INK + '"/><path d="M10 32 C6 36 4 40 2 44 M12 33 C10 38 10 42 8 46" stroke="' + INK + '" stroke-width=".7" fill="none" opacity=".6"/>';
-    return out + '</svg>';
-  },
-
-  /**
-   * Transcendent: a great lotus of light, 300 by 140 units: three rings of petals (class
-   * "lpetal" with --i and --r, the ring) round a glowing seed head, on a lily pad of light.
-   */
-  storyLotus() {
-    let out = '<svg viewBox="0 0 300 140" style="overflow:visible">';
-    const pad = blob(150, 118, 150, 16, 0.14, 0.06);
-    out += wash(pad, 'rgba(170, 220, 200, .55)', 2, 1, 0.3) + ink(brush(pad, 1), 1, 0.4);
-    out += '<path d="M150 118 L190 106" stroke="' + INK + '" stroke-width=".8" opacity=".35"/>';
-    // Three rings of petals, outermost first so the inner ones sit in front.
-    [[9, 110, 46, '#f4e8ff'], [7, 80, 60, '#fbeefc'], [5, 50, 70, '#fffaf4']].forEach(([n, spread, len, col], r) => {
-      for (let k = 0; k < n; k++) {
-        const a = -Math.PI / 2 + (k - (n - 1) / 2) * (spread / n) * Math.PI / 180 * 2.2, tx = 150 + Math.cos(a) * len * 1.5, ty = 112 + Math.sin(a) * len;
-        const p = pathPoints('M150 112 C' + r1(150 + Math.cos(a - 0.35) * len * 0.9) + ' ' + r1(112 + Math.sin(a - 0.35) * len * 0.6) + ' ' + r1(tx - 6) + ' ' + r1(ty + 2) + ' ' + r1(tx) + ' ' + r1(ty)
-          + ' C' + r1(tx + 6) + ' ' + r1(ty + 2) + ' ' + r1(150 + Math.cos(a + 0.35) * len * 0.9) + ' ' + r1(112 + Math.sin(a + 0.35) * len * 0.6) + ' 150 112 Z', 4);
-        out += '<g class="lpetal" style="--i:' + k + ';--r:' + r + ';transform-origin:150px 112px">' + wash(p, col, 0.6, 0)
-          + '<path d="M150 112 L' + r1(150 + Math.cos(a) * len * 1.1) + ' ' + r1(112 + Math.sin(a) * len * 0.75) + '" stroke="#e8b8e0" stroke-width="2.4" opacity=".45"/>' + ink(brush(p, 0.4), 1, 0.55) + '</g>';
-      }
-    });
-    out += '<ellipse cx="150" cy="92" rx="16" ry="8" fill="#ffe8a0" stroke="' + INK + '" stroke-width="1" stroke-opacity=".6"/>';
-    for (let k = 0; k < 7; k++) out += '<circle cx="' + (140 + (k % 4) * 6 + (k > 3 ? 3 : 0)) + '" cy="' + (k > 3 ? 95 : 90) + '" r="1.4" fill="#c8a040"/>';
     return out + '</svg>';
   },
 
@@ -7732,43 +8068,6 @@ const ART = {
     out += '<circle cx="38" cy="33" r="2.4" fill="#e8c8a0" stroke="' + INK + '" stroke-width=".8"/><circle cx="62" cy="33" r="2.4" fill="#e8c8a0" stroke="' + INK + '" stroke-width=".8"/>';
     const cl = blob(50, 100, 46, 12, 0.26, 0.3);
     out += wash(cl, '#f4f0ff', 3, 2, 0.35) + ink(brush(cl, 2), 1, 0.35);
-    return out + '</svg>';
-  },
-
-  /**
-   * Transcendent: a spirit deer of light, 160 by 170 units: a slender doe-and-antler figure of
-   * pale glow with branching antlers hung with little lights (class "sdlight"), a star on its
-   * brow, and legs (class "sdleg") that step.
-   */
-  storySpiritDeer() {
-    let out = '<svg viewBox="0 0 160 170" style="overflow:visible">';
-    const glowC = '#f2ecff';
-    for (const [x, far] of [[58, 1], [70, 0], [112, 1], [124, 0]]) {
-      out += '<g class="sdleg' + (far ? ' far' : '') + '" style="transform-origin:' + x + 'px 110px"><path d="M' + x + ' 106 L' + (x - 2) + ' 136 L' + (x + 1) + ' 164" stroke="' + (far ? '#d8d0f0' : glowC) + '" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M' + (x - 2) + ' 164 l6 0" stroke="#e0c070" stroke-width="3"/></g>';
-    }
-    const body = pathPoints('M50 100 C48 84 64 76 90 76 C116 76 134 82 136 98 C136 112 120 118 92 118 C66 118 52 112 50 100 Z', 6);
-    out += wash(body, glowC, 1.4, 1, 0.4) + ink(brush(body, 0.6), 1.3, 0.5);
-    out += '<path d="M134 92 C142 88 144 94 140 100" fill="#fffaf0" stroke="' + INK + '" stroke-width=".8" stroke-opacity=".5"/>';
-    const neck = pathPoints('M54 92 C46 74 44 58 46 46 L60 44 C62 58 64 74 70 86 Z', 4);
-    out += wash(neck, glowC, 0.8, 0) + ink(brush(neck, 0.4), 1.1, 0.5);
-    const head = pathPoints('M40 46 C36 38 44 30 56 32 C64 34 66 42 62 48 C58 54 46 58 30 58 C24 58 24 52 30 50 Z', 4);
-    out += wash(head, glowC, 0.8, 0) + ink(brush(head, 0.4), 1.2, 0.55);
-    out += '<path d="M56 36 C64 28 70 30 70 36 C66 36 62 38 58 40" fill="' + glowC + '" stroke="' + INK + '" stroke-width=".8" stroke-opacity=".5"/>';
-    out += '<path d="M42 44 Q46 46 50 44" stroke="' + INK + '" stroke-width="1.1" fill="none" opacity=".7"/><circle cx="27" cy="54" r="1.6" fill="' + INK + '" opacity=".7"/>';
-    out += '<path d="M44 36 l2 -4 l2 4 l-2 4 Z" fill="#fff6a0"/>';
-    // Antlers: branching lines with lights at the tips.
-    const tips = [];
-    for (const s of [-1, 1]) {
-      const bx = 48 + s * 4, pts = [[bx, 32], [bx + s * 6, 16], [bx + s * 4, 0], [bx + s * 10, -14]];
-      out += '<path d="' + brush(pts, 0.4, false) + '" stroke="#e8dcc0" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
-      for (const [i, dx, dy] of [[1, 12, -6], [2, -8, -8], [2, 10, -4], [3, 8, -6]]) {
-        const [x, y] = pts[i], tx = x + s * dx, ty = y + dy;
-        out += '<path d="M' + x + ' ' + y + ' Q' + r1((x + tx) / 2) + ' ' + r1(y + dy) + ' ' + r1(tx) + ' ' + r1(ty) + '" stroke="#e8dcc0" stroke-width="1.8" fill="none" stroke-linecap="round"/>';
-        tips.push([tx, ty]);
-      }
-      tips.push(pts[3]);
-    }
-    tips.forEach(([x, y], i) => out += '<circle class="sdlight" style="--i:' + i + '" cx="' + r1(x) + '" cy="' + r1(y) + '" r="3" fill="#fff6c0" stroke="#ffd86b" stroke-width=".8"/>');
     return out + '</svg>';
   },
 
