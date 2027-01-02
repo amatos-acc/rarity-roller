@@ -5896,81 +5896,214 @@ const ART = {
     return out + '</svg>';
   },
 
-  // ---------- Silhouettes for particle figures (traced, never shown as pictures) ----------
-  // Each part is its own shape with a thin gap round it, so the traced points show the lines
-  // between the parts. Drawn solid black; only the shape matters.
-
-  /** Legendary: a sword point down, 60 by 240: pommel, wrapped grip, crossguard, and a blade with a fuller groove. */
-  swordOfLight() {
-    const P = pts => '<path d="M' + pts.map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join(' L') + ' Z"/>';
-    let out = '<circle cx="30" cy="10" r="7"/>';
-    for (let k = 0; k < 5; k++) out += P([[26, 20 + k * 8], [34, 20 + k * 8], [34, 26 + k * 8], [26, 26 + k * 8]]);   // the grip, wrapped
-    out += P([[2, 62], [10, 58], [50, 58], [58, 62], [50, 68], [10, 68]]);   // the crossguard
-    out += P([[22, 71], [29, 71], [29, 222], [22, 206]]);   // the blade, in two halves either side of its fuller
-    out += P([[31, 71], [38, 71], [38, 206], [31, 222]]);
-    out += P([[23, 210], [37, 210], [30, 238]]);   // its point
-    return '<svg viewBox="0 0 60 240"><g fill="#000">' + out + '</g></svg>';
+  /**
+   * Exalted: a golden harp, painted in detail, 120 by 160 units. A carved front pillar with rings
+   * and a scrolled finial, a curving neck with tuning pins, a painted sound box with its sound
+   * holes, and nine strings (each class "hstring" with --i; add "pluck" to the svg to make them
+   * quiver), gold and silver, every third one red.
+   */
+  storyHarp() {
+    const f = n => n.toFixed(1), GOLD = '#e8b030', DEEP = '#a8701a', LIGHT = '#fff2b8';
+    const ny = x => 30 + 7 * Math.sin((x - 20) / 88 * Math.PI * 1.6) + (x - 20) * 0.12;   // the neck's lower edge
+    const top = 30 + 7 * Math.sin(86 / 88 * Math.PI * 1.6) + 86 * 0.12 + 3, sy = x => top + (106 - x) * (148 - top) / 78;   // the sound box's upper edge, rising to meet the neck
+    let out = '<svg viewBox="0 0 120 160" style="overflow:visible">';
+    // The strings first, behind the frame.
+    for (let k = 0; k < 9; k++) {
+      const x = 30 + k * 8.4, col = k % 3 === 0 ? '#c8402a' : k % 2 ? '#e8e4f0' : '#ffd86b';
+      out += '<line class="hstring" style="--i:' + k + '" x1="' + f(x) + '" y1="' + f(ny(x)) + '" x2="' + f(x) + '" y2="' + f(sy(x)) + '" stroke="' + col + '" stroke-width="' + (1.4 - k * 0.08).toFixed(2) + '" stroke-linecap="round"/>';
+    }
+    // The sound box: a long slanting body, painted with a vine, and its sound holes.
+    const box = [];
+    for (let x = 106; x >= 28; x -= 4) box.push([x, sy(x) - 1]);
+    for (let x = 28; x <= 106; x += 4) box.push([x + 6, sy(x) + 9 + (104 - x) * 0.06]);
+    out += wash(box, GOLD, 0.5, 1, 0.35);
+    out += '<path d="M' + [...Array(19)].map((_, i) => { const x = 100 - i * 4; return f(x + 3) + ' ' + f(sy(x) + 4 + Math.sin(i) * 1.6); }).join(' L') + '" fill="none" stroke="#2e6a3a" stroke-width=".8"/>';   // the painted vine
+    for (let i = 0; i < 9; i++) { const x = 96 - i * 8, y = sy(x) + 4 + Math.sin(i * 4 / 4 * 4) * 1.6; out += '<ellipse cx="' + f(x + 3) + '" cy="' + f(y - 2) + '" rx="1.6" ry=".9" fill="#3a8a4a" transform="rotate(-50 ' + f(x + 3) + ' ' + f(y - 2) + ')"/>'; }
+    for (const x of [86, 62, 40]) out += '<ellipse cx="' + (x + 4) + '" cy="' + f(sy(x) + 5) + '" rx="2.2" ry="1.4" fill="#3a2410" stroke="' + INK + '" stroke-width=".4"/>';   // sound holes
+    out += '<path d="M' + box.slice(0, 20).map(p => f(p[0]) + ' ' + f(p[1] + 1.2)).join(' L') + '" fill="none" stroke="' + LIGHT + '" stroke-width=".8" opacity=".8"/>';
+    out += ink(brush(box, 0.3), 0.9, 0.9);
+    // The neck: a carved curve with a tuning pin above each string.
+    const neck = [];
+    for (let x = 14; x <= 110; x += 4) neck.push([x, ny(x) - 9]);
+    for (let x = 110; x >= 14; x -= 4) neck.push([x, ny(x) + 1]);
+    out += wash(neck, GOLD, 0.4, 1, 0.35) + '<path d="M' + neck.slice(0, 25).map(p => f(p[0]) + ' ' + f(p[1] + 2)).join(' L') + '" fill="none" stroke="' + LIGHT + '" stroke-width="1" opacity=".8"/>';
+    for (let k = 0; k < 9; k++) { const x = 30 + k * 8.4; out += '<circle cx="' + f(x) + '" cy="' + f(ny(x) - 4) + '" r="1.3" fill="#fff2d6" stroke="' + DEEP + '" stroke-width=".5"/>'; }
+    out += ink(brush(neck, 0.3), 0.9, 0.9);
+    out += '<path d="M104 ' + f(ny(104) - 6) + ' Q116 ' + f(ny(104) - 4) + ' 112 ' + f(ny(104) + 6) + ' Q108 ' + f(ny(104) + 10) + ' 106 ' + f(ny(104) + 4) + '" fill="' + GOLD + '" stroke="' + INK + '" stroke-width=".8"/>';   // a scroll where neck meets box
+    // The front pillar: a column with carved rings, a base, and a scrolled finial at its head.
+    const pillar = [[13, 24], [23, 24], [24, 146], [27, 150], [27, 156], [9, 156], [9, 150], [12, 146]];
+    out += wash(pillar, GOLD, 0.4, 1, 0.35) + '<path d="M15 28 L15.6 146" stroke="' + LIGHT + '" stroke-width="1.6" opacity=".7"/><path d="M21 28 L21.6 146" stroke="' + DEEP + '" stroke-width="1.2" opacity=".5"/>';
+    for (const y of [44, 76, 108, 140]) out += '<path d="M11.6 ' + y + ' Q18 ' + (y + 3) + ' 24.4 ' + y + ' L24.4 ' + (y + 3) + ' Q18 ' + (y + 6) + ' 11.6 ' + (y + 3) + ' Z" fill="' + DEEP + '" stroke="' + INK + '" stroke-width=".5"/>';
+    out += ink(brush(pillar, 0.2), 0.9, 0.9);
+    out += '<path d="M18 24 Q8 22 8 14 Q8 6 16 6 Q22 7 21 13 Q20 18 15 16 Q12 14 14 11" fill="none" stroke="' + INK + '" stroke-width="3.4" stroke-linecap="round"/><path d="M18 24 Q8 22 8 14 Q8 6 16 6 Q22 7 21 13 Q20 18 15 16 Q12 14 14 11" fill="none" stroke="' + GOLD + '" stroke-width="2.2" stroke-linecap="round"/>';
+    return out + '</svg>';
   },
 
   /**
-   * Exalted: a pair of great angel wings spread up and out, 400 by 220, with the shoulders at
-   * WING_SHOULDER (and mirrored). Three rows of feathers, long primaries at the back, then
-   * secondaries, then small coverts; each row is cut away round the row in front of it, so a thin
-   * gap shows between the rows, and the feathers within a row have gaps between them.
+   * Exalted: great angel wings spread up and out, painted feather by feather, 400 by 220 units,
+   * shoulders at (168, 170) and (232, 170). Long primaries, then secondaries, then coverts and
+   * small scalloped feathers at the shoulder; white, shaded lavender-grey at the roots, with a
+   * gold shaft and a gold edge on each feather. Each wing is a group ("awing awl"/"awr") that
+   * turns at its shoulder, so they can unfold and beat.
    */
-  WING_SHOULDER: [168, 170],
-  wingsOfLight() {
-    const [sx, sy] = ART.WING_SHOULDER;
-    const feather = (bx, by, len, wid, ang) => {   // a long feather from (bx, by) pointing at angle ang, rounded at the tip
+  storyAngelWings() {
+    const f = n => n.toFixed(1), sx = 168, sy = 170, deg = Math.PI / 180;
+    const feather = (bx, by, len, wid, ang) => {
       const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx, L = [], R = [];
-      for (let i = 0; i <= 14; i++) {
-        const t = i / 14, w = wid * Math.min(1, t * 4) * (t > 0.75 ? Math.sqrt(Math.max(0, 1 - ((t - 0.75) / 0.25) ** 2)) : 1) * 0.5 + 0.6;
-        const cx = bx + dx * len * t, cy = by + dy * len * t;
-        L.push([cx + nx * w, cy + ny * w]); R.unshift([cx - nx * w, cy - ny * w]);
+      for (let i = 0; i <= 10; i++) {
+        const t = i / 10, w = wid * Math.min(1, t * 4 + 0.3) * (t > 0.72 ? Math.sqrt(Math.max(0, 1 - ((t - 0.72) / 0.28) ** 2)) : 1) * 0.5 + 0.5;
+        L.push([bx + dx * len * t + nx * w, by + dy * len * t + ny * w]); R.unshift([bx + dx * len * t - nx * w, by + dy * len * t - ny * w]);
       }
-      return 'M' + L.concat(R).map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join(' L') + ' Z';
+      return { pts: L.concat(R), at: (t, v = 0) => [bx + dx * len * t + nx * v, by + dy * len * t + ny * v], L };
     };
-    // One wing (the left one), as three rows; the right is its mirror image.
-    const row = (count, a0, a1, r0, len0, len1, wid) => {
-      let d = '';
-      for (let i = 0; i < count; i++) {
-        const u = i / (count - 1), ang = a0 + (a1 - a0) * u, len = len0 + (len1 - len0) * Math.sin(u * Math.PI * 0.9);
-        d += feather(sx + Math.cos(ang) * r0, sy + Math.sin(ang) * r0, len, wid, ang) + ' ';
+    const row = (count, a0, a1, r0, len0, len1, wid, fill, shade) => {
+      let out = '';
+      for (let i = count - 1; i >= 0; i--) {   // the outermost first, so each overlaps the next one out
+        const u = i / (count - 1), ang = (a0 + (a1 - a0) * u) * deg, len = len0 + (len1 - len0) * Math.sin(u * Math.PI * 0.9);
+        const fe = feather(sx + Math.cos(ang) * r0, sy + Math.sin(ang) * r0, len, wid, ang);
+        out += wash(fe.pts, fill, 0.6, 1, 0.35);
+        out += wash([fe.at(0, -wid * 0.45), fe.at(0.45, -wid * 0.4), fe.at(0.45, wid * 0.4), fe.at(0, wid * 0.45)], shade, 0.4, 0);   // shaded at the root
+        out += '<path d="M' + fe.L.slice(2, 9).map(p => p.map(f).join(' ')).join(' L') + '" fill="none" stroke="#e8c070" stroke-width="1.1" opacity=".8"/>';   // the gold edge
+        out += '<path d="M' + fe.at(0.04).map(f).join(' ') + ' L' + fe.at(0.9).map(f).join(' ') + '" stroke="#d8a848" stroke-width=".9" opacity=".85"/>';   // the shaft
+        for (let k = 1; k < 4; k++) { const t = 0.3 + k * 0.15; out += '<path d="M' + fe.at(t).map(f).join(' ') + ' L' + fe.at(t + 0.08, wid * 0.32).map(f).join(' ') + '" stroke="#b8b0c8" stroke-width=".5" opacity=".6"/>'; }   // a hint of barbs
+        out += ink(brush(fe.pts, 0.4), 0.9, 0.65, '#5a4a6a');
       }
-      return d;
+      return out;
     };
-    const deg = Math.PI / 180;
-    const primaries = row(12, 184 * deg, 262 * deg, 40, 120, 150, 14);
-    const secondaries = row(10, 188 * deg, 258 * deg, 22, 80, 92, 16);
-    const coverts = row(9, 192 * deg, 254 * deg, 6, 44, 50, 17);
-    const wing = '<defs>'
-      + '<mask id="wm1"><rect x="-20" y="-20" width="440" height="260" fill="#fff"/><path d="' + secondaries + '" fill="#000" stroke="#000" stroke-width="5"/></mask>'
-      + '<mask id="wm2"><rect x="-20" y="-20" width="440" height="260" fill="#fff"/><path d="' + coverts + '" fill="#000" stroke="#000" stroke-width="5"/></mask></defs>'
-      + '<g id="wingL"><path mask="url(#wm1)" d="' + primaries + '"/><path mask="url(#wm2)" d="' + secondaries + '"/><path d="' + coverts + '"/></g>';
-    return '<svg viewBox="0 0 400 220"><g fill="#000">' + wing + '<use href="#wingL" transform="translate(400 0) scale(-1 1)"/></g></svg>';
+    let wing = row(12, 184, 262, 40, 120, 150, 15, '#fffaf0', '#dcd4e8');
+    wing += row(10, 188, 258, 22, 80, 92, 17, '#fffdf6', '#e4dcee');
+    wing += row(9, 192, 254, 6, 44, 50, 18, '#ffffff', '#ece6f4');
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 7 - r; i++) {   // small scalloped feathers over the shoulder
+      const a = (196 + i * (54 / (6 - r)) ) * deg, d = 10 + r * 9, x = sx + Math.cos(a) * d, y = sy + Math.sin(a) * d;
+      out = '<path d="M' + f(x - 5) + ' ' + f(y) + ' Q' + f(x) + ' ' + f(y + 8) + ' ' + f(x + 5) + ' ' + f(y) + '" fill="#ffffff" stroke="#8a7aa0" stroke-width=".6" opacity=".9"/>';
+      wing += out;
+    }
+    var out;
+    wing += '<path d="M' + [...Array(12)].map((_, i) => { const a = (184 + i * 7) * deg; return f(sx + Math.cos(a) * 40) + ' ' + f(sy + Math.sin(a) * 40); }).join(' L') + '" fill="none" stroke="#ffe9a8" stroke-width="2" opacity=".6"/>';   // light along the arm
+    return '<svg viewBox="0 0 400 220" style="overflow:visible"><g class="awing awl" style="transform-origin:168px 170px">' + wing + '</g>'
+      + '<g class="awing awr" style="transform-origin:232px 170px"><g transform="translate(400 0) scale(-1 1)">' + wing + '</g></g></svg>';
   },
 
-  /** Exalted: a laurel crown, 200 by 120: two branches of leaves curving up from a bow at the bottom. */
-  laurelOfGold() {
-    let out = '';
-    const leaf = (x, y, len, wid, ang) => {
-      const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx, pts = [];
-      for (let i = 0; i <= 10; i++) { const t = i / 10, w = Math.sin(t * Math.PI) * wid / 2; pts.push([x + dx * len * t + nx * w, y + dy * len * t + ny * w]); }
-      for (let i = 9; i > 0; i--) { const t = i / 10, w = Math.sin(t * Math.PI) * wid / 2; pts.push([x + dx * len * t - nx * w, y + dy * len * t - ny * w]); }
-      return '<path d="M' + pts.map(([a, b]) => a.toFixed(1) + ' ' + b.toFixed(1)).join(' L') + ' Z"/>';
-    };
+  /**
+   * Exalted: a laurel crown of gold, painted in detail, 200 by 124 units: two branches of leaves
+   * curving up round a wreath, each leaf with its vein and a highlight, gold berries among them,
+   * and a bow of ribbon at its foot with its tails fluttering.
+   */
+  storyLaurel() {
+    const f = n => n.toFixed(1), GOLD = '#e8b030', DEEP = '#a8701a', LIGHT = '#fff2b8';
+    let out = '<svg viewBox="0 0 200 124" style="overflow:visible">';
+    // The ribbon tails first, behind the wreath.
+    out += wash([[96, 108], [84, 112], [70, 122], [76, 124], [86, 118], [98, 112]], '#c0302a', 0.4, 0) + wash([[104, 108], [116, 112], [130, 122], [124, 124], [114, 118], [102, 112]], '#c0302a', 0.4, 0);
+    out += ink(brush([[96, 108], [84, 112], [70, 122], [76, 124], [86, 118], [98, 112]], 0.2), 0.7, 0.8) + ink(brush([[104, 108], [116, 112], [130, 122], [124, 124], [114, 118], [102, 112]], 0.2), 0.7, 0.8);
     for (const side of [-1, 1]) {
-      // The stem: an arc from the bow at the bottom middle up round to near the top.
-      const arc = u => { const a = Math.PI / 2 + side * u * Math.PI * 0.82; return [100 + Math.cos(a) * 80, 62 + Math.sin(a) * 50]; };
-      for (let i = 0; i < 9; i++) {
-        const u = 0.08 + i * 0.1, [x, y] = arc(u), [x2, y2] = arc(u + 0.01), tang = Math.atan2(y2 - y, x2 - x);
-        out += leaf(x, y, 24 - i * 0.8, 10, tang - 0.75) + leaf(x, y, 24 - i * 0.8, 10, tang + 0.75);   // a pair of leaves, one either side of the stem
+      // The branch: an arc from the foot round to the top.
+      const arc = u => { const a = Math.PI / 2 + side * u * Math.PI * 0.86; return [100 + Math.cos(a) * 88 * (side < 0 ? 1 : 1), 62 + Math.sin(a) * 50]; };
+      out += '<path d="M' + [...Array(21)].map((_, i) => arc(i / 20).map(f).join(' ')).join(' L') + '" fill="none" stroke="' + DEEP + '" stroke-width="2.4" stroke-linecap="round"/>';
+      for (let i = 0; i < 13; i++) {
+        const u = 0.06 + i * 0.071, [x, y] = arc(u), [x2, y2] = arc(u + 0.01), ang = Math.atan2(y2 - y, x2 - x);
+        for (const out2 of [-1, 1]) {   // a pair of leaves, one either side of the stem
+          const la = ang + out2 * 0.6 - side * 0.15, len = 17 - Math.abs(i - 6) * 0.4, c = Math.cos(la), s2 = Math.sin(la);
+          const at = (t, v) => [x + c * len * t - s2 * v, y + s2 * len * t + c * v];
+          const leaf = [at(0, 0), at(0.3, -4.2), at(0.65, -3.6), at(1, 0), at(0.65, 3.6), at(0.3, 4.2)];
+          out += wash(leaf, out2 > 0 ? GOLD : '#d89a22', 0.3, 0);
+          out += '<path d="M' + at(0.06, 0).map(f).join(' ') + ' L' + at(0.9, 0).map(f).join(' ') + '" stroke="' + DEEP + '" stroke-width=".6"/>';
+          out += '<path d="M' + at(0.25, -2.4).map(f).join(' ') + ' Q' + at(0.5, -3.2).map(f).join(' ') + ' ' + at(0.72, -1.8).map(f).join(' ') + '" fill="none" stroke="' + LIGHT + '" stroke-width=".8" opacity=".85"/>';
+          out += ink(brush(leaf, 0.15), 0.6, 0.8);
+        }
+        if (i % 3 === 1) out += '<circle cx="' + f(x + side * 3) + '" cy="' + f(y - 4) + '" r="2.4" fill="#f0c040" stroke="' + INK + '" stroke-width=".5"/><circle cx="' + f(x + side * 3 - 0.8) + '" cy="' + f(y - 4.8) + '" r=".7" fill="#fff"/>';
       }
-      out += '<circle cx="' + arc(0.95)[0].toFixed(1) + '" cy="' + arc(0.95)[1].toFixed(1) + '" r="4"/>';   // a berry at the tip
     }
-    out += '<path d="M100 108 L84 100 L82 118 Z M100 108 L116 100 L118 118 Z"/><circle cx="100" cy="108" r="5"/>';   // the bow
-    return '<svg viewBox="0 0 200 124"><g fill="#000">' + out + '</g></svg>';
+    // The bow, tied where the branches meet.
+    out += '<path d="M100 108 Q86 98 84 106 Q84 116 100 110 Z" fill="#d8402a" stroke="' + INK + '" stroke-width=".7"/><path d="M100 108 Q114 98 116 106 Q116 116 100 110 Z" fill="#d8402a" stroke="' + INK + '" stroke-width=".7"/>';
+    out += '<path d="M88 104 Q92 102 96 106 M112 104 Q108 102 104 106" fill="none" stroke="#ff9a7a" stroke-width=".8"/><circle cx="100" cy="109" r="3.6" fill="#b82a1a" stroke="' + INK + '" stroke-width=".7"/>';
+    return out + '</svg>';
   },
+
+  /**
+   * Legendary: a knight's heater shield, painted in detail, 100 by 120 units: a steel rim with
+   * rivets, a deep blue field with a gold cross and fleurs-de-lis in its quarters, a boss, dents and
+   * scratches from old battles, and a sheen of light across it.
+   */
+  storyShield() {
+    const f = n => n.toFixed(1), id = 'sh' + Math.floor(Math.random() * 1e6), GOLD = '#e8b030', DEEP = '#a8701a';
+    const outline = u => { // round the shield: the top edge, then the curved sides down to the point
+      if (u < 0.2) return [8 + (u / 0.2) * 84, 8 + Math.sin(u / 0.2 * Math.PI) * -2];
+      const v = (u - 0.2) / 0.8, a = v * Math.PI, side = v < 0.5 ? 1 : -1, t = v < 0.5 ? v * 2 : (1 - v) * 2;
+      return [50 + side * 42 * Math.cos(t * Math.PI / 2) ** 0.7, 8 + t * 106]; void a;
+    };
+    const rim = [...Array(60)].map((_, i) => outline(i / 60));
+    const inner = rim.map(([x, y]) => [50 + (x - 50) * 0.86, 12 + (y - 8) * 0.9]);
+    let out = '<svg viewBox="0 0 100 120" style="overflow:visible"><defs><clipPath id="' + id + '"><path d="M' + inner.map(p => p.map(f).join(' ')).join(' L') + ' Z"/></clipPath>';
+    out += '<linearGradient id="' + id + 'g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a64c0"/><stop offset=".6" stop-color="#1e3a88"/><stop offset="1" stop-color="#142a64"/></linearGradient></defs>';
+    out += wash(rim, '#a8b4c8', 0.4, 1, 0.35);   // the steel rim
+    out += '<path d="' + brush(inner, 0.2) + '" fill="url(#' + id + 'g)"/>';
+    out += '<g clip-path="url(#' + id + ')">';
+    out += '<path d="M44 0 L56 0 L56 120 L44 120 Z M0 42 L100 42 L100 54 L0 54 Z" fill="' + GOLD + '" stroke="' + DEEP + '" stroke-width=".6"/>';   // the cross
+    out += '<path d="M46 0 L47.4 0 L47.4 120 L46 120 Z M0 44 L100 44 L100 45.4 L0 45.4 Z" fill="#fff2b8" opacity=".7"/>';
+    const fleur = (x, y, k) => '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')"><path d="M0 -9 Q4 -4 0 2 Q-4 -4 0 -9 Z M0 2 Q6 -6 9 -1 Q8 4 2 3 Z M0 2 Q-6 -6 -9 -1 Q-8 4 -2 3 Z M-5 4 L5 4 L5 6 L-5 6 Z M-1.2 6 L1.2 6 L0 10 Z" fill="' + GOLD + '" stroke="' + INK + '" stroke-width=".5"/></g>';
+    out += fleur(26, 28, 1) + fleur(74, 28, 1) + fleur(27, 74, 0.9) + fleur(73, 74, 0.9);
+    out += '<path d="M14 10 L60 10 L20 100 Z" fill="#fff" opacity=".1"/>';   // a sheen across it
+    out += '<path d="M66 22 L70 26 M62 86 L68 82 L70 86 M30 60 L34 62" stroke="#0e1a40" stroke-width=".7" opacity=".7"/>';   // scratches
+    out += '</g>';
+    out += '<circle cx="50" cy="48" r="8" fill="#c8d0dc" stroke="' + INK + '" stroke-width=".8"/><circle cx="48" cy="46" r="3" fill="#fff" opacity=".7"/><circle cx="50" cy="48" r="8" fill="none" stroke="' + DEEP + '" stroke-width="1.4" opacity=".5"/>';   // the boss
+    for (let i = 2; i < 58; i += 5) { const [x, y] = rim[i], [cx, cy] = inner[i]; out += '<circle cx="' + f((x + cx) / 2) + '" cy="' + f((y + cy) / 2) + '" r="1" fill="#e8ecf4" stroke="#4a5468" stroke-width=".4"/>'; }   // rivets
+    out += '<path d="M' + rim.slice(0, 14).map(p => p.map(f).join(' ')).join(' L') + '" fill="none" stroke="#fff" stroke-width="1" opacity=".7"/>';
+    out += ink(brush(rim, 0.3), 1.1, 0.9) + ink(brush(inner, 0.2), 0.6, 0.6);
+    return out + '</svg>';
+  },
+
+  /**
+   * Legendary: a holy sword, painted in detail, 60 by 240 units, point down: a gold pommel set with
+   * a ruby, a grip wrapped in leather and gold wire, a crossguard with curling quillons and a
+   * sapphire, and a steel blade with its fuller, a bright edge and a gleam.
+   */
+  storySword() {
+    const f = n => n.toFixed(1), GOLD = '#e8b030', DEEP = '#a8701a', LIGHT = '#fff2b8';
+    let out = '<svg viewBox="0 0 60 240" style="overflow:visible">';
+    // The blade: steel, tapering to the point, with its fuller down the middle.
+    const blade = [[23, 68], [37, 68], [36.4, 200], [30, 236], [23.6, 200]];
+    out += wash(blade, '#c8d0dc', 0.2, 1, 0.35);
+    out += '<path d="M30 68 L30 236 L23.6 200 L23 68 Z" fill="#e8eef6" opacity=".8"/>';   // its lit half
+    out += '<path d="M28.6 74 L31.4 74 L31 188 L30 194 L29 188 Z" fill="#8a96aa" opacity=".8"/>';   // the fuller
+    out += '<path d="M24.4 72 L25 198 L29.6 232" fill="none" stroke="#fff" stroke-width=".8" opacity=".9"/>';   // the bright edge
+    out += '<path d="M26 96 L33 104 M25.6 146 L30 150" stroke="#fff" stroke-width="1.4" opacity=".7" stroke-linecap="round"/>';   // gleams
+    out += ink(brush(blade, 0.1), 0.8, 0.9);
+    // The crossguard: a bar with curling quillons, and a sapphire in its heart.
+    out += '<path d="M8 60 Q4 56 7 52 Q10 50 12 54 L48 54 Q50 50 53 52 Q56 56 52 60 Q48 66 44 64 L16 64 Q12 66 8 60 Z" fill="' + GOLD + '" stroke="' + INK + '" stroke-width=".8"/>';
+    out += '<path d="M14 56.4 L46 56.4" stroke="' + LIGHT + '" stroke-width="1" opacity=".8"/><path d="M16 62 L44 62" stroke="' + DEEP + '" stroke-width="1" opacity=".6"/>';
+    out += '<path d="M24 64 L36 64 L34 72 L26 72 Z" fill="' + GOLD + '" stroke="' + INK + '" stroke-width=".7"/>';   // the ricasso collar
+    out += '<path d="M30 54 L34 59 L30 64 L26 59 Z" fill="#2a4ad0" stroke="' + INK + '" stroke-width=".6"/><path d="M28.6 57 L30 55.6" stroke="#aac0ff" stroke-width=".8"/>';
+    // The grip, wrapped in leather with gold wire.
+    out += '<path d="M25.6 20 L34.4 20 L35 52 L25 52 Z" fill="#5a3418" stroke="' + INK + '" stroke-width=".7"/>';
+    for (let y = 22; y < 52; y += 3.4) out += '<path d="M25.4 ' + f(y) + ' L34.6 ' + f(y + 2) + '" stroke="' + GOLD + '" stroke-width=".8"/>';
+    // The pommel, round, with a ruby.
+    out += '<circle cx="30" cy="12" r="9" fill="' + GOLD + '" stroke="' + INK + '" stroke-width=".8"/><circle cx="30" cy="12" r="6" fill="none" stroke="' + DEEP + '" stroke-width=".8"/>';
+    out += '<circle cx="30" cy="12" r="3.6" fill="#c0202a" stroke="' + INK + '" stroke-width=".5"/><circle cx="28.8" cy="10.8" r="1.1" fill="#ffb0a0"/><path d="M24 7 Q27 4 31 4" fill="none" stroke="' + LIGHT + '" stroke-width="1" opacity=".8"/>';
+    return out + '</svg>';
+  },
+
+  /**
+   * Legendary: the stone the sword is drawn from, painted, 160 by 90 units: a mossy grey boulder
+   * with cracks and lichen and a dark slot in its top (at 80, 14) for the blade.
+   */
+  storyStone() {
+    const f = n => n.toFixed(1);
+    const rock = [[6, 88], [4, 66], [14, 40], [34, 22], [60, 14], [92, 12], [120, 20], [142, 38], [154, 62], [156, 88]];
+    let out = '<svg viewBox="0 0 160 90" style="overflow:visible">';
+    out += wash(rock, '#8a8288', 1, 2, 0.35);
+    out += wash([[10, 86], [12, 66], [24, 48], [40, 40], [30, 62], [28, 86]], '#a8a0a4', 0.6, 0, 0.3) + wash([[120, 28], [146, 50], [152, 86], [128, 86], [132, 58]], '#5e565c', 0.6, 0, 0.3);   // light and shade
+    out += wash([[30, 26], [56, 16], [92, 14], [110, 20], [84, 26], [50, 30]], '#5a7a3a', 0.8, 1, 0.35);   // moss across the top
+    for (let i = 0; i < 14; i++) out += '<circle cx="' + f(30 + i * 6 + Math.sin(i) * 3) + '" cy="' + f(22 + Math.cos(i * 2) * 3) + '" r="' + f(1.4 + (i % 3) * 0.5) + '" fill="#6a8a44" opacity=".8"/>';
+    for (const [x, y] of [[40, 60], [112, 48], [70, 72], [130, 70]]) out += '<circle cx="' + x + '" cy="' + y + '" r="3" fill="#c8c070" opacity=".5"/><circle cx="' + (x + 3) + '" cy="' + (y + 2) + '" r="1.8" fill="#c8c070" opacity=".4"/>';   // lichen
+    out += '<path d="M56 30 L62 44 L58 58 L64 74 M104 24 L100 38 L108 50 M24 52 L34 60" fill="none" stroke="#3a3438" stroke-width=".8" opacity=".7"/>';   // cracks
+    out += '<path d="M74 14 L86 14 L84 20 L76 20 Z" fill="#1a1618"/>';   // the slot for the blade
+    out += ink(brush(rock, 0.6), 1.2, 0.9);
+    return out + '</svg>';
+  },
+
+  // ---------- Silhouettes for particle figures (traced, never shown as pictures) ----------
+  // Each part is its own shape with a thin gap round it, so the traced points show the lines
+  // between the parts. Drawn solid black; only the shape matters.
 
   storyEagle() {
     const wings = pathPoints('M80 30 C60 10 30 4 0 14 C14 18 20 24 26 30 C36 28 50 32 66 38 Z M80 30 C100 10 130 4 160 14 C146 18 140 24 134 30 C124 28 110 32 94 38 Z', 5);

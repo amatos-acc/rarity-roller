@@ -3263,3 +3263,17 @@ svg.infribbon { will-change: opacity; }   /* its own layer: the moving sweep rep
 .scartouche { filter: drop-shadow(0 0 8px rgba(255, 210, 120, .6)); }
 .sscarab { filter: drop-shadow(0 0 10px rgba(255, 216, 107, .7)); }
 .smask { filter: drop-shadow(0 0 18px rgba(255, 200, 90, .7)) drop-shadow(0 10px 16px rgba(30, 15, 0, .5)); }
+
+/* Painted figures placed by figure() in effects.js, centred on their point. */
+.sfig { will-change: transform, opacity; }
+.sfig svg { display: block; width: 100%; overflow: visible; }
+.sharp { filter: drop-shadow(0 0 10px rgba(255, 216, 107, .6)); }
+.sharp.pluck .hstring { transform-box: fill-box; transform-origin: 50% 50%; animation: hpluck 1.2s ease-out calc(var(--i) * 45ms); }
+@keyframes hpluck { 0% { translate: 0; } 8% { translate: 1.6px; } 16% { translate: -1.4px; } 26% { translate: 1.1px; } 38% { translate: -.8px; } 52% { translate: .5px; } 70% { translate: -.25px; } 100% { translate: 0; } }
+.swings { filter: drop-shadow(0 0 16px rgba(255, 240, 200, .8)); }
+.swings .awing { transform-box: view-box; }
+.slaurel, .scrown { filter: drop-shadow(0 0 10px rgba(255, 216, 107, .8)); }
+.sshield { filter: drop-shadow(0 0 12px rgba(170, 200, 255, .6)); }
+.sshield.small { filter: drop-shadow(0 0 6px rgba(255, 224, 138, .9)); }
+.ssword { filter: drop-shadow(0 0 14px rgba(255, 244, 200, .9)); }
+.sstone { filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .5)); }
