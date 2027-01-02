@@ -58,15 +58,17 @@ public class ProgressService {
     public record SavedRollView(long at, String display, String tier, boolean bad, double oneIn, double bottomOneIn,
                                 double points, List<String> ids, List<List<Object>> near, boolean pvp) {}
 
-    /** Lifetime totals: how many rolls, their points in hundredths, and how many landed in each tier. */
-    public record Totals(long rolls, long hundredths, Map<String, Long> tiers) {}
+    /**
+     * Lifetime totals: how many rolls, their points in hundredths, how many landed in each tier,
+     * and how many near misses their cards listed.
+     */
+    public record Totals(long rolls, long hundredths, Map<String, Long> tiers, long nearMisses) {}
 
     /**
-     * closest is the roll whose rarest near miss is the rarest (or null); nearMissesWeek is how
-     * many near misses the player's rolls listed in the last 7 days.
+     * closest is the roll whose rarest near miss is the rarest (or null).
      */
     public record Records(List<SavedRollView> rolls, SavedRollView best, SavedRollView worst,
-                          List<SavedRollView> fame, Totals totals, SavedRollView closest, long nearMissesWeek) {}
+                          List<SavedRollView> fame, Totals totals, SavedRollView closest) {}
 
     /** A found category: the first number that found it, how many rolls since, and the day (UTC). */
     public record Found(String first, long count, String date) {}
@@ -166,15 +168,13 @@ public class ProgressService {
             SavedRollView closest = rolls
                     .findFirstByPlayerAndRolledAtAfterAndClosestOneInNotNullOrderByClosestOneInDescRolledAtAscIdAsc(player, since)
                     .map(view).orElse(null);
-            // The last 7 days, but never from before their last history reset.
-            Instant weekAgo = clock.instant().minus(java.time.Duration.ofDays(7));
-            long nearMissesWeek = rolls.nearMissCount(player, weekAgo.isAfter(since) ? weekAgo : since);
             List<SavedRollView> fame = rolls.findByPlayerAndTierInAndRolledAtAfterOrderByPointsHundredthsDescRolledAtAscIdAsc(
                     player, FAME_TIERS, since, PageRequest.of(0, FAME_SIZE)).stream().map(view).toList();
 
             Map<String, Long> tiers = new TreeMap<>();
             for (var count : rolls.tierCounts(player, since)) tiers.put(count.tier(), count.rolls());
-            Totals totals = new Totals(rolls.countByPlayerAndRolledAtAfter(player, since), rolls.totalPoints(player, since), tiers);
+            Totals totals = new Totals(rolls.countByPlayerAndRolledAtAfter(player, since), rolls.totalPoints(player, since), tiers,
+                    rolls.nearMissCount(player, since));
 
             Map<String, Found> collection = new TreeMap<>();
             for (CollectedCategory c : collected.findByPlayer(player)) {
@@ -189,7 +189,7 @@ public class ProgressService {
                 rare.putIfAbsent(new Roll(r.getHundredths()).display(),
                         new RareNumber(r.getTier(), r.getRolledAt().toEpochMilli(), r.isPvp()));
             }
-            return new Progress(collection, new Records(history, best, worst, fame, totals, closest, nearMissesWeek), rare);
+            return new Progress(collection, new Records(history, best, worst, fame, totals, closest), rare);
         });
     }
 

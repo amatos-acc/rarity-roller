@@ -855,8 +855,8 @@ account.then(me => {
 
   // ---------- History and records ----------
   //   { rolls: [newest first, at most HISTORY_SIZE], best, worst, fame,
-  //     totals: { rolls, hundredths, tiers: { Rare: 12, ... } },
-  //     closest: the roll whose rarest near miss is the rarest, nearMissesWeek: near misses in 7 days }
+  //     totals: { rolls, hundredths, tiers: { Rare: 12, ... }, nearMisses },
+  //     closest: the roll whose rarest near miss is the rarest }
   // Each roll carries only its category ids, not the full categories; they are looked up
   // again from /api/categories when the roll is shown.
   // Points are added up in hundredths, like the server does, so many decimals never drift.
@@ -866,7 +866,7 @@ account.then(me => {
   const FAME_SIZE = 50;            // Epic is 1 roll in 3,000, so this lasts a very long time
   const FAME_TIER = 'Epic';
   const emptyRecords = () => ({ rolls: [], best: null, worst: null, fame: [],
-                                totals: { rolls: 0, hundredths: 0, tiers: {} }, closest: null, nearMissesWeek: 0 });
+                                totals: { rolls: 0, hundredths: 0, tiers: {}, nearMisses: 0 }, closest: null });
 
   /**
    * How rare a saved roll's closest call is: the odds (1 in this many) of the rarest category it
@@ -910,6 +910,7 @@ account.then(me => {
     totals.rolls += 1;
     totals.hundredths += Math.round(roll.points * 100);
     totals.tiers[roll.tier] = (totals.tiers[roll.tier] || 0) + 1;
+    totals.nearMisses = (totals.nearMisses || 0) + saved.near.length;
 
     const first = totals.rolls === 1;
     const previousBest = records.best, previousWorst = records.worst;
@@ -922,7 +923,6 @@ account.then(me => {
 
     // Closest call: a rarer near miss than ever before. The first near miss sets the record
     // without a badge, like the first roll does for best and worst.
-    records.nearMissesWeek = (records.nearMissesWeek || 0) + saved.near.length;
     const previousClosest = records.closest;
     const closer = closestOneIn(saved) > closestOneIn(previousClosest);   // a tie keeps the older record
     if (closer) records.closest = saved;
@@ -2253,7 +2253,7 @@ account.then(me => {
         stat(fmt(totals.rolls), 'rolls'),
         stat(fmtRoll(totals.hundredths / 100), 'points'),
         stat(totals.rolls ? fmtRoll(totals.hundredths / 100 / totals.rolls) : '0.00', 'average'),
-        stat(fmt(records.nearMissesWeek || 0), 'near misses, last 7 days'));
+        stat(fmt(totals.nearMisses || 0), 'near misses'));
 
     // How many rolls landed in each tier, best first, then the bad tiers down to Oblivion.
     $('tier-counts').replaceChildren(...[...TIERS].reverse().concat(BAD_TIERS).map(tier => {

@@ -263,7 +263,7 @@ class ProgressTest {
         Progress p = progress.progress("Closer");
         // 1,111,111.13 misses the same categories, but a tie keeps the older roll.
         assertEquals("1,111,111.12", p.records().closest().display());
-        assertEquals(nearMisses, p.records().nearMissesWeek());
+        assertEquals(nearMisses, p.records().totals().nearMisses());
         assertTrue(nearMisses > 0);
 
         // Each saved roll keeps its rarest near miss's odds, rarest first as the card lists them.
@@ -279,7 +279,7 @@ class ProgressTest {
         accounts.register("NoMisses", PASSWORD, PASSWORD);
         Progress p = progress.progress("NoMisses");
         assertNull(p.records().closest());
-        assertEquals(0, p.records().nearMissesWeek());
+        assertEquals(0, p.records().totals().nearMisses());
     }
 
     private static Tier tier(RollResponse r) {
