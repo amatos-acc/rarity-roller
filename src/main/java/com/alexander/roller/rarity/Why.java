@@ -98,11 +98,37 @@ final class Why {
 
     // ---------- Small helpers for the digit explainers ----------
 
-    private static final String[] WORDS = {"no", "one", "two", "three", "four", "five", "six", "seven", "eight"};
+    private static final String[] WORDS = {"no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"};
 
     /** A count in words: 3 → "three" (bigger numbers stay as digits). */
     static String word(int count) {
         return count < WORDS.length ? WORDS[count] : String.valueOf(count);
+    }
+
+    /** A count of digits in words: "one digit", "three digits". */
+    static String digitWords(int count) {
+        return word(count) + (count == 1 ? " digit" : " digits");
+    }
+
+    /** Adds up some numbers with the working: "1 + 2 + 4 = 7". */
+    static String sum(java.util.Collection<? extends Number> parts) {
+        StringJoiner j = new StringJoiner(" + ");
+        long total = 0;
+        for (Number x : parts) { j.add(n(x.longValue())); total += x.longValue(); }
+        return parts.size() == 1 ? n(total) : j + " = " + n(total);
+    }
+
+    /** The squares either side of a number that isn't one: " (7 × 7 = 49, 8 × 8 = 64)". */
+    static String squaresAround(long v) {
+        long r = (long) Math.floor(Math.sqrt(v));
+        return " (" + r + " × " + r + " = " + n(r * r) + ", " + (r + 1) + " × " + (r + 1) + " = " + n((r + 1) * (r + 1)) + ")";
+    }
+
+    /** Why a small number isn't prime: " (25 = 5 × 5)", or " (1 isn't counted as prime)". */
+    static String notPrimeBecause(long v) {
+        if (v < 2) return " (" + v + " isn't counted as prime)";
+        for (long p = 2; p * p <= v; p++) if (v % p == 0) return " (" + n(v) + " = " + p + " × " + n(v / p) + ")";
+        return "";
     }
 
     /** How many of a digit, in words: "one 7", "three 7s", "no 0s". */
@@ -302,8 +328,8 @@ final class Why {
             for (int start = 0, i = 1; i <= f.len(); i++) {
                 if (i == f.len() || f.digit(i) != f.digit(start)) {
                     if (i - start >= 2) {
-                        // Neighbouring runs alternate colours, so 333 and 44 read as two runs.
-                        if (found.size() % 2 == 0) out.markRange(start, i); else out.markOther(start, i);
+                        // Each run in its own colour, so 333 and 44 read as two runs.
+                        out.markGroup(found.size(), start, i);
                         found.add(f.digits().substring(start, i));
                     }
                     start = i;
@@ -366,7 +392,7 @@ final class Why {
             int to = Math.min(k, f.len());
             out.markRange(0, to);
             out.line(k == 1 ? "It starts with " + f.first() + "."
-                    : "The first " + word(to) + " digits are " + spaced(f, 0, to) + ".");
+                    : "The first " + digitWords(to) + (to == 1 ? " is " : " are ") + spaced(f, 0, to) + ".");
         };
     }
 
@@ -377,7 +403,7 @@ final class Why {
             int from = Math.max(0, f.len() - k);
             out.markRange(from, f.len());
             out.line(k == 1 ? "It ends with " + f.last() + "."
-                    : "The last " + word(f.len() - from) + " digits are " + spaced(f, from, f.len()) + ".");
+                    : "The last " + digitWords(f.len() - from) + (f.len() - from == 1 ? " is " : " are ") + spaced(f, from, f.len()) + ".");
         };
     }
 
@@ -409,9 +435,10 @@ final class Why {
         }
         int h = n / 2, first = 0, second = 0;
         for (int i = 0; i < h; i++) { first += f.digit(from + i); second += f.digit(from + i + h); }
-        out.markRange(from, from + h).markOther(from + h, f.len());
-        out.line("First half: " + spaced(f, from, from + h) + " (adds up to " + first + ").");
-        out.line("Second half: " + spaced(f, from + h, f.len()) + " (adds up to " + second + ").");
+        out.markRange(from, from + h);
+        out.line("First half: " + spaced(f, from, from + h) + " (" + spaced(f, from, from + h).replace(" ", " + ") + " = " + first + ").");
+        out.markOther(from + h, f.len());
+        out.line("Second half: " + spaced(f, from + h, f.len()) + " (" + spaced(f, from + h, f.len()).replace(" ", " + ") + " = " + second + ").");
     }
 
     /** Reads the digits in pairs: 14 | 15 | 42 | 69. */
@@ -422,7 +449,10 @@ final class Why {
     /** Reads the digits from {@code from} on in pairs. */
     private static void readPairs(RollFacts f, int from, Explainer.Steps out) {
         StringJoiner j = new StringJoiner(" | ");
-        for (int i = from; i < f.len(); i += 2) j.add(f.digits().substring(i, Math.min(i + 2, f.len())));
+        for (int i = from, g = 0; i < f.len(); i += 2, g++) {
+            j.add(f.digits().substring(i, Math.min(i + 2, f.len())));
+            out.markGroup(g, i, Math.min(i + 2, f.len()));   // each pair in its own colour
+        }
         out.line("Read in pairs: " + j + ".");
     }
 
@@ -522,8 +552,12 @@ final class Why {
         return (f, out) -> {
             String[] parts = n(f.whole()).split(",");
             int w = wholeDigits(f);
-            if (parts.length == 1) out.markRange(0, w);
-            else out.markRange(0, w - 3).markOther(w - 3, w);   // one comma group each colour
+            // One colour per comma group: 1,214,438 → 1 | 214 | 438.
+            for (int g = 0, end = w; g < parts.length; g++) {
+                int start = end - parts[parts.length - 1 - g].length();
+                out.markGroup(parts.length - 1 - g, start, end);
+                end = start;
+            }
             out.line(parts.length == 1
                     ? "The whole part, " + n(f.whole()) + ", is a single comma group (it is under 1,000)."
                     : "The whole part, " + n(f.whole()) + ", has the comma groups " + String.join(" and ", parts) + ".");
@@ -793,7 +827,7 @@ final class Why {
         out.line("Divide by the smallest prime that fits, again and again: " + chain + ".");
         long different = f.stream().distinct().count();
         out.line("So " + n(n) + " = " + product(f) + ": " + word(f.size()) + " prime factors"
-                + (different == f.size() ? ", all different." : " counting repeats (" + word((int) different) + " different primes)."));
+                + (different == f.size() ? ", all different." : " counting repeats (" + (different == 1 ? "all the same prime" : word((int) different) + " different primes") + ")."));
     }
 
     // ---------- Maths explainers ----------
@@ -860,8 +894,10 @@ final class Why {
                 j.add(n(divisors.get(i)));
             }
             out.line("Its divisors smaller than itself: " + (divisors.isEmpty() ? "none" : j) + ".");
-            out.line("They add up to " + n(sum) + ", which is " + (sum > v ? "more than" : sum < v ? "less than" : "exactly")
-                    + " " + n(v) + ".");
+            // Up to 12 divisors, show the sum written out; more would make a wall of numbers.
+            String added = divisors.size() >= 2 && divisors.size() <= 12 ? sum(divisors) : "They add up to " + n(sum);
+            if (divisors.size() >= 2 && divisors.size() <= 12) added = "Added up: " + added;
+            out.line(added + ", which is " + (sum > v ? "more than" : sum < v ? "less than" : "exactly") + " " + n(v) + ".");
         };
     }
 
@@ -988,7 +1024,9 @@ final class Why {
         return (f, out) -> {
             long v = source.read(f, out);
             int sum = NumberSets.digitSum(v);
-            out.line("Its digits add up to " + sum + ".");
+            List<Integer> ds = new ArrayList<>();
+            for (char ch : Long.toString(Math.abs(v)).toCharArray()) ds.add(ch - '0');
+            out.line("Add up its digits: " + sum(ds) + ".");
             if (sum > 0) out.line(n(v) + " ÷ " + sum + " = " + n(v / sum) + (v % sum == 0 ? " exactly." : ", remainder " + n(v % sum) + "."));
         };
     }
@@ -1157,6 +1195,7 @@ final class Why {
             if (f.len() > 1) { run = 1; while (1 + run < f.len() && f.digit(1 + run) == f.digit(1)) run++; }
             out.mark(0).markOther(1, 1 + run);
             out.line("The first digit is " + n + (run == 0 ? ", and nothing follows it."
+                    : run == 1 ? "; after it comes one " + f.digit(1) + " (highlighted)."
                     : "; after it come " + times(run, f.digit(1)) + " in a row (highlighted)."));
         };
     }
@@ -1167,7 +1206,7 @@ final class Why {
             showDigits(f, out);
             int to = Math.min(Math.max(f.first(), 1), f.len());
             out.markRange(0, to);
-            out.line("The first digit is " + f.first() + ", so look at the first " + word(to) + " digits: " + spaced(f, 0, to) + ".");
+            out.line("The first digit is " + f.first() + ", so look at the first " + digitWords(to) + ": " + spaced(f, 0, to) + ".");
         };
     }
 
@@ -1192,7 +1231,7 @@ final class Why {
     private static boolean showMiddle(RollFacts f, Explainer.Steps out) {
         showDigits(f, out);
         if (RollFacts.middle(f) < 0) {
-            out.line("It has " + word(f.len()) + " digits, so there's no single middle digit (the rule needs five, seven or nine).");
+            out.line("It has " + digitWords(f.len()) + ", so there's no single middle digit (the rule needs five, seven or nine).");
             return false;
         }
         out.mark(RollFacts.middle(f));
@@ -1299,6 +1338,7 @@ final class Why {
             if (end > 0) { run = 1; while (end - 1 - run >= 0 && f.digit(end - 1 - run) == f.digit(end - 1)) run++; }
             out.mark(end).markOther(end - run, end);
             out.line("The last digit is " + f.last() + (run == 0 ? ", and nothing comes before it."
+                    : run == 1 ? "; before it comes one " + f.digit(end - 1) + " (highlighted)."
                     : "; before it come " + times(run, f.digit(end - 1)) + " in a row (highlighted)."));
         };
     }
@@ -1309,7 +1349,7 @@ final class Why {
             showDigits(f, out);
             int k = Math.min(Math.max(f.last(), 1), f.len());
             out.markRange(f.len() - k, f.len());
-            out.line("The last digit is " + f.last() + ", so look at the last " + word(k) + " digits: " + spaced(f, f.len() - k, f.len()) + ".");
+            out.line("The last digit is " + f.last() + ", so look at the last " + digitWords(k) + ": " + spaced(f, f.len() - k, f.len()) + ".");
         };
     }
 
@@ -1356,7 +1396,7 @@ final class Why {
             int w = wholeDigits(f);
             if (w % 2 != 0) {
                 out.markRange(0, w);
-                out.line("The whole part, " + n(f.whole()) + ", has " + word(w) + " digits, which can't split into two equal blocks.");
+                out.line("The whole part, " + n(f.whole()) + ", has " + digitWords(w) + ", which can't split into two equal blocks.");
                 return;
             }
             out.markRange(0, w / 2).markOther(w / 2, w);

@@ -1,5 +1,8 @@
 package com.alexander.roller.rarity;
 
+import java.util.List;
+import java.util.StringJoiner;
+
 import static com.alexander.roller.rarity.Theme.SHAPES;
 
 /**
@@ -76,17 +79,50 @@ final class ShapeCategories {
         return true;
     }
 
+    /**
+     * Holes, with the working: every digit that has one, and how many it adds:
+     * "8 (2) + 0 (1) + 6 (1) = 4 holes". Those digits are highlighted.
+     */
     private static Explainer holes() {
-        return Why.say(f -> "Its digits " + f.digits() + " have " + total(f, HOLES) + " hole" + (total(f, HOLES) == 1 ? "" : "s")
-                + " in all (0, 6 and 9 have one, 8 has two).");
+        return (f, out) -> {
+            StringJoiner j = new StringJoiner(" + ");
+            for (int i = 0; i < f.len(); i++) {
+                if (HOLES[f.digit(i)] > 0) {
+                    j.add(f.digit(i) + " (" + HOLES[f.digit(i)] + ")");
+                    out.mark(i);
+                }
+            }
+            int total = total(f, HOLES);
+            out.line(total == 0 ? "None of its digits has a hole (only 0, 6 and 9 have one, and 8 has two), so 0 holes."
+                    : "Digits with holes (0, 6 and 9 have one, 8 has two): " + j + " = " + total + " hole" + (total == 1 ? "" : "s") + ".");
+        };
     }
 
+    /** Segments, with the working: "1 (2) + 8 (7) + 8 (7) ... = 57 segments". */
     private static Explainer segments() {
-        return Why.say(f -> "On a digital clock, " + f.digits() + " lights " + total(f, SEGMENTS) + " segments.");
+        return (f, out) -> {
+            StringJoiner j = new StringJoiner(" + ");
+            for (int i = 0; i < f.len(); i++) j.add(f.digit(i) + " (" + SEGMENTS[f.digit(i)] + ")");
+            out.line("Segments each digit lights on a digital clock: " + j + " = " + total(f, SEGMENTS) + " segments.");
+        };
     }
 
+    /** Only some digits allowed: the ones that aren't are highlighted and named. */
     private static Explainer only(String allowed) {
-        return Why.say(f -> "Its digits are " + f.digits() + (only(f, allowed) ? ", all" : ", not all") + " from "
-                + String.join(", ", allowed.split("")) + ".");
+        return (f, out) -> {
+            String from = String.join(", ", allowed.split(""));
+            java.util.Set<Integer> bad = new java.util.LinkedHashSet<>();   // each wrong digit once, in order
+            for (int i = 0; i < f.len(); i++) {
+                if (allowed.indexOf('0' + f.digit(i)) < 0) {
+                    out.mark(i);
+                    bad.add(f.digit(i));
+                }
+            }
+            List<String> names = bad.stream().map(String::valueOf).toList();
+            String not = names.size() <= 1 ? String.join("", names)
+                    : String.join(", ", names.subList(0, names.size() - 1)) + " or " + names.get(names.size() - 1);
+            out.line(bad.isEmpty() ? "Its digits " + Why.spaced(f) + " are all from " + from + "."
+                    : "Its digits " + Why.spaced(f) + " aren't all from " + from + ": not " + not + " (highlighted).");
+        };
     }
 }

@@ -145,7 +145,7 @@ final class DigitMixCategories {
         list.add(DIGIT_MIX, "fifty-five", "Fifty-five", "Digits add up to exactly 55", "99,997.93", f -> f.sum() == 55).explain(Why.digitSum());
         list.add(DIGIT_MIX, "prime-total", "Prime total", "The digits add up to a prime number", "1,203,400.12",
                 f -> NumberSets.isPrime(f.sum())).explain(Why.digitSum().then(Why.say(f -> NumberSets.isPrime(f.sum())
-                        ? f.sum() + " is prime." : f.sum() + " is not prime.")));
+                        ? f.sum() + " is prime." : f.sum() + " is not prime" + Why.notPrimeBecause(f.sum()) + ".")));
         list.add(DIGIT_MIX, "square-total", "Square total", "The digits add up to a perfect square, like 36 or 49", "1,687,363.20",
                 f -> f.sum() > 0 && NumberSets.isSquare(f.sum())).explain(Why.digitSum().then(Why.say(f -> {
                     int r = (int) Math.round(Math.sqrt(f.sum()));

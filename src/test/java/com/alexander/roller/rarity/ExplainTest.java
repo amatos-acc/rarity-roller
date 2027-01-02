@@ -38,6 +38,47 @@ class ExplainTest {
             java.util.Set<Integer> pointed = new java.util.HashSet<>();
             why.stepMarks().forEach(pointed::addAll);
             assertTrue(pointed.containsAll(why.marked()) && pointed.containsAll(why.other()), c.id());
+            for (List<Integer> group : why.more()) {
+                for (int i : group) assertTrue(i >= 0 && i < len, c.id() + " marks digit " + i + " (extra colour)");
+                assertTrue(pointed.containsAll(group), c.id());
+            }
+        }
+    }
+
+    @Test
+    void groupsGetTheirOwnColours() {
+        // 1,214,428.30: the thousands group 214, the ones group 428 and the cents 30.
+        Explanation parts = explain(byId("double-group"), "1,214,428.30");
+        assertEquals(List.of(1, 2, 3), parts.marked());
+        assertEquals(List.of(4, 5, 6), parts.other());
+        assertEquals(List.of(List.of(7, 8)), parts.more());
+        // Four pairs, four colours: 82 | 37 | 64 | 19.
+        Explanation pairs = explain(byId("ten-pairs"), "823,764.19");
+        assertEquals(List.of(0, 1), pairs.marked());
+        assertEquals(List.of(2, 3), pairs.other());
+        assertEquals(List.of(List.of(4, 5), List.of(6, 7)), pairs.more());
+    }
+
+    @Test
+    void theWorkingIsWrittenOut() {
+        assertTrue(explain(byId("holey"), "806,986.60").steps().contains(
+                "Digits with holes (0, 6 and 9 have one, 8 has two): 8 (2) + 0 (1) + 6 (1) + 9 (1) + 8 (2) + 6 (1) + 6 (1) + 0 (1) = 10 holes."));
+        assertTrue(explain(byId("amicable"), "284.00").steps().contains("Added up: 1 + 2 + 4 + 71 + 142 = 220, which is less than 284."));
+        assertTrue(explain(byId("square-opener"), "58,000.00").steps().contains("58 isn't a square (7 × 7 = 49, 8 × 8 = 64)."));
+        assertTrue(explain(byId("prime-total"), "1,393.00").steps().contains("16 is not prime (16 = 2 × 8)."));
+        assertTrue(explain(byId("copycat"), "1,234.12").steps().contains("First half: 1 2 3 (1 + 2 + 3 = 6)."));
+    }
+
+    @Test
+    void countsReadAsEnglish() {
+        for (Category c : Categories.ALL) {
+            for (String number : List.of(c.example(), "1,000.00", "1,111,111.11", "19.00", "-7.03")) {
+                for (String step : explain(c, number).steps()) {
+                    assertFalse(step.matches(".*\\b(one|1) (digits|different primes)\\b.*"), c.id() + ": " + step);
+                    assertFalse(step.matches(".*\\bcome one\\b.*"), c.id() + ": " + step);
+                    assertFalse(step.matches(".*\\b9 (digits|\\ds)\\b.*"), c.id() + ": " + step);
+                }
+            }
         }
     }
 

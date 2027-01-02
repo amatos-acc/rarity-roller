@@ -306,7 +306,7 @@ final class DigitPatternCategories {
                 "1,624,282.38", f -> f.whole() >= 10 && squareOpeners.contains(f.leading(2)))
                 .explain(Why.start(2).then(Why.say(f -> squareOpeners.contains(f.leading(2))
                         ? f.leading(2) + " = " + (long) Math.sqrt(f.leading(2)) + " × " + (long) Math.sqrt(f.leading(2)) + "."
-                        : f.leading(2) + " isn't a square.")));
+                        : f.leading(2) + " isn't a square" + Why.squaresAround(f.leading(2)) + ".")));
         list.add(DIGIT_PATTERNS, "adding-start", "Adding start", "The third digit is the first two added, like 1,231,… (1 + 2 = 3)",
                 "1,121,662.36", f -> f.whole() >= 100 && f.digit(2) == f.digit(0) + f.digit(1))
                 .explain(Why.start(3).then(Why.say(f -> f.digit(0) + " + " + f.digit(1) + " = " + (f.digit(0) + f.digit(1))
@@ -351,7 +351,7 @@ final class DigitPatternCategories {
                 "1,206,571.44", f -> f.whole() >= 1 && squareClosers.contains(f.trailing(3)))
                 .explain(Why.finish(3).then(Why.say(f -> squareClosers.contains(f.trailing(3))
                         ? f.trailing(3) + " = " + (long) Math.sqrt(f.trailing(3)) + " × " + (long) Math.sqrt(f.trailing(3)) + "."
-                        : f.trailing(3) + " isn't a square.")));
+                        : f.trailing(3) + " isn't a square" + Why.squaresAround(f.trailing(3)) + ".")));
         list.add(DIGIT_PATTERNS, "times-finish", "Times finish", "The last digit is the two before it multiplied, like ...2.36 (2 × 3 = 6)",
                 "1,180,532.36", f -> {
                     int n = f.len();

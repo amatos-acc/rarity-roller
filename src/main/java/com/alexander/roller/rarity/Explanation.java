@@ -17,6 +17,8 @@ import java.util.List;
  * @param rule    what the category needs (its description), shown with ✓ or ✗
  * @param stepMarks the digits each step talks about, one list per step, so a player can
  *                point at a step and see just its digits light up
+ * @param more    digits in colours three and up, for rules with more than two groups (the
+ *                thousands, ones and cents groups; pairs; runs): more.get(0) is colour three
  */
 public record Explanation(boolean matches, List<String> steps, List<Integer> marked, List<Integer> other, String rule,
-                          List<List<Integer>> stepMarks) {}
+                          List<List<Integer>> stepMarks, List<List<Integer>> more) {}

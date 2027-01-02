@@ -59,7 +59,7 @@ final class WideRangeCategories {
                 return;
             }
             int t = f.len() - 8;   // where the thousands group starts
-            out.markRange(t, t + 3).markOther(t + 3, t + 6);
+            out.markRange(t, t + 3).markOther(t + 3, t + 6).markGroup(2, t + 6, t + 8);   // the cents in a third colour
             out.line("The thousands group is " + three(thousands(f)) + ", the ones group is " + three(ones(f))
                     + " and the cents are " + two(f.dec()) + ".");
         };
@@ -112,17 +112,22 @@ final class WideRangeCategories {
 
     static String squareText(int v, String g) {
         int r = (int) Math.round(Math.sqrt(v));
-        return square(v) ? g + " is a square (" + r + " × " + r + ")" : g + " is not a square";
+        return square(v) ? g + " is a square (" + r + " × " + r + ")" : g + " is not a square" + Why.squaresAround(v);
     }
 
     static String cubeText(int v, String g) {
         int r = (int) Math.round(Math.cbrt(v));
-        return cube(v) ? g + " is a cube (" + r + " × " + r + " × " + r + ")" : g + " is not a cube";
+        if (cube(v)) return g + " is a cube (" + r + " × " + r + " × " + r + ")";
+        int c = (int) Math.floor(Math.cbrt(v + 0.5));
+        return g + " is not a cube (" + c + "³ = " + c * c * c + ", " + (c + 1) + "³ = " + (c + 1) * (c + 1) * (c + 1) + ")";
     }
 
     static String triangleText(int v, String g) {
         int n = (int) Math.round((Math.sqrt(8.0 * v + 1) - 1) / 2);
-        if (!triangular(v)) return g + " is not triangular";
+        if (!triangular(v)) {
+            int below = (int) Math.floor((Math.sqrt(8.0 * v + 1) - 1) / 2);
+            return g + " is not triangular (it falls between " + below * (below + 1) / 2 + " and " + (below + 1) * (below + 2) / 2 + ")";
+        }
         return g + (n == 0 ? " is triangular (0)" : n == 1 ? " is triangular (1)" : " is triangular (1 + 2 + … + " + n + ")");
     }
 

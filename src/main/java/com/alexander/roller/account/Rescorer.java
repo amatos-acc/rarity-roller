@@ -80,7 +80,9 @@ public class Rescorer implements ApplicationRunner {
         StringBuilder rules = new StringBuilder("range=").append(Roll.MAX).append('\n');
         // Saved rolls keep their near misses since V8 (closest calls). Bumping this number makes
         // every saved roll get worked out again once, which fills them in for older rolls.
-        rules.append("near-misses=1\n");
+        // 2 (2027-01-02): some maths rules became near misses, and pair and hole explanations
+        // now point at digits, which changes which digits can make a near miss.
+        rules.append("near-misses=2\n");
         for (Category c : rarity.categories()) {
             rules.append(c.id()).append('=').append(rarity.odds().points(c)).append('\n');
         }

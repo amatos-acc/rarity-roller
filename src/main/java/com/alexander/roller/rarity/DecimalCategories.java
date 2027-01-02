@@ -114,7 +114,8 @@ final class DecimalCategories {
                 f -> f.dec() == 1 || f.dec() == 8 || f.dec() == 27 || f.dec() == 64).explain(Why.decimals());
         list.add(DECIMALS, "nines-table", "Nines table", "The decimals are in the 9 times table: .09, .18, .27 ... .99",
                 "4,213.63", f -> f.dec() > 0 && f.dec() % 9 == 0).explain(Why.decimals().then(Why.say(f ->
-                        f.dec() > 0 && f.dec() % 9 == 0 ? f.dec() + " = 9 × " + f.dec() / 9 + "." : f.dec() + " isn't in the 9 times table.")));
+                        f.dec() > 0 && f.dec() % 9 == 0 ? f.dec() + " = 9 × " + f.dec() / 9 + "." : f.dec() + " isn't in the 9 times table (9 × " + f.dec() / 9 + " = " + f.dec() / 9 * 9
+                                + ", 9 × " + (f.dec() / 9 + 1) + " = " + (f.dec() / 9 + 1) * 9 + ").")));
         list.add(DECIMALS, "sevenths", "Sevenths", "Ends in .14, .29, .43, .57, .71 or .86, like a seventh", "4,213.57",
                 f -> SEVENTHS.contains(f.dec())).explain(Why.decimals());
         list.add(DECIMALS, "month-cents", "Month cents", "The decimals could be a month: .01 to .12", "4,213.09",

@@ -142,6 +142,11 @@
     .why-number { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-bottom: 6px; }
     .why-number mark { background: rgba(255, 210, 63, .18); color: #ffd23f; border-radius: 3px; padding: 0 1px; }
     .why-number mark.other { background: rgba(110, 200, 255, .18); color: #6ec8ff; }   /* the other side of a comparison */
+    /* Colours three to six, for rules with more groups (comma groups, pairs, runs). */
+    .why-number mark.c2 { background: rgba(127, 209, 127, .18); color: #7fd17f; }
+    .why-number mark.c3 { background: rgba(255, 138, 216, .18); color: #ff8ad8; }
+    .why-number mark.c4 { background: rgba(255, 169, 77, .18); color: #ffa94d; }
+    .why-number mark.c5 { background: rgba(177, 151, 252, .2); color: #b197fc; }
     .why ol { margin: 0 0 8px; padding-left: 1.3em; }
     .why ol li { display: list-item; border: 0; padding: 2px 0; color: #e8eaed; }
     .why .verdict { font-weight: 600; }
@@ -1054,9 +1059,11 @@ account.then(me => {
     for (const ch of why.display) {
       if (ch >= '0' && ch <= '9') {
         const k = digits.length;
-        const other = why.other.includes(k);
-        const el = document.createElement(other || why.marked.includes(k) ? 'mark' : 'span');
-        el.className = 'd' + (other ? ' other' : '');
+        // Colour 0 is marked, 1 is other, 2 and up come from more (wrapping round after six).
+        const extra = (why.more || []).findIndex(g => g.includes(k));
+        const colour = why.other.includes(k) ? ' other' : extra >= 0 ? [' c2', ' c3', ' c4', ' c5', '', ' other'][extra % 6] : null;
+        const el = document.createElement(colour !== null || why.marked.includes(k) ? 'mark' : 'span');
+        el.className = 'd' + (colour || '');
         el.textContent = ch;
         number.appendChild(el);
         digits.push(el);

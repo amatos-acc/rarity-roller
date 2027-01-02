@@ -34,6 +34,8 @@ public interface Explainer {
         private final List<String> lines = new ArrayList<>();
         private final TreeSet<Integer> marked = new TreeSet<>();   // sorted, no repeats
         private final TreeSet<Integer> other = new TreeSet<>();    // the second colour
+        // Colours three and up, for rules with more than two groups (comma groups, pairs, runs).
+        private final java.util.TreeMap<Integer, TreeSet<Integer>> more = new java.util.TreeMap<>();
         // The digits each step points at, in either colour. Explainers mark the digits, then
         // write the step that talks about them, so a mark waits (pending) for the next step.
         // Marks left over at the end belong to the last step.
@@ -89,6 +91,21 @@ public interface Explainer {
             return this;
         }
 
+        /**
+         * Highlights digits from (included) to to (not included) in colour g: 0 is the first
+         * colour (like markRange), 1 the second (like markOther), 2 and up the extra ones. The
+         * page has six colours and wraps round after that.
+         */
+        public Steps markGroup(int g, int from, int to) {
+            if (g == 0) return markRange(from, to);
+            if (g == 1) return markOther(from, to);
+            for (int i = from; i < to; i++) {
+                more.computeIfAbsent(g, k -> new TreeSet<>()).add(i);
+                point(i);
+            }
+            return this;
+        }
+
         List<String> lines() {
             return List.copyOf(lines);
         }
@@ -98,12 +115,20 @@ public interface Explainer {
          * lighting up the whole number points at nothing.
          */
         List<Integer> marked(int digitCount) {
-            if (other.isEmpty() && marked.size() >= digitCount) return List.of();
+            if (other.isEmpty() && more.isEmpty() && marked.size() >= digitCount) return List.of();
             return List.copyOf(marked);
         }
 
         List<Integer> other() {
             return List.copyOf(other);
+        }
+
+        /** The digits in colours three and up: more().get(0) is colour three, and so on. */
+        List<List<Integer>> more() {
+            if (more.isEmpty()) return List.of();
+            List<List<Integer>> out = new ArrayList<>();
+            for (int g = 2; g <= more.lastKey(); g++) out.add(List.copyOf(more.getOrDefault(g, new TreeSet<>())));
+            return out;
         }
 
         /** The digits each step points at, one list per step (empty when a step marks none). */
@@ -121,6 +146,7 @@ public interface Explainer {
         java.util.Set<Integer> lookedAt() {
             java.util.Set<Integer> all = new TreeSet<>(marked);
             all.addAll(other);
+            more.values().forEach(all::addAll);
             return all;
         }
     }
