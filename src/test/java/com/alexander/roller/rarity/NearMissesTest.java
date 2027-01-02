@@ -41,7 +41,7 @@ class NearMissesTest {
                 Category c = n.category();
                 assertFalse(c.matches(RollFacts.of(roll)), c.id() + " already matches " + roll.display());
                 assertTrue(c.matches(RollFacts.of(n.roll())), c.id() + " should match " + n.roll().display());
-                assertFalse(NearMisses.HIDDEN.contains(c.theme()), c.id() + " is a maths rule");
+                assertFalse(NearMisses.hidden(c), c.id() + " is a hidden maths rule");
                 assertTrue(ODDS.oneIn(c) > result.best().oneIn(), c.id() + " is commoner than the roll's best match");
                 assertTrue(ODDS.oneIn(c) <= previous, "rarest first");
                 previous = ODDS.oneIn(c);
@@ -76,6 +76,7 @@ class NearMissesTest {
             if (moment.isEmpty()) continue;
             NearMisses.Suspense s = moment.get();
             Category c = s.category();
+            assertFalse(NearMisses.HIDDEN.contains(c.theme()), c.id() + ": maths never gets a build-up");
             assertEquals(s.hit(), c.matches(RollFacts.of(roll)), c.id());
             int landing = RollFacts.of(roll).digit(s.position());
             if (s.hit()) assertEquals(landing, s.digit(), "a hit needs the digit that lands");
@@ -110,5 +111,43 @@ class NearMissesTest {
         int[] count = {0};
         NearMisses.forEachNeighbour(new Roll(5), (n, position, digit, facts) -> count[0]++);   // 0.05: digits 0 0 5
         assertEquals(27, count[0]);   // 3 digits × 9 other digits; 0.05 has no leading digit to protect
+    }
+
+    @Test
+    void someMathsRulesAreNearMissesToo() {
+        // Every shown maths rule is a real category.
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (Category c : Categories.ALL) ids.add(c.id());
+        for (String id : NearMisses.SHOWN_MATH) assertTrue(ids.contains(id), id);
+
+        // A roll, and a maths near miss it should list (the roll one digit away).
+        String[][] cases = {
+            {"772,356.40", "first-primes", "772,357.40"},       // has 2357
+            {"772,050.40", "gauss-sum", "772,050.50"},           // has 5050
+            {"100,001.00", "power-of-ten", "100,000.00"},
+            {"314,159.36", "constant-digits", "314,159.26"},     // pi
+            {"1,034.00", "power-of-two", "1,024.00"},
+            {"497.00", "perfect-number", "496.00"},
+            {"5,041.00", "factorial", "5,040.00"},
+            {"181.00", "perfect-game", "180.00"},
+            {"14,631.00", "power-of-eleven", "14,641.00"},
+            {"1,739.00", "taxicab", "1,729.00"},
+            {"1,214,438.00", "double-group", "1,214,428.00"},    // 428 = 2 × 214
+            {"772,356.40", "half-group", "772,386.40"},          // 386 = 772 ÷ 2
+            {"1,343,353.00", "cube-echo", "1,343,343.00"},
+            {"10.25", "hidden-power-of-two", "10.24"},           // 1,024
+            {"0.34", "hidden-factorial", "0.24"},                // 24
+            {"4.97", "hidden-perfect", "4.96"},                  // 496
+        };
+        for (String[] c : cases) {
+            Roll roll = Roll.parse(c[0]);
+            List<NearMisses.NearMiss> found = nearMisses.find(roll, ENGINE.evaluate(roll), 3);
+            assertTrue(found.stream().anyMatch(n -> n.category().id().equals(c[1]) && n.roll().display().equals(c[2])),
+                    c[0] + " should be one digit off " + c[1] + " (" + c[2] + "), got "
+                            + found.stream().map(n -> n.category().id()).toList());
+        }
+
+        // The rest of maths stays hidden: 1,022 is one digit off 1,021, a prime, but never says so.
+        assertTrue(NearMisses.hidden(Categories.ALL.stream().filter(c -> c.id().equals("prime-time")).findFirst().orElseThrow()));
     }
 }

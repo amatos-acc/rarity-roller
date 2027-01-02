@@ -43,11 +43,35 @@ public class NearMisses {
     static final double MIN_ONE_IN = 200;
 
     /**
-     * Themes whose rules you can't see change with one digit. 51,282,371 being one digit off
-     * "divisible by 1,024" is true but means nothing to a player, so maths and divisibility
-     * rules never count as near misses.
+     * Themes whose rules you mostly can't see change with one digit. 51,282,371 being one digit
+     * off "divisible by 1,024" is true but means nothing to a player, so maths and divisibility
+     * rules don't count as near misses, except the ones in {@link #SHOWN_MATH}. They never get
+     * a build-up during the spin either.
      */
     static final Set<Theme> HIDDEN = EnumSet.of(Theme.MATH, Theme.DIVISIBILITY);
+
+    /**
+     * The maths rules a player can see one digit away after all (chosen 2027-01-02):
+     * digit strings you can spot, lists of famous numbers, sums on the comma groups, and famous
+     * numbers hidden in all the digits.
+     */
+    static final Set<String> SHOWN_MATH = Set.of(
+            // Has these digits in it
+            "first-primes", "gauss-sum", "square-start", "fibonacci-start",
+            // Short lists of numbers you recognise on sight
+            "power-of-ten", "power-of-ten-floor", "constant-digits", "power-of-two", "power-of-two-floor",
+            "mersenne-number", "perfect-number", "factorial", "factorial-floor", "angle", "quarter-turns",
+            "perfect-game", "platonic", "power-of-eleven", "fraction-cents", "taxicab",
+            // Sums on the comma groups you can see
+            "double-group", "half-group", "triple-group", "bridge", "cube-echo", "fibonacci-echo",
+            "power-trio", "fibonacci-groups", "cents-squared", "square-then-cube", "cube-then-square",
+            // A famous number hidden in all the digits: 10.24 → 1,024
+            "hidden-power-of-two", "hidden-factorial", "hidden-perfect");
+
+    /** True if this category never counts as a near miss. */
+    static boolean hidden(Category c) {
+        return HIDDEN.contains(c.theme()) && !SHOWN_MATH.contains(c.id());
+    }
 
     private final List<Category> categories;
     private final Odds odds;
@@ -70,7 +94,7 @@ public class NearMisses {
 
         // Only the categories that could make the list are worth testing.
         List<Category> wanted = new ArrayList<>();
-        for (Category c : categories) if (!matched.contains(c) && !HIDDEN.contains(c.theme()) && odds.oneIn(c) > floor) wanted.add(c);
+        for (Category c : categories) if (!matched.contains(c) && !hidden(c) && odds.oneIn(c) > floor) wanted.add(c);
 
         Map<Category, NearMiss> found = new LinkedHashMap<>();
         forEachNeighbour(roll, (neighbour, position, digit, facts) -> {
@@ -124,6 +148,7 @@ public class NearMisses {
             }
         }
         return misses.stream()
+                .filter(n -> !HIDDEN.contains(n.category().theme()))   // maths near misses: listed, never built up
                 .filter(n -> odds.oneIn(n.category()) >= SUSPENSE_MISS_ONE_IN)
                 .findFirst()   // misses come rarest first
                 .map(n -> new Suspense(n.category(), n.position(), n.digit(), false));
