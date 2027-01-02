@@ -24,14 +24,15 @@ const FX_SPEED = (() => {
   const query = new URLSearchParams(location.search), speed = Number(query.get('speed'));
   return query.has('effects') && [2, 4].includes(speed) ? speed : 1;
 })();
-const FX_SLOW = 2 / FX_SPEED;
+const FX_NORMAL_SLOW = 2;   // real rolls; the server's Tier.effectMillis() is FX_MS times this
+const FX_SLOW = FX_NORMAL_SLOW / FX_SPEED;
 
 /**
  * Each effect's length as its script is written, in milliseconds (2 s for Noted up to 30 s
  * for Mythic; Transcendent and Infinite carry on up the same curve to 37.7 s). The twelve top
  * tiers, Ethereal to Zenith, are 15% longer than the curve: each gained a closing act. It really plays
  * for FX_SLOW times this: fxLength gives that, and the server's
- * Tier.effectMillis() matches it.
+ * Tier.effectMillis() matches it at the normal speed (FX_NORMAL_SLOW).
  */
 const FX_MS = {
   Noted: 2000, Unusual: 2200, Curious: 2500, Scarce: 2800, Rare: 3200, Prized: 3600, Remarkable: 4000,
@@ -2819,7 +2820,7 @@ const TIER_FX = {
     });
   },
 
-  // Titanic (51.2 s): a giant's work, told in stone, dust and fire instead of pictures.
+  // Titanic (51.2 s): a giant's work, in stone, dust and fire, with painted columns, boulders, mountains and chains.
   //   1. Giant footsteps shake the page, each closer, as a vast shadow falls over it: shockwaves
   //      roll out along the ground, dust billows up and gravel jumps and bounces.
   //   2. A colossal stone tablet grinds up out of the ground behind the card, and the titans'
@@ -3779,7 +3780,7 @@ const TIER_FX = {
   //      rain and lightning, ice and driving snow, thick cloud. Every tier is carved on a stone
   //      marker by the trail, worst at the bottom, and lights up in its colour as the card passes.
   //   3. The summit (30 s): the card breaks out above a sea of clouds at dawn and the sun rises.
-  //      An eagle made of golden light forms in the sunrise and soars in wide circles round the
+  //      A painted golden eagle flies out of the sunrise and soars in wide circles round the
   //      peak; the card is lit from behind and a light for every tier rises out of the sea of
   //      clouds and drifts up into the dawn; "ZENITH", and a firework for every tier.
   // Also, in light and physics: at the end a murmuration of birds swirls over the sea of clouds
@@ -6046,16 +6047,16 @@ if (new URLSearchParams(location.search).has('effects')) {
 
 // One line about each tier's effect, for the Details tab.
 const EFFECT_NOTES = {
-  Infinite: 'Out past the Earth (dog, astronaut, probe), the Sun, nebulae, a black hole, the galaxy and universe, an ∞ of every tier, then home',
-  Zenith: 'The climb past bears, goats and a yeti: forest, storm, ice and cloud, every tier, to a sunrise summit with a band and kites',
-  Transcendent: 'Sacred geometry, a light whale, cranes, koi, a light dragon, lanterns, a temple bell, a stair of light and a spirit deer',
-  Mythic: 'Storm god, Olympus, hippocamps, star beasts, heaven breaks, every tier spirals in, muses, gods, the Fates, Pegasus',
-  Immortal: 'Braziers, moon phases, a crumbling king, the card burns to ash, a heartbeat, fire flowers, a phoenix reborn and a chick',
-  Primordial: 'Darkness, the big bang, nebulas, a molten world and moon, sea monsters, first life crawling ashore, a dinosaur dawn',
-  Titanic: "A giant's footsteps, a stone tablet slams down, columns and lightning, a village at its feet, Atlas and a stone hand",
-  Legendary: 'Embers, a wall of fire, a dragon, a bard and villagers, riders, the Round Table, a crown and fireworks',
-  Exalted: 'A shaft of light, doves and cherubs, a cloud stair, heralds with banners, a harp of light, lilies, an organ, an archangel with a crown, a throne, "ALL RISE", the gates and a city of gold',
-  Relic: 'A desert with camels, an explorer and a rising sphinx; the tomb hall with cartouches and a waving mummy; the Eye of Horus, a chest, "UNEARTHED", the mask and treasure heaps',
+  Infinite: 'Out past the Earth, the Solar System and the Milky Way; a nebula, a black hole and supernovae; the book of every tier, an ∞ of every tier, a spiral galaxy, then home',
+  Zenith: 'The climb through forest, storm, ice and cloud past every tier, to a sunrise summit: a painted golden eagle, a firework for every tier, a murmuration under a rainbow',
+  Transcendent: 'A starlight whale, a world tree of light hung with every tier, a dragon of light, a lotus, a turning mandala, a jewelled ring of light and a spirit stag',
+  Mythic: "Storm and lightning, heaven breaks, hippocamps leap, a star lion, every tier spirals in, rainbow wings, Pegasus, a golden halo and the Fates' thread",
+  Immortal: 'Columns of fire, a brass hourglass of real sand, a beating heart of fire, a phoenix that circles and perches, a fire serpent, an egg and a firebird reborn',
+  Primordial: 'The big bang, the young Earth and Moon, the first sea with jellyfish, ammonites and a plesiosaur, meteors, then a dawn of ferns, a dinosaur and pterosaurs',
+  Titanic: "A giant's footsteps, a tablet of the titans' names, lava, columns and hurled boulders, a mountain range crumbles, great chains burst, lightning",
+  Legendary: "A campfire, a castle beacon, a knight's shield, the dragon's fire, a sword, a crown, fireworks, riders, a ring of shields and the sword in the stone",
+  Exalted: 'A shaft of light and doves, a cloud stair, heralds, a golden harp, feathers, a rose window, "ALL RISE", angel wings, a road of gold and a laurel crown',
+  Relic: 'A desert with a dust devil and a rising sphinx; the tomb hall with bats, torches and cartouches; "UNEARTHED", a golden scarab, fountains of gold and the golden mask',
   Celestial: 'The heavens: an astronomer, a comet, ringed planets, a sky ship, the orrery, the star archer, a new star, the star whale',
   Ethereal: 'A lake at dusk: lanterns, sky jellyfish, a lantern boat, spirit fish, a ghostly stag, the moon, wisps, the aurora',
   Arcane: "A wizard's study: potions, a cat, a crystal ball, rune circles, a staff's beam, orbiting tomes, a blast, a seal",

@@ -56,7 +56,7 @@ class TierEffectTest {
         }
     }
 
-    /** effects.js keeps its own copy (FX_MS, slowed by FX_SLOW) so the page knows without asking; both must match. */
+    /** effects.js keeps its own copy (FX_MS, slowed by FX_NORMAL_SLOW for real rolls) so the page knows without asking; both must match. */
     @Test
     void pageTableMatchesTheServer() throws IOException {
         String js;
@@ -68,8 +68,8 @@ class TierEffectTest {
         Matcher m = Pattern.compile("(\\w+): (\\d+)").matcher(table);
         while (m.find()) page.put(m.group(1), Long.parseLong(m.group(2)));
 
-        Matcher slow = Pattern.compile("const FX_SLOW = (\\d+);").matcher(js);
-        assertTrue(slow.find(), "effects.js sets FX_SLOW");
+        Matcher slow = Pattern.compile("const FX_NORMAL_SLOW = (\\d+);").matcher(js);
+        assertTrue(slow.find(), "effects.js sets FX_NORMAL_SLOW");
         long fxSlow = Long.parseLong(slow.group(1));
         for (Tier t : Tier.values()) {
             assertEquals(t.effectMillis(), page.getOrDefault(t.label(), 0L) * fxSlow, t.label());

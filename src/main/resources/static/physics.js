@@ -22,7 +22,7 @@
 const Physics = (() => {
   const TAU = Math.PI * 2;
   const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
-  const NORMAL_SLOW = 2;   // FX_SLOW at normal speed: the physics clock counts seconds at that speed
+  const NORMAL_SLOW = 2;   // FX_NORMAL_SLOW in effects.js (which loads later): the physics clock counts seconds at that speed
   const sec = scriptMs => scriptMs * NORMAL_SLOW / 1000;   // script ms -> physics seconds
 
   // ---------- Colours and the glow sprite ----------

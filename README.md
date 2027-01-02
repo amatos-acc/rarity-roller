@@ -20,7 +20,10 @@ original.
   quarter, and so on. The total decides its tier, from Oblivion (the 18 worst rolls possible) up to
   Zenith (the top 2).
 - **Effects:** every tier from Noted up, and every bad tier from Bland down, has its own animated
-  scene and sound. The Details tab can preview each one.
+  storybook scene and sound. The rarest tiers mix detailed painted figures (a phoenix, hippocamps,
+  a whale of starlight) with real physics: sand, fire, sparks, smoke, lightning and rains of gold.
+  Open the site with `?effects` on the end of the address for a button per tier, a speed setting
+  (normal, 2× or 4×) and a Play all button that plays every effect in turn.
 - **Collection, history and Hall of Fame:** see which categories you've found, your last 100 rolls,
   your best and worst, and a Hall of Fame of your top 50 Epic-or-better rolls.
 - **Easiest to find next:** the Collection hints at the five commonest categories you haven't

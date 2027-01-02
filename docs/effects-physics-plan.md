@@ -58,3 +58,16 @@ of gold. Done tier by tier, each checked in the preview and committed when the u
 - D. Immortal: phoenix, heart of fire, firebird serpent. Mythic: hippocamp, star lion, wings,
   Pegasus, halo.
 - E. Transcendent: whale, tree of light, serpent dragon, lotus, mandala, ring, spirit deer.
+
+All five steps were built and committed on 2027-01-01 (3b673d4, 16bd0ab, 689e0b9, e8346cf).
+
+## Stage 7: clean-up (done)
+
+- art.js: 175 drawings that no effect used any more were deleted (the old picture versions of
+  the figures, the particle silhouettes and older duplicates), and two helpers nothing called.
+- effects.css: 577 rules and keyframes for classes nothing uses were deleted. Class names built in
+  code (the flame frames f0 to f2, the voodoo doll's pins p0 to p2) were kept.
+- The Details tab's effect notes for Relic up to Zenith and the README describe the effects as
+  they are now.
+- physics.js keeps fromSvg (tracing a drawing into particles) although no effect uses it now, as
+  part of the engine.
