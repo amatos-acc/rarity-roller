@@ -42,6 +42,13 @@ final class ClockCategories {
                 "1,415.03", f -> f.whole() % 100 >= 1 && f.whole() % 100 <= 52 && f.dec() >= 1 && f.dec() <= 7).explain(Why.lastTwoAndDecimals());
         list.add(CLOCK, "on-the-hour", "On the hour", "The last four digits are a time on the hour, like 1,340,700.55 (07:00)",
                 "1,340,700.55", f -> time(f) >= 0 && time(f) % 100 == 0).explain(clock());
+        list.add(CLOCK, "palindrome-timestamp", "Palindrome timestamp",
+                "Reads as a time hh:mm:ss that reads the same both ways, like 1,233.21 = 12:33:21", "1,233.21",
+                f -> {
+                    if (f.whole() / 100 >= 24 || f.whole() % 100 >= 60 || f.dec() >= 60) return false;
+                    String t = String.format("%06d", f.whole() * 100 + f.dec());
+                    return new StringBuilder(t).reverse().toString().equals(t);
+                }).explain(Why.wholeAndDecimals().then(Why.say(f -> String.format("Read as a time: %02d:%02d:%02d.", f.whole() / 100, f.whole() % 100, f.dec()))));
         list.add(CLOCK, "palindrome-time", "Palindrome time", "The last four digits are a time that reads the same both ways, like 12:21 or 23:32",
                 "481,221.09", f -> time(f) >= 0 && time(f) / 1000 == time(f) % 10 && time(f) / 100 % 10 == time(f) / 10 % 10)
                 .explain(clock());

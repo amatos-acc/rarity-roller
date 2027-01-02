@@ -918,4 +918,39 @@ class CategoriesTest {
         assertTrue(is("power-saver", "11,171.11"));            // 15 segments
         assertFalse(is("power-saver", "1,117.11"));            // only six digits
     }
+
+    @Test
+    void moreExtremes() {
+        assertTrue(is("nine-straight", "-1,111,111.11"));
+        assertFalse(is("nine-straight", "1,111,111.12"));      // eight in a row
+        assertTrue(is("full-climb", "1,234,567.89"));
+        assertFalse(is("full-climb", "234,567.89"));           // only eight digits
+        assertTrue(is("giant-hidden-palindrome", "1,234,321.09"));
+        assertFalse(is("giant-hidden-palindrome", "1,234,421.09"));
+        assertTrue(is("triple-runs", "1,112,223.33"));
+        assertFalse(is("triple-runs", "1,112,223.34"));        // the last run is only two long
+        assertTrue(is("four-peat", "1,272,727.27"));
+        assertFalse(is("four-peat", "1,272,727.12"));          // 27 only three times
+        assertTrue(is("quint-start", "333,331.20"));
+        assertFalse(is("quint-start", "333.33"));              // the whole number, not a start
+        assertTrue(is("five-finish", "1,204,444.44"));
+        assertTrue(is("heart-of-five", "1,277,777.58"));
+        assertTrue(is("heart-of-five", "27,777.78"));          // seven digits: 2 [7 7 7 7 7] 8
+        assertFalse(is("heart-of-five", "77,777.00"));         // middle five are 7 7 7 7 0
+        assertTrue(is("glassy", "1,012,112.32"));
+        assertFalse(is("glassy", "12,112.32"));                // only seven digits
+        assertTrue(is("trampoline", "1,909,090.90"));
+        assertTrue(is("trampoline", "1,909,090.91"));          // 9 to 1 is a jump of 8
+        assertFalse(is("trampoline", "1,909,090.92"));         // 9 to 2 is only 7
+        assertTrue(is("palindrome-timestamp", "1,233.21"));    // 12:33:21
+        assertTrue(is("palindrome-timestamp", "122.10"));      // 01:22:10
+        assertFalse(is("palindrome-timestamp", "2,332.32"));   // 23:32:32 is a time but not a palindrome
+        assertTrue(is("ones-sextet", "1,111,011.15"));
+        assertFalse(is("nines-sextet", "1,999,099.15"));       // five 9s
+        assertTrue(is("nines-sextet", "1,999,099.95"));
+        assertTrue(is("redline", "1,989,999.99"));             // 72
+        assertFalse(is("redline", "1,899,999.98"));            // 71
+        assertTrue(is("full-binary", "1,101,001.10"));
+        assertFalse(is("full-binary", "101,001.10"));          // only eight digits
+    }
 }

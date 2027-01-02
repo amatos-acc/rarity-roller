@@ -1,7 +1,7 @@
 # Rarity Roller
 
 A number-rolling game. Every roll is a random number from **-2,000,000.00 to 2,000,000.00**
-(400,000,001 possibilities), and the game tells you how rare it is: which of **937 categories**
+(400,000,001 possibilities), and the game tells you how rare it is: which of **958 categories**
 it matches, how many points that's worth, and which of **50 tiers** it lands in. Rare rolls (and
 the really bad ones) get a storybook-style animated scene with sound, from a few seconds up to a
 97-second finale.
@@ -13,7 +13,7 @@ original.
 
 ## Features
 
-- **937 categories in 14 themes:** digit patterns, decimals, divisibility, round numbers, math,
+- **958 categories in 14 themes:** digit patterns, decimals, divisibility, round numbers, math,
   famous numbers, games, science, computers, shapes, clock and calendar, music and more. Each one
   has exact odds (counted over all 400,000,001 rolls) and a "Why?" button that explains, step by step, why a number matches.
 - **Points and tiers:** a roll's rarest category counts in full, the next rarest half, the next a

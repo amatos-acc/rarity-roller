@@ -72,6 +72,7 @@ final class DigitMixCategories {
         addEvenStepFillersThree(list);
         addEvenStepFillersFour(list);
         addExtremes(list);
+        addMoreExtremes(list);
     }
 
     /** All the digits multiplied together (any 0 makes it 0). */
@@ -213,5 +214,24 @@ final class DigitMixCategories {
                 f -> f.len() >= 5 && f.allDigits(x -> x >= 8)).explain(Why.everyDigit("8 or 9", x -> x >= 8));
         list.add(DIGIT_MIX, "light-as-air", "Light as air", "Digits add up to 2 or less (but not 0.00)", "-200,000.00",
                 f -> f.sum() >= 1 && f.sum() <= 2).explain(Why.digitSum());
+    }
+
+    // ---------------------------------------------------------------- more extremes (added 2027-01-01)
+    // Sextets finish the trio-quartet-quintet ladders (7s and 0s already go to eight); Redline and
+    // Full binary go one step past Maxed out and Binary.
+
+    private static void addMoreExtremes(CategoryList list) {
+        list.add(DIGIT_MIX, "ones-sextet", "Ones sextet", "At least six 1s", "1,111,011.15", f -> f.count(1) >= 6).explain(Why.count(1));
+        list.add(DIGIT_MIX, "twos-sextet", "Twos sextet", "At least six 2s", "1,222,022.25", f -> f.count(2) >= 6).explain(Why.count(2));
+        list.add(DIGIT_MIX, "threes-sextet", "Threes sextet", "At least six 3s", "1,333,033.35", f -> f.count(3) >= 6).explain(Why.count(3));
+        list.add(DIGIT_MIX, "fours-sextet", "Fours sextet", "At least six 4s", "1,444,044.45", f -> f.count(4) >= 6).explain(Why.count(4));
+        list.add(DIGIT_MIX, "fives-sextet", "Fives sextet", "At least six 5s", "1,555,055.55", f -> f.count(5) >= 6).explain(Why.count(5));
+        list.add(DIGIT_MIX, "sixes-sextet", "Sixes sextet", "At least six 6s", "1,666,066.65", f -> f.count(6) >= 6).explain(Why.count(6));
+        list.add(DIGIT_MIX, "eights-sextet", "Eights sextet", "At least six 8s", "1,888,088.85", f -> f.count(8) >= 6).explain(Why.count(8));
+        list.add(DIGIT_MIX, "nines-sextet", "Nines sextet", "At least six 9s", "1,999,099.95", f -> f.count(9) >= 6).explain(Why.count(9));
+        list.add(DIGIT_MIX, "redline", "Redline", "Digits add up to 72 or more (73 is the most possible)", "1,989,999.99",
+                f -> f.sum() >= 72).explain(Why.digitSum());
+        list.add(DIGIT_MIX, "full-binary", "Full binary", "Nine digits, only 0s and 1s, like 1,101,001.10", "1,101,001.10",
+                f -> f.len() == 9 && f.allDigits(x -> x <= 1)).explain(Why.everyDigit("a 0 or a 1", x -> x <= 1));
     }
 }

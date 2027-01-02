@@ -179,6 +179,7 @@ final class DigitPatternCategories {
         addEvenStepFillersFour(list);
         addEyeCatchers(list);
         addExtremes(list);
+        addMoreExtremes(list);
     }
 
     // ---------------------------------------------------------------- missed ideas (added 2026-12-18)
@@ -849,5 +850,45 @@ final class DigitPatternCategories {
                 f -> runsOfAtLeast(f, 2) >= 4).explain(Why.runs());
         list.add(DIGIT_PATTERNS, "pogo-stick", "Pogo stick", "Five digits or more, and every digit jumps at least 7 from the one before",
                 "18,192.90", f -> everyGap(f, 5, gap -> gap >= 7)).explain(Why.steps());
+    }
+
+    // ---------------------------------------------------------------- more extremes (added 2027-01-01)
+    // One step past the top of a ladder that already exists: Eight straight, Moonshot, Long hidden
+    // palindrome, Two triples, Three-peat, Quad start/finish, Triple heart, Smooth ride and Pogo stick.
+
+    private static void addMoreExtremes(CategoryList list) {
+        list.add(DIGIT_PATTERNS, "nine-straight", "Nine straight", "Nine of the same digit in a row, one more than Eight straight",
+                "1,111,111.11", f -> f.longestRun() >= 9).explain(Why.sameRun());
+        list.add(DIGIT_PATTERNS, "full-climb", "Full climb", "All nine digits count up from 1: 1,234,567.89",
+                "1,234,567.89", f -> f.longestUp() >= 9).explain(Why.stepRun(1));
+        list.add(DIGIT_PATTERNS, "giant-hidden-palindrome", "Giant hidden palindrome",
+                "Seven digits in a row that read the same both ways", "1,234,321.09", f -> palindromeInside(f, 7)).explain(Why.palindromeInside(7));
+        list.add(DIGIT_PATTERNS, "triple-runs", "Triple runs", "Three separate runs of three, like 1,112,223.33",
+                "1,112,223.33", f -> runsOfAtLeast(f, 3) >= 3).explain(Why.runs());
+        list.add(DIGIT_PATTERNS, "four-peat", "Four-peat", "The same pair of different digits appears four times, like 1,272,727.27",
+                "1,272,727.27", f -> {
+                    String s = f.digits();
+                    for (int i = 0; i + 1 < s.length(); i++) {
+                        if (s.charAt(i) == s.charAt(i + 1)) continue;
+                        String pair = s.substring(i, i + 2);
+                        int times = 0;
+                        for (int at = s.indexOf(pair); at >= 0; at = s.indexOf(pair, at + 1)) times++;
+                        if (times >= 4) return true;
+                    }
+                    return false;
+                }).explain(Why.repeatedPair());
+        list.add(DIGIT_PATTERNS, "quint-start", "Quint start", "The first five digits are the same", "333,331.20",
+                f -> f.len() >= 6 && allSame(f, 0, 5)).explain(Why.start(5));
+        list.add(DIGIT_PATTERNS, "five-finish", "Five finish", "The last five digits are the same", "1,204,444.44",
+                f -> f.len() >= 6 && allSame(f, f.len() - 5, f.len())).explain(Why.finish(5));
+        list.add(DIGIT_PATTERNS, "heart-of-five", "Heart of five", "The middle five digits are the same, like 1,277,777.58",
+                "1,277,777.58", f -> {
+                    int m = RollFacts.middle(f);
+                    return f.len() >= 7 && m >= 0 && allSame(f, m - 2, m + 3);
+                }).explain(Why.middleFive());
+        list.add(DIGIT_PATTERNS, "glassy", "Glassy", "Nine digits, and neighbors never differ by more than 1, like 1,012,112.32",
+                "1,012,112.32", f -> everyGap(f, 9, gap -> gap <= 1)).explain(Why.steps());
+        list.add(DIGIT_PATTERNS, "trampoline", "Trampoline", "Five digits or more, and every digit jumps at least 8 from the one before",
+                "1,909,090.90", f -> everyGap(f, 5, gap -> gap >= 8)).explain(Why.steps());
     }
 }

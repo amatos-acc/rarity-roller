@@ -1244,6 +1244,20 @@ final class Why {
         };
     }
 
+    /** The middle five digits ("Heart of five"). */
+    static Explainer middleFive() {
+        return (f, out) -> {
+            if (!showMiddle(f, out)) return;
+            int m = RollFacts.middle(f);
+            if (f.len() < 7) {
+                out.line("It needs seven or nine digits.");
+                return;
+            }
+            out.markRange(m - 2, m + 3);
+            out.line("The middle five digits are " + spaced(f, m - 2, m + 3) + ".");
+        };
+    }
+
     /** The middle three digits ("Triple heart"). */
     static Explainer middleThree() {
         return (f, out) -> {

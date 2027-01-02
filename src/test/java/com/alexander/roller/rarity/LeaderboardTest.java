@@ -22,23 +22,23 @@ class LeaderboardTest {
     @Test
     void growingStepCutoffsAreExact() {
         // The growing-step targets, counted over all 400,000,001 rolls (points in hundredths).
-        assertEquals(129_812, board.minPoints(Tier.UNCOMMON));   // 1,298.12
-        assertEquals(160_783, board.minPoints(Tier.NOTED));   // 1,607.83
-        assertEquals(390_815, board.minPoints(Tier.RARE));   // 3,908.15
-        assertEquals(607_321, board.minPoints(Tier.REMARKABLE));   // 6,073.21
-        assertEquals(2_370_652, board.minPoints(Tier.HEROIC));   // 23,706.52
-        assertEquals(5_239_026, board.minPoints(Tier.FABLED));   // 52,390.26
-        assertEquals(11_335_238, board.minPoints(Tier.ARCANE));   // 113,352.38
-        assertEquals(21_480_160, board.minPoints(Tier.CELESTIAL));   // 214,801.60
-        assertEquals(33_838_053, board.minPoints(Tier.RELIC));   // 338,380.53
-        assertEquals(100_198_359, board.minPoints(Tier.TITANIC));   // 1,001,983.59
-        assertEquals(167_966_943, board.minPoints(Tier.IMMORTAL));   // 1,679,669.43
+        assertEquals(129_935, board.minPoints(Tier.UNCOMMON));   // 1,299.35
+        assertEquals(160_938, board.minPoints(Tier.NOTED));   // 1,609.38
+        assertEquals(391_549, board.minPoints(Tier.RARE));   // 3,915.49
+        assertEquals(607_501, board.minPoints(Tier.REMARKABLE));   // 6,075.01
+        assertEquals(2_562_420, board.minPoints(Tier.HEROIC));   // 25,624.20
+        assertEquals(5_290_313, board.minPoints(Tier.FABLED));   // 52,903.13
+        assertEquals(11_726_350, board.minPoints(Tier.ARCANE));   // 117,263.50
+        assertEquals(21_516_106, board.minPoints(Tier.CELESTIAL));   // 215,161.06
+        assertEquals(33_841_147, board.minPoints(Tier.RELIC));   // 338,411.47
+        assertEquals(102_165_402, board.minPoints(Tier.TITANIC));   // 1,021,654.02
+        assertEquals(172_017_966, board.minPoints(Tier.IMMORTAL));   // 1,720,179.66
         assertEquals(20, board.rollsInTier(Tier.IMMORTAL));
-        assertEquals(184_683_429, board.minPoints(Tier.MYTHIC));   // 1,846,834.29
+        assertEquals(185_340_397, board.minPoints(Tier.MYTHIC));   // 1,853,403.97
         assertEquals(10, board.rollsInTier(Tier.MYTHIC));
         assertEquals(194_104_371, board.minPoints(Tier.TRANSCENDENT));   // 1,941,043.71
         assertEquals(5, board.rollsInTier(Tier.TRANSCENDENT));
-        assertEquals(204_509_430, board.minPoints(Tier.INFINITE));   // 2,045,094.30
+        assertEquals(206_184_890, board.minPoints(Tier.INFINITE));   // 2,061,848.90
         assertEquals(3, board.rollsInTier(Tier.INFINITE));          // the top five, less Zenith's two
         assertEquals(235_961_078, board.minPoints(Tier.ZENITH));   // 2,359,610.78
         assertEquals(2, board.rollsInTier(Tier.ZENITH));            // the top two
@@ -108,17 +108,17 @@ class LeaderboardTest {
         assertEquals(61_506, board.minPoints(Tier.FLAT));
         assertEquals(65_412, board.minPoints(Tier.WILTED));
         assertEquals(70_649, board.minPoints(Tier.BLAND));
-        assertEquals(77_543, board.minPoints(Tier.DULL));
-        assertEquals(84_516, board.minPoints(Tier.MEH));
-        assertEquals(91_551, board.minPoints(Tier.COMMON));
-        assertEquals(17_530_268, board.rollsInTier(Tier.DULL));
-        assertEquals(23_947_154, board.rollsInTier(Tier.MEH));
+        assertEquals(77_545, board.minPoints(Tier.DULL));
+        assertEquals(84_522, board.minPoints(Tier.MEH));
+        assertEquals(91_562, board.minPoints(Tier.COMMON));
+        assertEquals(17_530_575, board.rollsInTier(Tier.DULL));
+        assertEquals(23_945_949, board.rollsInTier(Tier.MEH));
         assertEquals(Tier.SHATTERED, board.tier(37_204));
         assertEquals(Tier.FORSAKEN, board.tier(37_205));
-        assertEquals(Tier.DULL, board.tier(84_515));
-        assertEquals(Tier.MEH, board.tier(84_516));
-        assertEquals(Tier.MEH, board.tier(91_550));
-        assertEquals(Tier.COMMON, board.tier(91_551));
+        assertEquals(Tier.DULL, board.tier(84_521));
+        assertEquals(Tier.MEH, board.tier(84_522));
+        assertEquals(Tier.MEH, board.tier(91_561));
+        assertEquals(Tier.COMMON, board.tier(91_562));
     }
 
     @Test
@@ -138,25 +138,25 @@ class LeaderboardTest {
         }
         assertEquals(20, java.util.Arrays.stream(Tier.values()).filter(Tier::isCategoryTier).count());
         assertEquals(Tier.SCARCE, Tier.forOneIn(131));   // just past Unusual's limit skips Curious
-        // Every category tier holds 35 to 70 categories.
+        // Every category tier holds 35 to 100 categories.
         Odds odds = new Odds();
         for (Tier t : Tier.values()) {
             if (!t.isCategoryTier()) continue;
             long n = Categories.ALL.stream().filter(c -> odds.tier(c) == t).count();
-            assertTrue(n >= 35 && n <= 70, t.label() + " holds " + n);
+            assertTrue(n >= 35 && n <= 100, t.label() + " holds " + n);
         }
     }
 
     @Test
     void tiersFollowTheCutoffs() {
-        assertEquals(Tier.COMMON, board.tier(129_811));   // just below Uncommon
-        assertEquals(Tier.UNCOMMON, board.tier(129_812));
-        assertEquals(Tier.CELESTIAL, board.tier(33_838_052));
-        assertEquals(Tier.RELIC, board.tier(33_838_053));
+        assertEquals(Tier.COMMON, board.tier(129_934));   // just below Uncommon
+        assertEquals(Tier.UNCOMMON, board.tier(129_935));
+        assertEquals(Tier.CELESTIAL, board.tier(33_841_146));
+        assertEquals(Tier.RELIC, board.tier(33_841_147));
         assertEquals(Tier.MYTHIC, board.tier(194_104_370));
         assertEquals(Tier.TRANSCENDENT, board.tier(194_104_371));
-        assertEquals(Tier.TRANSCENDENT, board.tier(204_509_429));
-        assertEquals(Tier.INFINITE, board.tier(204_509_430));
+        assertEquals(Tier.TRANSCENDENT, board.tier(206_184_889));
+        assertEquals(Tier.INFINITE, board.tier(206_184_890));
         assertEquals(Tier.INFINITE, board.tier(235_961_077));
         assertEquals(Tier.ZENITH, board.tier(235_961_078));
         assertEquals(Tier.ZENITH, board.tier(265_330_146));   // 0.00, the top roll

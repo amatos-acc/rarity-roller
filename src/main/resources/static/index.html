@@ -2877,7 +2877,7 @@ account.then(me => {
   // checked. When categories or points change (POINTS_VERSION goes up), the first visit
   // after asks the server for each checked number's tier again. Saved rolls don't need this
   // any more: the server scores them again itself when the rules change (Rescorer.java).
-  const POINTS_VERSION = '20';   // 5: the 41 tiers. 6: the 50 tiers (and the renamed ones). 7: Zenith in, Awkward out. 8: growing steps. 9: five leading-digit categories. 10: six last-digit categories. 11: five obvious categories. 12: nine tougher categories for the wider range. 13: six middle-digit categories. 14: eight decimal categories. 15: nine first-digit categories. 16: nine last-digit categories. 17: the ±2,000,000.00 range and eight digit trios. 18: eight range-landmark categories. 19: the Shapes, Clock and calendar and Music themes (47 new categories) and Common ground. 20: 27 extreme categories (quartets, quintets, eight 7s, ...)
+  const POINTS_VERSION = '21';   // 5: the 41 tiers. 6: the 50 tiers (and the renamed ones). 7: Zenith in, Awkward out. 8: growing steps. 9: five leading-digit categories. 10: six last-digit categories. 11: five obvious categories. 12: nine tougher categories for the wider range. 13: six middle-digit categories. 14: eight decimal categories. 15: nine first-digit categories. 16: nine last-digit categories. 17: the ±2,000,000.00 range and eight digit trios. 18: eight range-landmark categories. 19: the Shapes, Clock and calendar and Music themes (47 new categories) and Common ground. 20: 27 extreme categories (quartets, quintets, eight 7s, ...). 21: 21 more extremes (sextets, Nine straight, Full climb, ...)
   const POINTS_VERSION_KEY = 'rarityRoller.pointsVersion';
 
   async function rescoreRecentChecks() {
