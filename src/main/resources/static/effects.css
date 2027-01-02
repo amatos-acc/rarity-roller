@@ -3277,3 +3277,30 @@ svg.infribbon { will-change: opacity; }   /* its own layer: the moving sweep rep
 .sshield.small { filter: drop-shadow(0 0 6px rgba(255, 224, 138, .9)); }
 .ssword { filter: drop-shadow(0 0 14px rgba(255, 244, 200, .9)); }
 .sstone { filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .5)); }
+
+/* Titanic and Primordial painted figures (placed by figure() in effects.js). */
+.srange { filter: saturate(.7) brightness(.85) drop-shadow(0 0 30px rgba(120, 120, 160, .35)); }
+.srange .rpeak { transform-box: view-box; }
+.srange .rpeak.fall { animation: crumble 1.6s ease-in forwards; }
+.slink { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); }
+.searth { filter: drop-shadow(0 0 18px rgba(255, 120, 40, .8)); }
+.simpact { filter: drop-shadow(0 0 8px rgba(255, 160, 60, .9)); }
+.smoonling { filter: drop-shadow(0 0 6px rgba(255, 240, 220, .5)); }
+.sjelly { filter: drop-shadow(0 0 10px rgba(220, 200, 255, .7)); }
+.sjelly svg { transform-origin: 50% 20%; }
+.sjelly .jtent { transform-box: view-box; animation: jsway 1.4s ease-in-out infinite alternate; }
+@keyframes jsway { from { transform: skewX(-7deg); } to { transform: skewX(7deg); } }
+.sammon { filter: drop-shadow(0 0 6px rgba(255, 230, 190, .5)); }
+.splesio { filter: drop-shadow(0 0 10px rgba(160, 255, 240, .35)); }
+.splesio .pflip { transform-box: view-box; }
+.stfern .tfrond { transform-box: view-box; animation: tfurl 1.8s ease-out calc(var(--i) * 90ms) both, tsway 3s ease-in-out calc(1.8s + var(--i) * 90ms) infinite alternate; }
+@keyframes tfurl { from { transform: scale(.1) rotate(-30deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tsway { to { transform: rotate(3deg); } }
+.ssauro .slg { transform-box: view-box; animation: sstep .7s ease-in-out infinite alternate; }
+.ssauro .slg.b { animation-delay: -.35s; }
+@keyframes sstep { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+.sptero { filter: drop-shadow(0 0 4px rgba(255, 176, 112, .4)); }
+.sptero .pwl, .sptero .pwr { transform-box: view-box; animation: pflapl .5s ease-in-out infinite alternate; }
+.sptero .pwr { animation-name: pflapr; }
+@keyframes pflapl { from { transform: rotate(-12deg); } to { transform: rotate(14deg); } }
+@keyframes pflapr { from { transform: rotate(12deg); } to { transform: rotate(-14deg); } }

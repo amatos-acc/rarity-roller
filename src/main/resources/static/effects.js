@@ -2915,38 +2915,51 @@ const TIER_FX = {
         if (Math.random() < 0.35) dust.add({ x, y, vx: rand(-20, 20), vy: rand(-20, 20), drag: 1.5, s: rand(10, 22), c: pick(DUST), a: 0.3, kind: 'smoke', life: 700 });
         if (t === 1) el.remove(); });
     });
-    // Far off, either side of the tablet, a whole mountain range crumbles to rubble, peak by peak.
+    // Far off, either side of the tablet, a painted mountain range crumbles to rubble, peak by peak.
     later(11000, () => {
-      const base = H * 0.7, peaks = [0.06, 0.2, 0.33, 0.5, 0.66, 0.8, 0.94].map((x, i) => ({ x: x * W, h: H * (0.12 + (i % 3) * 0.05) }));
-      const ridge = x => base - Math.max(...peaks.map(p => p.h * Math.max(0, 1 - Math.abs(x - p.x) / (W * 0.11))));
-      const pts = [];
-      for (let i = 0; i < 3200; i++) { const x = rand(0, W), top = ridge(x), y = rand(top, base);
-        if (Math.abs(x - c.x) < sw / 2 + 4) continue;   // hidden behind the tablet anyway
-        pts.push([x, y, y - top < 3 ? 1 : 0, peaks.reduce((b, p, j) => Math.abs(x - p.x) < Math.abs(x - peaks[b].x) ? j : b, 0)]); }
-      const range = far.form({ ready: true, pts }, i => [pts[i][0], base + rand(0, 40)], { x: 0, y: 0, w: 1, rot: 0 },
-        { cAt: pt => pt[2] ? '#c8c4d8' : pick(['#8a8898', '#9a98a8', '#7a7888']), s: () => rand(1.5, 2.2), k: 20, damp: 7, life: T - 11000 - 1800, twinkle: 0, kind: 'dot', a: 0.85 });
+      const base = H * 0.7, rh = W * 0.2, life = T - 11000 - 1800, xs = [0.06, 0.2, 0.33, 0.5, 0.66, 0.8, 0.94];
+      const range = figure(back(), 'srange', ART.storyFarRange(), W, W / 2, base - rh / 2, 6);
+      // Far off: just in front of the sky, behind the hills, the tablet, the columns and the dust.
+      range.style.zIndex = '';
+      const sky = [...range.parentNode.querySelectorAll(':scope > .scene, :scope > .zsky')].pop();
+      if (sky) sky.after(range); else range.parentNode.prepend(range);
+      range.place(W / 2, base - rh / 2, { op: 0 });
+      run(0, life, t => { const ms2 = t * life; range.style.opacity = Math.min(0.9, ms2 / 2000, (life - ms2) / 1200).toFixed(2); if (t === 1) range.remove(); });
+      const peaks = range.querySelectorAll('.rpeak'), heights = [95, 130, 160, 110, 140, 170, 100].map(h => h / 200 * rh);   // rh is the drawing's height: 200 of its 1000 units
       // Peak by peak, from the outside in, it breaks up and slides down in a cloud of rubble.
       [0, 6, 1, 5, 2, 4, 3].forEach((j, k) => later(3400 + k * 600, () => {
-        for (const p of range.parts) if (p.home && p.home[3] === j && p.home[1] < base - H * 0.03) { p.form = null; p.home = null; p.vx = rand(-40, 40); p.vy = rand(-20, 40); p.g = 500; p.drag = 0.3; fadeSoon(p, rand(900, 1500)); }
-        dust.emit(8, () => ({ x: peaks[j].x + rand(-40, 40), y: base - peaks[j].h * 0.5, vx: rand(-50, 50), vy: -rand(10, 50), drag: 1, s: rand(20, 40), c: '#7a7888', a: 0.3, kind: 'smoke', life: 1600 }));
+        peaks[j].classList.add('fall');
+        const x = xs[j] * W, top = base - heights[j];
+        rocks.emit(40, () => ({ x: x + rand(-W * 0.06, W * 0.06), y: rand(top, base - 10), vx: rand(-50, 50), vy: rand(-20, 40), g: 500, drag: 0.3, s: rand(1.5, 3), c: pick(['#8a88a0', '#56546c', '#f0f2ff', '#4e4c62']), kind: 'dot', life: rand(900, 1500) }));
+        dust.emit(8, () => ({ x: x + rand(-40, 40), y: base - heights[j] * 0.5, vx: rand(-50, 50), vy: -rand(10, 50), drag: 1, s: rand(20, 40), c: '#7a7888', a: 0.3, kind: 'smoke', life: 1600 }));
       }));
     });
     // Act 4: two great chains hang across the sky, the bonds of the titans. They strain as the
     // title lands, and burst, their links flying apart and raining down the page.
     later(16000, () => {
-      const L = Math.max(14, W / 70), chains = [];
+      const L = Math.max(16, W / 60), chains = [], flatSvg = ART.storyChainLink(true), ringSvg = ART.storyChainLink(false);
       for (const [x0, x1, y0, sag] of [[-20, W * 0.5, H * 0.08, H * 0.14], [W * 0.5, W + 20, H * 0.12, H * 0.12]]) {
-        const pts = [], len = x1 - x0, n = Math.ceil(len / (L * 0.8));
+        const len = x1 - x0, n = Math.ceil(len / (L * 0.78)), links = [];
         for (let i = 0; i < n; i++) {
-          const u = (i + 0.5) / n, cx = x0 + len * u, cy = y0 + sag * 4 * u * (1 - u), tang = Math.atan2(sag * 4 * (1 - 2 * u), len);
-          const flat = i % 2 === 1, rw = L * 0.55, rh = flat ? L * 0.1 : L * 0.32;
-          for (let k = 0; k < 18; k++) { const a = k / 18 * 2 * Math.PI, ex = Math.cos(a) * rw, ey = Math.sin(a) * rh;
-            pts.push([cx + ex * Math.cos(tang) - ey * Math.sin(tang), cy + ex * Math.sin(tang) + ey * Math.cos(tang), i, u]); }
+          const u = (i + 0.5) / n, x = x0 + len * u, y = y0 + sag * 4 * u * (1 - u), rot = Math.atan2(sag * 4 * (1 - 2 * u), len);
+          const el = figure(back(), 'slink', i % 2 ? flatSvg : ringSvg, L, x, -40);
+          links.push({ el, x, y, rot, home: [x, y], vx: 0, vy: 0, spin: 0, u });
         }
-        chains.push({ x0, x1, y0, form: rocks.form({ ready: true, pts }, i => [pts[i][0], -40 - rand(0, 60)], { x: 0, y: 0, w: 1, rot: 0 },
-          { c: () => pick(['#a8a8b4', '#c8c8d4', '#8a8a96', '#e0e0ea']), s: () => rand(1.5, 2.1), k: 40, damp: 9, life: 5000, twinkle: 0, kind: 'dot' }) });
+        chains.push({ x0, x1, links });
       }
-      later(700, () => run(0, 1200, t => chains.forEach(ch => ch.form.parts.forEach(p => { p.vx += rand(-1, 1) * 40 * t; p.vy += rand(-1, 1) * 40 * t; }))));   // they strain
+      // The links drop into place from above the page, then hang.
+      const all = chains.flatMap(ch => ch.links);
+      let strain = 0, snapped = false;
+      run(0, 5000, t => {
+        const ms2 = t * 5000;
+        for (const k of all) {
+          if (!snapped) { const d = Math.min(1, Math.max(0, (ms2 - k.u * 300) / 600)), e = 1 - (1 - d) ** 3;
+            k.x = k.home[0] + rand(-1, 1) * strain; k.y = -40 + (k.home[1] + 40) * e + rand(-1, 1) * strain; }
+          k.el.place(k.x, k.y, { rot: k.rot, op: snapped ? Math.max(0, 1 - (ms2 - 1900) / k.fade) : 1 });
+        }
+        if (t === 1) all.forEach(k => k.el.remove());
+      });
+      later(700, () => run(0, 1200, t => { strain = t * 5; }));   // they strain
       later(1900, () => {
         quake(14, 900);
         for (const x of [W * 0.27, W * 0.73]) {
@@ -2954,8 +2967,12 @@ const TIER_FX = {
           rocks.emit(20, () => { const a = rand(0, 2 * Math.PI), v = rand(100, 300); return { x, y: H * 0.15, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 1.2, s: rand(1, 2), c: '#ffe08a', life: rand(500, 900) }; });
         }
         // Each chain snaps in the middle of its span; the two halves whip apart and the links fall.
-        chains.forEach(ch => ch.form.release(p => { const side = Math.sign(p.x - (ch.x0 + ch.x1) / 2) || 1;
-          p.vx = side * rand(80, 260); p.vy = -rand(40, 200); p.g = 900; p.drag = 0.15; p.bounce = true; fadeSoon(p, rand(1800, 2600)); }));
+        snapped = true;
+        for (const ch of chains) for (const k of ch.links) { const side = Math.sign(k.x - (ch.x0 + ch.x1) / 2) || 1;
+          k.vx = side * rand(80, 260); k.vy = -rand(40, 200); k.spin = rand(-8, 8); k.fade = rand(1800, 2600); }
+        let last = performance.now();
+        run(0, 3100, () => { const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000 / FX_SLOW); last = now;
+          for (const k of all) { k.vy += 900 * dt; k.x += k.vx * dt; k.y += k.vy * dt; k.rot += k.spin * dt; if (k.y > H - 10 && k.vy > 0) { k.y = H - 10; k.vy *= -0.35; k.vx *= 0.6; } } });
       });
     });
     later(16300, () => {
@@ -2981,19 +2998,21 @@ const TIER_FX = {
     });
   },
 
-  // Primordial (57.4 s): the dawn of time, in six acts, told in light and matter instead of pictures.
+  // Primordial (57.4 s): the dawn of time, in six acts: painted figures among real light and matter.
   //   1. Total darkness; a single point of light, drawing in what little light there is.
   //   2. The big bang: a blast of light and matter flung out in every direction, with a shockwave.
-  //      Far off, a ring of dust circles a newborn star and clumps into the young Earth, molten;
-  //      a wandering world smashes into it and the splash gathers into the Moon, which swings round it.
+  //      Far off, a ring of dust circles a newborn star and clumps into the painted young Earth,
+  //      molten; a wandering world smashes into it and the splash gathers into the Moon, which
+  //      swings round it.
   //   3. The dust settles into a stormy sky; the first sea rolls in from below, band after band,
   //      and volcano islands erupt on its horizon in fountains of lava and smoke.
-  //   4. Life in the ancient sea: glowing jellyfish pulse up through the water and ammonites spiral
+  //   4. Life in the ancient sea: painted jellyfish pulse up through the water and ammonites swim
   //      past; lightning strikes the sea and the first living cells burst out of the glow; a
-  //      plesiosaur made of light glides through, lifting its long neck; the cells drift up into the card.
+  //      painted plesiosaur glides through, lifting its long neck; the cells drift up into the card.
   //   5. "PRIMORDIAL", and a shower of meteors streaks down into the sea.
-  //   6. The first dawn: a sun of light climbs out of the sea, fern trees grow along the shore,
-  //      fireflies dart about, and a long-necked dinosaur plods along the far shore in silhouette.
+  //   6. The first dawn: a sun of light climbs out of the sea, painted tree ferns grow along the
+  //      shore, fireflies dart about, and a long-necked dinosaur plods along the far shore while
+  //      pterosaurs glide overhead.
   Primordial() {
     const c = cardCenter(), T = FX_MS.Primordial, W = innerWidth, H = innerHeight, horizon = H * 0.6;
     backdrop('#000', 0, 500, T - 1700, 1200, 0.98);
@@ -3023,27 +3042,26 @@ const TIER_FX = {
       const motes = disk.emit(260, () => ({ x: ex, y: ey, s: rand(0.8, 1.8), c: pick(['#d89a5a', '#ffc87a', '#8a5a3a', '#ffe0a0']), life: 1400, free: true, ang: rand(0, 2 * Math.PI), rad: rand(0.3, 1.2), spd: rand(3, 6) }));
       run(0, 1400, t => motes.forEach(m => { m.ang += m.spd / 60; const r = es * m.rad * (1 - t * 0.85); m.x = ex + Math.cos(m.ang) * r; m.y = ey + Math.sin(m.ang) * r * 0.35 * (1 - t) + Math.sin(m.ang) * r * t; }));
     });
-    const ball = (n, r) => Physics.fill(n, (x, y) => x * x + y * y < r * r, 0.3);
-    let earth = null;
+    // The dust clumps into the young Earth, painted molten, glowing through its cracked crust.
     later(5300, () => {
-      earth = space.form(ball(700, 0.5), () => [ex + rand(-10, 10), ey + rand(-10, 10)], { x: ex, y: ey, w: es, rot: 0 },
-        { cAt: ([x, y]) => Math.hypot(x + 0.12, y + 0.12) < 0.22 ? pick(['#ffe08a', '#ffb03b']) : pick(['#ff7a1a', '#e8401a', '#b83a10', '#ff9f43']), s: () => rand(1.4, 2.2), k: 40, damp: 9, life: 3000, twinkle: 0.2, kind: 'over' });
+      const earth = figure(back(), 'searth', ART.storyYoungEarth(), es * 1.1, ex, ey);
+      run(0, 3100, t => { const ms2 = t * 3100; earth.place(ex, ey, { scale: 0.25 + 0.75 * (1 - (1 - Math.min(1, ms2 / 800)) ** 3), op: Math.min(1, ms2 / 300, (3100 - ms2) / 500), rot: ms2 / 9000 }); if (t === 1) earth.remove(); });
       glow(back(), ex, ey, { c: 'rgba(255, 120, 40, .7)', s: es * 2.2, life: 3000, peak: 0.6 }).style.zIndex = 7;
       // A smaller world streaks in and strikes it.
-      const imp = space.form(ball(90, 0.5), () => [ex - es * 1.6, ey - es * 0.9], { x: ex - es * 1.6, y: ey - es * 0.9, w: es * 0.32, rot: 0 }, { c: () => pick(['#ff9f43', '#e8401a']), s: () => rand(1.2, 1.8), k: 80, damp: 12, life: 1400, kind: 'over' });
-      run(300, 700, t => { imp.pose.x = ex - es * 1.6 + es * 1.25 * t; imp.pose.y = ey - es * 0.9 + es * 0.6 * t; });
+      const imp = figure(back(), 'simpact', ART.storyImpactor(), es * 0.37, ex - es * 1.6, ey - es * 0.9);
+      imp.place(ex - es * 1.6, ey - es * 0.9, { op: 0 });
+      run(300, 700, t => { imp.place(ex - es * 1.6 + es * 1.25 * t, ey - es * 0.9 + es * 0.6 * t, { op: Math.min(1, t * 4), rot: t * 2 }); if (t === 1) imp.remove(); });
       later(1000, () => {
-        imp.release(p => { fadeSoon(p, 200); });
         const hx = ex - es * 0.35, hy = ey - es * 0.3;
         glow(back(), hx, hy, { c: 'rgba(255, 230, 160, .95)', s: es * 1.6, life: 700, peak: 0.9 }).style.zIndex = 7;
         quake(6, 500);
-        space.emit(80, () => { const a = rand(-2.6, -0.4), v = rand(80, es * 2.4); return { x: hx, y: hy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 1.2, s: rand(1, 2), c: pick(['#ffb03b', '#ff7a1a', '#ffe08a']), life: rand(600, 1100) }; });
+        space.emit(110, () => { const a = rand(-2.6, -0.4), v = rand(80, es * 2.4); return { x: hx, y: hy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 1.2, s: rand(1, 2.2), c: pick(['#ffb03b', '#ff7a1a', '#ffe08a', '#c8c4b8']), life: rand(600, 1100) }; });
         // The splash gathers into the Moon, which swings once round the Earth.
-        const mp = { x: hx, y: hy, w: es * 0.28, rot: 0 };
-        space.form(ball(160, 0.5), () => [hx + rand(-30, 30), hy + rand(-30, 30)], mp, { cAt: ([x, y]) => Math.hypot(x - 0.1, y + 0.1) < 0.2 ? '#f0ece0' : pick(['#c8c4b8', '#a8a498']), s: () => rand(1.2, 1.8), k: 30, damp: 8, life: 1700, kind: 'over' });
-        run(100, 1500, t => { const a = -2.3 + t * 2 * Math.PI, r = es * (0.4 + 0.45 * Math.min(1, t * 3)); mp.x = ex + Math.cos(a) * r; mp.y = ey + Math.sin(a) * r * 0.5; });
+        const moon = figure(back(), 'smoonling', ART.storyYoungMoon(), es * 0.3, hx, hy);
+        run(100, 1600, t => { const a = -2.3 + t * 2 * Math.PI, r = es * (0.4 + 0.45 * Math.min(1, t * 3)), front = Math.sin(a) > 0;
+          moon.style.zIndex = front ? 8 : 6;   // passes in front of the Earth, then behind it
+          moon.place(ex + Math.cos(a) * r, ey + Math.sin(a) * r * 0.5, { scale: Math.min(1, t * 4), op: Math.min(1, (1 - t) * 6) }); if (t === 1) moon.remove(); });
       });
-      later(2600, () => earth.release(p => fadeSoon(p, 500)));
     });
     // Act 3: the dust of the bang settles into a stormy sky, full of stars.
     later(5600, () => {
@@ -3093,23 +3111,21 @@ const TIER_FX = {
       quake(4, 500);
     });
     // Act 4: life in the ancient sea. Glowing jellyfish pulse up through the water...
-    const jellyShape = (() => { const pts = [];
-      for (let i = 0; i < 90; i++) { const a = Math.PI + (i / 89) * Math.PI; pts.push([Math.cos(a) * 0.5, Math.sin(a) * 0.36, 1]); }   // the bell
-      for (let i = 0; i < 40; i++) pts.push([rand(-0.48, 0.48), rand(-0.02, 0.02), 0]);                                             // its rim
-      for (let k = 0; k < 5; k++) for (let i = 0; i < 24; i++) { const u = i / 23; pts.push([-0.32 + k * 0.16 + Math.sin(u * 7 + k) * 0.05, 0.04 + u * 0.9, 2]); }   // the tentacles
-      return { ready: true, pts }; })();
     for (let i = 0; i < 6; i++) later(9400 + i * 800, () => {
       const js = rand(36, 60), x = W * (0.08 + (i / 5) * 0.84) + rand(-30, 30), y0 = H * rand(0.9, 1.02), col = pick(['#c8a8ff', '#a8e8ff', '#ffb8e8']);
-      const pose = { x, y: y0, w: js, rot: 0 };
-      sea.form(jellyShape, () => [x + rand(-20, 20), y0 + rand(-20, 20)], pose, { cAt: pt => pt[2] === 2 ? col : '#ffffff', sAt: pt => pt[2] === 2 ? 0.9 : 1.4, k: 60, damp: 6, life: 6200, twinkle: 0.3, kind: 'light', a: 0.85 });
-      run(0, 6000, t => { const beat = Math.sin(t * 24); pose.w = js * (1 + beat * 0.12); pose.y = y0 - t * H * 0.3 - Math.max(0, beat) * 4; pose.x = x + Math.sin(t * 5 + i) * 14; });
+      const jelly = figure(back(), 'sjelly', ART.storyJellyfish(col), js * 1.2, x, y0);
+      run(0, 6000, t => { const beat = Math.sin(t * 24), ms2 = t * 6000;
+        jelly.place(x + Math.sin(t * 5 + i) * 14, y0 - t * H * 0.3 - Math.max(0, beat) * 4, { scale: 1 + beat * 0.06, op: Math.min(1, ms2 / 600, (6000 - ms2) / 600) });
+        jelly.firstChild.style.transform = 'scale(' + (1 + beat * 0.1).toFixed(3) + ', ' + (1 - beat * 0.08).toFixed(3) + ')';
+        if (t === 1) jelly.remove(); });
     });
     // ...and ammonites spiral past.
-    const spiral = Physics.curve(160, u => { const a = u * 5.2 * Math.PI, r = 0.04 + u * 0.46; return [Math.cos(a) * r, Math.sin(a) * r]; });
     for (let i = 0; i < 5; i++) later(9800 + i * 900, () => {
-      const as = rand(34, 56), dir = i % 2 ? -1 : 1, y = H * rand(0.74, 0.94), dur = rand(5200, 7000), pose = { x: dir > 0 ? -as : W + as, y, w: as, rot: 0 };
-      sea.form(spiral, () => [pose.x, y], pose, { c: () => pick(['#ffd8a8', '#e8b888', '#fff0d8']), s: () => rand(1, 1.6), k: 80, damp: 10, life: dur + 200, twinkle: 0.1, kind: 'over' });
-      run(0, dur, t => { pose.x = dir > 0 ? -as + (W + as * 2) * t : W + as - (W + as * 2) * t; pose.y = y + Math.sin(t * 9 + i) * 10; pose.rot = -dir * t * 3; });
+      const as = rand(34, 56), dir = i % 2 ? -1 : 1, y = H * rand(0.74, 0.94), dur = rand(5200, 7000);
+      const amm = figure(back(), 'sammon', ART.storyAmmonite(), as * 1.5, dir > 0 ? -as : W + as, y);
+      run(0, dur, t => { const ms2 = t * dur;
+        amm.place(dir > 0 ? -as + (W + as * 2) * t : W + as - (W + as * 2) * t, y + Math.sin(t * 9 + i) * 10, { rot: Math.cos(t * 9 + i) * 0.12 * dir, flip: dir < 0, op: Math.min(1, ms2 / 400, (dur - ms2) / 400) });
+        if (t === 1) amm.remove(); });
     });
     // Lightning strikes the sea; where it hits, the water glows and the first living cells burst out.
     const cells = [];
@@ -3123,17 +3139,16 @@ const TIER_FX = {
       quake(big ? 10 : 6, big ? 800 : 450);
     };
     [[11600, 0.24], [13000, 0.7], [14300, 0.4], [15600, 0.86]].forEach(([when, u], i) => later(when, () => seaStrike(W * u, i === 3)));
-    // The hero: a plesiosaur made of light glides through the ancient sea, rowing with its flippers,
+    // The hero: a painted plesiosaur glides through the ancient sea, rowing with its flippers,
     // and lifts its long neck to look at the card as it passes.
     later(12200, () => {
-      const pw = Math.min(W * 0.36, 440), py = H * 0.85, pose = { x: -pw, y: py, w: pw, rot: 0 };
-      const beast = Physics.world(back(), { z: 7 });
-      beast.form(Physics.fromSvg(ART.storyPlesiosaur(), 2200, 'plesio', 480), () => [-pw + rand(-60, 60), py + rand(-40, 40)], pose,
-        { cAt: pt => pt[2] ? pick(['#ffffff', '#e8fffa']) : pick(['#a8fff0', '#c8fff8', '#88f0e0']), sAt: pt => pt[2] ? rand(1.1, 1.4) : rand(1.4, 2), k: 50, damp: 10, life: 5400, twinkle: 0.15, kind: 'over' });
+      const pw = Math.min(W * 0.36, 440), py = H * 0.85;
+      const beast = figure(back(), 'splesio pplesio', ART.storyPlesiosaur(), pw, -pw, py);
       run(0, 5200, t => {
-        const lift = Math.sin(Math.min(1, Math.max(0, (t - 0.35) / 0.3)) * Math.PI);
-        pose.x = -pw * 0.5 + (W + pw) * t; pose.y = py + Math.sin(t * 14) * 6 - lift * H * 0.06; pose.rot = -lift * 0.14;
-        if (Math.random() < 0.2) sea.add({ x: pose.x + pw * 0.4, y: pose.y - pw * 0.1, vy: -rand(40, 90), drag: 0.3, s: rand(2, 3.5), c: '#dcf8ff', a: 0.55, kind: 'over', life: 1400 });
+        const lift = Math.sin(Math.min(1, Math.max(0, (t - 0.35) / 0.3)) * Math.PI), x = -pw * 0.5 + (W + pw) * t, y = py + Math.sin(t * 14) * 6 - lift * H * 0.06;
+        beast.place(x, y, { rot: -lift * 0.14, op: Math.min(1, t * 5200 / 400, (1 - t) * 5200 / 400) });
+        if (Math.random() < 0.2) sea.add({ x: x + pw * 0.4, y: y - pw * 0.1, vy: -rand(40, 90), drag: 0.3, s: rand(2, 3.5), c: '#dcf8ff', a: 0.55, kind: 'over', life: 1400 });
+        if (t === 1) beast.remove();
       });
     });
     // The glowing cells drift up out of the sea and gather into the card.
@@ -3172,11 +3187,13 @@ const TIER_FX = {
       run(0, life, t => { const y = H * 0.75 - H * 0.2 * (1 - (1 - t) ** 2); for (const el of [sun, halo, sunRays]) el.style.top = px(y); });
       caption('...and then, life.', 'story', 900, 1800);
       // ...fern trees grow up along the shore...
-      const ferns = Physics.world(back(), { z: 7 });
+      const fernSvg = ART.storyTreeFern();
       for (let i = 0; i < 9; i++) later(300 + i * 90, () => {
-        const x = (i / 8) * W + rand(-20, 20);
+        const x = (i / 8) * W + rand(-20, 20), h = rand(H * 0.2, H * 0.34), fl = life - 300 - i * 90;
         if (Math.abs(x - c2.x) < c2.width * 0.45) return;   // not hidden behind the card
-        ferns.tree(x, H + 4, rand(H * 0.14, H * 0.26), { depth: 5, grow: 1600, spread: 0.7, w: 4, c: pick(['#2a5a24', '#345f2a', '#1e4a22']), life: life - 300 - i * 90, solid: true });
+        const fern = figure(back(), 'stfern', fernSvg, h * 160 / 260, x, H + 4 - h / 2);
+        fern.style.transformOrigin = '50% 100%';
+        run(0, fl, t => { const ms2 = t * fl; fern.place(x, H + 4 - h / 2, { scale: 1 - (1 - Math.min(1, ms2 / 1600)) ** 3, op: Math.min(1, (fl - ms2) / 600), flip: i % 2 === 1 }); if (t === 1) fern.remove(); });
       });
       // ...and fireflies dart about over the ferns.
       const flies = Physics.world(front());
@@ -3186,21 +3203,19 @@ const TIER_FX = {
     // In the first dawn a long-necked dinosaur plods along the far shore in silhouette, a smaller
     // one following, and pterosaurs glide overhead.
     later(24000, () => {
-      const c2 = cardCenter(), life = T - 24000 - 900, walkers = Physics.world(back(), { z: 7 });
+      const c2 = cardCenter(), life = T - 24000 - 900, dinoSvg = ART.storySauropod();
       const spaceLeft = c2.left, dw = Math.max(120, Math.min(W * 0.26, 320, spaceLeft * 0.9));
       [[0, 1], [700, 0.6]].forEach(([delay, k]) => later(delay, () => {
-        const w = dw * k, h = w * 140 / 220, y = horizon - h * 0.5 + 4, pose = { x: -w * 0.6, y, w, rot: 0 };
-        walkers.form(Physics.fromSvg(ART.storyDino(), Math.round(2200 * k), 'dino', 420), () => [pose.x + rand(-40, 40), y + rand(-30, 30)], pose,
-          { cAt: pt => pt[2] ? pick(['#ffb070', '#ffd0a0']) : pick(['#2a1a24', '#3a2230', '#1e141c']), sAt: pt => pt[2] ? rand(0.9, 1.2) : rand(1.3, 1.9), k: 60, damp: 11, life: life - delay, twinkle: 0, kind: 'dot' });
-        const goal = Math.max(w * 0.6, spaceLeft - w * 0.7);
-        run(0, life - delay, t => { pose.x = -w * 0.6 + (goal + w * 0.6) * t; pose.y = y - Math.abs(Math.sin(t * 40)) * 2; });
+        const w = dw * k, h = w * 150 / 260, y = horizon - h * 0.5 + 4, dl = life - delay, goal = Math.max(w * 0.6, spaceLeft - w * 0.7);
+        const dino = figure(back(), 'ssauro', dinoSvg, w, -w * 0.6, y);
+        run(0, dl, t => { const ms2 = t * dl; dino.place(-w * 0.6 + (goal + w * 0.6) * t, y - Math.abs(Math.sin(t * 40)) * 2, { op: Math.min(1, ms2 / 500, (dl - ms2) / 600) }); if (t === 1) dino.remove(); });
       }));
-      // Pterosaurs: wide shallow Ms of dark dots gliding across the sky.
-      const wingShape = Physics.curve(60, u => { const x = u - 0.5; return [x, Math.abs(x) * 0.5 - Math.abs(Math.sin(x * Math.PI * 2)) * 0.12]; });
+      // Pterosaurs glide across the dawn sky, flapping now and then.
+      const pteroSvg = ART.storyPterosaurDrawn();
       for (let i = 0; i < 4; i++) later(400 + i * 700, () => {
-        const py = H * rand(0.08, 0.3), ps = rand(50, 80), pose = { x: W + 60, y: py, w: ps, rot: 0 };
-        walkers.form(wingShape, () => [W + 60, py], pose, { c: () => '#2a1a24', s: () => 1.6, k: 90, damp: 12, life: 4400, twinkle: 0, kind: 'dot' });
-        run(0, 4200, t => { pose.x = W + 60 - (W + 120) * t; pose.y = py + Math.sin(t * 8) * 20; pose.w = ps * (1 + Math.sin(t * 30) * 0.08); });
+        const py = H * rand(0.08, 0.3), ps = rand(50, 80) * 1.6;
+        const ptero = figure(back(), 'sptero', pteroSvg, ps, W + 60, py);
+        run(0, 4200, t => { ptero.place(W + 60 - (W + 120) * t, py + Math.sin(t * 8) * 20, { rot: Math.cos(t * 8) * 0.12, op: Math.min(1, t * 20, (1 - t) * 20) }); if (t === 1) ptero.remove(); });
       });
     });
   },
@@ -5788,7 +5803,7 @@ function figure(layer, cls, svg, w, x, y, z = 7) {
   Object.assign(el.style, { width: px(w), left: px(x), top: px(y), zIndex: z });
   el.place = (x2, y2, o = {}) => {
     el.style.left = px(x2); el.style.top = px(y2);
-    el.style.transform = 'translate(-50%, -50%)' + (o.rot ? ' rotate(' + o.rot.toFixed(3) + 'rad)' : '') + (o.scale !== undefined ? ' scale(' + o.scale.toFixed(3) + ')' : '');
+    el.style.transform = 'translate(-50%, -50%)' + (o.rot ? ' rotate(' + o.rot.toFixed(3) + 'rad)' : '') + (o.scale !== undefined ? ' scale(' + o.scale.toFixed(3) + ')' : '') + (o.flip ? ' scaleX(-1)' : '');
     if (o.op !== undefined) el.style.opacity = o.op.toFixed(2);
   };
   el.place(x, y);
