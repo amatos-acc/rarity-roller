@@ -3199,8 +3199,8 @@ const TIER_FX = {
         const x = (i / 8) * W + rand(-20, 20), h = rand(H * 0.2, H * 0.34), fl = life - 300 - i * 90;
         if (Math.abs(x - c2.x) < c2.width * 0.45) return;   // not hidden behind the card
         const fern = figure(back(), 'stfern', fernSvg, h * 160 / 260, x, H + 4 - h / 2);
-        fern.style.transformOrigin = '50% 100%';
-        run(0, fl, t => { const ms2 = t * fl; fern.place(x, H + 4 - h / 2, { scale: 1 - (1 - Math.min(1, ms2 / 1600)) ** 3, op: Math.min(1, (fl - ms2) / 600), flip: i % 2 === 1 }); if (t === 1) fern.remove(); });
+        run(0, fl, t => { const ms2 = t * fl, k = 1 - (1 - Math.min(1, ms2 / 1600)) ** 3;   // it grows up from its foot
+          fern.place(x, H + 4 - h * k / 2, { scale: k, op: Math.min(1, (fl - ms2) / 600), flip: i % 2 === 1 }); if (t === 1) fern.remove(); });
       });
       // ...and fireflies dart about over the ferns.
       const flies = Physics.world(front());
@@ -3368,12 +3368,13 @@ const TIER_FX = {
     const heartW = Math.min(180, c.width * 0.45), heartPose = { x: c.x, y: c.y, w: heartW, rot: 0 };
     let heart = null;
     later(13200, () => {
-      // Embers fly in from all round and a painted heart of fire swells out of them.
-      fire.emit(160, () => { const a = rand(0, 2 * Math.PI), d = rand(200, 420), v = d * rand(1.6, 2.2);
+      // Embers fly in from all round and a painted heart of fire swells out of them. They fly on the
+      // layer behind the heart, so they slip under it instead of freckling it.
+      world.emit(160, () => { const a = rand(0, 2 * Math.PI), d = rand(200, 420), v = d * rand(1.6, 2.2);
         return { x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d, vx: -Math.cos(a) * v, vy: -Math.sin(a) * v, drag: 2.2, s: rand(1.6, 2.8), c: pick(['#ff5e1a', '#ff7a1a', '#ffb03b', '#e8401a']), life: rand(500, 800) }; });
       heart = figure(back(), 'sfheart', ART.storyFireHeart(), heartW * 1.2, c.x, c.y);
       run(0, 3000, t => { const ms2 = t * 3000; heart.place(heartPose.x, heartPose.y, { scale: heartPose.w / heartW * Math.min(1, ms2 / 600), op: Math.min(1, ms2 / 400) });
-        if (Math.random() < 0.5) fire.add({ x: c.x + rand(-heartW * 0.3, heartW * 0.3), y: c.y - heartW * 0.3, vx: rand(-20, 20), vy: -rand(60, 140), g: -30, drag: 1.4, s: rand(2, 4), c: pick(FIRE), life: rand(400, 700), fadeOut: 0.6 }); });
+        if (Math.random() < 0.5) world.add({ x: c.x + rand(-heartW * 0.3, heartW * 0.3), y: c.y - heartW * 0.3, vx: rand(-20, 20), vy: -rand(60, 140), g: -30, drag: 1.4, s: rand(2, 4), c: pick(FIRE), life: rand(400, 700), fadeOut: 0.6 }); });
     });
     for (const [k, when] of [[0, 13400], [1, 14300], [2, 15000], [3, 15550]]) {
       later(when, () => {
@@ -3741,7 +3742,8 @@ const TIER_FX = {
       // A painted mandala of light unfolds behind the tree: petals, gold beads, a star and a jewel,
       // each ring turning its own way.
       const M = Math.min(Math.max(W, H) * 0.9, 900), life = T - 27000 - 1600;
-      const mandala = figure(back(), 'smandala', ART.storyMandala(), M, c.x, c.y, 5);
+      const mandala = figure(back(), 'smandala', ART.storyMandala(), M, c.x, c.y, 6);   // over the paper's grain (z 6, made first)...
+      document.querySelector('.sworldtree')?.before(mandala);   // ...but under the tree
       run(0, life, t => { const ms2 = t * life; mandala.place(c.x, c.y, { scale: 0.6 + 0.4 * (1 - (1 - Math.min(1, ms2 / 1800)) ** 3), op: Math.min(0.85, ms2 / 1200, (life - ms2) / 800) }); if (t === 1) mandala.remove(); });
       // Lanterns rise from the foot of the page, glowing amber, and drift away up into the light.
       world.emit(18, i => ({ x: rand(0.04, 0.96) * W, y: H + 10, vy: -rand(60, 110), vx: rand(-15, 15), drag: 0.1, s: rand(5, 8), c: pick(['#ffc870', '#ffb050', '#ffe0a0']),
@@ -3751,7 +3753,7 @@ const TIER_FX = {
     later(32300, () => {
       const c2 = cardCenter(), R = Math.min(H * 0.9, c2.height * 2.4), life = T - 32300 - 300;
       const gems = Array.from({ length: 8 }, (_, k) => colorOf(all[Math.floor(k * all.length / 8)]));   // jewels in the tiers' colours, worst to best
-      const gate = figure(back(), 'slring', ART.storyLightRing(gems), R, c2.x, c2.y, 5);
+      const gate = figure(back(), 'slring', ART.storyLightRing(gems), R, c2.x, c2.y);   // over the paper's grain (z 6)
       run(0, life, t => { const ms2 = t * life; gate.place(c2.x, c2.y, { scale: 0.2 + 0.8 * (1 - (1 - Math.min(1, ms2 / 1200)) ** 3), op: Math.min(1, ms2 / 300, (life - ms2) / 400) }); if (t === 1) gate.remove(); });
       later(1000, () => {
         glow(back(), c2.x, c2.y, { c: 'rgba(255,248,224,.95)', s: Math.max(W, H), life: T - 33300 - 300, peak: 0.8 });
@@ -5802,7 +5804,10 @@ function figure(layer, cls, svg, w, x, y, z = 7) {
   Object.assign(el.style, { width: px(w), left: px(x), top: px(y), zIndex: z });
   el.place = (x2, y2, o = {}) => {
     el.style.left = px(x2); el.style.top = px(y2);
-    el.style.transform = 'translate(-50%, -50%)' + (o.rot ? ' rotate(' + o.rot.toFixed(3) + 'rad)' : '') + (o.scale !== undefined ? ' scale(' + o.scale.toFixed(3) + ')' : '') + (o.flip ? ' scaleX(-1)' : '');
+    // It grows by its real size rather than a scale(): a scaled figure is painted once at one size
+    // and stretched, which looks pixelated; at its real size it is painted sharp at every size.
+    if (o.scale !== undefined) el.style.width = px(w * Math.max(0.001, o.scale));
+    el.style.transform = 'translate(-50%, -50%)' + (o.rot ? ' rotate(' + o.rot.toFixed(3) + 'rad)' : '') + (o.flip ? ' scaleX(-1)' : '');
     if (o.op !== undefined) el.style.opacity = o.op.toFixed(2);
   };
   el.place(x, y);

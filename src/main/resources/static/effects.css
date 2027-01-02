@@ -2719,7 +2719,6 @@ svg.infribbon { will-change: opacity; }   /* Middle acts of the top tiers. Ether
 .smask { filter: drop-shadow(0 0 18px rgba(255, 200, 90, .7)) drop-shadow(0 10px 16px rgba(30, 15, 0, .5)); }
 
 /* Painted figures placed by figure() in effects.js, centred on their point. */
-.sfig { will-change: transform, opacity; }
 .sfig svg { display: block; width: 100%; overflow: visible; }
 .sharp { filter: drop-shadow(0 0 10px rgba(255, 216, 107, .6)); }
 .sharp.pluck .hstring { transform-box: fill-box; transform-origin: 50% 50%; animation: hpluck 1.2s ease-out calc(var(--i) * 45ms); }
