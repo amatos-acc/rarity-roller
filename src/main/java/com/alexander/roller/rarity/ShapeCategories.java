@@ -93,6 +93,7 @@ final class ShapeCategories {
                 }
             }
             int total = total(f, HOLES);
+            out.has(total + " hole" + (total == 1 ? "" : "s"));
             out.line(total == 0 ? "None of its digits has a hole (only 0, 6 and 9 have one, and 8 has two), so 0 holes."
                     : "Digits with holes (0, 6 and 9 have one, 8 has two): " + j + " = " + total + " hole" + (total == 1 ? "" : "s") + ".");
         };
@@ -103,6 +104,7 @@ final class ShapeCategories {
         return (f, out) -> {
             StringJoiner j = new StringJoiner(" + ");
             for (int i = 0; i < f.len(); i++) j.add(f.digit(i) + " (" + SEGMENTS[f.digit(i)] + ")");
+            out.has(total(f, SEGMENTS) + " segments" + (f.len() < 7 ? " (" + Why.digitWords(f.len()) + ")" : ""));
             out.line("Segments each digit lights on a digital clock: " + j + " = " + total(f, SEGMENTS) + " segments.");
         };
     }
@@ -111,6 +113,7 @@ final class ShapeCategories {
     private static Explainer only(String allowed) {
         return (f, out) -> {
             String from = String.join(", ", allowed.split(""));
+            out.need("only " + Why.list(List.of(allowed.split(""))).replace(" and ", " or "));
             java.util.Set<Integer> bad = new java.util.LinkedHashSet<>();   // each wrong digit once, in order
             for (int i = 0; i < f.len(); i++) {
                 if (allowed.indexOf('0' + f.digit(i)) < 0) {
@@ -121,6 +124,7 @@ final class ShapeCategories {
             List<String> names = bad.stream().map(String::valueOf).toList();
             String not = names.size() <= 1 ? String.join("", names)
                     : String.join(", ", names.subList(0, names.size() - 1)) + " or " + names.get(names.size() - 1);
+            out.has(bad.isEmpty() ? "all from " + from : "a " + String.join(", a ", names).replaceAll(", a ([^,]*)$", " and a $1"));
             out.line(bad.isEmpty() ? "Its digits " + Why.spaced(f) + " are all from " + from + "."
                     : "Its digits " + Why.spaced(f) + " aren't all from " + from + ": not " + not + " (highlighted).");
         };

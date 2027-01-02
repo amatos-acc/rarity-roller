@@ -88,16 +88,22 @@ final class ClockCategories {
 
     /** Reads the last four digits as a 24-hour clock, like 2460 = 24:60 (not a real time). */
     private static Explainer clock() {
-        return Why.say(f -> {
+        Explainer has = (f, out) -> {
+            int t = (int) (f.whole() % 10_000);
+            out.has(f.whole() < 1_000 ? "under four whole digits"
+                    : String.format("%02d:%02d", t / 100, t % 100) + (time(f) >= 0 ? "" : " (not a real time)"));
+        };
+        return has.then(Why.say(f -> {
             if (f.whole() < 1_000) return "The whole part has fewer than four digits.";
             int t = (int) (f.whole() % 10_000);
             return "The whole part's last four digits are " + String.format("%04d", t) + ", which reads as "
                     + String.format("%02d:%02d", t / 100, t % 100) + (time(f) >= 0 ? " on a 24-hour clock." : ", not a real time.");
-        });
+        }));
     }
 
     private static Explainer lastFour(String what) {
-        return Why.say(f -> f.whole() < 1_000 ? "The whole part has fewer than four digits."
-                : "The whole part's last four digits are " + String.format("%04d", f.whole() % 10_000) + ", read as " + what + ".");
+        Explainer has = (f, out) -> out.has(f.whole() < 1_000 ? "under four whole digits" : "last four " + String.format("%04d", f.whole() % 10_000));
+        return has.then(Why.say(f -> f.whole() < 1_000 ? "The whole part has fewer than four digits."
+                : "The whole part's last four digits are " + String.format("%04d", f.whole() % 10_000) + ", read as " + what + "."));
     }
 }

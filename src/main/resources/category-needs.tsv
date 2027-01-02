@@ -1,0 +1,735 @@
+# What each category needs, in a few words, for the scorecard at the top of its Why? panel:
+# "Needs 8+ holes · has 10 holes". Read by CategoryList. One line per category: id, a tab, the need.
+# Categories whose explainer or helper already states the need (famous numbers, "contains",
+# "divides by" ...) don't need a line here.
+below-zero	a minus sign
+sunny-side	above zero
+six-figures	a whole part of 100,000 to 999,999
+high-roller	1,000,000+ from zero
+upper-deck	1,500,000+ from zero
+ground-floor	under 500,000 from zero
+five-figures	under 100,000 from zero
+small-fry	10,000.00 or less from zero
+hundreds-club	under 1,000 from zero
+double-digits	under 100 from zero
+tiny	between -10 and 10
+just-below-zero	between -1 and 0
+just-above-zero	between 0 and 1
+near-halfway	within 1,000 of 1,000,000.00
+bullseye	within 2 of 1,000,000.00
+danger-zone	1,980,000+ from zero
+the-brink	1,998,000+ from zero
+last-hundred	1,999,900+ from zero
+last-ten	1,999,990+ from zero
+final-step	1,999,999+ from zero
+golden-cut	within 50 of 1,236,067.98
+halfway-there	within 20,000 of 1,000,000.00
+quarter-way	within 5,000 of 500,000.00 or 1,500,000.00
+quarter-way-bullseye	within 2 of 500,000.00 or 1,500,000.00
+milestone	a whole part that's a multiple of 200,000
+percent-step	a whole part that's a multiple of 20,000
+thirds-of-the-way	a whole part of 666,666 or 1,333,333
+million-and-change	a whole part of exactly 1,000,000
+whole-number	decimals .00
+exactly-half	decimals .50
+so-close	decimals .99
+quarters	decimals .00, .25, .50 or .75
+nickel-and-dime	decimals ending 0 or 5
+dimes-only	a second decimal of 0
+twin-decimals	two matching decimals
+loose-change	decimals under .10
+almost-there	decimals of .90+
+big-spender	decimals of .50+
+bargain	decimals under .50
+rising-finish	a second decimal bigger than the first
+falling-finish	a second decimal smaller than the first
+step-up	decimals counting up by 1 (.12, .45 …)
+step-down	decimals counting down by 1 (.21, .54 …)
+decimal-echo	decimals = the whole part's last two digits
+mirror-decimal	decimals = the whole part's last two digits reversed
+self-aware	decimals = the digit sum
+self-made	whole part = the digit sum
+twin-halves	whole part = decimals
+flip-side	decimals = the whole part backwards
+square-root	whole part = decimals²
+fibonacci-pair	a Fibonacci whole part and Fibonacci decimals
+cube-root	whole part = decimals³
+times-table	whole part = first decimal × second decimal
+power-play	whole part = first decimal to the power of the second
+sum-squared	whole part = (digit sum)²
+wide-gap	decimal digits 5+ apart
+odd-cents	two odd decimals
+even-cents	two even decimals
+prime-cents	prime decimals
+triangular-cents	triangular decimals (1, 3, 6, 10 … 91)
+fibonacci-cents	Fibonacci decimals (1, 2, 3, 5, 8 … 89)
+square-cents	square decimals (1, 4, 9 … 81)
+ten-cents	decimal digits adding to 10
+constant-cents	decimals .14, .71, .41 or .61
+squared-digit	decimals .11, .24 or .39
+thirds	decimals .33 or .67
+lucky-cents	decimals .77
+a-penny	decimals .01
+cube-cents	decimals .01, .08, .27 or .64
+nines-table	decimals in the 9 times table
+sevenths	decimals .14, .29, .43, .57, .71 or .86
+month-cents	decimals .01 to .12
+fresh-cents	decimal digits not in the whole part
+hidden-change	decimals also in the whole part
+checksum	decimals = the whole part's digit sum
+echo-start	decimals = the first digit twice
+leader-squared	decimals = (first digit)²
+one-cent-more	decimals = the whole part's last two digits + 1
+one-cent-less	decimals = the whole part's last two digits − 1
+change-due	last two whole digits + decimals = 100
+double-up	decimals = 2 × the whole part's last two digits
+half-off	decimals = half the whole part's last two digits
+matching-sums	decimal digit sum = whole part's digit sum
+digit-product	decimals = the whole part's digits multiplied
+leader-sum	decimal digits adding to the first digit
+price-tag	ending 9.99
+premium-price	ending 99.99
+penny-over	a round hundred + .01
+constant-tail	ending 3.14, 2.71, 1.41 or 1.61
+timestamp	a real time hh:mm:ss
+calendar-date	a whole part that's a real date (month, day)
+time-machine	a whole part of 1900 to 2099
+stopwatch	minutes and seconds both under 60
+year-and-month	a year 1900–2099, then decimals .01 to .12
+holiday	a whole part of 101, 214, 314, 317, 704, 1031, 1225 or 1231
+clock-time	1 to 12, then decimals :00 to :59
+date-stamp	the whole part ending in a month, decimals a real day of it
+holiday-stamp	ending 01.01, 02.14, 07.04, 10.31 or 12.25
+leap-day	a whole part of 229
+make-a-hundred	whole part + decimals = 100
+double-trouble	whole part = 2 × decimals
+next-door	whole part = decimals + 1
+times-ten	whole part = 10 × decimals
+tiny-square	decimals = (whole part)²
+tiny-cube	decimals = (whole part)³
+quarter-past	decimals .25 or .75
+almost-whole	decimals .97, .98 or .99
+just-past	decimals .01, .02 or .03
+seven-cents	decimals .07, .70 or .77
+tip-jar	decimals .15, .18 or .20
+charm-price	decimals .49 or .95
+nickel-or-dime	decimals .05 or .10
+golden-cents	decimals .38 or .62
+high-cents	decimals .88, .89, .98 or .99
+answer-cents	decimals .42
+unlucky-cents	decimals .13
+point-bridge	the same digit both sides of the point
+doubles	a run of 2+
+hat-trick	a run of 3+
+four-of-a-kind	a run of 4+
+high-five	a run of 5+
+six-pack	a run of 6+
+seven-up	a run of 7+
+repdigit	one digit only
+all-1s	only 1s
+all-2s	only 2s
+all-3s	only 3s
+all-4s	only 4s
+all-5s	only 5s
+all-6s	only 6s
+all-7s	only 7s
+all-8s	only 8s
+all-9s	only 9s
+up-three	3 digits counting up
+climbing	4 digits counting up
+staircase	5 digits counting up
+escalator	6 digits counting up
+skyscraper	7 digits counting up
+moonshot	8 digits counting up
+down-three	3 digits counting down
+descending	4 digits counting down
+countdown	5 digits counting down
+freefall	6 digits counting down
+avalanche	7 digits counting down
+liftoff	8 digits counting down
+perfect-climb	every step +1
+perfect-countdown	every step −1
+climb-from-1	every step +1, starting at 1
+climb-from-2	every step +1, starting at 2
+climb-from-3	every step +1, starting at 3
+climb-from-4	every step +1, starting at 4
+countdown-from-9	every step −1, starting at 9
+countdown-from-8	every step −1, starting at 8
+countdown-from-7	every step −1, starting at 7
+countdown-from-6	every step −1, starting at 6
+countdown-from-5	every step −1, starting at 5
+double-steps	pairs aa bb cc dd, each digit +1
+palindrome	the same backwards
+ping-pong	two digits taking turns throughout
+ping-pong-finish	last five taking turns (abab a)
+triple-finish	last three the same
+copycat	second half = first half
+mirror-ends	last three = first three reversed
+bookends	first digit = last digit
+sandwich	a digit between two twins (like 393)
+checkerboard	odd and even taking turns
+mountain	only up, then only down
+valley	only down, then only up
+zigzag	up and down taking turns
+tidy	never a step down
+downhill	never a step up
+no-repeats	8+ digits, no digit twice
+kaleidoscope	7+ different digits
+two-pair	two runs of 2+
+three-pair	three runs of 2+
+full-house	a run of 3 and a separate run of 2
+two-triples	two runs of 3
+double-double	two different doubles side by side
+triple-double	three different doubles side by side
+stutter	last eight as doubles: aa bb cc dd
+triple-start	first three the same
+quad-start	first four the same
+quad-finish	last four the same
+middle-run	8+ digits, all but the outer two each side the same
+twin-ends	a double at each end
+return-trip	last two = first two
+strong-start	first three counting up by 1
+strong-finish	last three counting up by 1
+soft-landing	last three counting down by 1
+head-start	a first digit bigger than all the rest
+underdog-lead	a first digit smaller than all the rest
+says-it-means-it	first digit 3, 4 or 5, appearing that many times
+head-count	a first digit n (2–5), then exactly n of one digit
+launch-countdown	counting down to 1 from the first digit
+square-opener	starts 16, 25, 36, 49, 64 or 81
+adding-start	third digit = first + second
+steady-start	first three in equal steps of 2+
+hollow-start	a digit, then 00
+doubling-opener	starts 124 or 248
+born-in	first four a year 1900–2099
+stutter-start	first two digits repeated (abab…)
+palindrome-start	first five the same backwards
+opening-run	first five counting up by 1
+lone-one	seven figures, the leading 1 the only 1
+echo-after-one	seven figures, the last eight the same backwards
+square-closer	last three a square (100 to 961)
+times-finish	last digit = the two before multiplied
+steady-finish	last three in equal steps of 2+
+doubling-finish	ending 1.24 or 2.48
+rising-tail	last four only going up
+year-end	the whole part ending in 1900–2099
+palindrome-finish	last five the same backwards
+closing-run	last five counting up by 1
+closing-countdown	last five counting down by 1
+center-stage	a middle digit bigger than all the rest
+donut	a middle 0 and no other 0
+halfway-house	middle = average of the ends
+see-saw	left of the middle = right of the middle (sums)
+triple-heart	middle three the same
+underdog-finish	a last digit smaller than all the rest
+means-what-it-says	last digit 3–9, appearing that many times
+tail-count	ending in exactly n of one digit, then n
+count-to-the-end	ending 1, 2 … up to the last digit
+fibonacci-finish	last digit = the two before added
+last-of-its-kind	the last digit the only odd (or only even) one
+best-for-last	a last digit bigger than all the rest
+perfect-ten-ends	first + last = 10
+picture-frame	matching ends, one other digit repeated inside
+half-and-half	first half one digit, second half another
+giant-steps	3 digits stepping by 3
+skip-count	4 digits counting up by 2
+skip-down	4 digits counting down by 2
+hidden-staircase	every other digit counting up by 1
+smooth-ride	6+ digits, every step 0 or ±1
+leapfrog	every step 5 or more
+neighbors	every step exactly ±1
+two-step	every step exactly ±2
+climbing-pairs	last eight as pairs, each bigger
+falling-pairs	last eight as pairs, each smaller
+narrow-band	8+ digits, all within 2 of each other
+flat-line	8+ digits, two neighboring values only
+whole-palindrome	a whole part (100+) the same backwards
+triple-loop	a three-digit block repeating
+three-peat	one pair of different digits 3 times
+mirror-nines	every mirror sum 9
+split-personality	first half odd, second half even
+rocky-road	3+ peaks
+mountain-range	4+ peaks
+plateau	up, flat at the top, then down
+bowl	down, flat at the bottom, then up
+scrambled-staircase	8–9 digits making a run, any order
+upside-down	the same upside down
+ten-pairs	last eight as pairs, each adding to 10
+pair-steps	last eight as pairs in equal steps
+square-tiles	last eight as pairs, each a square
+round-trip	last three = first three
+six-of-a-kind	6+ of one digit
+seven-of-a-kind	7+ of one digit
+eight-of-a-kind	8+ of one digit
+repdigit-floor	a whole part (10+) of one digit
+repeat-floor	a whole part written as one block twice
+counting-finish	last three counting up or down by 1
+bookend-sevens	a 7 at each end
+steep-downhill	8+ digits, each smaller than the last
+steep-uphill	7–8 digits, each bigger than the last
+lucky-ticket	last eight: first four sum = last four sum
+double-start	first two the same
+top-heavy	first digit bigger than last
+starts-with-123	4+ digits starting 123
+next-in-line	last two comma groups next-door numbers
+shuffled-twin	last two comma groups the same digits, reordered
+block-party	two comma groups, each one repeated digit (different)
+ping-pong-floor	a whole part (4+ digits) of two digits taking turns
+nines-tail	the whole part ending 999
+ones-tail	the whole part ending 001
+zero-gap	only 0s inside the whole part
+spot-the-difference	4+ digits, all the same but one
+picket-fence	7+ digits, every other digit the same
+eight-straight	a run of 8
+four-pair	four runs of 2+
+pogo-stick	5+ digits, every step 7 or more
+nine-straight	a run of 9
+full-climb	1 2 3 4 5 6 7 8 9
+triple-runs	three runs of 3
+four-peat	one pair of different digits 4 times
+quint-start	first five the same
+five-finish	last five the same
+heart-of-five	middle five the same
+glassy	nine digits, every step 0 or ±1
+trampoline	5+ digits, every step 8 or more
+lucky-seven	a 7
+double-lucky	two 7s
+triple-lucky	three 7s
+lucky-streak	four 7s
+jackpot	five 7s
+super-jackpot	six 7s
+mega-jackpot	seven 7s
+zero-inside	a 0
+zero-free	no 0s
+triple-zero	three 0s
+ones-trio	three 1s
+twos-trio	three 2s
+threes-trio	three 3s
+fours-trio	three 4s
+fives-trio	three 5s
+sixes-trio	three 6s
+eights-trio	three 8s
+nines-trio	three 9s
+zero-hero	five 0s
+ghost-town	six 0s
+heavyweight	digit sum 45+
+super-heavyweight	digit sum 52+
+titan	digit sum 61+
+colossus	digit sum 63+
+behemoth	digit sum 67+
+maxed-out	digit sum 71+
+featherweight	digit sum 12 or less
+paperweight	digit sum 8 or less
+weightless	digit sum 4 or less
+lonely-one	a single 1, the rest 0s
+lucky-sum	digit sum exactly 7
+unlucky-sum	digit sum exactly 13
+deep-thought	digit sum exactly 42
+two-tone	exactly two different digits
+three-tone	exactly three different digits
+sum-equals-product	digit sum = digit product
+three-cubed	digit sum exactly 27
+three-sevens	exactly three 7s
+barely-there	digit sum exactly 2
+almost-maxed	digit sum 70+
+ghost-city	seven 0s
+one-two-three	a 1, a 2 and a 3
+thirty	digit sum exactly 30
+odd-but-one	6+ digits, all odd but one
+four-alike	4+ of one digit
+five-alike	5+ of one digit
+three-zeros	exactly three 0s
+scattered-triples	two different digits, 3+ of each
+even-sum	an even digit sum
+round-sum	a digit sum that's a multiple of 10
+three-pairs	three different digits, exactly two of each
+four-flavors	exactly four different digits
+sudoku-row	8–9 digits, all different, no 0
+four-nines	four 9s
+four-zeros	exactly four 0s
+fifty-five	digit sum exactly 55
+prime-total	a prime digit sum
+square-total	a square digit sum
+digit-sum-ten	digit sum exactly 10
+two-quads	two different digits, 4+ of each
+full-mansion	only two digits: five of one, four of the other
+digit-sum-eleven	digit sum exactly 11
+digit-sum-fifteen	digit sum exactly 15
+digit-sum-sixty-two	digit sum exactly 62
+ones-quartet	four 1s
+twos-quartet	four 2s
+threes-quartet	four 3s
+fours-quartet	four 4s
+fives-quartet	four 5s
+sixes-quartet	four 6s
+eights-quartet	four 8s
+ones-quintet	five 1s
+twos-quintet	five 2s
+threes-quintet	five 3s
+fours-quintet	five 4s
+fives-quintet	five 5s
+sixes-quintet	five 6s
+eights-quintet	five 8s
+nines-quintet	five 9s
+ultra-jackpot	eight 7s
+ghost-world	eight 0s
+triple-triples	three different digits, 3+ of each
+light-as-air	digit sum 1 or 2
+ones-sextet	six 1s
+twos-sextet	six 2s
+threes-sextet	six 3s
+fours-sextet	six 4s
+fives-sextet	six 5s
+sixes-sextet	six 6s
+eights-sextet	six 8s
+nines-sextet	six 9s
+redline	digit sum 72+
+even-steven	an even last digit
+odd-one	an odd last digit
+prime-finish	a last digit of 2, 3, 5 or 7
+prime-suspect	all the digits as one number: a prime
+hidden-square	all the digits as one number: a square
+hidden-cube	all the digits as one number: a cube
+digit-divisor	divides by each of its digits
+sunzis-puzzle	÷ 3 leaves 2, ÷ 5 leaves 3, ÷ 7 leaves 2
+one-left-over	÷ 2, 3 … 10 each leave 1
+zuckerman	divides by its digits multiplied
+reverse-multiple	a multiple of itself backwards
+whole-repdigit	a whole number, one digit only
+whole-sevens	7, 77, 777 … 777,777.00
+close-to-a-grand	within 1.00 of a round thousand (not on it)
+close-to-ten-grand	within 1.00 of a round 10,000 (not on it)
+close-to-a-hundred-grand	within 1.00 of a round 100,000 (not on it)
+roman-letter	exactly 1, 5, 10, 50, 100, 500 or 1,000
+round-with-change	a whole part of one digit then 0s, plus cents
+fair-share	1,000,000 ÷ 2 to 100 people, to the cent
+banknote	a whole part of 1, 2, 5, 10, 20, 50 or 100
+rough-estimate	1,000+, two or three digits then 0s, .00
+ten-mark	the whole part ending 0 (10+)
+prime-time	a whole prime
+twin-prime	a whole prime with a prime 2 away
+palindromic-prime	a whole prime, the same backwards
+happy-number	a whole happy number
+perfect-square	a whole square
+perfect-cube	a whole cube
+fourth-power	a whole 4th power
+fifth-power	a whole 5th power
+sixth-power	a whole 6th power
+seventh-power	a whole 7th power
+eighth-power	a whole 8th power
+ninth-power	a whole 9th power
+tenth-power	a whole 10th power
+triangular	a whole triangular number
+pyramid-stack	a whole tetrahedral number
+pentagonal	a whole pentagonal number
+hexagonal	a whole hexagonal number
+square-triangular	a whole number that's square and triangular
+fibonacci	a whole Fibonacci number
+lucas	a whole Lucas number
+pell	a whole Pell number
+catalan	a whole Catalan number
+factorial	a whole factorial
+perfect-number	divisors adding to exactly itself
+fermat-prime	exactly 3, 5, 17, 257 or 65,537
+mersenne-prime	a whole Mersenne prime
+fibonacci-prime	a whole Fibonacci prime
+armstrong	a whole Armstrong number
+split-square	a whole Kaprekar number
+taxicab	a whole taxicab number
+amicable	divisor sums that swap back
+highly-composite	more divisors than any smaller number
+platonic	exactly 4, 6, 8, 12 or 20
+month-length	exactly 28, 29, 30 or 31
+perfect-game	exactly 147, 180 or 300
+six-apart	a whole prime with a prime 6 away
+prime-cousins	a whole prime with a prime 4 away
+sophie-germain	a whole prime p, with 2p + 1 prime
+emirp	a whole prime, a different prime backwards
+lonely-prime	a whole prime, no other prime within 25
+semiprime	exactly two primes multiplied
+three-way-split	three different primes multiplied
+square-free	no repeated prime factor
+abundant	divisors adding to more than itself
+odd-abundance	odd, divisors adding to more than itself
+smith-number	digit sum = factors' digit sum
+humble	no prime factor above 7
+powerful	every prime factor squared or more (not a square)
+prime-power	one prime, to the 2nd power or more
+rectangle-number	a whole n × (n + 1)
+heptagonal	a whole heptagonal number
+octagonal	a whole octagonal number
+star-number	a whole star number
+centered-square	a whole centered square number
+centered-hexagonal	a whole centered hexagonal number
+cannonball-stack	a whole square-pyramid number
+octahedral	a whole octahedral number
+magic-constant	a whole magic-square constant
+polydivisible	a whole polydivisible number
+long-journey	a whole number, Collatz 250+ steps
+epic-journey	a whole number, Collatz 350+ steps
+odyssey	a whole number, Collatz 440+ steps
+saga	a whole number, Collatz 500+ steps
+padovan	a whole Padovan number
+tribonacci	a whole tribonacci number
+keith-number	a whole Keith number
+leyland	a whole Leyland number
+palindromic-square	a whole square, the same backwards
+double-factorial	a whole double factorial
+automorphic	a whole number whose square ends in it
+bell-number	a whole Bell number
+primorial	a whole primorial
+factorion	a whole factorion
+prime-real-estate	a prime whole part
+harshad	the whole part ÷ its digit sum, exactly
+triangle-zone	a triangular whole part
+square-footage	a square whole part
+cube-farm	a cube whole part
+fibonacci-floor	a Fibonacci whole part
+strangers	whole part and decimals sharing no factor
+common-ground	whole part and decimals sharing a factor
+clean-division	whole part ÷ decimals (.02+), exactly
+perfect-fit	whole part ÷ decimals (.05+), exactly
+prime-couple	a prime whole part and prime decimals
+square-ending	decimals = last two digits of (whole part)²
+square-couple	a square whole part and square decimals
+pythagorean	whole² + decimals² a square
+stacked-up	whole part = 1 + 2 + … + decimals
+prime-position	whole part = the nth prime (n = decimals)
+fibonacci-position	whole part = the nth Fibonacci (n = decimals)
+hidden-triangular	all the digits as one number: triangular
+hidden-rectangle	all the digits as one number: n × (n + 1)
+hidden-fibonacci	all the digits as one number: Fibonacci
+near-square	a whole part 1 away from a square
+stubborn	8+ rounds of multiplying digits
+circle-area	π × r², to the cent
+prime-stack	a whole sum of the first primes
+hex-letters	a whole number, all letters in hex
+times-table-chart	a whole part on the 12 × 12 table
+angle	a whole part of 30, 45, 60, 90, 180, 270 or 360
+few-bits	a whole part with 3 or fewer 1s in binary
+circumference	2 × π × r, to the cent
+binary-palindrome	a whole number, the same backwards in binary
+factorial-floor	a factorial whole part
+twin-prime-floor	a prime whole part, a prime 2 away
+constant-digits	the opening digits of π, e, φ, √2 or √3
+golden-powers	φ to a whole power, to the cent
+sum-of-cubes	exactly 1³ + 2³ + … + n³
+prime-cube	exactly a prime cubed
+three-divisors	a whole part that's a prime squared
+tetrahedral-floor	a tetrahedral whole part
+palindromic-prime-floor	a prime whole part, the same backwards
+lucas-floor	a Lucas whole part
+mersenne-floor	a whole part of 2ⁿ − 1
+catalan-floor	a Catalan whole part
+power-of-three-floor	a whole part that's a power of 3
+power-of-ten-floor	a whole part of 1, 10, 100 … 1,000,000
+two-cubes	a whole part that's two cubes added
+near-cube	a whole part 1 away from a cube
+hidden-fifth-power	all the digits as one number: a 5th power
+hidden-lucas	all the digits as one number: Lucas
+hidden-factorial	all the digits as one number: a factorial
+hidden-perfect	all the digits as one number: a perfect number
+hidden-sixth-power	all the digits as one number: a 6th power
+hidden-pell	all the digits as one number: Pell
+hidden-tribonacci	all the digits as one number: tribonacci
+power-of-eleven	a whole part of 11, 121, 1,331, 14,641 or 161,051
+seven-out	decimals .16, .25, .34, .43, .52 or .61
+snake-eyes-or-boxcars	decimals .11 or .66
+critical-roll	a whole part of 1 or 20
+domino	0.ab with both digits 0–6
+lottery-ticket	last eight as four different pairs, 01–49
+blackjack	a whole part of 21
+grandmaster	a whole part of 2,500–2,899
+2800-club	a whole part of 2,800–2,899
+board-game-numbers	a whole part of 32, 50, 64, 100, 200, 361 or 1,500
+chess-expert	a whole part of 2,000–2,199
+piece-values	a whole part of 1, 3, 5 or 9
+eight-queens	a whole part of 92
+face-card	a whole part of 11, 12 or 13
+property-price	a whole part that's a Monopoly price
+ability-score	a whole part of 3–18
+gods-number	a whole part of 20
+team-size	a whole part of 5, 6, 9, 11 or 15
+tennis-score	a whole part of 15, 30 or 40
+full-time	a whole part of 90
+par-for-the-course	a whole part of 72
+century-break	a whole part of 100–147
+two-hundred-game	a whole part of 200–299
+jersey-number	a whole part of 7, 10, 23, 24 or 99
+darts-finish	a whole part of 170 or 501
+under-par	exactly -1.00 to -18.00
+world-record	exactly 9.58, 19.19, 43.03, 2.45, 8.95 or 18.29
+video-game-numbers	a whole part of 99, 255, 256, 999 or 9,999
+knight-dialer	every step a knight's move on a keypad
+golf-course	6,000.00 to 7,500.00 (positive)
+roulette	a whole part of 0–36
+dice-shapes	a whole part of 4, 6, 8, 10, 12 or 20
+perfect-score	a whole part of 147, 180 or 300
+marathon-run	0 to 42,195.00 (positive)
+blackjack-digits	digit sum exactly 21
+bowling-score	a whole part of 0–300 (positive)
+darts-visit	a whole part of 0–180 (positive)
+golf-hole	a whole part of 100–600 (positive)
+piano-keys	a whole part of 1–88 (positive)
+pool-ball	a whole part of 1–15
+dartboard	a whole part of 1–20, 25 or 50
+visible-light	a whole part of 380–750
+heart-rate	a whole part of 60–100
+blood-pressure	whole part 90–140, decimals 60–90
+human-body	a whole part of 206, 46, 23, 32 or 37
+temperature-flip	a whole part of 16, 61, 28 or 82
+element-number	a whole part of 1–118
+noble-gas	a whole part of 2, 10, 18, 36, 54, 86 or 118
+magic-number	a whole part of 2, 8, 20, 28, 50, 82 or 126
+fine-structure	a whole part of 137
+hydrogen-line	a whole part of 1,420
+molar-mass	exactly 18.02, 44.01, 32.00, 28.01, 58.44, 16.04, 46.07 or 180.16
+sea-level-pressure	exactly 1,013.25, 101.33, 14.70, 760.00, 29.92, 1.01 or 1.00
+ph-scale	0.00 to 14.00 (positive)
+piano-key	a middle-octave note in Hz (261.63 … 493.88)
+death-zone	8,000.00 to 8,848.99 (positive)
+below-sea-level	-1.00 to -430.99
+twilight-zone	-200.00 to -999.99
+midnight-zone	-1,000.00 to -3,999.99
+abyss	-4,000.00 to -5,999.99
+planet-year	exactly 88, 225, 365, 687, 4,333, 10,759, 30,687 or 60,190
+constellations	a whole part of 88
+earth-facts	exactly 6,371.00, 23.44, 11.19, 29.78, 5.97, 149.60 or 510.07
+sky-clock	exactly 29.53, 27.32, 23.93 or 365.26
+metronome	a whole part on a metronome (40 … 208)
+radio-dial	FM 88.10–107.90 or AM 530–1,700 (positive)
+kelvin	a whole °C in kelvin: 173.15 to 473.15, ending .15
+cruising-altitude	9,000.00 to 12,000.00 (positive)
+low-earth-orbit	160.00 to 2,000.00 (positive)
+lava	700.00 to 1,200.00 (positive)
+sunlight-zone	-0.01 to -199.99
+earth-temperature	-89.20 to 56.70
+guitar-range	82.41 to 1,318.51 (positive)
+supertall	300.00 to 828.00 (positive)
+human-height	140.00 to 210.00 (positive)
+daily-calories	1,600.00 to 3,000.00 (positive)
+spin-speed	0 to 1,670.00 (positive)
+unit-conversion	exactly 2.54, 1.61, 0.62, 0.45, 3.28, 0.91, 28.35 or 3.79
+oven-temperature	300.00 to 500.00 (positive)
+water-marks	a whole part of 0, 32, 100 or 212
+everest-climb	0 to 29,032.00 (positive)
+ocean-floor	0 to -35,876.00 (negative)
+moon-orbit	363,300.00 to 405,500.00 (positive)
+piano-range	27.50 to 4,186.01 (positive)
+hadal-zone	-6,000.00 to -10,935.00
+liquid-water	32.00 to 212.00 (positive)
+daily-steps	5,000.00 to 10,000.00 (positive)
+fourteener	14,000.00 to 14,505.00 (positive)
+mains-voltage	100.00 to 240.00 (positive)
+physics-constants	exactly 9.81, 6.67, 6.63, 1.60, 8.31, 6.02, 1.38 or 8.99
+imperial-units	exactly 12, 36, 16, 14, 1,760, 2,000, 5,280 or 63,360
+sound-speeds	exactly 343.00, 1,234.80, 767.27 or 1,125.33
+body-heat	exactly 37.00, 98.60 or 310.15
+moon-facts	exactly 1,737.40, 3,474.80 or 1.62
+sun-facts	exactly 696,340.00, 5,772.00, 8.32 or 4.60
+fizzbuzz	all the digits as one number ÷ 15
+ascii-letter	a whole part of 65–90 or 97–122
+screen-resolution	a whole part of 480, 720, 1,080, 1,440 or 2,160
+status-code	a whole part that's a web status code
+open-port	a whole part that's a well-known port
+sixteen-bit	-32,768.00 to 32,767.99
+byte-sized	a whole part of 0–255
+holey-cents	two decimals with holes (0, 6, 8, 9)
+holey	8+ holes
+hole-in-one	exactly 1 hole
+full-of-holes	12+ holes
+black-hole	15+ holes
+vegas-strip	55+ segments
+power-saver	7+ digits, 18 segments or fewer
+lit-up	no 1, 4 or 7
+no-holes	0 holes
+dim-display	23 segments or fewer
+neon-sign	52+ segments
+twenty-four-hour-time	last four a real time, 00:00–23:59
+day-month-date	last four a real date, day then month
+night-owl	last four a time, 00:00–03:59
+date-code	last six whole digits a real date, yymmdd
+early-bird	last four a time, 04:00–06:59
+quarter-hour	last four a time on :00, :15, :30 or :45
+week-and-day	last two whole digits 01–52, decimals .01–.07
+on-the-hour	last four a time on the hour
+palindrome-timestamp	a real hh:mm:ss, the same backwards
+palindrome-time	last four a time, the same backwards
+midnight	last four 0000 or 2400
+high-noon	last four 1200
+time-zone	a real offset, -12.00 to 14.00
+major-chord	a 1, a 3 and a 5
+do-re-mi	only 1 to 7
+time-signature	decimals .22, .24, .34, .44 or .68
+full-scale	every digit 1 to 7
+decrescendo	5+ digits, never a step up
+crescendo	5+ digits, never a step down
+top-forty	a whole part of 1–40 (positive)
+record-speed	a whole part of 33, 45 or 78 (positive)
+on-pitch	a piano note's frequency, to the cent
+perfect-fifth	whole part = 1½ × decimals
+guitar-string	exactly 82.41, 110.00, 146.83, 196.00, 246.94 or 329.63
+absolute-zero	exactly 0.00
+history-book	a whole part that's a famous year
+calculator-word	a whole part of 710, 7108, 5537, 3704, 57738 or 77345
+meme-numbers	a whole part that's a meme number
+anime-numbers	a whole part that's an anime number
+pop-culture	a whole part of 42, 66, 2001 or 2187
+emergency-call	a whole part of 911, 999 or 112
+bad-omen	a whole part of 4, 13 or 666
+six-seven	a whole part of 67
+catch-22	a whole part of 22
+area-51	a whole part of 51
+route-66	a whole part of 66
+jumbo-jet	a whole part of 747
+fahrenheit-451	a whole part of 451
+nineteen-eighty-four	a whole part of 1,984
+zip-code-90210	a whole part of 90,210
+room-temperature	20.00 to 25.00 (positive)
+fever	100.40 to 104.00 (positive)
+atomic-mass	an atomic mass of elements 1–20
+mirror-world	a famous number, negative
+movie-phone-number	seven figures starting 555
+famous-address	a whole part of 221, 1600, 742, 10, 4 or 123
+milestone-birthday	a whole part of 13, 16, 18, 21, 30, 40, 50, 60, 65 or 100
+lost-numbers	a whole part of 4, 8, 15, 16, 23 or 42
+bc-year	a whole part of 1–3,000, negative
+middle-ages	a whole part of 500–1500 (positive)
+time-units	a whole part of 7, 12, 24, 60 or 365
+olympic-year	a whole part that's a Summer Olympics year
+month-days	a whole part of 28, 29, 30 or 31
+minute-of-the-day	a whole part of 0–1,439
+day-of-the-year	a whole part of 1–366
+leap-year	a whole part that's a leap year
+double-group	ones group = 2 × thousands group
+bridge	thousands group = millions digit + ones group
+half-group	ones group = thousands group ÷ 2
+triple-group	ones group = 3 × thousands group
+cents-squared	ones group = cents² (.04+)
+square-then-cube	a square thousands group, a cube ones group
+cube-then-square	a cube thousands group, a square ones group
+fibonacci-groups	two Fibonacci comma groups
+triangle-trio	triangular groups and cents
+cube-echo	two matching cube comma groups
+fibonacci-echo	two matching Fibonacci comma groups
+power-trio	groups and cents all powers of 2
+ladder-groups	both comma groups counting by 1
+climbing-trio	groups and cents all counting up by 1
+falling-trio	groups and cents all counting down by 1
+whole-echo	two matching comma groups, .00
+broken-record	two matching comma groups, cents starting them again
+twin-triples	both comma groups the same digit three times
+stacked-triples	each group one digit ×3, cents one digit ×2
+cents-echoed	the cents inside both comma groups
+block-steps	groups and cents each one digit, stepping by 1
+tens-all-round	groups and cents each adding to 10
+hollow-million	seven figures, thousands group 000, .00
+near-a-million	within 5.00 of a whole million (not on it)
+nickel-from-a-million	within 0.05 of a whole million (not on it)
+penny-from-a-million	exactly 0.01 from a whole million
+perfect-peak	8–9 digits, up by 1 to a peak, then down by 1
+odometer	8–9 digits, every step +1 (or −1), 9 rolling to 0
+ping-pong-nine	nine digits, two taking turns
+front-runner	nine digits, all but the first the same
+long-bookends	nine digits: matching ends, one other digit inside
+two-halves	nine digits: 4 of one then 5 of another (or 5 then 4)

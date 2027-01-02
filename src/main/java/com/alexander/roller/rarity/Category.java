@@ -39,7 +39,8 @@ public record Category(
         Explainer.Steps steps = new Explainer.Steps();
         explainer.explain(facts, steps);
         return new Explanation(matches(facts), steps.lines(), steps.marked(facts.len()), steps.other(), description,
-                steps.stepMarks(), steps.more());
+                steps.stepMarks(), steps.more(),
+                steps.need(), steps.has());
     }
 
     /**

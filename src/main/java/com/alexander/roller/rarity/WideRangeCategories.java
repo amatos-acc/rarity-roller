@@ -55,10 +55,12 @@ final class WideRangeCategories {
     static Explainer parts() {
         return (f, out) -> {
             if (!hasGroups(f)) {
+                out.has("no full thousands group");
                 out.line("The whole part, " + Why.n(f.whole()) + ", is under 100,000, so it has no full thousands group.");
                 return;
             }
             int t = f.len() - 8;   // where the thousands group starts
+            out.has("thousands " + three(thousands(f)) + ", ones " + three(ones(f)) + ", cents " + two(f.dec()));
             out.markRange(t, t + 3).markOther(t + 3, t + 6).markGroup(2, t + 6, t + 8);   // the cents in a third colour
             out.line("The thousands group is " + three(thousands(f)) + ", the ones group is " + three(ones(f))
                     + " and the cents are " + two(f.dec()) + ".");

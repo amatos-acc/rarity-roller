@@ -41,6 +41,10 @@ public interface Explainer {
         // Marks left over at the end belong to the last step.
         private final List<TreeSet<Integer>> stepMarks = new ArrayList<>();
         private final TreeSet<Integer> pending = new TreeSet<>();
+        // The one-line scorecard at the top of the Why? panel: what the rule needs and what this
+        // number has, like "8+ holes" and "10 holes". The last one written wins.
+        private String need, has;
+        private boolean hasLocked;   // a deciding fact, like "not a whole number", that later steps mustn't replace
 
         /**
          * Adds one step, which points at the digits marked since the last step. Returns this,
@@ -104,6 +108,44 @@ public interface Explainer {
                 point(i);
             }
             return this;
+        }
+
+        /** What the rule needs, in a few words: "8+ holes", "2357 in the digits". */
+        public Steps need(String text) {
+            need = text;
+            return this;
+        }
+
+        /** What this number has, in a few words: "10 holes", "no 2357". */
+        public Steps has(String text) {
+            if (!hasLocked) has = text;
+            return this;
+        }
+
+        /**
+         * Says what this number has and keeps it, whatever later steps say: "decimals .62, not
+         * a whole number" settles a whole-number rule before any maths is done.
+         */
+        public Steps hasFinally(String text) {
+            has(text);
+            hasLocked = true;
+            return this;
+        }
+
+        /** Copies the scorecard from steps worked out on the side (see Why.Source.read). */
+        void takeScorecard(Steps other) {
+            if (other.need != null) need(other.need);
+            if (other.has != null) {
+                if (other.hasLocked) hasFinally(other.has); else has(other.has);
+            }
+        }
+
+        String need() {
+            return need;
+        }
+
+        String has() {
+            return has;
         }
 
         List<String> lines() {

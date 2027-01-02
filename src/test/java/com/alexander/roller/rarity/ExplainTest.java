@@ -83,6 +83,36 @@ class ExplainTest {
     }
 
     @Test
+    void everyCategorySaysWhatItNeedsAndWhatTheNumberHas() {
+        List<String> noNeed = new ArrayList<>();
+        for (Category c : Categories.ALL) {
+            Explanation why = explain(c, c.example());
+            if (why.need() == null || why.need().isBlank()) noNeed.add(c.id());
+        }
+        assertEquals(List.of(), noNeed, "categories with no need (add them to category-needs.tsv)");
+        Explanation holes = explain(byId("holey"), "806,986.60");
+        assertEquals("8+ holes", holes.need());
+        assertEquals("10 holes", holes.has());
+        Explanation words = explain(byId("calculator-words"), "1,277,380.15");
+        assertEquals("7738, 3045 or 5508 in the digits", words.need());
+        assertEquals("7738 from the 3rd digit", words.has());
+        // A whole-number rule settles on the decimals before doing any maths.
+        assertEquals("decimals .62, not a whole number", explain(byId("prime-time"), "1,353,953.62").has());
+    }
+
+    @Test
+    void theNeedsFileOnlyNamesRealCategories() throws Exception {
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (Category c : Categories.ALL) ids.add(c.id());
+        try (var in = getClass().getResourceAsStream("/category-needs.tsv")) {
+            for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
+                if (line.isBlank() || line.startsWith("#")) continue;
+                assertTrue(ids.contains(line.split("\t")[0]), "category-needs.tsv names an unknown category: " + line);
+            }
+        }
+    }
+
+    @Test
     void eachStepPointsAtItsOwnDigits() {
         // 1,277,380.15 → digits 1 2 7 7 3 8 0 1 5. Step 1 lists them (no marks); step 2 finds
         // 7738 at the 3rd digit; steps 3 and 4 find no 3045 and no 5508.

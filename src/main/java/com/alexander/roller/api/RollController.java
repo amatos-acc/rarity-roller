@@ -134,10 +134,12 @@ public class RollController {
      * @param rule     what the category needs, shown with ✓ or ✗
      * @param stepMarks the digits each step talks about (one list per step)
      * @param more     digits in colours three and up (more[0] is colour three)
+     * @param need     what the rule needs, in a few words, or null
+     * @param has      what this number has, in a few words, or null
      */
     public record ExplainResponse(String id, String name, String display, boolean matches, List<String> steps,
                                   List<Integer> marked, List<Integer> other, String rule, List<List<Integer>> stepMarks,
-                                  List<List<Integer>> more) {}
+                                  List<List<Integer>> more, String need, String has) {}
 
     /** GET /api/explain?number=1,001.00&category=three-way-split → the steps, and ✓ or ✗. */
     @GetMapping("/explain")
@@ -147,7 +149,7 @@ public class RollController {
                 .orElseThrow(() -> new IllegalArgumentException("There is no category called \"" + category + "\"."));
         Explanation why = rarity.explain(roll, c);
         return new ExplainResponse(c.id(), c.name(), roll.display(), why.matches(), why.steps(), why.marked(), why.other(), why.rule(),
-                why.stepMarks(), why.more());
+                why.stepMarks(), why.more(), why.need(), why.has());
     }
 
     /** GET /api/categories → every category with its exact odds, most common first. */

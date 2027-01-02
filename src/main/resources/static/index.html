@@ -153,9 +153,11 @@
     .why .verdict.yes { color: #7fd17f; }
     .why .verdict.no { color: #ff8a80; }
     .why .loading { color: #9aa0a6; font-style: italic; }
-    /* What the category wants, first, so the steps below read as checking it. */
+    /* The scorecard, first: what the rule needs and what this number has, side by side. */
     .why .why-rule { color: #9aa0a6; font-size: .85rem; margin-bottom: 6px; }
     .why .why-rule b { color: #e8eaed; font-weight: 600; }
+    .why .why-rule b.yes { color: #7fd17f; }
+    .why .why-rule b.no { color: #ff8a80; }
     /* Pointing at a step lights up just the digits it talks about; the rest fade. */
     .why-number .d { transition: opacity .15s; border-radius: 3px; }
     .why-number.pointing .d { opacity: .3; }
@@ -1039,7 +1041,7 @@ account.then(me => {
   }
 
   /**
-   * Fills a panel: what the category wants, the number (its key digits highlighted), the
+   * Fills a panel: what the rule needs against what this number has, the number (its key digits highlighted), the
    * steps, then ✓ or ✗. Pointing at a step (or tapping it) lights up only the digits that
    * step talks about. Long explanations fold: with four steps or more only the first step
    * and the ones that point at digits show until "Show all steps", and a very long step is
@@ -1047,11 +1049,13 @@ account.then(me => {
    */
   const WHY_FOLD_STEPS = 4, WHY_LONG_STEP = 140;
   function drawWhy(panel, why) {
+    // "Needs 8+ holes · has 10 holes": the target and this number's value, worked out by the
+    // server. (The category's description is already on screen next to the Why? button.)
     const rule = document.createElement('div');
     rule.className = 'why-rule';
-    const wants = document.createElement('b');
-    wants.textContent = why.rule;
-    rule.append('Wants: ', wants);
+    const bold = (text, cls) => { const b = document.createElement('b'); b.textContent = text; if (cls) b.className = cls; return b; };
+    rule.append('Needs ', bold(why.need || why.rule));
+    if (why.has) rule.append(' · has ', bold(why.has, why.matches ? 'yes' : 'no'));
 
     const number = document.createElement('div');
     number.className = 'why-number';

@@ -73,27 +73,28 @@ final class Why {
         return (f, out) -> {
             out.markRange(0, wholeDigits(f));
             out.line("The whole part (before the point, ignoring the sign) is " + n(f.whole()) + ".");
+            out.has("whole part " + n(f.whole()));
         };
     }
 
     /** For rules about how far the number is from zero. */
     static Explainer distance() {
-        return (f, out) -> out.line(number(f) + " is " + size(f) + " away from zero.");
+        return (f, out) -> out.has(size(f) + " from zero").line(number(f) + " is " + size(f) + " away from zero.");
     }
 
     /** For rules about the number with its sign (signed ranges such as -1.00 to -430.99). */
     static Explainer signed() {
-        return (f, out) -> out.line("The number, sign included, is " + number(f) + ".");
+        return (f, out) -> out.has(number(f)).line("The number, sign included, is " + number(f) + ".");
     }
 
     /** For exact values where the sign doesn't matter: 3.14 counts, and so does -3.14. */
     static Explainer exactly() {
-        return (f, out) -> out.line("Ignoring the sign, the number is exactly " + size(f) + ".");
+        return (f, out) -> out.has(size(f) + (f.negative() ? " (sign ignored)" : "")).line("Ignoring the sign, the number is exactly " + size(f) + ".");
     }
 
     /** For exact values with a sign: only -273.15 counts, not 273.15. */
     static Explainer exactlySigned() {
-        return (f, out) -> out.line("The number, sign included, is exactly " + number(f) + ".");
+        return (f, out) -> out.has(number(f)).line("The number, sign included, is exactly " + number(f) + ".");
     }
 
     // ---------- Small helpers for the digit explainers ----------
@@ -143,6 +144,13 @@ final class Why {
         return j.toString();
     }
 
+    /** Joins words the way a sentence does: "a", "a and b", "a, b and c". */
+    static String list(List<String> parts) {
+        if (parts.isEmpty()) return "";
+        if (parts.size() == 1) return parts.get(0);
+        return String.join(", ", parts.subList(0, parts.size() - 1)) + " and " + parts.get(parts.size() - 1);
+    }
+
     /** "the 5", "the 5 and the 3", "the 5, the 3 and the 1" (each digit once). */
     static String theDigits(List<Integer> digits) {
         List<String> parts = new ArrayList<>();
@@ -173,6 +181,7 @@ final class Why {
         return (f, out) -> {
             StringJoiner sum = new StringJoiner(" + ");
             for (int i = 0; i < f.len(); i++) sum.add(String.valueOf(f.digit(i)));
+            out.has("digit sum " + f.sum());
             out.line("Add up its digits: " + sum + " = " + f.sum() + ".");
         };
     }
@@ -183,6 +192,7 @@ final class Why {
             showDigits(f, out);
             for (int i = 0; i < f.len(); i++) if (f.digit(i) == digit) out.mark(i);
             int c = f.count(digit);
+            out.has(times(c, digit));
             out.line(c == 0 ? "There is no " + digit + " anywhere."
                     : "There " + (c == 1 ? "is " : "are ") + times(c, digit) + " (highlighted).");
         };
@@ -197,6 +207,7 @@ final class Why {
                 parts.add(times(f.count(k), k));
                 for (int i = 0; i < f.len(); i++) if (f.digit(i) == k) out.mark(i);
             }
+            out.has(list(parts));
             out.line("It has " + String.join(", ", parts.subList(0, parts.size() - 1)) + " and "
                     + parts.get(parts.size() - 1) + ".");
         };
@@ -213,6 +224,7 @@ final class Why {
             for (int k : present) parts.add(times(f.count(k), k));
             out.line("It has " + (parts.size() == 1 ? parts.get(0)
                     : String.join(", ", parts.subList(0, parts.size() - 1)) + " and " + parts.get(parts.size() - 1)) + ".");
+            out.has(parts.size() <= 4 ? list(parts) : word(present.size()) + " different digits (most: " + parts.get(0) + ")");
             out.line("That's " + word(present.size()) + " different digit" + (present.size() == 1 ? "" : "s") + ".");
         };
     }
@@ -246,6 +258,8 @@ final class Why {
                     out.mark(i);
                 }
             }
+            out.need("every digit " + what);
+            out.has(bad.isEmpty() ? "every digit " + what : "not " + what + ": " + list(bad.stream().map(String::valueOf).toList()));
             if (bad.isEmpty()) {
                 out.markRange(0, f.len());
                 out.line("Every one of them is " + what + ".");
@@ -264,6 +278,7 @@ final class Why {
             StringJoiner j = new StringJoiner(" ");
             for (char c : d) j.add(String.valueOf(c));
             out.line("Sorted from smallest to largest: " + j + ".");
+            out.has(word(f.distinct()) + " different digit" + (f.distinct() == 1 ? "" : "s") + ", " + d[0] + " to " + d[d.length - 1]);
             out.line("Smallest " + d[0] + ", largest " + d[d.length - 1] + "; " + word(f.distinct())
                     + " different digit" + (f.distinct() == 1 ? "" : "s") + " out of " + word(f.len()) + ".");
         };
@@ -280,6 +295,7 @@ final class Why {
                 j.add(f.digit(i) + (isOdd ? " odd" : " even"));
             }
             out.line("Digit by digit: " + j + ".");
+            out.has(word(odd) + " odd, " + word(f.len() - odd) + " even");
             out.line("That's " + word(odd) + " odd and " + word(f.len() - odd) + " even.");
         };
     }
@@ -295,6 +311,7 @@ final class Why {
                 product *= f.digit(i);
             }
             out.line("Added: " + plus + " = " + f.sum() + ".");
+            out.has("sum " + f.sum() + ", product " + n(product));
             out.line("Multiplied: " + timesSign + " = " + n(product) + ".");
         };
     }
@@ -310,6 +327,7 @@ final class Why {
                 if (f.digit(i) != f.digit(i - 1)) start = i;
                 if (i - start + 1 > best) { best = i - start + 1; bestStart = start; }
             }
+            out.has(best == 1 ? "no digit next to a twin" : "longest run: " + times(best, f.digit(bestStart)));
             if (best == 1) {
                 out.line("No digit sits right next to the same digit.");
             } else {
@@ -335,6 +353,7 @@ final class Why {
                     start = i;
                 }
             }
+            out.has(found.isEmpty() ? "no runs" : (found.size() == 1 ? "one run: " : word(found.size()) + " runs: ") + String.join(", ", found));
             out.line(found.isEmpty() ? "No digit sits right next to the same digit."
                     : "Runs of the same digit: " + String.join(", ", found) + ".");
         };
@@ -354,6 +373,7 @@ final class Why {
                     if (i - start + 1 > best) { best = i - start + 1; bestStart = start; bestStep = step; }
                 }
             }
+            out.has(best == 1 ? "no two digits in a row" : "longest: " + spaced(f, bestStart, bestStart + best) + " (" + digitWords(best) + ")");
             if (best == 1) {
                 StringJoiner how = new StringJoiner(" or ");
                 for (int step : steps) how.add(stepWords(step));
@@ -379,6 +399,12 @@ final class Why {
                 sb.append(change > 0 ? " (+" + change + ") " : change < 0 ? " (−" + -change + ") " : " (=) ")
                         .append(f.digit(i));
             }
+            StringJoiner changes = new StringJoiner(" ");
+            for (int i = 1; i < f.len(); i++) {
+                int change = f.digit(i) - f.digit(i - 1);
+                changes.add(change > 0 ? "+" + change : change < 0 ? "−" + -change : "=");
+            }
+            out.has("steps " + changes);
             out.line("From each digit to the next: " + sb + ".");
         };
     }
@@ -391,6 +417,7 @@ final class Why {
             showDigits(f, out);
             int to = Math.min(k, f.len());
             out.markRange(0, to);
+            out.has("starts " + spaced(f, 0, to));
             out.line(k == 1 ? "It starts with " + f.first() + "."
                     : "The first " + digitWords(to) + (to == 1 ? " is " : " are ") + spaced(f, 0, to) + ".");
         };
@@ -402,6 +429,7 @@ final class Why {
             showDigits(f, out);
             int from = Math.max(0, f.len() - k);
             out.markRange(from, f.len());
+            out.has("ends " + spaced(f, from, f.len()));
             out.line(k == 1 ? "It ends with " + f.last() + "."
                     : "The last " + digitWords(f.len() - from) + (f.len() - from == 1 ? " is " : " are ") + spaced(f, from, f.len()) + ".");
         };
@@ -413,6 +441,7 @@ final class Why {
             showDigits(f, out);
             int to = Math.min(k, f.len()), from = Math.max(0, f.len() - k);
             out.markRange(0, to).markOther(from, f.len());
+            out.has("starts " + spaced(f, 0, to) + ", ends " + spaced(f, from, f.len()));
             out.line(k == 1 ? "It starts with " + f.first() + " and ends with " + f.last() + "."
                     : "It starts " + spaced(f, 0, to) + " and ends " + spaced(f, from, f.len()) + ".");
         };
@@ -435,6 +464,7 @@ final class Why {
         }
         int h = n / 2, first = 0, second = 0;
         for (int i = 0; i < h; i++) { first += f.digit(from + i); second += f.digit(from + i + h); }
+        out.has("halves add to " + first + " and " + second);
         out.markRange(from, from + h);
         out.line("First half: " + spaced(f, from, from + h) + " (" + spaced(f, from, from + h).replace(" ", " + ") + " = " + first + ").");
         out.markOther(from + h, f.len());
@@ -453,6 +483,7 @@ final class Why {
             j.add(f.digits().substring(i, Math.min(i + 2, f.len())));
             out.markGroup(g, i, Math.min(i + 2, f.len()));   // each pair in its own colour
         }
+        out.has("pairs " + j);
         out.line("Read in pairs: " + j + ".");
     }
 
@@ -468,6 +499,7 @@ final class Why {
         for (int i = from; i + 1 < f.len(); i += 2) {
             j.add(f.digit(i) + " + " + f.digit(i + 1) + " = " + (f.digit(i) + f.digit(i + 1)));
         }
+        out.has("pair sums " + j.toString().replaceAll("\\d \\+ \\d = ", ""));
         out.line("Each pair added up: " + j + ".");
     }
 
@@ -523,6 +555,7 @@ final class Why {
         return (f, out) -> {
             StringJoiner j = new StringJoiner(" | ");
             for (int i = 0; i < f.len(); i += p) j.add(f.digits().substring(i, Math.min(i + p, f.len())));
+            out.has(nothingDiffers(f, p) ? "repeats every " + word(p) + ": " + j : "blocks " + j + " (they break)");
             out.line("Cut into blocks of " + word(p) + ": " + j + ".");
             for (int i = p; i < f.len(); i++) if (f.digit(i) != f.digit(i - p)) out.mark(i);
             if (f.len() > p && !nothingDiffers(f, p)) {
@@ -542,6 +575,7 @@ final class Why {
             StringJoiner odd = new StringJoiner(" "), even = new StringJoiner(" ");
             for (int i = 0; i < f.len(); i++) (i % 2 == 0 ? odd : even).add(String.valueOf(f.digit(i)));
             for (int i = 0; i < f.len(); i += 2) out.mark(i);
+            out.has(odd + " | " + even);
             out.line("Every other digit from the 1st (highlighted): " + odd + ".");
             out.line("Every other digit from the 2nd: " + even + ".");
         };
@@ -558,6 +592,7 @@ final class Why {
                 out.markGroup(parts.length - 1 - g, start, end);
                 end = start;
             }
+            out.has("groups " + String.join(" | ", parts));
             out.line(parts.length == 1
                     ? "The whole part, " + n(f.whole()) + ", is a single comma group (it is under 1,000)."
                     : "The whole part, " + n(f.whole()) + ", has the comma groups " + String.join(" and ", parts) + ".");
@@ -571,6 +606,7 @@ final class Why {
         return (f, out) -> {
             String forwards = spaced(f);
             String backwards = new StringBuilder(forwards).reverse().toString();
+            out.has(forwards.equals(backwards) ? "reads the same both ways" : "backwards " + backwards.replace(" ", ""));
             out.line("Forwards: " + forwards + ".");
             out.line("Backwards: " + backwards + ".");
             for (int i = 0; i < f.len(); i++) if (f.digit(i) != f.digit(f.len() - 1 - i)) out.mark(i);
@@ -584,6 +620,7 @@ final class Why {
             String w = Long.toString(f.whole());
             out.markRange(0, wholeDigits(f));
             out.line("The whole part is " + n(f.whole()) + ".");
+            out.has("whole part backwards " + new StringBuilder(w).reverse());
             out.line("Its digits forwards: " + String.join(" ", w.split("")) + "; backwards: "
                     + String.join(" ", new StringBuilder(w).reverse().toString().split("")) + ".");
         };
@@ -593,15 +630,18 @@ final class Why {
     static Explainer palindromeInside(int k) {
         return (f, out) -> {
             showDigits(f, out);
+            out.need(word(k) + " digits in a row reading the same both ways");
             for (int start = 0; start + k <= f.len(); start++) {
                 boolean same = true;
                 for (int i = 0; i < k / 2 && same; i++) same = f.digit(start + i) == f.digit(start + k - 1 - i);
                 if (same) {
+                    out.has(spaced(f, start, start + k));
                     out.markRange(start, start + k);
                     out.line("These " + word(k) + " in a row read the same both ways: " + spaced(f, start, start + k) + ".");
                     return;
                 }
             }
+            out.has("none");
             out.line("No " + word(k) + " digits in a row read the same both ways.");
         };
     }
@@ -612,11 +652,13 @@ final class Why {
             showDigits(f, out);
             for (int i = 0; i + 2 < f.len(); i++) {
                 if (f.digit(i) == f.digit(i + 2)) {
+                    out.has(spaced(f, i, i + 3));
                     out.markRange(i, i + 3);
                     out.line(spaced(f, i, i + 3) + ": the " + f.digit(i + 1) + " has a " + f.digit(i) + " on both sides.");
                     return;
                 }
             }
+            out.has("no sandwich");
             out.line("No digit has the same digit on both sides of it.");
         };
     }
@@ -630,6 +672,7 @@ final class Why {
                 j.add(a + " + " + b + " = " + (a + b));
             }
             out.line("Its digits: " + spaced(f) + ".");
+            out.has("mirror sums " + j.toString().replaceAll("\\d \\+ \\d = ", ""));
             out.line("From the outside in, each digit plus its mirror partner: " + j + ".");
         };
     }
@@ -654,6 +697,7 @@ final class Why {
                         + (new LinkedHashSet<>(cannot).size() == 1 ? " doesn't" : " don't")
                         + " look like a digit upside down (highlighted).");
             }
+            out.has(cannot.isEmpty() ? "upside down: " + sb.toString().replace(" ", "") : "cannot turn " + list(new LinkedHashSet<>(cannot).stream().map(String::valueOf).toList()));
             out.line("Turned upside down, it reads: " + sb + ".");
         };
     }
@@ -665,6 +709,7 @@ final class Why {
             int end = first ? 0 : f.len() - 1, rest = -1;
             for (int i = 0; i < f.len(); i++) if (i != end) rest = Math.max(rest, f.digit(i));
             out.mark(end);
+            out.has((first ? "first " : "last ") + f.digit(end) + ", the rest at most " + rest);
             out.line("The " + (first ? "first" : "last") + " digit is " + f.digit(end)
                     + "; the biggest of all the others is " + rest + ".");
         };
@@ -687,6 +732,7 @@ final class Why {
                 out.line("Every neighbor matches the digit beside it, so there is no pair of different digits.");
                 return;
             }
+            out.has(best + " " + (bestTimes == 1 ? "once" : bestTimes == 2 ? "twice" : bestTimes + " times"));
             for (int at = s.indexOf(best); at >= 0; at = s.indexOf(best, at + 1)) out.markRange(at, at + 2);
             out.line("The pair " + best + " shows up most: " + (bestTimes == 1 ? "once" : bestTimes == 2 ? "twice"
                     : bestTimes + " times") + " (highlighted).");
@@ -698,6 +744,12 @@ final class Why {
         return (f, out) -> {
             showDigits(f, out);
             String s = f.digits();
+            out.need(list(List.of(patterns)).replace(" and ", " or ") + " in the digits");
+            out.has("none of them");
+            for (int k = patterns.length - 1; k >= 0; k--) {   // the first pattern found wins (written last)
+                int at = s.indexOf(patterns[k]);
+                if (at >= 0) out.has(patterns[k] + " from the " + ordinal(at + 1) + " digit");
+            }
             for (String p : patterns) {
                 int at = s.indexOf(p);
                 if (at >= 0) {
@@ -721,6 +773,7 @@ final class Why {
         WHOLE_NUMBER {
             long intro(RollFacts f, Explainer.Steps out) {
                 out.markRange(0, wholeDigits(f));
+                if (!f.isWhole()) out.hasFinally(String.format(Locale.US, "decimals .%02d, not a whole number", f.dec()));
                 out.line(f.isWhole() ? "It is a whole number: " + n(f.whole()) + "."
                         : String.format(Locale.US, "It has decimals (.%02d), so it isn't a whole number. Its whole part is %s.",
                                 f.dec(), n(f.whole())));
@@ -754,6 +807,7 @@ final class Why {
             Explainer.Steps plain = new Explainer.Steps();
             long v = intro(f, plain);
             plain.lines().forEach(out::line);
+            out.takeScorecard(plain);
             return v;
         }
     }
@@ -808,10 +862,12 @@ final class Why {
     /** Writes the factoring steps for n, dividing by the smallest prime each time. */
     static void factorSteps(long n, Explainer.Steps out) {
         if (n < 2) {
+            out.has("no prime factors");
             out.line(n(n) + " has no prime factors (primes start at 2).");
             return;
         }
         List<Long> f = primeFactors(n);
+        out.has(f.size() == 1 ? "prime" : n(n) + " = " + product(f));
         if (f.size() == 1) {
             out.line("No prime up to √" + n(n) + " ≈ " + n((long) Math.sqrt(n)) + " divides it evenly, so "
                     + n(n) + " is prime.");
@@ -842,6 +898,7 @@ final class Why {
         return (f, out) -> {
             long v = source.intro(f, out);
             for (int gap : gaps) {
+                out.has(n(v - gap) + (isPrime(v - gap) ? " prime" : " not prime") + ", " + n(v + gap) + (isPrime(v + gap) ? " prime" : " not prime"));
                 out.line(n(v) + " − " + gap + " = " + n(v - gap) + " is " + primeOrNot(v - gap) + "; "
                         + n(v) + " + " + gap + " = " + n(v + gap) + " is " + primeOrNot(v + gap) + ".");
             }
@@ -852,6 +909,7 @@ final class Why {
     static Explainer doublePlusOne(Source source) {
         return (f, out) -> {
             long v = source.intro(f, out);
+            out.has("2 × " + n(v) + " + 1 = " + n(2 * v + 1) + (isPrime(2 * v + 1) ? ", prime" : ", not prime"));
             out.line("2 × " + n(v) + " + 1 = " + n(2 * v + 1) + ", which is " + primeOrNot(2 * v + 1) + ".");
         };
     }
@@ -861,6 +919,7 @@ final class Why {
         return (f, out) -> {
             long v = source.intro(f, out);
             long r = NumberSets.reverse(v);
+            out.has("backwards " + n(r) + (r == v ? ", the same" : isPrime(r) ? ", prime" : ", not prime"));
             out.line("Backwards it is " + n(r) + (r == v ? ", the same number" : ", which is " + primeOrNot(r)) + ".");
         };
     }
@@ -872,6 +931,7 @@ final class Why {
             long below = v - 1, above = v + 1;
             while (below >= 2 && !isPrime(below)) below--;
             while (!isPrime(above)) above++;
+            out.has("nearest primes " + (below >= 2 ? (v - below) + " below, " : "") + (above - v) + " above");
             out.line((below >= 2 ? "The closest prime below is " + n(below) + " (" + (v - below) + " away)"
                     : "There is no prime below it") + "; the closest above is " + n(above) + " (" + (above - v) + " away).");
         };
@@ -893,6 +953,7 @@ final class Why {
                 if (i == 24 && divisors.size() > 26) { j.add("… " + (divisors.size() - 25) + " more …"); i = divisors.size() - 2; continue; }
                 j.add(n(divisors.get(i)));
             }
+            out.has("divisors add to " + n(sum));
             out.line("Its divisors smaller than itself: " + (divisors.isEmpty() ? "none" : j) + ".");
             // Up to 12 divisors, show the sum written out; more would make a wall of numbers.
             String added = divisors.size() >= 2 && divisors.size() <= 12 ? sum(divisors) : "They add up to " + n(sum);
@@ -908,6 +969,7 @@ final class Why {
             long partner = NumberSets.properDivisorSum(v);
             if (v < 1 || partner < 1) return;
             long back = NumberSets.properDivisorSum(partner);
+            out.has(n(v) + " → " + n(partner) + " → " + n(back));
             out.line(partner == v ? "That's the number itself, so it is perfect, not part of a pair."
                     : "Now " + n(partner) + "'s smaller divisors add up to " + n(back) + (back == v
                             ? ": back to " + n(v) + ", so " + n(v) + " and " + n(partner) + " are a pair."
@@ -933,6 +995,7 @@ final class Why {
                 how.add(String.valueOf(k - i + 1));
                 i = k;
             }
+            out.has(n(count) + " divisor" + (count == 1 ? "" : "s"));
             out.line(v == 1 ? "1 has just one divisor: itself."
                     : n(v) + " = " + product(fs) + ", so it has " + how + " = " + n(count) + " divisors (add 1 to each power, then multiply).");
         };
@@ -955,6 +1018,7 @@ final class Why {
             }
             StringJoiner own = new StringJoiner(" + ");
             for (char c : Long.toString(v).toCharArray()) own.add(String.valueOf(c));
+            out.has(fs.size() == 1 ? "prime (not counted)" : "digits " + NumberSets.digitSum(v) + ", factor digits " + factorDigits);
             out.line(fs.size() == 1 ? n(v) + " is prime, and primes don't count."
                     : n(v) + " = " + String.join(" × ", fs.stream().map(Why::n).toList()) + ".");
             if (fs.size() > 1) {
@@ -968,6 +1032,8 @@ final class Why {
     static Explainer divides(Source source, long d) {
         return (f, out) -> {
             long v = source.read(f, out);
+            out.need("divides by " + n(d));
+            out.has(v % d == 0 ? "÷ " + n(d) + " exactly" : "÷ " + n(d) + " leaves " + n(v % d));
             out.line(n(v) + " ÷ " + n(d) + " = " + n(v / d) + (v % d == 0 ? " exactly, with nothing left over."
                     : ", remainder " + n(v % d) + "."));
         };
@@ -979,6 +1045,7 @@ final class Why {
             long v = source.read(f, out);
             StringJoiner j = new StringJoiner("; ");
             for (long d : ds) j.add(n(v) + " ÷ " + d + " leaves " + v % d);
+            out.has(j.toString().replace(n(v) + " ÷ ", "÷ "));
             out.line(j + ".");
         };
     }
@@ -991,6 +1058,7 @@ final class Why {
             for (long d : new TreeSet<>(Long.toString(v).chars().mapToObj(c -> (long) (c - '0')).toList())) {
                 if (d != 0) j.add("÷ " + d + (v % d == 0 ? " ✓" : " leaves " + v % d));
             }
+            out.has(j.toString().contains("leaves") ? "not every digit divides it" : "every digit divides it");
             out.line("Dividing " + n(v) + " by each digit (0s skipped): " + j + ".");
         };
     }
@@ -1003,6 +1071,7 @@ final class Why {
             StringJoiner j = new StringJoiner(" × ");
             for (char c : Long.toString(v).toCharArray()) { product *= c - '0'; j.add(String.valueOf(c)); }
             out.line("Its digits multiplied: " + j + " = " + n(product) + ".");
+            out.has(product == 0 ? "digit product 0" : "÷ " + n(product) + (v % product == 0 ? " exactly" : " leaves " + n(v % product)));
             out.line(product == 0 ? "A 0 makes that 0, and nothing divides by 0."
                     : n(v) + " ÷ " + n(product) + " = " + n(v / product) + (v % product == 0 ? " exactly." : ", remainder " + n(v % product) + "."));
         };
@@ -1014,6 +1083,7 @@ final class Why {
             long v = source.read(f, out);
             long r = NumberSets.reverse(v);
             out.line("Backwards it is " + n(r) + ".");
+            out.has(r == v || r == 0 ? "backwards " + n(r) : "÷ " + n(r) + (v % r == 0 ? " exactly" : " leaves " + n(v % r)));
             if (r == v || r == 0) out.line(r == 0 ? "That is 0, which nothing divides by." : "That's the same number, which doesn't count.");
             else out.line(n(v) + " ÷ " + n(r) + " = " + n(v / r) + (v % r == 0 ? " exactly." : ", remainder " + n(v % r) + "."));
         };
@@ -1027,6 +1097,7 @@ final class Why {
             List<Integer> ds = new ArrayList<>();
             for (char ch : Long.toString(Math.abs(v)).toCharArray()) ds.add(ch - '0');
             out.line("Add up its digits: " + sum(ds) + ".");
+            out.has(sum == 0 ? "digit sum 0" : "÷ " + sum + (v % sum == 0 ? " exactly" : " leaves " + n(v % sum)));
             if (sum > 0) out.line(n(v) + " ÷ " + sum + " = " + n(v / sum) + (v % sum == 0 ? " exactly." : ", remainder " + n(v % sum) + "."));
         };
     }
@@ -1039,6 +1110,7 @@ final class Why {
             while (r > 0 && pow(r, k) > v) r--;
             while (pow(r + 1, k) <= v) r++;
             String name = k == 2 ? "square root" : k == 3 ? "cube root" : ordinal(k) + " root";
+            out.has(pow(r, k) == v ? n(r) + power(k) : "between " + n(r) + power(k) + " and " + n(r + 1) + power(k));
             if (pow(r, k) == v) {
                 out.line("Its " + name + " is exactly " + n(r) + ": " + n(r) + power(k) + " = " + n(v) + ".");
             } else {
@@ -1061,6 +1133,8 @@ final class Why {
             long p = 1;
             int e = 0;
             while (p * base <= v) { p *= base; e++; }
+            out.need("a power of " + base);
+            out.has(v == 0 ? "0" : p == v ? base + power(e) : "between " + base + power(e) + " and " + base + power(e + 1));
             if (v == 0) out.line("0 isn't a power of " + base + ".");
             else if (p == v) out.line(n(v) + " = " + base + power(e) + ", a power of " + base + ".");
             else out.line(n(v) + " falls between " + base + power(e) + " = " + n(p) + " and " + base + power(e + 1)
@@ -1072,6 +1146,7 @@ final class Why {
     static Explainer binary(Source source) {
         return (f, out) -> {
             long v = source.intro(f, out);
+            out.has(word(Long.bitCount(v)) + " 1" + (Long.bitCount(v) == 1 ? "" : "s") + " in binary");
             out.line("In binary (base 2), " + n(v) + " is " + Long.toBinaryString(v) + ", with " + word(Long.bitCount(v))
                     + " 1" + (Long.bitCount(v) == 1 ? "" : "s") + ".");
         };
@@ -1114,6 +1189,7 @@ final class Why {
             if (lo >= 0) sides.add(n(lo) + " below");
             if (hi >= 0) sides.add(n(hi) + " above");
             String around = String.join(" and ", sides);
+            out.has(member.test(v) ? n(v) + ", on the list" : n(v) + ", not on the list");
             if (member.test(v)) {
                 out.line(n(v) + " is one of the numbers that fit" + (sides.isEmpty() ? ", the only one."
                         : " (the nearest others are " + around + ")."));
@@ -1129,6 +1205,7 @@ final class Why {
     static Explainer decimals() {
         return (f, out) -> {
             out.markRange(f.len() - 2, f.len());
+            out.has(String.format(Locale.US, "decimals .%02d", f.dec()));
             out.line(String.format(Locale.US, "The decimals (after the point) are .%02d: the first decimal is %d and the second is %d.",
                     f.dec(), f.tenths(), f.hundredthsDigit()));
         };
@@ -1138,6 +1215,7 @@ final class Why {
     static Explainer wholeAndDecimals() {
         return (f, out) -> {
             out.markRange(0, f.len() - 2).markOther(f.len() - 2, f.len());
+            out.has(String.format(Locale.US, "whole part %s, decimals .%02d", n(f.whole()), f.dec()));
             out.line(String.format(Locale.US, "The whole part is %s and the decimals are .%02d (%d as a number).",
                     n(f.whole()), f.dec(), f.dec()));
         };
@@ -1151,6 +1229,7 @@ final class Why {
         return (f, out) -> {
             int w = wholeDigits(f);
             out.markRange(Math.max(0, w - 2), w).markOther(w, f.len());
+            out.has(String.format(Locale.US, "ends %s, decimals .%02d", f.digits().substring(Math.max(0, w - 2), w), f.dec()));
             out.line(String.format(Locale.US, "The whole part ends in %s and the decimals are .%02d.",
                     f.digits().substring(Math.max(0, w - 2), w), f.dec()));
         };
@@ -1160,6 +1239,7 @@ final class Why {
     static Explainer firstAndDecimals() {
         return (f, out) -> {
             out.mark(0).markOther(f.len() - 2, f.len());
+            out.has(String.format(Locale.US, "first digit %d, decimals .%02d", f.first(), f.dec()));
             out.line(String.format(Locale.US, "The first digit is %d and the decimals are .%02d.", f.first(), f.dec()));
         };
     }
@@ -1173,6 +1253,7 @@ final class Why {
             int rest = 10;
             for (int i = 1; i < f.len(); i++) rest = Math.min(rest, f.digit(i));
             out.mark(0);
+            out.has("first " + f.first() + ", the rest at least " + rest);
             out.line("The first digit is " + f.first() + "; the smallest of all the others is " + rest + ".");
         };
     }
@@ -1183,6 +1264,7 @@ final class Why {
             showDigits(f, out);
             int k = f.first(), c = f.count(k);
             for (int i = 0; i < f.len(); i++) if (f.digit(i) == k) out.mark(i);
+            out.has("first digit " + k + ", " + times(c, k) + " in all");
             out.line("The first digit is " + k + ", and there " + (c == 1 ? "is " : "are ") + times(c, k) + " in all (highlighted).");
         };
     }
@@ -1194,6 +1276,7 @@ final class Why {
             int n = f.first(), run = 0;
             if (f.len() > 1) { run = 1; while (1 + run < f.len() && f.digit(1 + run) == f.digit(1)) run++; }
             out.mark(0).markOther(1, 1 + run);
+            out.has("first " + n + ", then " + (run == 0 ? "nothing" : times(run, f.digit(1))));
             out.line("The first digit is " + n + (run == 0 ? ", and nothing follows it."
                     : run == 1 ? "; after it comes one " + f.digit(1) + " (highlighted)."
                     : "; after it come " + times(run, f.digit(1)) + " in a row (highlighted)."));
@@ -1206,6 +1289,7 @@ final class Why {
             showDigits(f, out);
             int to = Math.min(Math.max(f.first(), 1), f.len());
             out.markRange(0, to);
+            out.has("first " + digitWords(to) + ": " + spaced(f, 0, to));
             out.line("The first digit is " + f.first() + ", so look at the first " + digitWords(to) + ": " + spaced(f, 0, to) + ".");
         };
     }
@@ -1215,6 +1299,8 @@ final class Why {
         return (f, out) -> {
             showDigits(f, out);
             int at = GameCategories.phoneLineAt(f.digits());
+            out.need("147, 258, 369, 159 or 357 (either way round)");
+            out.has(at >= 0 ? f.digits().substring(at, at + 3) : "none of them");
             out.line("On a phone keypad (1 2 3 / 4 5 6 / 7 8 9) the columns are 147, 258, 369 and the diagonals 159, 357.");
             if (at >= 0) {
                 out.markRange(at, at + 3);
@@ -1231,6 +1317,7 @@ final class Why {
     private static boolean showMiddle(RollFacts f, Explainer.Steps out) {
         showDigits(f, out);
         if (RollFacts.middle(f) < 0) {
+            out.has("no middle digit (" + digitWords(f.len()) + ")");
             out.line("It has " + digitWords(f.len()) + ", so there's no single middle digit (the rule needs five, seven or nine).");
             return false;
         }
@@ -1244,6 +1331,7 @@ final class Why {
             if (!showMiddle(f, out)) return;
             int m = RollFacts.middle(f), rest = -1;
             for (int i = 0; i < f.len(); i++) if (i != m) rest = Math.max(rest, f.digit(i));
+            out.has("middle " + f.digit(m) + ", the rest at most " + rest);
             out.line("The middle digit is " + f.digit(m) + "; the biggest of all the others is " + rest + ".");
         };
     }
@@ -1254,6 +1342,7 @@ final class Why {
             if (!showMiddle(f, out)) return;
             for (int i = 0; i < f.len(); i++) if (f.digit(i) == 0) out.markOther(i, i + 1);
             int c = f.count(0);
+            out.has("middle " + f.digit(RollFacts.middle(f)) + ", " + (c == 0 ? "no 0s" : times(c, 0)));
             out.line("The middle digit is " + f.digit(RollFacts.middle(f)) + ", and the number has " + (c == 0 ? "no 0s" : times(c, 0)) + ".");
         };
     }
@@ -1264,6 +1353,7 @@ final class Why {
             if (!showMiddle(f, out)) return;
             out.markOther(0, 1).markOther(f.len() - 1, f.len());
             int a = f.first(), b = f.last();
+            out.has("ends " + a + " and " + b + ", middle " + f.digit(RollFacts.middle(f)));
             out.line("The first and last digits are " + a + " and " + b + "; halfway between them is "
                     + ((a + b) % 2 == 0 ? String.valueOf((a + b) / 2) : (a + b) / 2 + ".5")
                     + ". The middle digit is " + f.digit(RollFacts.middle(f)) + ".");
@@ -1278,6 +1368,7 @@ final class Why {
             List<String> l = new ArrayList<>(), r = new ArrayList<>();
             for (int i = 0; i < m; i++) { left += f.digit(i); l.add(String.valueOf(f.digit(i))); }
             for (int i = m + 1; i < f.len(); i++) { right += f.digit(i); r.add(String.valueOf(f.digit(i))); }
+            out.has("left " + left + ", right " + right);
             out.line("Left of the middle: " + String.join(" + ", l) + " = " + left + ".");
             out.line("Right of the middle: " + String.join(" + ", r) + " = " + right + ".");
         };
@@ -1293,6 +1384,7 @@ final class Why {
                 return;
             }
             out.markRange(m - 2, m + 3);
+            out.has("middle five " + spaced(f, m - 2, m + 3));
             out.line("The middle five digits are " + spaced(f, m - 2, m + 3) + ".");
         };
     }
@@ -1303,6 +1395,7 @@ final class Why {
             if (!showMiddle(f, out)) return;
             int m = RollFacts.middle(f);
             out.markRange(m - 1, m + 2);
+            out.has("middle three " + spaced(f, m - 1, m + 2));
             out.line("The middle three digits are " + spaced(f, m - 1, m + 2) + ".");
         };
     }
@@ -1316,6 +1409,7 @@ final class Why {
             int rest = 10;
             for (int i = 0; i < f.len() - 1; i++) rest = Math.min(rest, f.digit(i));
             out.mark(f.len() - 1);
+            out.has("last " + f.last() + ", the rest at least " + rest);
             out.line("The last digit is " + f.last() + "; the smallest of all the others is " + rest + ".");
         };
     }
@@ -1326,6 +1420,7 @@ final class Why {
             showDigits(f, out);
             int k = f.last(), c = f.count(k);
             for (int i = 0; i < f.len(); i++) if (f.digit(i) == k) out.mark(i);
+            out.has("last digit " + k + ", " + times(c, k) + " in all");
             out.line("The last digit is " + k + ", and there " + (c == 1 ? "is " : "are ") + times(c, k) + " in all (highlighted).");
         };
     }
@@ -1337,6 +1432,7 @@ final class Why {
             int end = f.len() - 1, run = 0;
             if (end > 0) { run = 1; while (end - 1 - run >= 0 && f.digit(end - 1 - run) == f.digit(end - 1)) run++; }
             out.mark(end).markOther(end - run, end);
+            out.has("last " + f.last() + ", before it " + (run == 0 ? "nothing" : times(run, f.digit(end - 1))));
             out.line("The last digit is " + f.last() + (run == 0 ? ", and nothing comes before it."
                     : run == 1 ? "; before it comes one " + f.digit(end - 1) + " (highlighted)."
                     : "; before it come " + times(run, f.digit(end - 1)) + " in a row (highlighted)."));
@@ -1349,6 +1445,7 @@ final class Why {
             showDigits(f, out);
             int k = Math.min(Math.max(f.last(), 1), f.len());
             out.markRange(f.len() - k, f.len());
+            out.has("last " + digitWords(k) + ": " + spaced(f, f.len() - k, f.len()));
             out.line("The last digit is " + f.last() + ", so look at the last " + digitWords(k) + ": " + spaced(f, f.len() - k, f.len()) + ".");
         };
     }
@@ -1361,6 +1458,7 @@ final class Why {
             if (n < 3) { out.line("It has fewer than three digits."); return; }
             int a = f.digit(n - 3), b = f.digit(n - 2);
             out.markRange(n - 3, n - 1).markOther(n - 1, n);
+            out.has(a + " + " + b + " = " + (a + b) + ", last digit " + f.last());
             out.line("The two digits before the last add up to " + a + " + " + b + " = " + (a + b) + "; the last digit is " + f.last() + ".");
         };
     }
@@ -1371,6 +1469,7 @@ final class Why {
             showDigits(f, out);
             int odd = 0;
             for (int i = 0; i < f.len(); i++) if (f.digit(i) % 2 == 1) { out.mark(i); odd++; }
+            out.has(word(odd) + " odd, last digit " + (f.last() % 2 == 1 ? "odd" : "even"));
             out.line("It has " + odd + " odd digit" + (odd == 1 ? "" : "s") + " (highlighted) and " + (f.len() - odd)
                     + " even; the last digit, " + f.last() + ", is " + (f.last() % 2 == 1 ? "odd." : "even."));
         };
@@ -1386,6 +1485,7 @@ final class Why {
         return (f, out) -> {
             int w = wholeDigits(f);
             out.markRange(Math.max(0, w - k), w);
+            out.has("whole part ends " + f.digits().substring(Math.max(0, w - k), w));
             out.line("The whole part is " + n(f.whole()) + ", ending in " + f.digits().substring(Math.max(0, w - k), w) + ".");
         };
     }
@@ -1396,10 +1496,12 @@ final class Why {
             int w = wholeDigits(f);
             if (w % 2 != 0) {
                 out.markRange(0, w);
+                out.has("odd number of whole digits");
                 out.line("The whole part, " + n(f.whole()) + ", has " + digitWords(w) + ", which can't split into two equal blocks.");
                 return;
             }
             out.markRange(0, w / 2).markOther(w / 2, w);
+            out.has("blocks " + spaced(f, 0, w / 2).replace(" ", "") + " | " + spaced(f, w / 2, w).replace(" ", ""));
             out.line("The whole part's digits in two blocks: " + spaced(f, 0, w / 2) + " | " + spaced(f, w / 2, w) + ".");
         };
     }
@@ -1408,6 +1510,7 @@ final class Why {
     static Explainer frame() {
         return (f, out) -> {
             out.mark(0).mark(f.len() - 1).markOther(1, f.len() - 1);
+            out.has("ends " + f.first() + " and " + f.last() + ", inside " + spaced(f, 1, f.len() - 1).replace(" ", ""));
             out.line("The ends are " + f.first() + " and " + f.last() + "; in between: " + spaced(f, 1, f.len() - 1) + ".");
         };
     }
@@ -1417,6 +1520,7 @@ final class Why {
         return (f, out) -> {
             int last = f.len() - 3;
             out.mark(last).markOther(last + 1, last + 2);
+            out.has(f.digit(last) + " | " + f.digit(last + 1) + " either side of the point");
             out.line("The last digit before the point is " + f.digit(last)
                     + ", and the first digit after it is " + f.digit(last + 1) + ".");
         };
@@ -1437,7 +1541,8 @@ final class Why {
 
     /** How far the number (ignoring the sign) is from a target, given in hundredths. */
     static Explainer distanceFrom(long targetHundredths) {
-        return (f, out) -> out.line("Ignoring the sign, it is " + size(f) + ", which is "
+        return (f, out) -> out.has(cents(Math.abs(f.abs() - targetHundredths)) + " from " + cents(targetHundredths))
+                .line("Ignoring the sign, it is " + size(f) + ", which is "
                 + cents(Math.abs(f.abs() - targetHundredths)) + " away from " + cents(targetHundredths) + ".");
     }
 
@@ -1453,6 +1558,7 @@ final class Why {
         return (f, out) -> {
             long unit = step * 100;   // in hundredths
             long nearest = Math.round((double) f.abs() / unit) * unit;
+            out.has(cents(Math.abs(f.abs() - nearest)) + " from " + cents(nearest));
             out.line("Ignoring the sign, it is " + size(f) + ". The nearest round " + n(step) + " is " + cents(nearest)
                     + ", which is " + cents(Math.abs(f.abs() - nearest)) + " away.");
         };
@@ -1473,6 +1579,7 @@ final class Why {
                 rounds++;
             }
             out.line("Multiplying the digits together each round: " + chain + ".");
+            out.has(word(rounds) + " round" + (rounds == 1 ? "" : "s"));
             out.line("That took " + word(rounds) + " round" + (rounds == 1 ? "" : "s") + ".");
         };
     }
@@ -1489,6 +1596,7 @@ final class Why {
                 j.add(a + "→" + b + (ok ? " ✓" : " ✗"));
             }
             out.line("On a phone keypad (1 2 3 / 4 5 6 / 7 8 9 / 0), a knight jumps two keys one way and one key the other.");
+            out.has(j.toString().contains("✗") ? "a move no knight makes" : "every move a knight move");
             out.line("Move by move: " + j + ".");
         };
     }
