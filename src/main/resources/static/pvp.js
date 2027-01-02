@@ -22,10 +22,10 @@
   const EMOJI = ['😱', '🔥', '💀', '😂', '👏', '🍀'];
   const SPIN_MS = 2400;     // the shortest spin; the server makes rare rounds spin longer
   const SETTLE_MS = 450;    // the last digit's bounce
-  // The first beat locks the millions digit (place 6), which half of all rolls have on the
-  // ±2,000,000.00 range. A roll under 1,000,000 has no millions digit, so its first reel
-  // simply waits one beat.
-  const TOP_PLACE = 6;
+  // Every card spins nine digit reels and a sign (buildReels, on the main page), so a small
+  // number looks like any other. The reels stop right to left, one beat each, cents first,
+  // the sign just before the millions reel: 10 beats. Unused leading reels then fold away.
+  const BEATS = 10;
 
   let socket = null;
   let me = null;            // my player id (the server tells us)
@@ -448,32 +448,6 @@
    * Builds spinning reels for a number, like the solo card. Returns the reels to lock later,
    * each with its place value (6 for millions ... 0 for ones, -1 and -2 for the decimals).
    */
-  function spinNumber(target, display) {
-    const strips = [];
-    const whole = display.split('.')[0].replace(/\D/g, '').length;   // digits before the point
-    let seen = 0;
-    target.replaceChildren(...[...display].map(ch => {
-      if (!/\d/.test(ch)) return document.createTextNode(ch);
-      const reel = el('span', 'reel');
-      const strip = el('span', 'strip spin');
-      for (const d of '01234567890') strip.append(el('span', '', d));
-      strip.style.animationDelay = (-Math.random() * 0.32) + 's';
-      strips.push({ strip, digit: Number(ch), place: whole - 1 - seen++ });
-      reel.append(strip);
-      return reel;
-    }));
-    return strips;
-  }
-
-  function lock({ strip, digit }) {
-    const here = getComputedStyle(strip).transform;
-    strip.classList.remove('spin');
-    strip.style.transform = here;
-    void strip.offsetWidth;
-    strip.classList.add('lock');
-    strip.style.transform = 'translateY(' + (-1.15 * digit) + 'em)';
-  }
-
   function fillCard(card, view) {
     const roll = view.roll;
     const tierIndex = TIERS.indexOf(roll.tier);
@@ -549,18 +523,26 @@
       view.mode = round.mode;   // how this round was played, for what the card shows
       const card = makeCard(view.playerId, view.name);
       card.classList.add('spinning');
-      const strips = spinNumber(card.querySelector('.fx-number'), view.roll.display);
-      byId.set(view.playerId, { card, view, strips });
+      const reels = buildReels(card.querySelector('.fx-number'), view.roll.hundredths);
+      byId.set(view.playerId, { card, view, reels });
     }
     cards.replaceChildren(...round.rolls.map(v => byId.get(v.playerId).card));
 
-    // Act 1: one beat per place value, from millions (6) to hundredths (-2): 9 beats.
-    const beat = round.spinMillis / (TOP_PLACE + 3);
-    for (const { strips } of byId.values()) {
-      for (const s of strips) later(beat * (TOP_PLACE - Math.min(s.place, TOP_PLACE) + 1), () => lock(s));
+    // Act 1: one beat per reel, from the hundredths up, with the sign just before the
+    // millions. Each digit reel eases to a stop over most of its beat, landing on the beat.
+    const beat = round.spinMillis / BEATS;
+    const ease = Math.min(1500, beat * 0.85);
+    for (const { reels } of byId.values()) {
+      const order = [...reels.strips].reverse();
+      order.splice(order.length - 1, 0, reels.sign);
+      order.forEach((s, k) => s === reels.sign ? later(beat * (k + 1), () => lockSign(s))
+                                              : later(beat * (k + 1) - ease, () => settleReel(s, ease)));
     }
     later(round.spinMillis + SETTLE_MS, () => {
-      for (const { card } of byId.values()) card.classList.replace('spinning', 'closed');
+      for (const { card } of byId.values()) {
+        foldReels(card.querySelector('.fx-number'));
+        card.classList.replace('spinning', 'closed');
+      }
       if (longSpin) notice.textContent = '';
     });
 

@@ -269,6 +269,18 @@
     /* Slot-machine reels: each spinning digit is a window one digit tall over a strip of
        0-9 then 0 again. Scrolling the strip from the last 0 to the first loops smoothly. */
     .reel { display: inline-block; height: 1.15em; overflow: hidden; vertical-align: top; }
+    /* Every roll spins nine reels and a sign, so a small number looks like any other until it
+       lands. Unused leading reels land as a faint 0 (.ghost), a + sign lands faint too, and when
+       the spin is over they fold away (.fold) and the number closes up to its real width. */
+    .reel, .punct { max-width: 1em; transition: max-width .35s ease, opacity .35s ease; }
+    .punct { display: inline-block; overflow: hidden; vertical-align: top; }
+    .reel.ghost { opacity: .25; }
+    .reel.fold, .punct.fold { max-width: 0; opacity: 0; }
+    .reel.sign .strip.spin { animation: signflip .6s steps(2) infinite; filter: none; }
+    @keyframes signflip { from { transform: translateY(0); } to { transform: translateY(-2.3em); } }
+    /* A reel that has eased to a stop gives a small nudge as it lands. */
+    .reel.bump { animation: bump .22s ease-out; }
+    @keyframes bump { from { transform: translateY(.07em); } to { transform: none; } }
     .strip { display: block; }
     .strip > span { display: block; height: 1.15em; }
     .strip.spin { animation: reel .32s linear infinite; filter: blur(1.2px); }
@@ -302,6 +314,8 @@
       .strip.spin { animation-duration: 1.2s; animation-timing-function: steps(10); filter: none; }
       .strip.lock { transition: none; }
       .reel.tease { animation: none; box-shadow: 0 0 0 2px var(--stake); }
+      .reel, .punct { transition: none; }
+      .reel.bump { animation: none; }
     }
     @keyframes pop { from { transform: scale(1.25); } to { transform: scale(1); } }
     #veil { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: #000; opacity: 0;
@@ -1349,6 +1363,117 @@ account.then(me => {
     updateMore();
   });
 
+  // ---------- Reels (the Roll tab and PvP both use these) ----------
+  // Every roll spins the same shape: a sign and nine digits, ±_,___,___.__. A small number
+  // like 3.14 spins as 0,000,003.14 with its unused leading reels landing as faint 0s, which
+  // fold away once the spin is over. So nobody can tell a tiny number from the first frame.
+  const REELS = 9;
+
+  /**
+   * Fills target with a spinning sign and nine spinning digit reels for this roll. Returns
+   * { strips, sign }: strips[i] is { strip, reel, digit, ghost, place } for the i-th digit from
+   * the left (place 6 is millions ... -2 hundredths; ghost = an unused leading digit), and sign
+   * is { strip, reel, negative }.
+   */
+  function buildReels(target, hundredths) {
+    const abs = Math.abs(hundredths);
+    const padded = String(abs).padStart(REELS, '0');
+    const used = String(Math.floor(abs / 100)).length + 2;   // the digits the roll really shows
+    const makeReel = (cells, extra) => {
+      const reel = document.createElement('span');
+      reel.className = 'reel' + (extra ? ' ' + extra : '');
+      const strip = document.createElement('span');
+      strip.className = 'strip spin';
+      for (const d of cells) {
+        const cell = document.createElement('span');
+        cell.textContent = d;
+        strip.appendChild(cell);
+      }
+      // A random head start so the reels don't all scroll in step.
+      strip.style.animationDelay = (-Math.random() * 0.32) + 's';
+      reel.appendChild(strip);
+      return { reel, strip };
+    };
+    const sign = { ...makeReel(['+', '−', '+'], 'sign'), negative: hundredths < 0 };
+    const strips = [];
+    const parts = [sign.reel];
+    for (let i = 0; i < REELS; i++) {
+      if (i === 1 || i === 4 || i === 7) {
+        const punct = document.createElement('span');
+        punct.className = 'punct';
+        punct.textContent = i === 7 ? '.' : ',';
+        // A comma with only unused digits before it folds away with them.
+        if (i < 7 && REELS - used >= i) punct.dataset.ghost = '1';
+        parts.push(punct);
+      }
+      const { reel, strip } = makeReel('01234567890');
+      strips.push({ strip, reel, digit: Number(padded[i]), ghost: i < REELS - used, place: 6 - i });
+      parts.push(reel);
+    }
+    target.replaceChildren(...parts);
+    return { strips, sign };
+  }
+
+  /** Stops a reel where it is right now, then slides it to its digit with a bounce. */
+  function lockReel({ strip, digit }) {
+    const here = getComputedStyle(strip).transform;   // the reel's position mid-scroll
+    strip.classList.remove('spin');
+    strip.style.transform = here;
+    void strip.offsetWidth;                           // let the browser draw that position first
+    strip.classList.add('lock');
+    strip.style.transform = 'translateY(' + (-1.15 * digit) + 'em)';
+  }
+
+  /** The sign lands: a minus stays, a plus lands faint and folds away later. */
+  function lockSign(sign) {
+    lockReel({ strip: sign.strip, digit: sign.negative ? 1 : 0 });
+    if (!sign.negative) sign.reel.classList.add('ghost');
+  }
+
+  /**
+   * Eases a reel to a stop over ms, like a real slot machine: it keeps rolling, slows down and
+   * the blur fades, so the last few digits roll past before it settles on its own. Then
+   * landed() runs. An unused leading reel lands faint. Reduced motion just locks it.
+   */
+  const SPIN_CELLS_PER_MS = 10 / 320;   // how fast a spinning strip moves (10 digits per 0.32 s)
+  function settleReel(s, ms, landed = () => {}) {
+    const { strip, reel, digit } = s;
+    const land = () => { if (s.ghost) reel.classList.add('ghost'); landed(); };
+    if (reducedMotion || ms < 80) { lockReel(s); land(); return; }
+    const style = getComputedStyle(strip);
+    const em = 1.15 * parseFloat(style.fontSize);
+    const from = -new DOMMatrixReadOnly(style.transform).m42 / em;   // which digit shows now (0 to 10)
+    strip.classList.remove('spin');
+    // The strip counts down (10 → 0) as it spins. Roll on to the digit, taking about as many
+    // digits as the spinning speed would cover while slowing down (an ease-out covers a third).
+    const toGo = ((from - digit) % 10 + 10) % 10;
+    const want = SPIN_CELLS_PER_MS * ms / 3;
+    let distance = toGo + 10 * Math.max(0, Math.round((want - toGo) / 10));
+    if (distance < want / 2) distance += 10;
+    const start = performance.now();
+    const step = now => {
+      if (!strip.isConnected) return;                // the card moved on (a skip)
+      const u = Math.min(1, (now - start) / ms);
+      const eased = 1 - (1 - u) ** 3;
+      const at = (((from - distance * eased) % 10) + 10) % 10;
+      strip.style.transform = 'translateY(' + (-1.15 * at) + 'em)';
+      strip.style.filter = u < 1 ? 'blur(' + (1.2 * (1 - u)).toFixed(2) + 'px)' : '';
+      if (u < 1) return requestAnimationFrame(step);
+      strip.style.transform = 'translateY(' + (-1.15 * digit) + 'em)';
+      reel.classList.add('bump');
+      land();
+    };
+    requestAnimationFrame(step);
+  }
+
+  /** Folds away the unused leading reels, their commas and a + sign. Returns true if any did. */
+  function foldReels(target) {
+    const gone = target.querySelectorAll('.reel.ghost, .punct[data-ghost]');
+    gone.forEach(e => e.classList.add('fold'));
+    return gone.length > 0;
+  }
+  const FOLD_MS = 380;
+
   // ---------- Reveal ----------
   // Every number spins before it lands. Its digits lock in one after another, and each takes
   // the time below for the tier's strength (milliseconds per digit), so a Mythic roll with
@@ -1418,28 +1543,65 @@ account.then(me => {
     return phases;
   }
 
-  /** Spins the roll's digits, locking them in from left to right, then shows the card.
-      perDigitMs replaces the tier's spin speed (the effects preview uses it for short spins). */
+  /**
+   * Spins the roll as nine digit reels and a sign, stopping them from right to left (cents
+   * first, then the sign, then millions last), so the number's size stays a secret to the end.
+   * perDigitMs replaces the tier's spin speed (the effects preview uses it for short spins).
+   *
+   * Every roll starts at Common pace: the first RAMP_LOCKS reels stop half a second apart
+   * whatever the tier, so a slow spin no longer gives a rare roll away in the first second.
+   * Then the reels get heavier: the gaps grow, so the spin still takes about as long as
+   * before (the tier's time per digit x 9), with the wait piling up at the end. The shake and
+   * the dimming join in when the slowing starts.
+   */
+  const RAMP_LOCKS = 4;
+  function spinGaps(count, perDigit) {
+    // Ten stops share the time nine digits used to take (so Common is still 4.5 seconds).
+    const base = 0.9 * Math.min(perDigit, REVEAL_MS[0] * (reducedMotion ? 0.5 : 1));
+    const total = 9 * perDigit;
+    const gaps = Array(count).fill(base);
+    const late = count - RAMP_LOCKS;
+    const extra = total - count * base;          // the time the rare tiers add
+    if (extra <= 1 || late <= 0) return gaps;
+    const weights = Array.from({ length: late }, (_, k) => 1.3 ** k);
+    const sum = weights.reduce((x, y) => x + y, 0);
+    weights.forEach((w, k) => gaps[RAMP_LOCKS + k] += extra * w / sum);
+    return gaps;
+  }
+
   function startReveal(roll, newIds, done, perDigitMs) {
     const card = $('result');
     const tierIndex = TIERS.indexOf(roll.tier);
-    const chars = [...roll.display];
-    // Only digits spin; the minus sign, commas and decimal point stay put.
-    const digitSpots = chars.map((ch, i) => /\d/.test(ch) ? i : -1).filter(i => i >= 0);
     // Bad rolls spin at Common speed, so the bad news comes as a surprise.
     const perDigit = (perDigitMs ?? stepValue(REVEAL_MS, tierIndex < 0 ? 0 : strength(roll.tier))) * (reducedMotion ? 0.5 : 1);
+
+    // Build the number out of nine digit reels and a sign, with commas and a decimal point.
+    const { strips, sign } = buildReels($('number'), roll.hundredths);
+    const offset = strips.findIndex(s => !s.ghost);          // the roll's first real digit
+    const realDigits = strips.length - offset;
+
     // Suspense: if one digit decides something rare (the server picks at most one), its reel
-    // locks last. Every other reel stops first, left to right, so the whole number shows,
-    // one digit short of the category; then the deciding reel slows and waits TEASE_MS
-    // longer before it lands. Effect previews (perDigitMs given) never build up.
-    const moment = perDigitMs == null && roll.suspense && roll.suspense.position < digitSpots.length ? roll.suspense : null;
+    // stops last, after the sign, so the whole number shows one digit short of the category;
+    // then the deciding reel slows and waits TEASE_MS longer before it lands. Effect previews
+    // (perDigitMs given) never build up.
+    const moment = perDigitMs == null && roll.suspense && roll.suspense.position < realDigits ? roll.suspense : null;
     const stake = moment ? stakeOf(moment.category) : null;   // how hard to build it up
     const TEASE_MS = stake ? stake.hold : 0;
-    const order = digitSpots.map((_, k) => k);      // which reel locks 1st, 2nd, ...
-    if (moment) order.push(...order.splice(moment.position, 1));
+    // The stopping order: right to left, with the sign just before the millions reel (so the
+    // millions reel is the last word on the number's size) and the deciding reel moved to the end.
+    const order = [...strips].reverse();
+    order.splice(order.length - 1, 0, sign);
+    if (moment) order.push(...order.splice(order.indexOf(strips[offset + moment.position]), 1));
     const last = order.length - 1;
-    const lockAt = n => (n + 1) * perDigit + (moment && n === last ? TEASE_MS : 0);   // the n-th lock
+    const gaps = spinGaps(order.length, perDigit);
+    const lockTimes = [];
+    gaps.reduce((t, g, n) => (lockTimes[n] = t + g + (moment && n === last ? TEASE_MS : 0)), 0);
+    const lockAt = n => lockTimes[n];
     const total = lockAt(last);
+    // Each reel eases to a stop over most of its gap, so it is already slowing as the one
+    // before it lands. (The sign and the deciding reel just stop.)
+    const easeOf = n => Math.min(1500, gaps[n] * 0.85);
+    const rampAt = lockAt(RAMP_LOCKS - 1);   // when the slowing (and any shake) begins
 
     card.classList.remove('empty', 'gloomy', 'void');
     $('number').classList.remove('pop');
@@ -1448,68 +1610,67 @@ account.then(me => {
     card.style.setProperty('--tier', '#2c313a');
     card.style.setProperty('--glow', '0px');
     $('card-odds').textContent = 'Rolling...';
-    if (!reducedMotion && atLeast(tierIndex, 'Relic')) {
-      card.style.setProperty('--shake', (1.5 * (strength(roll.tier) - strength('Celestial'))) + 'px');
-      card.classList.add('shake');
-    }
-    if (!reducedMotion && atLeast(tierIndex, 'Legendary')) $('veil').classList.add('dim');
-
-    // Build the number out of reels (digits) and plain text (minus sign, commas, decimal point).
-    const strips = [];
-    $('number').replaceChildren(...chars.map(ch => {
-      if (!/\d/.test(ch)) return document.createTextNode(ch);
-      const reel = document.createElement('span');
-      reel.className = 'reel';
-      const strip = document.createElement('span');
-      strip.className = 'strip spin';
-      for (const d of '01234567890') {
-        const cell = document.createElement('span');
-        cell.textContent = d;
-        strip.appendChild(cell);
+    const shakes = !reducedMotion && atLeast(tierIndex, 'Relic');
+    const dims = !reducedMotion && atLeast(tierIndex, 'Legendary');
+    let rampShown = false;
+    function ramp() {
+      rampShown = true;
+      if (shakes) {
+        card.style.setProperty('--shake', (1.5 * (strength(roll.tier) - strength('Celestial'))) + 'px');
+        card.classList.add('shake');
       }
-      // A random head start so the reels don't all scroll in step.
-      strip.style.animationDelay = (-Math.random() * 0.32) + 's';
-      strips.push({ strip, reel, digit: Number(ch) });
-      reel.appendChild(strip);
-      return reel;
-    }));
+      if (dims) $('veil').classList.add('dim');
+    }
 
-    /** Stops one reel where it is right now, then slides it to its digit with a bounce. */
-    function lock({ strip, digit }) {
-      const here = getComputedStyle(strip).transform;   // the reel's position mid-scroll
-      strip.classList.remove('spin');
-      strip.style.transform = here;
-      void strip.offsetWidth;                           // let the browser draw that position first
-      strip.classList.add('lock');
-      strip.style.transform = 'translateY(' + (-1.15 * digit) + 'em)';
+    /** Stops the n-th reel in the order: digits ease to a stop, the sign and the deciding reel lock. */
+    function stopAt(n) {
+      const s = order[n];
+      if (s === sign) return lockSign(sign);
+      if (moment && n === last) return lockReel(s);
+      settleReel(s, easeOf(n));
     }
 
     const SETTLE_MS = 450;   // time for the last digit's bounce before the card fills in
     const start = performance.now();
-    let locked = 0;
+    let easing = 0, locked = 0;   // reels that have started easing, and reels that have landed
+    let folding = false;
     let teasing = false, decided = false, teaseStart = 0;
     let plan = [], step = 0;   // the build-up's timeline, and how far it has played
     let frame;
     function tick(now) {
       const t = now - start;
+      if (!rampShown && t >= rampAt) ramp();
       // The build-up starts once every other reel has stopped, then plays its timeline.
-      if (moment && !teasing && locked === last && t >= last * perDigit) tease(t);
+      if (moment && !teasing && locked === last && t >= lockAt(last - 1)) tease(t);
       while (teasing && !decided && step < plan.length && t - teaseStart >= plan[step].from) play(plan[step++]);
-      while (locked < order.length && t >= lockAt(locked)) {
-        lock(strips[order[locked]]);
+      // A digit reel starts easing before its stop time, so it lands right on it.
+      while (easing < order.length && (easing === last && moment || order[easing] === sign
+             ? t >= lockAt(easing) : t >= lockAt(easing) - easeOf(easing))) {
+        stopAt(easing++);
+      }
+      while (locked < easing && t >= lockAt(locked)) {
         if (moment && locked === last) decide();
         locked++;
       }
-      if (t >= total + SETTLE_MS) return finish(true);
+      if (t >= total + SETTLE_MS) {
+        // The unused leading reels fold away, and the number closes up to its real size.
+        if (!folding) {
+          folding = true;
+          if (!foldReels($('number'))) return finish(true);
+          folded = t;
+        }
+        if (t >= folded + FOLD_MS) return finish(true);
+      }
       frame = requestAnimationFrame(tick);
     }
+    let folded = 0;
 
     /** "Could it be Jackpot…?": the deciding reel glows in the category's colour and slows down. */
     function tease(t) {
       teasing = true;
       teaseStart = t;
       const c = moment.category;
-      const reel = strips[moment.position].reel;
+      const reel = strips[offset + moment.position].reel;
       reel.style.setProperty('--stake', colors[c.tier]);
       reel.classList.add('tease');
       const name = document.createElement('span');
@@ -1532,13 +1693,12 @@ account.then(me => {
 
     /** One step of the build-up's timeline, on the deciding reel. */
     function play(phase) {
-      const reel = strips[moment.position].reel;
-      const strip = strips[moment.position].strip;
+      const { reel, strip } = strips[offset + moment.position];
       if (phase.kind === 'ticking') reel.classList.add('ticking');
       if (phase.kind === 'crawl') reel.classList.add('crawl');
       if (phase.kind === 'stop') {
         // A fake-out: stop dead on the very digit the category needs, as if it made it...
-        lock({ strip, digit: moment.digit });
+        lockReel({ strip, digit: moment.digit });
         reel.classList.add('held');
       }
       if (phase.kind === 'restart') {
@@ -1561,7 +1721,7 @@ account.then(me => {
     function decide() {
       decided = true;
       const c = moment.category;
-      const reel = strips[moment.position].reel;
+      const reel = strips[offset + moment.position].reel;
       reel.classList.remove('tease', 'held');
       reel.classList.add(moment.hit ? 'hit' : 'miss');
       undim();
