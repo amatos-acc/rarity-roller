@@ -8509,18 +8509,62 @@ const ART = {
     return out + '</svg>';
   },
 
-  /** Doomed: a vulture, 120 by 60 units, gliding: long ragged wings (class "vwing", which tilt), a bald pink head and a hooked beak. */
+  /**
+   * Doomed: a vulture gliding, seen from below, 120 by 60 units, painted in detail: broad dark
+   * wings (group class "vwing", which tilt) with silvery flight feathers, splayed fingered tips and
+   * a ragged trailing edge, rows of scalloped coverts, a fanned tail, a shaggy white ruff, and a
+   * bald wrinkled red head with a hooked ivory beak, turned a little to the right.
+   */
   storyVulture() {
+    const f = n => n.toFixed(1), DARK = '#2e2228', BROWN = '#4a3838', SILVER = '#b8b0b4';
     let out = '<svg viewBox="0 0 120 60" style="overflow:visible">';
-    out += '<g class="vwing" style="transform-origin:60px 30px">';
-    const wing = pathPoints('M4 30 C20 18 44 16 60 24 C76 16 100 18 116 30 C104 28 100 34 92 32 C88 38 80 34 74 36 C68 34 64 36 60 34 C56 36 52 34 46 36 C40 34 32 38 28 32 C20 34 16 28 4 30 Z', 5);
-    out += wash(wing, '#5a4650', 1, 1, 0.45);
-    for (let k = 0; k < 6; k++) out += '<path d="M' + (8 + k * 5) + ' 31 l-3 6 M' + (112 - k * 5) + ' 31 l3 6" stroke="#5a4650" stroke-width="2.4" stroke-linecap="round"/>';
-    out += ink(brush(wing, 0.4), 1.2, 0.8) + '</g>';
-    out += '<path d="M52 28 C54 22 66 22 68 28 C66 36 54 36 52 28 Z" fill="#6a565e" stroke="' + INK + '" stroke-width="1"/>';
-    out += '<path d="M56 24 C56 18 58 12 62 10 C66 10 68 14 66 18" fill="none" stroke="#e8a8a0" stroke-width="4" stroke-linecap="round"/>';
-    out += '<circle cx="63" cy="10" r="4" fill="#e8a8a0" stroke="' + INK + '" stroke-width=".8"/><path d="M66 10 L71 12 L66 14 Z" fill="#c8b890" stroke="' + INK + '" stroke-width=".6"/><circle cx="63" cy="9" r=".9" fill="' + INK + '"/>';
-    out += '<path d="M52 24 C54 20 60 20 64 22" stroke="#f4f0e8" stroke-width="3" fill="none"/>';
+    // The tail: a short fan of feathers below the body.
+    for (let i = -3; i <= 3; i++) { const a = Math.PI / 2 + i * 0.13, x = 60 + Math.cos(a) * 16, y = 34 + Math.sin(a) * 16;
+      out += '<path d="M' + f(60 + i * 0.8) + ' 34 L' + f(x - 2) + ' ' + f(y) + ' Q' + f(x) + ' ' + f(y + 2) + ' ' + f(x + 2) + ' ' + f(y) + ' Z" fill="' + (i % 2 ? BROWN : DARK) + '" stroke="' + INK + '" stroke-width=".5"/>'; }
+    let wing = '';
+    for (const side of [-1, 1]) {
+      const X = x => 60 + side * x;   // x measured outwards from the body
+      // Fingered primaries: six long splayed feathers at the tip, silver beneath with dark ends.
+      for (let k = 0; k < 6; k++) {
+        const bx = 42 + k * 0.8, by = 21.6 + k * 1.5, a = -0.36 + k * 0.15, len = 20 - Math.abs(k - 1.5) * 1.3;
+        const tx = bx + Math.cos(a) * len, ty = by + Math.sin(a) * len, nx = -Math.sin(a) * 1.5, ny = Math.cos(a) * 1.5;
+        wing += '<path d="M' + f(X(bx - nx)) + ' ' + f(by - ny) + ' Q' + f(X((bx + tx) / 2 - nx * 1.3)) + ' ' + f((by + ty) / 2 - ny * 1.3) + ' ' + f(X(tx)) + ' ' + f(ty) + ' Q' + f(X((bx + tx) / 2 + nx * 1.3)) + ' ' + f((by + ty) / 2 + ny * 1.3) + ' ' + f(X(bx + nx)) + ' ' + f(by + ny) + ' Z" fill="' + SILVER + '" stroke="' + INK + '" stroke-width=".55"/>';
+        wing += '<path d="M' + f(X(bx + (tx - bx) * 0.62)) + ' ' + f(by + (ty - by) * 0.62) + ' L' + f(X(tx - Math.cos(a) * 0.8)) + ' ' + f(ty - Math.sin(a) * 0.8) + '" stroke="' + DARK + '" stroke-width="1.5" stroke-linecap="round"/>';
+      }
+      // Secondaries: the broad inner wing, silver-grey, with a ragged trailing edge.
+      const trail = x => 33 + Math.sin(Math.min(1, x / 46) * Math.PI) * 4 - x * 0.05;   // the trailing edge bulges in the middle
+      const sec = [[6, 26], [20, 20], [34, 18], [44, 22], [46, 29]];
+      for (let x = 46; x >= 6; x -= 3.4) { sec.push([x, trail(x) - 1.4]); sec.push([x - 1.7, trail(x - 1.7) + 1.2]); }   // each feather ends in a rounded point
+      wing += wash(sec.map(([x, y]) => [X(x), y]), SILVER, 0.2, 0);
+      for (let x = 44.3; x > 8; x -= 3.4) wing += '<path d="M' + f(X(x)) + ' 27 L' + f(X(x - 0.4)) + ' ' + f(trail(x) - 0.4) + '" stroke="#8a8088" stroke-width=".45"/>';
+      wing += ink(brush(sec.map(([x, y]) => [X(x), y]), 0.05), 0.7, 0.8);
+      // Dark underwing coverts in scalloped rows, over the front half of the wing.
+      const cov = [[4, 27], [18, 19], [34, 16], [46, 21], [44, 26], [30, 27], [16, 29], [4, 30]];
+      wing += wash(cov.map(([x, y]) => [X(x), y]), DARK, 0.3, 0);
+      for (let r = 0; r < 2; r++) for (let x = 8 + r * 2; x < 42; x += 4) { const y = 22 + r * 3.4 - (x > 30 ? (x - 30) * 0.12 : 0) + (x < 16 ? 2.4 : 0);
+        wing += '<path d="M' + f(X(x - 2)) + ' ' + f(y) + ' Q' + f(X(x)) + ' ' + f(y + 2.6) + ' ' + f(X(x + 2)) + ' ' + f(y) + '" fill="none" stroke="' + (r ? '#6a5858' : '#5a4848') + '" stroke-width=".7"/>'; }
+      wing += '<path d="M' + f(X(6)) + ' 26 Q' + f(X(22)) + ' 17.6 ' + f(X(40)) + ' 18" fill="none" stroke="#7a6a6a" stroke-width=".9" opacity=".8"/>';   // light along the leading edge
+      wing += ink(brush(cov.map(([x, y]) => [X(x), y]), 0.15), 0.8, 0.85);
+    }
+    out += '<g class="vwing" style="transform-origin:60px 30px">' + wing + '</g>';
+    // The body, dark and stocky.
+    const body = [[54, 22], [60, 20], [66, 22], [67, 30], [64, 37], [60, 38], [56, 37], [53, 30]];
+    out += wash(body, BROWN, 0.3, 1, 0.35) + '<path d="M58 26 Q60 32 59 36 M62 25 Q63 31 62 36" stroke="' + DARK + '" stroke-width=".6" fill="none"/>' + ink(brush(body, 0.2), 0.9, 0.9);
+    // The shaggy white ruff round the base of the neck.
+    let ruff = '';
+    for (let i = 0; i < 11; i++) { const a = Math.PI * (1.05 + i * 0.09), x = 61 + Math.cos(a) * 6.4, y = 21 + Math.sin(a) * 3.2;
+      ruff += '<path d="M' + f(x - 1.6) + ' ' + f(y + 2) + ' Q' + f(x) + ' ' + f(y - 2.4) + ' ' + f(x + 1.6) + ' ' + f(y + 2) + ' Z" fill="#f2ece2" stroke="#8a8078" stroke-width=".4"/>'; }
+    out += '<ellipse cx="61" cy="21.6" rx="7" ry="3.4" fill="#e8e0d4" stroke="' + INK + '" stroke-width=".6"/>' + ruff;
+    // The bald neck and head, wrinkled red-pink, turned right, with a hooked ivory beak.
+    out += '<path d="M59 20 Q60 14 63 11" fill="none" stroke="' + INK + '" stroke-width="4.6" stroke-linecap="round"/><path d="M59 20 Q60 14 63 11" fill="none" stroke="#d8827a" stroke-width="3.2" stroke-linecap="round"/>';
+    out += '<path d="M60.6 17 l1.4 -.4 M60.4 15 l1.5 -.2" stroke="#a8524a" stroke-width=".5"/>';
+    out += '<path d="M60 11 Q61 6 66 6.4 Q69.6 7 69.4 10.4 Q68 13.6 63.6 13.4 Q60.4 13 60 11 Z" fill="#d06a5e" stroke="' + INK + '" stroke-width=".7"/>';
+    out += '<path d="M62 8.6 Q63.6 8 64.6 8.8 M61.6 11 Q63 11.8 64.4 11.2" stroke="#a04a40" stroke-width=".45" fill="none"/>';   // wrinkles
+    out += '<path d="M61 8 Q62.6 6.4 65 6.8" stroke="#f0a898" stroke-width=".7" fill="none"/>';   // light on the crown
+    out += '<path d="M68.6 8.4 Q72.6 8.2 74 10.6 Q74.4 12.6 72.6 13 Q72.8 11.4 71.2 11.2 L68.8 11.6 Z" fill="#e8dcc0" stroke="' + INK + '" stroke-width=".6"/><path d="M72.6 13 Q73.6 12 72.8 11" stroke="#8a7a5a" stroke-width=".5" fill="none"/>';   // the hooked beak
+    out += '<ellipse cx="69.8" cy="9.4" rx=".7" ry=".4" fill="' + INK + '"/>';   // its nostril
+    out += '<circle cx="66" cy="8.8" r="1.3" fill="#e8c060" stroke="' + INK + '" stroke-width=".4"/><circle cx="66.3" cy="8.8" r=".6" fill="' + INK + '"/><circle cx="66.5" cy="8.4" r=".25" fill="#fff"/>';   // a cold yellow eye
+    out += '<path d="M64.4 7.4 Q66 6.6 67.6 7.4" stroke="' + INK + '" stroke-width=".6" fill="none"/>';   // a scowling brow
     return out + '</svg>';
   },
 
@@ -8822,28 +8866,72 @@ const ART = {
   },
 
   /**
-   * Damned: Cerberus, 200 by 130 units: a hulking three-headed black hound, each head (class
-   * "cbhead" with --i) snarling with red eyes and bared fangs, a spiked collar and a serpent tail.
+   * Damned: Cerberus, 200 by 130 units, painted in detail: a hulking black hound standing side on,
+   * facing left, lit red from below by the furnace. A deep chest, ribs and haunches under shaggy
+   * fur, four legs with clawed paws, a serpent for a tail, and three heads on thick necks, each
+   * (class "cbhead" with --i) with a pointed ear, a brow ridge, a glowing red eye, open jaws full
+   * of fangs and a spiked collar.
    */
   storyCerberus() {
+    const f = n => n.toFixed(1), FUR = '#1e171a', FAR = '#120d10', HI = '#3e3034', RIM = '#ff6a2a';
+    const P = d => pathPoints(d, 4);
     let out = '<svg viewBox="0 0 200 130" style="overflow:visible">';
-    out += '<path d="M170 70 C190 60 196 40 186 30 C180 26 176 30 180 34" stroke="#2a3a1a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M178 32 l-4 -4 l6 0 Z" fill="#2a3a1a"/>';
-    for (const x of [70, 86, 140, 156]) out += '<path d="M' + x + ' 90 L' + (x - 2) + ' 124 L' + (x + 8) + ' 126" stroke="#1a1418" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
-    const body = pathPoints('M60 70 C60 50 90 44 130 46 C164 48 176 60 172 82 C168 98 140 100 110 100 C80 100 60 92 60 70 Z', 6);
-    out += wash(body, '#1a1418', 1.4, 1, 0.5);
-    for (let k = 0; k < 8; k++) out += '<path d="M' + (80 + k * 10) + ' 52 l-3 -6" stroke="#1a1418" stroke-width="3" stroke-linecap="round"/>';
-    out += ink(brush(body, 0.7), 1.5, 0.85);
-    for (const [i, hx, hy, rot] of [[0, 30, 40, -18], [1, 60, 22, 0], [2, 92, 34, 16]]) {
-      out += '<path d="M' + (hx + 24) + ' ' + (hy + 18) + ' L74 62" stroke="#1a1418" stroke-width="16" stroke-linecap="round"/>';
-      out += '<g class="cbhead" style="--i:' + i + ';transform-origin:' + (hx + 20) + 'px ' + (hy + 14) + 'px" transform="rotate(' + rot + ' ' + (hx + 20) + ' ' + (hy + 14) + ')">';
-      out += '<path d="M' + hx + ' ' + (hy + 10) + ' C' + hx + ' ' + hy + ' ' + (hx + 20) + ' ' + (hy - 4) + ' ' + (hx + 34) + ' ' + (hy + 4) + ' L' + (hx + 34) + ' ' + (hy + 24) + ' C' + (hx + 20) + ' ' + (hy + 28) + ' ' + (hx + 4) + ' ' + (hy + 24) + ' ' + hx + ' ' + (hy + 18) + ' Z" fill="#1a1418" stroke="' + INK + '" stroke-width="1"/>';
-      out += '<path d="M' + (hx + 24) + ' ' + (hy + 2) + ' L' + (hx + 30) + ' ' + (hy - 10) + ' L' + (hx + 32) + ' ' + (hy + 4) + '" fill="#1a1418" stroke="' + INK + '" stroke-width=".8"/>';
-      out += '<path d="M' + (hx - 6) + ' ' + (hy + 12) + ' L' + (hx + 12) + ' ' + (hy + 14) + ' L' + (hx - 4) + ' ' + (hy + 20) + ' Z" fill="#5a0a0a" stroke="' + INK + '" stroke-width=".8"/>';
-      out += '<path d="M' + (hx - 2) + ' ' + (hy + 13) + ' l1 3 l1 -3 M' + (hx + 4) + ' ' + (hy + 13) + ' l1 3 l1 -3 M' + (hx) + ' ' + (hy + 19) + ' l1 -3 l1 3" stroke="#fff" stroke-width="1" fill="none"/>';
-      out += '<circle cx="' + (hx + 14) + '" cy="' + (hy + 8) + '" r="2.4" fill="#ff3a1a"/><path d="M' + (hx + 10) + ' ' + (hy + 4) + ' L' + (hx + 18) + ' ' + (hy + 6) + '" stroke="' + INK + '" stroke-width="1.2"/></g>';
-    }
-    out += '<path d="M54 58 C66 70 86 70 96 58" stroke="#8a1a1a" stroke-width="5" fill="none"/>';
-    for (let k = 0; k < 5; k++) out += '<path d="M' + (58 + k * 9) + ' ' + r1(63 + Math.sin(k / 4 * Math.PI) * 5) + ' l1 6 l2 -6" fill="#c8c8c8" stroke="' + INK + '" stroke-width=".5"/>';
+    // The serpent tail, curling up from the rump to a hissing head.
+    out += '<path d="M168 60 C184 56 190 44 182 34 C176 26 184 14 194 16" fill="none" stroke="' + INK + '" stroke-width="7" stroke-linecap="round"/><path d="M168 60 C184 56 190 44 182 34 C176 26 184 14 194 16" fill="none" stroke="#2e4a22" stroke-width="5" stroke-linecap="round"/>';
+    for (let k = 0; k < 7; k++) out += '<path d="M' + f(176 + Math.sin(k) * 4 + k * 1.4) + ' ' + f(56 - k * 5.4) + ' l3 1.4" stroke="#6a8a3a" stroke-width=".8"/>';   // its scales
+    out += '<path d="M190 12 Q200 12 201 17 Q198 21 191 20 Z" fill="#2e4a22" stroke="' + INK + '" stroke-width=".8"/><circle cx="196" cy="15" r=".9" fill="#ffd23a"/><path d="M201 17 l5 -1 m-5 1 l5 2" stroke="#c8202a" stroke-width=".7"/>';
+    // The far legs, in shadow.
+    const leg = (d, c) => { const pts = P(d); return wash(pts, c, 0.4, 0) + ink(brush(pts, 0.3), 1, 0.85); };
+    out += leg('M90 84 C96 96 98 108 96 118 L102 124 L90 125 L88 118 C88 106 86 96 82 88 Z', FAR);
+    out += leg('M140 80 C150 90 154 100 150 110 C148 116 146 120 146 122 L152 125 L139 126 L140 118 C142 108 140 98 132 88 Z', FAR);
+    // The body: a deep chest, the ribs, a tucked belly and heavy haunches.
+    const body = P('M62 62 C70 48 92 44 112 50 C128 54 146 46 162 48 C176 50 180 64 174 78 C168 92 152 92 140 88 C128 92 112 92 100 96 C86 100 70 96 64 86 C60 78 60 70 62 62 Z');
+    out += wash(body, FUR, 0.8, 1, 0.35);
+    out += '<path d="M150 56 C166 56 172 70 164 82" fill="none" stroke="' + HI + '" stroke-width="3" opacity=".8"/>';   // the haunch
+    for (let k = 0; k < 4; k++) out += '<path d="M' + (96 + k * 8) + ' 64 Q' + (100 + k * 8) + ' 76 ' + (98 + k * 8) + ' 88" fill="none" stroke="' + HI + '" stroke-width="1.2" opacity=".7"/>';   // the ribs
+    for (let k = 0; k < 16; k++) { const x = 70 + k * 6.4, y = 50 + Math.abs(Math.sin(k * 0.7)) * 3 - (x > 110 && x < 140 ? -2 : 0); out += '<path d="M' + f(x) + ' ' + f(y) + ' l-2.6 -4.6 l4 3" fill="' + FUR + '" stroke="' + INK + '" stroke-width=".5"/>'; }   // bristling hackles along the back
+    out += '<path d="M68 88 C84 98 100 96 118 90 C130 92 146 92 160 88" fill="none" stroke="' + RIM + '" stroke-width="1.6" opacity=".85"/>';   // furnace light along the belly
+    out += ink(brush(body, 0.4), 1.3, 0.9);
+    // The near legs: a thick foreleg and a bent hind leg, with clawed paws.
+    out += leg('M70 80 C78 88 80 104 78 116 L84 124 L66 125 L66 118 C66 106 64 94 62 84 Z', FUR);
+    out += leg('M150 70 C166 74 172 90 166 102 C164 108 170 116 172 122 L160 125 L156 118 C156 110 150 104 148 96 C144 88 142 80 150 70 Z', FUR);
+    out += '<path d="M66 118 L68 124 M74 118 L76 124 M160 118 L162 124 M166 117 L169 124" stroke="' + RIM + '" stroke-width="1" opacity=".8"/>';
+    for (const [x, y] of [[66, 125], [71, 125.6], [76, 125.6], [81, 125], [158, 125], [163, 125.6], [168, 125.6], [90, 125], [95, 125.4], [140, 126], [145, 126.2]]) out += '<path d="M' + x + ' ' + (y - 1) + ' l-1.6 2.6 l2.6 -1" fill="#d8d0c0" stroke="' + INK + '" stroke-width=".3"/>';   // claws
+    // The three heads, each on its own neck from the shoulders; drawn back to front.
+    const head = (i, nx, ny, hx, hy, rot, k) => {
+      const ex = hx + 6 * k, ey = hy + 2 * k, qx = nx + 10, qy = (ny + ey) / 2;   // the neck arches back, then forward to the head
+      const neck = 'M' + nx + ' ' + ny + ' Q' + f(qx) + ' ' + f(qy) + ' ' + f(ex) + ' ' + f(ey);
+      let o = '<path d="' + neck + '" fill="none" stroke="' + INK + '" stroke-width="' + f(18 * k) + '" stroke-linecap="round"/>'
+        + '<path d="' + neck + '" fill="none" stroke="' + (i === 1 ? FAR : FUR) + '" stroke-width="' + f(16 * k) + '" stroke-linecap="round"/>'
+        + '<path d="M' + f(nx + 4) + ' ' + f(ny - 2) + ' Q' + f(qx + 6) + ' ' + f(qy) + ' ' + f(ex + 7 * k) + ' ' + f(ey + 3 * k) + '" fill="none" stroke="' + HI + '" stroke-width="1.4" opacity=".7"/>';
+      // The spiked collar round the neck, just below the head, square to the neck.
+      const u = 0.78, cx = (1 - u) ** 2 * nx + 2 * u * (1 - u) * qx + u * u * ex, cy = (1 - u) ** 2 * ny + 2 * u * (1 - u) * qy + u * u * ey;
+      const ang = Math.atan2(ey - qy, ex - qx) * 180 / Math.PI + 90;
+      o += '<g transform="translate(' + f(cx) + ' ' + f(cy) + ') rotate(' + f(ang) + ')"><rect x="' + f(-9.6 * k) + '" y="' + f(-2.6 * k) + '" width="' + f(19.2 * k) + '" height="' + f(5.2 * k) + '" rx="1" fill="#5a1a14" stroke="' + INK + '" stroke-width=".6"/>';
+      for (let s2 = -2; s2 <= 2; s2++) o += '<path d="M' + f(s2 * 3.6 * k - 1.4 * k) + ' ' + f(-2.6 * k) + ' L' + f(s2 * 3.6 * k) + ' ' + f(-6.6 * k) + ' L' + f(s2 * 3.6 * k + 1.4 * k) + ' ' + f(-2.6 * k) + ' Z" fill="#c8c8d0" stroke="' + INK + '" stroke-width=".4"/>';
+      o += '</g>';
+      // The head itself, nose to the left, in local units around the back of the skull.
+      const L = 'translate(' + f(hx) + ' ' + f(hy) + ') rotate(' + rot + ') scale(' + k + ')';
+      o += '<g class="cbhead" style="--i:' + i + ';transform-origin:' + f(hx) + 'px ' + f(hy) + 'px"><g transform="' + L + '">';
+      o += '<path d="M-14 4 L-36 10 L-35 15 L-14 12 Z" fill="' + FUR + '" stroke="' + INK + '" stroke-width=".8"/>';   // the lower jaw, hanging open
+      o += '<path d="M-14 3 L-35 4 L-36 10 L-14 11 Z" fill="#6a0c10"/><path d="M-30 7 Q-24 9 -18 7" stroke="#c83a4a" stroke-width="1.6" fill="none"/>';   // the mouth and tongue
+      for (let t = 0; t < 5; t++) { const x = -34 + t * 4; o += '<path d="M' + x + ' 10.6 l1.2 -' + (t === 0 ? 4 : 2.2) + ' l1.2 ' + (t === 0 ? 4 : 2.2) + '" fill="#f4ecd8" stroke="' + INK + '" stroke-width=".3"/>'; }   // lower fangs
+      const skull = [[4, 2], [2, -8], [-6, -14], [-16, -14], [-24, -9], [-36, -5], [-40, -2], [-39, 2], [-35, 4], [-24, 3.6], [-14, 3], [-6, 8], [2, 8]];
+      o += wash(skull, FUR, 0.3, 1, 0.35);
+      for (let t = 0; t < 5; t++) { const x = -35 + t * 4; o += '<path d="M' + x + ' 3.8 l1.2 ' + (t === 0 ? 4.4 : 2.4) + ' l1.2 -' + (t === 0 ? 4.4 : 2.4) + '" fill="#f4ecd8" stroke="' + INK + '" stroke-width=".3"/>'; }   // upper fangs
+      o += '<path d="M-24 -9 L-36 -5" stroke="' + HI + '" stroke-width="1.4"/><path d="M-6 -12 Q0 -6 0 4" stroke="' + HI + '" stroke-width="1.6" fill="none"/>';   // light on the muzzle and cheek
+      o += '<path d="M-34 -3 Q-30 -1 -26 -3 M-32 0 Q-28 1.6 -25 0" stroke="' + INK + '" stroke-width=".5" fill="none"/>';   // a snarling wrinkled lip
+      o += ink(brush(skull, 0.2), 1, 0.9);
+      o += '<ellipse cx="-39" cy="-2.2" rx="2.4" ry="1.8" fill="#0a0608"/><circle cx="-39.6" cy="-2.8" r=".6" fill="#8a7a80"/>';   // the nose
+      o += '<path d="M-10 -12 L-6 -28 L0 -10 Z" fill="' + FUR + '" stroke="' + INK + '" stroke-width=".8"/><path d="M-7 -13 L-5.6 -23 L-3 -12 Z" fill="#5a2a2a"/>';   // the ear
+      o += '<circle cx="-19" cy="-8" r="5" fill="rgba(255, 60, 20, .35)"/><ellipse cx="-19" cy="-8" rx="2.6" ry="1.8" fill="#ff3a1a" stroke="' + INK + '" stroke-width=".5"/><circle cx="-19.6" cy="-8.4" r=".7" fill="#ffe08a"/>';   // the glowing eye
+      o += '<path d="M-26 -11 Q-19 -15 -12 -11" stroke="' + INK + '" stroke-width="1.6" fill="none" stroke-linecap="round"/>';   // the scowling brow
+      o += '<path d="M-36 15 Q-30 16 -14 12.4" stroke="' + RIM + '" stroke-width="1" opacity=".8" fill="none"/><path d="M-34 15 q.6 4 -.6 6" stroke="#c8e0f0" stroke-width=".7" fill="none" opacity=".7"/>';   // furnace light under the jaw, and drool
+      return o + '</g></g>';
+    };
+    out += head(1, 90, 58, 78, 24, 8, 0.88);   // the back head, raised high
+    out += head(2, 76, 64, 46, 44, -4, 0.96);  // the middle head, lunging
+    out += head(0, 72, 70, 56, 74, -14, 1);    // the front head, low and snarling
     return out + '</svg>';
   },
 

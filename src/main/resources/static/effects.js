@@ -4614,7 +4614,7 @@ Object.assign(TIER_FX, {
     // Vultures circle slowly overhead, waiting.
     const vulture = ART.storyVulture();
     for (let i = 0; i < 3; i++) later(800 + i * 500, () => {
-      const vw = Math.min(W * 0.1, 120) * (1 - i * 0.15), v = fx(back(), 'dvulture', { '--w': px(vw), '--life': ms(T - 2200 - i * 500) });
+      const vw = Math.min(W * 0.13, 160) * (1 - i * 0.15), v = fx(back(), 'dvulture', { '--w': px(vw), '--life': ms(T - 2200 - i * 500) });
       v.innerHTML = vulture;
       run(0, T - 1800 - i * 500, t => { const a = t * Math.PI * 2.4 + i * 2.1; at(v, c.x + Math.cos(a) * W * (0.25 + i * 0.05) - vw / 2, H * (0.12 + i * 0.04) + Math.sin(a) * 30); v.style.scale = Math.sin(a) > 0 ? '-1 1' : '1 1'; });
     });
@@ -5532,8 +5532,8 @@ Object.assign(TIER_FX, {
       page.forEach((sel, i) => swallow(typeof sel === 'string' ? document.querySelector(sel) : sel, c.x, c.y, i * 230 * K, 1500 * K));
     });
     later(5000 * K, () => {
-      const rows = ['#found-new', '#more', '#near', '.featured', '#card-note', '#card-rare', '#next-tier', '#card-odds', '#card-points', '#card-tier'];
-      rows.forEach((sel, i) => swallow(resultCard().querySelector(sel), c.x, c.y, i * 150 * K, 1200 * K));
+      const rows = ['#save-image', '#record-badge', '#found-new', '#matches', '#more', '#near', '.featured', '#card-note', '#tally', '#card-rare', '#next-tier', '#card-odds', '#card-points', '#card-tier'];
+      rows.forEach((sel, i) => swallow(resultCard().querySelector(sel), c.x, c.y, i * 115 * K, 1200 * K));   // hidden or empty rows are skipped
     });
     // Act 3: the number crumbles in, the card shrinks, the void takes the screen.
     later(6800 * K, () => {
