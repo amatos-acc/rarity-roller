@@ -83,5 +83,16 @@ public interface Explainer {
         List<Integer> other() {
             return List.copyOf(other);
         }
+
+        /**
+         * Every digit the rule looks at, in either colour, even when that is all of them. The
+         * Why? box shows nothing highlighted in that case (see marked), but near misses still
+         * need to know that every digit counts.
+         */
+        java.util.Set<Integer> lookedAt() {
+            java.util.Set<Integer> all = new TreeSet<>(marked);
+            all.addAll(other);
+            return all;
+        }
     }
 }

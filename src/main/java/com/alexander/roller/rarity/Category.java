@@ -41,6 +41,17 @@ public record Category(
         return new Explanation(matches(facts), steps.lines(), steps.marked(facts.len()), steps.other(), description);
     }
 
+    /**
+     * The digits this category's rule looks at for this roll, all of them included. Unlike
+     * {@link Explanation#marked()}, which drops the highlight when every digit would be lit,
+     * this keeps them: Repdigit on 1,111,111.11 looks at every digit.
+     */
+    public java.util.Set<Integer> lookedAt(RollFacts facts) {
+        Explainer.Steps steps = new Explainer.Steps();
+        explainer.explain(facts, steps);
+        return steps.lookedAt();
+    }
+
     /** The example as hundredths: "-1,234.56" → -123456. */
     public long exampleHundredths() {
         return parse(example);

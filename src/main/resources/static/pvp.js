@@ -439,7 +439,8 @@
     const who = el('div', 'who', name);
     if (id === me) who.append(el('span', 'tag you', 'YOU'));
     card.append(who, el('span', 'fx-badge'), el('div', 'fx-number'),
-                el('div', 'pts after'), el('div', 'best after'), el('div', 'extra after'), el('div', 'note after'));
+                el('div', 'pts after'), el('div', 'best after'), el('div', 'extra after'), el('div', 'near after'),
+                el('div', 'note after'));
     return card;
   }
 
@@ -491,6 +492,12 @@
         : view.mode === 'SHOWSTOPPER' ? (best ? 'Rarest: ' + oneIn(best.oneIn) : 'No categories')
         : oddsOf(roll);
     card.classList.toggle('hit', view.bountyHit);
+    // The rarest category this roll missed by one digit, on every card: "✗ Jackpot: 77,777.73".
+    const near = card.querySelector('.near');
+    const miss = (roll.nearMisses || [])[0];
+    near.textContent = miss ? '✗ So close: ' + miss.category.name + ' (' + miss.display + ')' : '';
+    near.title = miss ? 'One digit off ' + miss.category.name + ', ' + oneIn(miss.category.oneIn) + ': '
+                        + miss.category.description : '';
     const note = card.querySelector('.note');
     note.replaceChildren();
     if (view.discarded) {

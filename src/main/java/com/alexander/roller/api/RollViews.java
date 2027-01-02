@@ -22,7 +22,7 @@ import com.alexander.roller.roll.Roll;
 public class RollViews {
 
     /** How many near misses a card shows at most. */
-    static final int NEAR_MISSES = 3;
+    public static final int NEAR_MISSES = 3;
 
     private final RarityEngine rarity;
     private final NearMisses nearMisses;

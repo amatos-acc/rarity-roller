@@ -243,6 +243,43 @@ class ProgressTest {
         assertEquals(now.matches().size(), p.collection().size());
         assertEquals("2026-01-01", p.collection().get(now.matches().get(0).id()).date());
         assertEquals(rescorer.fingerprint(), settings.findById(Rescorer.SETTING).orElseThrow().getValue());
+        // Rolls saved before closest calls existed get their near misses filled in.
+        SavedRoll saved = rolls.findByPlayerOrderByRolledAtAscIdAsc(player).get(0);
+        assertEquals(now.nearMisses().size(), saved.getNearMisses());
+        assertEquals(now.nearMisses().isEmpty() ? null : now.nearMisses().get(0).category().oneIn(), saved.getClosestOneIn());
+    }
+
+    @Test
+    void theClosestCallIsTheRarestNearMissEver() {
+        accounts.register("Closer", PASSWORD, PASSWORD);
+        // 1,111,111.12 is one digit off 1,111,111.11 (Nine straight and other Mythic categories).
+        List<String> numbers = List.of("77,017.73", "1,111,111.12", "420.00", "1,111,111.13");
+        long nearMisses = 0;
+        for (String n : numbers) {
+            RollResponse r = roll(n);
+            nearMisses += r.nearMisses().size();
+            progress.record("Closer", r, false);
+        }
+        Progress p = progress.progress("Closer");
+        // 1,111,111.13 misses the same categories, but a tie keeps the older roll.
+        assertEquals("1,111,111.12", p.records().closest().display());
+        assertEquals(nearMisses, p.records().nearMissesWeek());
+        assertTrue(nearMisses > 0);
+
+        // Each saved roll keeps its rarest near miss's odds, rarest first as the card lists them.
+        for (SavedRoll saved : rolls.findByPlayerOrderByRolledAtAscIdAsc(players.findByUsernameKey("closer").orElseThrow())) {
+            RollResponse r = views.describe(new Roll(saved.getHundredths()));
+            assertEquals(r.nearMisses().size(), saved.getNearMisses());
+            assertEquals(r.nearMisses().isEmpty() ? null : r.nearMisses().get(0).category().oneIn(), saved.getClosestOneIn());
+        }
+    }
+
+    @Test
+    void aNewPlayerHasNoClosestCall() {
+        accounts.register("NoMisses", PASSWORD, PASSWORD);
+        Progress p = progress.progress("NoMisses");
+        assertNull(p.records().closest());
+        assertEquals(0, p.records().nearMissesWeek());
     }
 
     private static Tier tier(RollResponse r) {

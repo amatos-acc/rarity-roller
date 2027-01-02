@@ -56,9 +56,9 @@ class NearMissesTest {
                 }
                 assertNotEquals(a.digit(n.position()), n.digit());
 
-                // The changed digit is one the category's Why? highlights.
-                Explanation why = c.explain(b);
-                assertTrue(why.marked().contains(n.position()) || why.other().contains(n.position()), c.id());
+                // The changed digit is one the category's rule looks at (its Why? highlights it,
+                // or the rule reads every digit, like Repdigit).
+                assertTrue(c.lookedAt(b).contains(n.position()), c.id());
             }
             assertEquals(found.size(), found.stream().map(NearMisses.NearMiss::roll).distinct().count(), "one category per number");
         }

@@ -134,10 +134,10 @@ public class NearMisses {
      * and that would break the match if it were any different. -1 if there is none.
      */
     static int lastDigitNeeded(Roll roll, Category c) {
-        Explanation why = c.explain(RollFacts.of(roll));
+        java.util.Set<Integer> lookedAt = c.lookedAt(RollFacts.of(roll));
         int[] last = {-1};
         forEachNeighbour(roll, (neighbour, position, digit, facts) -> {
-            boolean shown = why.marked().contains(position) || why.other().contains(position);
+            boolean shown = lookedAt.contains(position);
             if (shown && position > last[0] && !c.matches(facts)) last[0] = position;
         });
         return last[0];
@@ -147,11 +147,11 @@ public class NearMisses {
      * Whether the changed digit visibly matters: the category's own Why? highlights it on the
      * new number. "Has 777 in it" highlights the 777, so a changed 7 counts; "a multiple of
      * 343" highlights nothing (the whole number is read at once), so it never counts, even
-     * when one digit would make it true.
+     * when one digit would make it true. A rule that reads every digit (Repdigit, Palindrome)
+     * counts too: all its digits matter.
      */
     private static boolean shows(Category c, RollFacts facts, int position) {
-        Explanation why = c.explain(facts);
-        return why.marked().contains(position) || why.other().contains(position);
+        return c.lookedAt(facts).contains(position);
     }
 
     /** What to do with each number one digit away. */

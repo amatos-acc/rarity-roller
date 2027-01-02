@@ -61,8 +61,12 @@ public class ProgressService {
     /** Lifetime totals: how many rolls, their points in hundredths, and how many landed in each tier. */
     public record Totals(long rolls, long hundredths, Map<String, Long> tiers) {}
 
+    /**
+     * closest is the roll whose rarest near miss is the rarest (or null); nearMissesWeek is how
+     * many near misses the player's rolls listed in the last 7 days.
+     */
     public record Records(List<SavedRollView> rolls, SavedRollView best, SavedRollView worst,
-                          List<SavedRollView> fame, Totals totals) {}
+                          List<SavedRollView> fame, Totals totals, SavedRollView closest, long nearMissesWeek) {}
 
     /** A found category: the first number that found it, how many rolls since, and the day (UTC). */
     public record Found(String first, long count, String date) {}
@@ -123,7 +127,10 @@ public class ProgressService {
         synchronized (locks.computeIfAbsent(player.getId(), id -> new Object())) {
             transaction.executeWithoutResult(status -> {
                 Instant now = clock.instant();
-                rolls.save(new SavedRoll(player, roll.hundredths(), Math.round(roll.points() * 100), roll.tier(), pvp, now));
+                // Near misses come rarest first, so the first one is the closest call.
+                Double closest = roll.nearMisses().isEmpty() ? null : roll.nearMisses().get(0).category().oneIn();
+                rolls.save(new SavedRoll(player, roll.hundredths(), Math.round(roll.points() * 100), roll.tier(), pvp, now,
+                        closest, roll.nearMisses().size()));
                 describedCache.put(roll.hundredths(), roll);   // it will be in their history next load
                 List<String> ids = roll.matches().stream().map(CategoryView::id).toList();
                 Map<String, CollectedCategory> have = collected.findByPlayerAndCategoryIdIn(player, ids).stream()
@@ -156,6 +163,12 @@ public class ProgressService {
                     .map(view).orElse(null);
             SavedRollView worst = rolls.findFirstByPlayerAndRolledAtAfterOrderByPointsHundredthsAscRolledAtAscIdAsc(player, since)
                     .map(view).orElse(null);
+            SavedRollView closest = rolls
+                    .findFirstByPlayerAndRolledAtAfterAndClosestOneInNotNullOrderByClosestOneInDescRolledAtAscIdAsc(player, since)
+                    .map(view).orElse(null);
+            // The last 7 days, but never from before their last history reset.
+            Instant weekAgo = clock.instant().minus(java.time.Duration.ofDays(7));
+            long nearMissesWeek = rolls.nearMissCount(player, weekAgo.isAfter(since) ? weekAgo : since);
             List<SavedRollView> fame = rolls.findByPlayerAndTierInAndRolledAtAfterOrderByPointsHundredthsDescRolledAtAscIdAsc(
                     player, FAME_TIERS, since, PageRequest.of(0, FAME_SIZE)).stream().map(view).toList();
 
@@ -176,7 +189,7 @@ public class ProgressService {
                 rare.putIfAbsent(new Roll(r.getHundredths()).display(),
                         new RareNumber(r.getTier(), r.getRolledAt().toEpochMilli(), r.isPvp()));
             }
-            return new Progress(collection, new Records(history, best, worst, fame, totals), rare);
+            return new Progress(collection, new Records(history, best, worst, fame, totals, closest, nearMissesWeek), rare);
         });
     }
 

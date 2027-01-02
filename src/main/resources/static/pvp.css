@@ -112,6 +112,8 @@
 .pvp-card.peek .fx-number { color: #e8eaed; }
 .pvp-card.deciding .fx-badge { background: #4a3d10; color: #ffd23f; }
 .pvp-card .note { font-size: .75rem; color: #b9a6ff; margin-top: .2rem; }
+.pvp-card .near { font-size: .75rem; color: #ff8a80; }
+.pvp-card .near:empty { display: none; }
 .pvp-card .note s { color: #9aa0a6; }
 #pvp-score .out { text-decoration: line-through; opacity: .5; }
 #pvp-score .tag.out-tag { background: #5a2323; color: #ff9a9a; }

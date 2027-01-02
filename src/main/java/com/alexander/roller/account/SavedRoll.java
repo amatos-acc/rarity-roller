@@ -51,6 +51,17 @@ public class SavedRoll {
     @Column(nullable = false)
     private Instant rolledAt;
 
+    /**
+     * How rare (1 in this many rolls) the rarest category this roll missed by one digit is, or
+     * null if it had no near miss. Kept so the closest call ever is one query away.
+     * {@code Double} (not {@code double}) because the column can be null.
+     */
+    private Double closestOneIn;
+
+    /** How many near misses the roll's card listed (0 to 3). */
+    @Column(nullable = false)
+    private int nearMisses;
+
     protected SavedRoll() {}
 
     public SavedRoll(Player player, long hundredths, long pointsHundredths, String tier, boolean pvp, Instant rolledAt) {
@@ -62,6 +73,14 @@ public class SavedRoll {
         this.rolledAt = rolledAt;
     }
 
+    /** A roll with its near misses: the rarest one's odds (or null) and how many there were. */
+    public SavedRoll(Player player, long hundredths, long pointsHundredths, String tier, boolean pvp, Instant rolledAt,
+                     Double closestOneIn, int nearMisses) {
+        this(player, hundredths, pointsHundredths, tier, pvp, rolledAt);
+        this.closestOneIn = closestOneIn;
+        this.nearMisses = nearMisses;
+    }
+
     public Long getId() { return id; }
     public Player getPlayer() { return player; }
     public long getHundredths() { return hundredths; }
@@ -69,4 +88,6 @@ public class SavedRoll {
     public String getTier() { return tier; }
     public boolean isPvp() { return pvp; }
     public Instant getRolledAt() { return rolledAt; }
+    public Double getClosestOneIn() { return closestOneIn; }
+    public int getNearMisses() { return nearMisses; }
 }

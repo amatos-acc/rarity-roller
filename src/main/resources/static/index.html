@@ -401,13 +401,16 @@
     #record-badge { text-align: center; font-weight: 700; padding-top: 6px; }
     #record-badge.best { color: #ffd23f; animation: pop .35s ease-out; }
     #record-badge.worst { color: #9a8fb5; }
+    #record-badge .closest { display: block; color: #ff8a80; }   /* a new closest call, under any best/worst line */
+    #record-badge.best .closest, #record-badge.worst .closest { margin-top: 2px; }
     #best-line { margin-top: .4rem; }
     .link { font: inherit; font-size: .95rem; padding: 0; background: none; color: #9aa0a6; border-radius: 0; }
     .link b { color: #e8eaed; font-variant-numeric: tabular-nums; }
     .link:hover b { text-decoration: underline; }
     .banner.record { color: #ffd23f; text-shadow: 0 0 6px #111418, 0 0 24px #ffd23f; }
     /* History view */
-    #records { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: .5rem 0 1rem; }
+    #records { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: .5rem 0 1rem; }
+    .record .miss { color: #ff8a80; }
     .record { --tier: #2c313a; font-size: 1rem; padding: 12px 14px; border-radius: 14px; text-align: left;
               color: #e8eaed; border: 2px solid var(--tier);
               background: linear-gradient(160deg, color-mix(in srgb, var(--tier) 16%, #171b21), #171b21 65%); }
@@ -446,6 +449,7 @@
     #history .tag { font-size: .65rem; font-weight: 800; letter-spacing: .06em; border-radius: 4px; padding: 1px 5px;
                     margin-left: 6px; vertical-align: 2px; color: #111418; background: #ffd23f; }
     #history .tag.worst { background: #9a8fb5; }
+    #history .tag.closest { background: #ff8a80; }
     #history-empty { color: #9aa0a6; }
     #clear-history:disabled { opacity: .35; cursor: default; }
 
@@ -640,6 +644,7 @@
     <div id="records">
       <button class="record" id="record-best"></button>
       <button class="record" id="record-worst"></button>
+      <button class="record" id="record-closest" title="The rarest category you missed by one digit"></button>
     </div>
     <div id="lifetime"></div>
     <div id="tier-counts"></div>
@@ -850,7 +855,8 @@ account.then(me => {
 
   // ---------- History and records ----------
   //   { rolls: [newest first, at most HISTORY_SIZE], best, worst, fame,
-  //     totals: { rolls, hundredths, tiers: { Rare: 12, ... } } }
+  //     totals: { rolls, hundredths, tiers: { Rare: 12, ... } },
+  //     closest: the roll whose rarest near miss is the rarest, nearMissesWeek: near misses in 7 days }
   // Each roll carries only its category ids, not the full categories; they are looked up
   // again from /api/categories when the roll is shown.
   // Points are added up in hundredths, like the server does, so many decimals never drift.
@@ -860,7 +866,18 @@ account.then(me => {
   const FAME_SIZE = 50;            // Epic is 1 roll in 3,000, so this lasts a very long time
   const FAME_TIER = 'Epic';
   const emptyRecords = () => ({ rolls: [], best: null, worst: null, fame: [],
-                                totals: { rolls: 0, hundredths: 0, tiers: {} } });
+                                totals: { rolls: 0, hundredths: 0, tiers: {} }, closest: null, nearMissesWeek: 0 });
+
+  /**
+   * How rare a saved roll's closest call is: the odds (1 in this many) of the rarest category it
+   * missed by one digit, or 0 if it had none. Near misses are saved rarest first, as
+   * [category id, position, ...], and the category's odds come from /api/categories.
+   */
+  function closestOneIn(saved) {
+    const first = saved && saved.near && saved.near[0];
+    const category = first && categoryById.get(first[0]);
+    return category ? category.oneIn : 0;
+  }
   const famous = saved => !saved.bad && TIERS.indexOf(saved.tier) >= TIERS.indexOf(FAME_TIER);
 
   /** Puts a roll into the Hall of Fame if it qualifies; returns its place (1 = best) or 0. */
@@ -902,7 +919,16 @@ account.then(me => {
     if (newWorst) records.worst = saved;
     const fame = enterFame(records.fame, saved);
     const newRare = collectRare(roll, pvp);
-    return { newBest: newBest && !first, newWorst: newWorst && !first, previousBest, previousWorst, newRare, fame };
+
+    // Closest call: a rarer near miss than ever before. The first near miss sets the record
+    // without a badge, like the first roll does for best and worst.
+    records.nearMissesWeek = (records.nearMissesWeek || 0) + saved.near.length;
+    const previousClosest = records.closest;
+    const closer = closestOneIn(saved) > closestOneIn(previousClosest);   // a tie keeps the older record
+    if (closer) records.closest = saved;
+    const newClosest = closer && !!previousClosest;
+    return { newBest: newBest && !first, newWorst: newWorst && !first, previousBest, previousWorst, newRare, fame,
+             newClosest, previousClosest };
   }
 
   // ---------- Rare numbers ----------
@@ -1887,6 +1913,14 @@ account.then(me => {
       badge.textContent = 'New personal worst... below ' + result.previousWorst.display
                         + ' (' + fmtRoll(result.previousWorst.points) + ' points)';
     }
+    if (result.newClosest) {
+      if (!result.newBest && !result.newWorst) badge.className = '';
+      const miss = roll.nearMisses[0];
+      const line = document.createElement('span');
+      line.className = 'closest';
+      line.textContent = '✗ New closest call! One digit off ' + miss.category.name + ' (' + oneIn(miss.category.oneIn) + ')';
+      badge.append(line);
+    }
   }
 
   /** Shows a saved roll on the card again, without the spin or effects. */
@@ -2106,6 +2140,33 @@ account.then(me => {
   });
 
   // ---------- History view ----------
+  /** The Closest call card: the roll, the category it missed and the number that would have hit. */
+  function fillClosest(button, saved) {
+    const first = saved && saved.near && saved.near[0];
+    const category = first && categoryById.get(first[0]);
+    button.disabled = !category;
+    button.style.setProperty('--tier', category ? colorOf(category.tier) : '#2c313a');
+    const head = document.createElement('span');
+    head.className = 'label';
+    head.textContent = 'Closest call';
+    if (!category) {
+      const none = document.createElement('small');
+      none.textContent = 'No near misses yet';
+      return button.replaceChildren(head, none);
+    }
+    const num = document.createElement('span');
+    num.className = 'num';
+    num.textContent = saved.display;
+    const line = document.createElement('small');
+    const name = document.createElement('b');
+    name.className = 'miss';
+    name.textContent = '✗ ' + category.name;
+    line.append(name, ' · ' + oneIn(category.oneIn));
+    const would = document.createElement('small');
+    would.textContent = 'One digit off: ' + first[3];
+    button.replaceChildren(head, num, line, would);
+  }
+
   function fillRecord(button, label, saved) {
     button.disabled = !saved;
     button.style.setProperty('--tier', saved ? colorOf(saved.tier) : '#2c313a');
@@ -2185,12 +2246,14 @@ account.then(me => {
     renderFame();
     fillRecord($('record-best'), 'Best roll', records.best);
     fillRecord($('record-worst'), 'Worst roll', records.worst);
+    fillClosest($('record-closest'), records.closest);
 
     const totals = records.totals;
     $('lifetime').replaceChildren(
         stat(fmt(totals.rolls), 'rolls'),
         stat(fmtRoll(totals.hundredths / 100), 'points'),
-        stat(totals.rolls ? fmtRoll(totals.hundredths / 100 / totals.rolls) : '0.00', 'average'));
+        stat(totals.rolls ? fmtRoll(totals.hundredths / 100 / totals.rolls) : '0.00', 'average'),
+        stat(fmt(records.nearMissesWeek || 0), 'near misses, last 7 days'));
 
     // How many rolls landed in each tier, best first, then the bad tiers down to Oblivion.
     $('tier-counts').replaceChildren(...[...TIERS].reverse().concat(BAD_TIERS).map(tier => {
@@ -2216,10 +2279,10 @@ account.then(me => {
       num.className = 'num';
       num.textContent = saved.display;
       left.appendChild(num);
-      for (const [record, word] of [[records.best, 'BEST'], [records.worst, 'WORST']]) {
+      for (const [record, word] of [[records.best, 'BEST'], [records.worst, 'WORST'], [records.closest, 'CLOSEST']]) {
         if (!isSame(saved, record)) continue;
         const tag = document.createElement('span');
-        tag.className = 'tag' + (word === 'WORST' ? ' worst' : '');
+        tag.className = 'tag' + (word === 'WORST' ? ' worst' : word === 'CLOSEST' ? ' closest' : '');
         tag.textContent = word;
         left.appendChild(tag);
       }
@@ -2251,6 +2314,7 @@ account.then(me => {
 
   $('record-best').addEventListener('click', () => records.best && showPast(records.best));
   $('record-worst').addEventListener('click', () => records.worst && showPast(records.worst));
+  $('record-closest').addEventListener('click', () => records.closest && showPast(records.closest));
 
   // ---------- Theme icons ----------
   // One line icon per theme, drawn by hand (24 × 24, in the text colour).

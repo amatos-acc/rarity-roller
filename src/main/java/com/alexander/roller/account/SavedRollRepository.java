@@ -47,6 +47,17 @@ public interface SavedRollRepository extends JpaRepository<SavedRoll, Long> {
     /** Worst roll: fewest points; on a tie, the older one. */
     Optional<SavedRoll> findFirstByPlayerAndRolledAtAfterOrderByPointsHundredthsAscRolledAtAscIdAsc(Player player, Instant after);
 
+    /**
+     * Closest call: the roll whose rarest near miss is the rarest; on a tie, the older one.
+     * "NotNull" skips rolls with no near miss (the database would otherwise put them first).
+     */
+    Optional<SavedRoll> findFirstByPlayerAndRolledAtAfterAndClosestOneInNotNullOrderByClosestOneInDescRolledAtAscIdAsc(
+            Player player, Instant after);
+
+    /** How many near misses a player's rolls listed since a moment. */
+    @Query("select coalesce(sum(r.nearMisses), 0) from SavedRoll r where r.player = :player and r.rolledAt > :after")
+    long nearMissCount(Player player, Instant after);
+
     /** A player's rolls in these tiers, most points first (the Hall of Fame). */
     List<SavedRoll> findByPlayerAndTierInAndRolledAtAfterOrderByPointsHundredthsDescRolledAtAscIdAsc(
             Player player, Collection<String> tiers, Instant after, Pageable page);
@@ -61,6 +72,8 @@ public interface SavedRollRepository extends JpaRepository<SavedRoll, Long> {
 
     /** Gives every saved copy of one number its new score. */
     @Modifying
-    @Query("update SavedRoll r set r.pointsHundredths = :points, r.tier = :tier where r.hundredths = :hundredths")
-    int rescore(long hundredths, long points, String tier);
+    @Query("""
+            update SavedRoll r set r.pointsHundredths = :points, r.tier = :tier, r.closestOneIn = :closestOneIn,
+            r.nearMisses = :nearMisses where r.hundredths = :hundredths""")
+    int rescore(long hundredths, long points, String tier, Double closestOneIn, int nearMisses);
 }

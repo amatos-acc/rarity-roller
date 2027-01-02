@@ -16,7 +16,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.alexander.roller.rarity.Category;
+import com.alexander.roller.api.RollViews;
 import com.alexander.roller.rarity.Leaderboard;
+import com.alexander.roller.rarity.NearMisses;
 import com.alexander.roller.rarity.RarityEngine;
 import com.alexander.roller.rarity.RarityResult;
 import com.alexander.roller.rarity.Tier;
@@ -31,6 +33,7 @@ import com.alexander.roller.roll.Roll;
  *   <li>rebuilds every collection from the rolls, oldest first, so a new category counts the
  *       old rolls that match it, with the first one as its "first found".</li>
  * </ol>
+ * It also works out each number's near misses again, since they change with the categories too.
  * An {@link ApplicationRunner} runs once the app has started, before it is used.
  */
 @Component
@@ -40,16 +43,18 @@ public class Rescorer implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(Rescorer.class);
 
     private final RarityEngine rarity;
+    private final NearMisses nearMisses;
     private final Leaderboard leaderboard;
     private final AppSettingRepository settings;
     private final SavedRollRepository rolls;
     private final CollectedCategoryRepository collected;
     private final PlayerRepository players;
 
-    public Rescorer(RarityEngine rarity, Leaderboard leaderboard, AppSettingRepository settings,
+    public Rescorer(RarityEngine rarity, NearMisses nearMisses, Leaderboard leaderboard, AppSettingRepository settings,
                     SavedRollRepository rolls, CollectedCategoryRepository collected,
                     PlayerRepository players) {
         this.rarity = rarity;
+        this.nearMisses = nearMisses;
         this.leaderboard = leaderboard;
         this.settings = settings;
         this.rolls = rolls;
@@ -73,6 +78,9 @@ public class Rescorer implements ApplicationRunner {
      */
     String fingerprint() {
         StringBuilder rules = new StringBuilder("range=").append(Roll.MAX).append('\n');
+        // Saved rolls keep their near misses since V8 (closest calls). Bumping this number makes
+        // every saved roll get worked out again once, which fills them in for older rolls.
+        rules.append("near-misses=1\n");
         for (Category c : rarity.categories()) {
             rules.append(c.id()).append('=').append(rarity.odds().points(c)).append('\n');
         }
@@ -91,8 +99,11 @@ public class Rescorer implements ApplicationRunner {
     void rescore() {
         List<Long> numbers = rolls.distinctNumbers();
         for (long hundredths : numbers) {
-            RarityResult result = rarity.evaluate(new Roll(hundredths));
-            rolls.rescore(hundredths, result.pointsHundredths(), result.tier().label());
+            Roll roll = new Roll(hundredths);
+            RarityResult result = rarity.evaluate(roll);
+            List<NearMisses.NearMiss> misses = nearMisses.find(roll, result, RollViews.NEAR_MISSES);
+            Double closest = misses.isEmpty() ? null : rarity.odds().oneIn(misses.get(0).category());   // rarest first
+            rolls.rescore(hundredths, result.pointsHundredths(), result.tier().label(), closest, misses.size());
         }
         collected.deleteAllInBatch();
         for (Player player : players.findAll()) {
